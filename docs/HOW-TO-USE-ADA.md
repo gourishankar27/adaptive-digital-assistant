@@ -240,28 +240,30 @@ computer's debug key for later personal updates.
 1. Connect both devices to Tailscale; keep the laptop awake with API/proxy running.
 2. Enter `https://windows-asus.tail110867.ts.net` as server, without `/admin/`.
 3. Run **Check server without signing in**, then use the enrolled username/passphrase.
-4. Open a conversation; tap the microphone for Voice controls.
+4. Open a conversation; long-press the microphone for Voice controls.
 5. Choose **Install bundled local speech files**. Allow staging/installed space;
    this copies from the APK, not a cloud speech service.
 6. Choose **Bella**, preview it, and optionally enable Conversation mode for replies.
 7. Enable **Long-form local recording**. Verify **Continuous local recording** in
    the mode label. A new version number alone does not enable this path.
-8. Hold the microphone and release to finish, or use Record then Stop. Pauses may
-   commit internal segments but do not finish this mode.
-9. Edit the composer, then Send explicitly. Nothing sends on release/wake/silence/
+8. Tap the microphone to start and tap it again to finish, or use Record then Stop.
+   Pauses may commit internal segments but do not finish this mode.
+9. Edit the composer, then Send explicitly. Nothing sends on Stop/wake/silence/
    reconnect. Above4000 characters, choose the exact reply-context excerpt before
    Send; the full reviewed wording is retained.
 
 Visible limits:2h,32768 characters,512 segments. Same-owner successful renewal
-keeps mic/hold/Stop alive. Failed auth, expiry, privacy/permission/audio/resource
+keeps mic/Stop alive. Failed auth, expiry, privacy/permission/audio/resource
 failure or leaving ADA can interrupt it; committed checkpoints survive ordinary
 interruptions when secure storage succeeds.
 
-**Hello Ada is experimental and separately opt-in.** Arm from the visible verified
-conversation; allow mic/notifications and wait for Armed. Background/locked wake
-only gives a nonprivate cue/Open ADA notification. Unlock for private interaction.
-Stop listening when finished. Reboot/force-stop requires re-arming. Human locked-
-wake/long-mic/resource acceptance is pending. [Detailed voice guide](PRIVATE-VOICE-CONVERSATIONS.md).
+**Hello Ada is experimental and separately opt-in.** In Voice controls turn on
+**Always listen for Hello Ada** with a conversation open; allow mic/notifications
+and wait for Armed. Background/locked wake only gives a nonprivate cue/Open ADA
+notification. Unlock for private interaction. ADA's own recording/playback pause
+it and it resumes afterwards; with the switch on, opening ADA re-arms it (after a
+reboot, tap the notification). Set ADA's battery use to Unrestricted on Samsung.
+Turn the switch off to stop. Human locked-wake/long-mic/battery acceptance is pending. [Detailed voice guide](PRIVATE-VOICE-CONVERSATIONS.md).
 
 ## 8. Start and sign in to the admin dashboard
 

@@ -73,7 +73,6 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
     private var recoveryNeeded = false
     private var permissionDialog = false
     private var permissionDecision: Pair<Boolean, Boolean>? = null
-    private var heldCapture: Long? = null
     private var recordingPrefix = ""
     private var capturedCheckpoint = false
     private var activeTranscript: UUID?=null
@@ -202,26 +201,31 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
     /** A stopped activity is a real departure, including Home while the prompt is open. */
     fun permissionHostStopped() { if (state.value.phase == VoicePhase.Permission) interruptCapture() }
     val captureActive get() = state.value.phase in setOf(VoicePhase.Permission, VoicePhase.Checking, VoicePhase.Recording, VoicePhase.Transcribing)
+    /** Why a tap on the mic cannot start recording now, shown in Voice controls; null when silent. */
+    private fun recordingBlocked(): String? = when {
+        !state.value.enabled -> null // Voice controls already explain the unavailable state.
+        identity == null -> "Sign in before recording."
+        conversation == null -> "Open a conversation before recording."
+        pending -> "Wait for the current reply to finish before recording."
+        state.value.draftLoading -> "Checking the saved voice draft. Try again in a moment."
+        state.value.fault == ApiFailure.IncompatibleContract -> "Voice drafts are unavailable. Reconnect before recording."
+        state.value.draft != null -> "Send or discard the current voice draft before recording again."
+        state.value.savedDraftConversation != null -> "A saved voice draft belongs to another conversation. Open or discard it before recording here."
+        recoveryNeeded -> "Reopen this conversation to check its saved voice draft before recording."
+        else -> null
+    }
     fun requestRecording(prefix: String = ""): Boolean {
-        if (!state.value.enabled || identity == null || conversation == null || !visible || !foreground || pending || state.value.draftLoading || state.value.fault == ApiFailure.IncompatibleContract || state.value.draft != null || state.value.savedDraftConversation != null || recoveryNeeded || captureActive) return false
+        if (!visible || !foreground || captureActive) return false
+        if (!state.value.enabled || identity == null || conversation == null || pending || state.value.draftLoading || state.value.fault == ApiFailure.IncompatibleContract || state.value.draft != null || state.value.savedDraftConversation != null || recoveryNeeded) {
+            recordingBlocked()?.let { reason -> update { it.copy(notice = reason) } }
+            return false
+        }
         if (input?.availability != SpeechAvailability.Available) { update { it.copy(phase = VoicePhase.Unavailable, notice = "On-device speech input is unavailable. Text entry remains available.") }; return false }
         if (!voiceLanguageValid(state.value.language)) { update { it.copy(fault = ApiFailure.Validation, notice = "Choose a valid language tag, such as en-US or hi-IN.") }; return false }
         if (prefix.isNotEmpty() && !voiceTextValid(prefix) && !(prefix.isBlank() && prefix.length <= 4000)) { update { it.copy(fault = ApiFailure.Validation, notice = "Shorten or clear the typed draft before recording.") }; return false }
         permissionDialog = false; permissionDecision = null
-        recordingPrefix = prefix; heldCapture = null; capturedCheckpoint = false
+        recordingPrefix = prefix; capturedCheckpoint = false
         captureKey++; stopPlayback(); update { it.copy(phase = VoicePhase.Permission, partialText = null, fault = null, notice = null, durationMs = 0) }; return true
-    }
-    fun requestHoldRecording(prefix: String = ""): Long? {
-        if (!requestRecording(prefix)) return null
-        return captureKey.also { heldCapture = it }
-    }
-    fun releaseHoldRecording(key: Long, cancelled: Boolean = false) {
-        if (heldCapture != key || captureKey != key) return
-        heldCapture = null
-        if (cancelled || state.value.phase in setOf(VoicePhase.Permission, VoicePhase.Checking)) {
-            interruptCapture()
-            update { it.copy(notice = if (cancelled) "Voice gesture cancelled. Nothing was sent." else "Hold ended before recording was ready. Allow microphone access, then hold again or tap Record.") }
-        } else stopCapture()
     }
     fun permissionResult(granted: Boolean, permanent: Boolean = false) {
         if (state.value.phase != VoicePhase.Permission || !visible || identity == null || pending || !state.value.enabled) return
@@ -254,7 +258,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
                     saved(success)
                 }
             }
-            override fun ready() { if (allowed()) { started = now(); update { it.copy(phase = VoicePhase.Recording, notice = if (heldCapture == key) "Recording on device. Release to finish, then edit and Send." else "Recording on device. Stop to review; Discard abandons this recording.") } } }
+            override fun ready() { if (allowed()) { started = now(); update { it.copy(phase = VoicePhase.Recording, notice = "Recording on device. Tap the microphone to stop, then edit and Send. Discard abandons this recording.") } } }
             override fun ended() { if (allowed()) { stoppedAt = now(); update { it.copy(phase = VoicePhase.Transcribing, notice = "Finishing the on-device transcript") } } }
             override fun partial(text: String) {
                 if (allowed() && state.value.phase == VoicePhase.Recording && voiceTextValid(text,if(recorder.longForm) LONG_VOICE_TEXT else 4000)) update { it.copy(partialText = combineVoiceText(prefix, text)) }
@@ -274,7 +278,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
             }
             override fun result(text: String) {
                 if (!allowed()) return
-                captureKey++; heldCapture = null; timer?.cancel(); recorder.cancel()
+                captureKey++; timer?.cancel(); recorder.cancel()
                 val elapsedBase = ((if (stoppedAt > 0) stoppedAt else now()) - (if (started > 0) started else checkingStarted)).coerceIn(1,if(recorder.longForm) LONG_VOICE_DURATION else 60_000)
                 val elapsed = recorder.capturedDurationMs() ?: elapsedBase
                 val transcript = TranscriptInputDto(transcriptId,if(recorder.longForm) LONG_VOICE_ENGINE else "android_on_device",recorder.version,language,elapsed,text,
@@ -306,7 +310,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
         stoppedAt = now(); update { it.copy(phase = VoicePhase.Transcribing, notice = "Recording stopped; finishing the transcript") }; input?.stop()
     }
     private fun interruptCapture() {
-        permissionDialog = false; permissionDecision = null; heldCapture = null; recordingPrefix = ""
+        permissionDialog = false; permissionDecision = null; recordingPrefix = ""
         val active = captureActive; captureKey++; timer?.cancel(); input?.cancel()
         if (capturedCheckpoint && active) recoveryNeeded=true
         update { it.copy(partialText = null) }

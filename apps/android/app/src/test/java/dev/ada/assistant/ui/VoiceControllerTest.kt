@@ -57,14 +57,14 @@ private class Player : SpeechPlayback {
 }
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class VoiceControllerTest {
-    @Test fun holdReleaseShowsPartialThenEncryptedEditableDraftWithoutApproval() = runTest {
+    @Test fun tapStartStopShowsPartialThenEncryptedEditableDraftWithoutApproval() = runTest {
         val (c, _, store, input) = ready()
-        val key = c.requestHoldRecording("Typed introduction:")!!
+        assertTrue(c.requestRecording("Typed introduction:"))
         c.permissionResult(true); input.callback!!.ready()
         input.callback!!.partial("Generated partial")
         assertEquals("Typed introduction: Generated partial", c.state.value.partialText)
         assertNull(store.draft); assertNull(c.composerDraftForSend())
-        c.releaseHoldRecording(key); assertEquals(1, input.stops)
+        c.stopCapture(); assertEquals(1, input.stops)
         input.callback!!.result("Generated cattle 🫖"); runCurrent()
         assertNull(c.state.value.partialText)
         assertEquals("Typed introduction: Generated cattle 🫖", store.draft!!.reviewedText)
@@ -74,35 +74,56 @@ class VoiceControllerTest {
         assertEquals("Generated cattle 🫖", store.draft!!.transcript.original_text)
         c.reset()
     }
-    @Test fun holdReleasedBeforePermissionOrReadyCannotStartLateCapture() = runTest {
-        for (permission in listOf(false, true)) {
-            val (c, _, store, input) = ready()
-            val key = c.requestHoldRecording()!!
-            if (permission) c.permissionResult(true)
-            val late = input.callback
-            c.releaseHoldRecording(key)
-            c.permissionResult(true); late?.ready(); late?.result("Late generated words"); runCurrent()
-            assertFalse(c.captureActive); assertNull(store.draft); assertNull(c.state.value.draft)
-            assertEquals(if (permission) 1 else 0, input.starts)
-            c.reset()
-        }
-    }
-    @Test fun cancelledHoldAndOldReleaseCannotAffectNewCaptureOrKeepPartialWords() = runTest {
+    @Test fun stopBeforeRecordingIsReadyIsIgnoredAndASecondTapCannotStartAnother() = runTest {
         val (c, _, store, input) = ready()
-        val old = c.requestHoldRecording()!!; c.permissionResult(true); input.callback!!.ready()
+        assertTrue(c.requestRecording())
+        c.stopCapture() // Permission phase: nothing is recording yet.
+        assertEquals(VoicePhase.Permission, c.state.value.phase)
+        assertFalse(c.requestRecording())
+        c.permissionResult(true)
+        c.stopCapture() // Checking phase: still not recording.
+        assertEquals(0, input.stops); assertEquals(VoicePhase.Checking, c.state.value.phase)
+        assertFalse(c.requestRecording()); assertEquals(1, input.starts)
+        input.callback!!.ready(); c.stopCapture(); input.callback!!.result("Generated words"); runCurrent()
+        assertEquals("Generated words", store.draft!!.reviewedText)
+        c.reset()
+    }
+    @Test fun discardedOrInterruptedRecordingCannotBeRevivedByLateRecognizerCallbacks() = runTest {
+        val (c, _, store, input) = ready()
+        assertTrue(c.requestRecording()); c.permissionResult(true); input.callback!!.ready()
         val late = input.callback!!; late.partial("Private synthetic partial")
-        c.releaseHoldRecording(old, cancelled = true)
+        c.discard()
         assertNull(c.state.value.partialText)
-        val next = c.requestHoldRecording()!!; c.permissionResult(true); input.callback!!.ready()
-        c.releaseHoldRecording(old); late.result("Old generated result")
+        assertTrue(c.requestRecording()); c.permissionResult(true); input.callback!!.ready()
+        late.result("Old generated result")
         assertEquals(VoicePhase.Recording, c.state.value.phase); assertEquals(0, input.stops)
-        c.releaseHoldRecording(next); input.callback!!.result("Current generated result"); runCurrent()
+        c.stopCapture(); input.callback!!.result("Current generated result"); runCurrent()
         assertEquals("Current generated result", store.draft!!.reviewedText)
+        c.reset()
+    }
+    @Test fun blockedTapExplainsWhyRecordingCannotStart() = runTest {
+        val (c, _, store, input) = ready()
+        assertTrue(c.requestRecording()); c.permissionResult(true); input.callback!!.ready()
+        c.stopCapture(); input.callback!!.result("Generated words"); runCurrent()
+        assertFalse(c.requestRecording())
+        assertEquals("Send or discard the current voice draft before recording again.", c.state.value.notice)
+        c.discard(); runCurrent(); assertNull(store.draft)
+        c.context(voiceConversation, true, true)
+        assertFalse(c.requestRecording())
+        assertEquals("Wait for the current reply to finish before recording.", c.state.value.notice)
+        c.context(null, true, false); runCurrent()
+        assertFalse(c.requestRecording())
+        assertEquals("Open a conversation before recording.", c.state.value.notice)
+        c.context(voiceConversation, false, false); runCurrent()
+        val before = c.state.value.notice
+        assertFalse(c.requestRecording()) // Hidden screen: silent, no new notice.
+        assertEquals(before, c.state.value.notice)
+        assertEquals(1, input.starts)
         c.reset()
     }
     @Test fun combinedOverLimitDraftIsEditableButCannotBeSentOrSavedUntilShortened() = runTest {
         val (c, _, store, input) = ready()
-        c.requestHoldRecording("a".repeat(3999)); c.permissionResult(true); input.callback!!.result("word"); runCurrent()
+        c.requestRecording("a".repeat(3999)); c.permissionResult(true); input.callback!!.result("word"); runCurrent()
         assertNotNull(c.state.value.draft); assertNull(store.draft); assertNull(c.composerDraftForSend())
         c.edit("Short reviewed wording"); runCurrent()
         assertNotNull(c.composerDraftForSend()); assertNotNull(store.draft)

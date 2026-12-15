@@ -1,7 +1,8 @@
 # ADA Android chat, memory, tools, episodes and interaction learning (Phase 17)
 
-App26 /0.31.1-voice-composer adds tap controls and hold/release recording on the
-same microphone. Available partial recognition appears in the composer; final
+App26 /0.31.1-voice-composer added the shared voice composer; Phase 33.1 makes the
+microphone tap-to-start/tap-to-stop with long-press for Voice controls, and keeps
+Hello Ada armed across ADA's own audio with an Always-listen switch. Available partial recognition appears in the composer; final
 words become an editable encrypted voice draft alongside any existing typed text.
 Ordinary Send explicitly approves that wording and uses the existing reviewed
 voice API, retaining original ASR lineage and encrypting approval/pending input

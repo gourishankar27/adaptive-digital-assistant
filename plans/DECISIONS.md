@@ -771,3 +771,27 @@ mode choice instead of silently switching to the platform recognizer. Ordinary
 builds still exclude the new native bundle. Show the actual mode to explain their
 pause-sensitive behavior. Physical acceptance of this follow-up is deferred at the
 owner's request; no installed app, server migration or deployment is performed.
+
+
+### Phase33.1 — Hello Ada pauses and re-arms instead of requiring manual re-arming
+
+Supersedes the Phase32 rule that interruptions require re-arming. ADA's own capture
+and playback pause the wake through the process-wide coordinator and resume it on
+release; the wake still never pre-empts them. Microphone faults retry with a short
+backoff and stop visibly after five consecutive failures. Swipe-away no longer revokes.
+An owner-set, non-secret "Always listen for Hello Ada" switch re-arms once per app
+resume/conversation through the unchanged `armHelloAda` owner/epoch/conversation
+check; the grant stays in memory and a conversation switch still revokes it.
+After reboot or app update a receiver only posts a "tap to turn back on"
+notification: Android 14+ forbids microphone services from boot, and arming needs a
+fresh owner check. Impact: longer listening time and battery use, to be measured on
+the S24 FE before hands-free work starts; no server, schema or journal change.
+
+### Phase33 — hands-free provenance (decided; built in 33.2)
+
+Hands-free turns will use the long-voice route with `review="hands_free"` and be
+reported as `spoken_unreviewed`, never as an explicit `user_reviewed` endorsement.
+The text must equal the original ASR exactly. The flag lives in the existing JSON
+payload/binding, so no migration; a capability gates the client. Rationale: the
+repository's source-trust rules forbid relabelling unreviewed generated text.
+The tap-to-speak gesture replaces hold-to-talk (owner decision 2026-12-09).
