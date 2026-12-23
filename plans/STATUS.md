@@ -9,7 +9,7 @@ Google Calendar connection for one personal account: browser sign-in with PKCE,
 DPAPI-protected credential, a closed client for four Google MCP read tools, and
 `ada google connect|check|ask|disconnect`. No schema, OpenAPI, agent-registry, Android
 or admin change. Not yet checked: a real Google account and Windows DPAPI/ACL storage for
-this file. The first Qwen run passed 20 of 22 cases; its date fix awaits a rerun. Chat, voice and Gmail are not built.
+this file. The owner's `qwen3.8-27b-uncensored` passed all 28 synthetic cases twice. Chat, voice and Gmail are not built.
 [Guide](../docs/GOOGLE-CALENDAR.md); checks are in WORKLOG.
 
 **Private1.0 release preparation (2026-10-24):** owner selected personal laptop/

@@ -4898,3 +4898,9 @@ dates without a year. Median 3.6-4.0 s per case; about 23-24% of the model ran o
 Changes: the prompt now defines dates without a year and names the neighbouring months;
 calendar questions may wait 180 s for the model to load (other agent runs keep 60 s); six
 date cases were added (28 total).
+
+Rerun on the owner's laptop at e4e4fc5, 28 synthetic cases: `qwen3.8-27b-uncensored`
+passed 28 twice (median 4.4 s and 4.9 s; first question 22.8 s when unloaded).
+`qwen3.8:27b` passed 27: one `provider_unavailable` when Ollama's model process crashed
+during a model switch with a CUDA initialization error; that case then passed alone.
+Not tested: a cold start after a laptop restart, and any real Google account.
