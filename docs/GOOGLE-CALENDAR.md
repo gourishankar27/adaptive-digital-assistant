@@ -39,7 +39,7 @@ deletes the local copy. If Google cannot be reached, it tells you to remove the 
 
 ## Check the model
 
-This uses 22 synthetic questions and never contacts Google:
+This uses 28 synthetic questions and never contacts Google:
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\evaluate_calendar_tools.py

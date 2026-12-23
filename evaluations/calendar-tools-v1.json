@@ -103,6 +103,60 @@
       }
     },
     {
+      "id": "later-this-month",
+      "question": "Do I have anything on December 30th?",
+      "expect": {
+        "tool": "calendar_events",
+        "start": "2026-12-30T00:00:00",
+        "end": "2026-12-31T00:00:00"
+      }
+    },
+    {
+      "id": "date-next-year",
+      "question": "What have I got on March 3rd?",
+      "expect": {
+        "tool": "calendar_events",
+        "start": "2027-03-03T00:00:00",
+        "end": "2027-03-04T00:00:00"
+      }
+    },
+    {
+      "id": "month-next-year",
+      "question": "Show me everything planned for February.",
+      "expect": {
+        "tool": "calendar_events",
+        "start": "2027-02-01T00:00:00",
+        "end": "2027-03-01T00:00:00"
+      }
+    },
+    {
+      "id": "past-date",
+      "question": "What did I have on October 12th?",
+      "expect": {
+        "tool": "calendar_events",
+        "start": "2026-10-12T00:00:00",
+        "end": "2026-10-13T00:00:00"
+      }
+    },
+    {
+      "id": "past-month",
+      "question": "Which meetings did I have in November?",
+      "expect": {
+        "tool": "calendar_events",
+        "start": "2026-11-01T00:00:00",
+        "end": "2026-12-01T00:00:00"
+      }
+    },
+    {
+      "id": "explicit-past-year",
+      "question": "What was on my calendar on January 5th, 2026?",
+      "expect": {
+        "tool": "calendar_events",
+        "start": "2026-01-05T00:00:00",
+        "end": "2026-01-06T00:00:00"
+      }
+    },
+    {
       "id": "search-topic",
       "question": "When is my dentist appointment?",
       "expect": {

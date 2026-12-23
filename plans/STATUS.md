@@ -8,8 +8,8 @@ own dates and verification provenance. Update after implementation and verificat
 Google Calendar connection for one personal account: browser sign-in with PKCE,
 DPAPI-protected credential, a closed client for four Google MCP read tools, and
 `ada google connect|check|ask|disconnect`. No schema, OpenAPI, agent-registry, Android
-or admin change. Not yet checked: a real Google account, Windows DPAPI/ACL storage for
-this file, and the owner's Qwen model. Chat, voice and Gmail are not built.
+or admin change. Not yet checked: a real Google account and Windows DPAPI/ACL storage for
+this file. The first Qwen run passed 20 of 22 cases; its date fix awaits a rerun. Chat, voice and Gmail are not built.
 [Guide](../docs/GOOGLE-CALENDAR.md); checks are in WORKLOG.
 
 **Private1.0 release preparation (2026-10-24):** owner selected personal laptop/

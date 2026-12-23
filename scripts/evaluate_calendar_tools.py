@@ -90,7 +90,7 @@ def main():
     if settings.provider != "ollama":
         parser.exit(2, "Set ADA_PROVIDER=ollama for this check.\n")
     data = json.loads(args.cases.read_text(encoding="utf-8"))
-    provider = OllamaAgentProvider(settings, keep_alive="5m")
+    provider = OllamaAgentProvider(settings, keep_alive="5m", max_seconds=180)
     now, rows = datetime.fromisoformat(data["now"]), []
     for case in data["cases"]:
         row = run_case(case, provider, now)

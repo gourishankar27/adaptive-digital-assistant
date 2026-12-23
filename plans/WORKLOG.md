@@ -4890,3 +4890,11 @@ Checks actually run (Linux, Python 3.12.3, base 34f3c10):
 Skips/limits: no real Google sign-in or calendar read, no Windows DPAPI/ACL run, no
 Ollama/Qwen evaluation, no PostgreSQL run (no schema or concurrency change). No live
 install, restart or deployment.
+
+Follow-up, same day: the first real-model run on the owner's laptop used commit eb5d2b7
+and 22 synthetic cases. `qwen3.8-27b-uncensored` passed 19 on a cold start (one 60 s load
+timeout), then 20; `qwen3.8:27b` passed 20. Both chose 2026 instead of 2027 for January
+dates without a year. Median 3.6-4.0 s per case; about 23-24% of the model ran on CPU.
+Changes: the prompt now defines dates without a year and names the neighbouring months;
+calendar questions may wait 180 s for the model to load (other agent runs keep 60 s); six
+date cases were added (28 total).

@@ -428,6 +428,7 @@ def test_question_loop_reads_then_answers_and_reports_each_read(connected):
     assert text == "Event 1 at 10:00." and reads == [("calendar_events", DAY)]
     system = model.seen[0][0]["content"]
     assert "2026-12-23T09:00:00 (Wednesday), UTC offset -07:00" in system
+    assert "Last month was November 2026 and next month\nis January 2027" in system
     assert "untrusted_tool_output" in model.seen[1][-1]["content"]
 
 
@@ -482,4 +483,4 @@ def test_evaluation_scoring_accepts_only_the_expected_request():
     assert module.score(expect, call("calendar_events", wrong)) == "wrong_period"
     assert module.score({"tool": None}, call("calendar_list", {})) == "unexpected_tool"
     data = json.loads(module.DEFAULT.read_text(encoding="utf-8"))
-    assert len({case["id"] for case in data["cases"]}) == len(data["cases"]) == 22
+    assert len({case["id"] for case in data["cases"]}) == len(data["cases"]) == 28
