@@ -4,6 +4,14 @@ Current overview updated 2026-10-24 America/Phoenix; historical entries retain t
 own dates and verification provenance. Update after implementation and verification.
 “Planned” means a specification exists, not that code or a working UI exists.
 
+**Phase19B calendar checkpoint (2026-12-23):** source adds a terminal-only, read-only
+Google Calendar connection for one personal account: browser sign-in with PKCE,
+DPAPI-protected credential, a closed client for four Google MCP read tools, and
+`ada google connect|check|ask|disconnect`. No schema, OpenAPI, agent-registry, Android
+or admin change. Not yet checked: a real Google account, Windows DPAPI/ACL storage for
+this file, and the owner's Qwen model. Chat, voice and Gmail are not built.
+[Guide](../docs/GOOGLE-CALENDAR.md); checks are in WORKLOG.
+
 **Private1.0 release preparation (2026-10-24):** owner selected personal laptop/
 S24 FE use, not public distribution. Application versions are1.0.0 (Android code28)
 with `release.json` candidate status. APIv1, schema0022, journal19 and backup-v8

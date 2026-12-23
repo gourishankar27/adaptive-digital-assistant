@@ -1,5 +1,11 @@
 # ADA release notes
 
+## Unreleased
+
+- Add a read-only Google Calendar connection for the laptop's terminal: `ada google
+  connect`, `check`, `ask` and `disconnect`. It is not in chat or the Android app yet.
+  See [Google Calendar](docs/GOOGLE-CALENDAR.md).
+
 ## 1.0.0 — private personal candidate — 2026-10-24
 
 Prepared as the owner's laptop/S24 FE baseline, not a public distribution.

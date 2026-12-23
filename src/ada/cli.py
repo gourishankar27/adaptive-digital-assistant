@@ -7,6 +7,7 @@ from uuid import UUID, uuid4
 import httpx
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
+from ada import cli_google
 from ada.admin import set_admin_grant
 from ada.auth import create_user, rotate_token
 from ada.cli_memory import add_arguments, run_remote
@@ -52,8 +53,12 @@ def main():
         "rebuild-document-search", help="Rebuild imported-document lexical projection locally"
     )
     add_arguments(sub)
+    cli_google.add_arguments(sub)
     args = parser.parse_args()
     settings = Settings()
+    if args.command == "google":
+        cli_google.run(args, settings)
+        return
     if args.command in ("chat", "memory", "scopes", "upgrade-prompt"):
         try:
             if args.command == "chat":

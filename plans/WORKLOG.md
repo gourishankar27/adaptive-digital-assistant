@@ -4864,3 +4864,29 @@ selection11/2 is the new run. PersonalVoice and CoreRelease receipts both show
 remains200/schema0022 with old application label0.2.0; use the documented manual
 restart to apply1.0. No runtime deployment, phone update, key generation, public
 upload or Git release tag was performed.
+
+## 2026-12-23 — Phase 19B read-only Google Calendar, terminal checkpoint
+
+Scope: the user chose a personal Google account, calendar first and Gmail later.
+This checkpoint proves sign-in, read tools and model tool choice before chat changes.
+
+Changed behavior: adds `ada google connect|check|ask|disconnect`, four typed calendar
+tools and `scripts/evaluate_calendar_tools.py` with 22 synthetic cases. DPAPI helpers
+accept a purpose; the backup-key purpose is unchanged. The agent provider accepts a
+keep-alive value; its default is unchanged. No migration, dependency, API, Android or
+admin change.
+
+Checks actually run (Linux, Python 3.12.3, base 34f3c10):
+
+- Full pytest in four parallel parts: 737 passed, 641 skipped, 2 failed. The same two
+  tests fail on unmodified 34f3c10 in this environment: the IPv6 banner case (host has
+  no IPv6) and the America/Havana 2026-11-01 midnight case.
+- After later storage-check edits: calendar, host-operations and agent-provider tests
+  passed, 48 passed/6 Windows-only skips. The full suite was not repeated.
+- Ruff lint and format passed.
+- Google's live Calendar MCP server listed all four tools as read-only, and an invalid
+  token was reported as `google_access_rejected`. No account or private data was used.
+
+Skips/limits: no real Google sign-in or calendar read, no Windows DPAPI/ACL run, no
+Ollama/Qwen evaluation, no PostgreSQL run (no schema or concurrency change). No live
+install, restart or deployment.

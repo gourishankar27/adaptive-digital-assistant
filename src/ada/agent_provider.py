@@ -64,8 +64,9 @@ def strict_object(pairs):
 class OllamaAgentProvider:
     id = "ollama"
 
-    def __init__(self, settings, transport=None):
+    def __init__(self, settings, transport=None, keep_alive="0"):
         self.settings, self.transport, self.model = settings, transport, settings.ollama_model
+        self.keep_alive = keep_alive
 
     def complete(self, messages, tools):
         previous = getattr(_agent_logging, "active", False)
@@ -95,7 +96,7 @@ class OllamaAgentProvider:
                         "tools": tools,
                         "stream": False,
                         "think": False,
-                        "keep_alive": "0",
+                        "keep_alive": self.keep_alive,
                         "options": {
                             "temperature": 0,
                             "num_ctx": CONTEXT_BYTES,
