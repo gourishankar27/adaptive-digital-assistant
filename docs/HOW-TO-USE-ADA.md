@@ -17,9 +17,12 @@ Tailscale Serve. Recheck after reboot; no fresh database is needed here.
 | Ollama | Native Windows;http://127.0.0.1:11434 |
 | ADA API | Native Windows;http://127.0.0.1:8000 |
 | Caddy | Native Windows;http://127.0.0.1:18764 |
-| Private HTTPS | https://windows-asus.tail110867.ts.net |
-| Dashboard | https://windows-asus.tail110867.ts.net/admin/ |
+| Private HTTPS | https://ada.your-tailnet.ts.net |
+| Dashboard | https://ada.your-tailnet.ts.net/admin/ |
 | Android server field | HTTPS origin, **without `/admin/`** |
+
+`ada.your-tailnet.ts.net` and `your-admin-login` are placeholders in this guide. Use your
+own values: `tailscale serve status` shows the address. Do not commit the real ones.
 
 Phone/browser → Tailscale HTTPS → Caddy18764 → API8000. Clients use authenticated
 ADA APIs; database/Ollama stay private to the laptop. Only PostgreSQL needs Docker
@@ -83,7 +86,7 @@ password/volume on upgrade. Never paste `.env` secrets into chat or logs.
 The private proxy needs literal dotenv values, for example:
 
 ```dotenv
-ADA_BROWSER_ORIGIN=https://windows-asus.tail110867.ts.net
+ADA_BROWSER_ORIGIN=https://ada.your-tailnet.ts.net
 ADA_ADMIN_DIST=G:/Project/AgenticAIProject/Ada_Adaptive_Digital_Assistant/adaptive-digital-assistant/apps/admin-web/dist
 ```
 
@@ -146,7 +149,7 @@ Do not downgrade populated history or overwrite the live DB as a rollback drill.
 
 ## 6. Create an account and verify authentication
 
-Here, use the existing **gourishankar-admin** login/passphrase. Enrollment is not
+Here, use the existing **your-admin-login** login/passphrase. Enrollment is not
 a daily step. Inspect safe local account metadata with:
 
 ```powershell
@@ -238,7 +241,7 @@ computer's debug key for later personal updates.
 ### Sign in and enable continuous capture
 
 1. Connect both devices to Tailscale; keep the laptop awake with API/proxy running.
-2. Enter `https://windows-asus.tail110867.ts.net` as server, without `/admin/`.
+2. Enter `https://ada.your-tailnet.ts.net` as server, without `/admin/`.
 3. Run **Check server without signing in**, then use the enrolled username/passphrase.
 4. Open a conversation; long-press the microphone for Voice controls.
 5. Choose **Install bundled local speech files**. Allow staging/installed space;
@@ -289,7 +292,7 @@ tailscale funnel status
 
 Approve Serve/HTTPS if asked. Keep it tailnet-only; Funnel is unnecessary. Existing
 Serve configuration survives ordinary starts. [Private routing reference](PRIVATE-SETUP-WINDOWS-TAILSCALE.md).
-Open `https://windows-asus.tail110867.ts.net/admin/` and use the enrolled admin
+Open `https://ada.your-tailnet.ts.net/admin/` and use the enrolled admin
 account. Browser server origin is the HTTPS origin without `/admin/`, not Vite5173.
 
 ## 9. Use chat, memory, documents and the other implemented features
@@ -351,7 +354,7 @@ Leave it open. Terminal C verifies all layers:
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8000/health/ready
 Invoke-RestMethod http://127.0.0.1:18764/health/ready
-Invoke-RestMethod https://windows-asus.tail110867.ts.net/health/ready
+Invoke-RestMethod https://ada.your-tailnet.ts.net/health/ready
 ```
 
 Expect `ready`, schema 0022. After restart with this source, `/openapi.json` reports

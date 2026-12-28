@@ -2999,7 +2999,7 @@ Implemented/operator actions:
   No manual certificate/key creation, custom CA installation or firewall change.
 - Phone SM-S721U1/Android16 was USB-visible with version15/0.22.0-sessions already
   installed; no APK install/uninstall or app-data reset. The user connected it to
-  Tailscale and Android peer100.126.191.82 was observed online; iPad100.90.118.114
+  Tailscale and Android peer `<phone-tailscale-ip>` was observed online; iPad `<ipad-tailscale-ip>`
   also online. Device account/HTTPS/chat verification remains separately recorded.
 
 Checks actually run:
@@ -3048,7 +3048,7 @@ Native17 recovery tools/live encrypted backup/restore remain an operator follow-
 
 Setup enrollment follow-up: the initial short-password rejection was corrected
 by the operator's hidden-prompt retry. Local metadata now confirms the existing
-admin owner is password-enabled with login `gourishankar-admin`; its UUID/grant
+admin owner is password-enabled with login `your-admin-login`; its UUID/grant
 and the two other accounts are unchanged. The local success receipt is timestamped
 2026-10-17T00:35:35Z (2026-10-16 America/Phoenix). No password was captured by the
 agent. Real owner browser/phone use remains pending user results, distinct from
@@ -3062,7 +3062,7 @@ and ordinary password sign-in both work through the real Tailscale HTTPS origin.
 This is current debug app15/0.22.0-sessions evidence, not a signed-release,
 reopen/refresh/chat/SSE/cellular/voice test. The user's console confirms successful
 hidden-password enrollment; agent metadata independently confirms password-enabled
-`gourishankar-admin` on the existing granted owner. Browser opening was not an
+`your-admin-login` on the existing granted owner. Browser opening was not an
 enrollment side effect: a shell URL launch was rejected as blocked by policy and
 the browser connector had no available Chrome. The user was given the exact
 clickable HTTPS/admin URL for manual opening/sign-in; that result is pending.

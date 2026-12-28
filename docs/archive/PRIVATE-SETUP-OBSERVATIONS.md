@@ -16,7 +16,7 @@ database reset or regenerate `.env` just to enable HTTPS.
 
 ```text
 Phone / iPad / laptop browser, connected to the same Tailscale network
-  https://windows-asus.tail110867.ts.net:443
+  https://ada.your-tailnet.ts.net:443
     -> Tailscale Serve: HTTPS and certificate management
     -> Caddy: http://127.0.0.1:18764
          /admin/   -> built admin website
@@ -83,8 +83,8 @@ in the JSON configuration, distinguishes this configuration.
    tailscale ip -4
    ```
 
-   The observed laptop name is `windows-asus`, its Tailscale IPv4 address is
-   `100.67.14.91`, and its HTTPS name is `windows-asus.tail110867.ts.net`.
+   The observed laptop name is `your-laptop`, its Tailscale IPv4 address is
+   `<laptop-tailscale-ip>`, and its HTTPS name is `ada.your-tailnet.ts.net`.
 
 6. For longer sessions, check Windows **Settings → System → Power & battery →
    Screen, sleep & hibernate timeouts**. Keep the plugged-in laptop awake while
@@ -105,14 +105,14 @@ configuration:
 
 ```dotenv
 # Tailscale Serve handles HTTPS; no trailing slash or /admin here.
-ADA_BROWSER_ORIGIN=https://windows-asus.tail110867.ts.net
+ADA_BROWSER_ORIGIN=https://ada.your-tailnet.ts.net
 ADA_ADMIN_DIST=G:/Project/AgenticAIProject/Ada_Adaptive_Digital_Assistant/adaptive-digital-assistant/apps/admin-web/dist
 
 # Editable reference metadata, not network access controls or service binds.
-ADA_TAILNET_HOST=windows-asus.tail110867.ts.net
-ADA_TAILSCALE_IP=100.67.14.91
-ADA_PHONE_TAILSCALE_IP=100.126.191.82
-ADA_IPAD_TAILSCALE_IP=100.90.118.114
+ADA_TAILNET_HOST=ada.your-tailnet.ts.net
+ADA_TAILSCALE_IP=<laptop-tailscale-ip>
+ADA_PHONE_TAILSCALE_IP=<phone-tailscale-ip>
+ADA_IPAD_TAILSCALE_IP=<ipad-tailscale-ip>
 ADA_LAPTOP_LAN_IP=192.168.12.61
 ADA_PHONE_LAN_IP=192.168.12.177
 ADA_IPAD_LAN_IP=192.168.12.178
@@ -278,7 +278,7 @@ authorize Serve/HTTPS for your own tailnet, then retry. Do not enable Funnel.
 The expected route is:
 
 ```text
-https://windows-asus.tail110867.ts.net (tailnet only)
+https://ada.your-tailnet.ts.net (tailnet only)
 |-- / proxy http://127.0.0.1:18764
 ```
 
@@ -290,8 +290,8 @@ Run these checks in Window C:
 ```powershell
 Invoke-RestMethod 'http://127.0.0.1:8000/health/ready'
 Invoke-RestMethod 'http://127.0.0.1:18764/health/ready'
-Invoke-RestMethod 'https://windows-asus.tail110867.ts.net/health/ready'
-Start-Process 'https://windows-asus.tail110867.ts.net/admin/'
+Invoke-RestMethod 'https://ada.your-tailnet.ts.net/health/ready'
+Start-Process 'https://ada.your-tailnet.ts.net/admin/'
 ```
 
 All three readiness requests should succeed without a certificate warning. An
@@ -321,7 +321,7 @@ normalize to `gourishankar`, so that identifier is deliberately rejected as a
 collision. Enroll the existing admin owner with a distinct login, for example:
 
 ```powershell
-./.venv/Scripts/ada.exe set-password ea9f86d3-f8bc-4cf1-af76-c27e01dcb50d gourishankar-admin
+./.venv/Scripts/ada.exe set-password ea9f86d3-f8bc-4cf1-af76-c27e01dcb50d your-admin-login
 ```
 
 Type a chosen **15–1024 character** password/passphrase twice at the hidden
@@ -343,24 +343,24 @@ sessions. It preserves UUID/data/admin grants and separately issued legacy/devic
 credentials. Do not repeat it during every startup.
 
 During this setup the first short-password attempt was rejected; the subsequent
-hidden-prompt retry succeeded. Local metadata confirmed `gourishankar-admin` is
+hidden-prompt retry succeeded. Local metadata confirmed `your-admin-login` is
 enabled for the existing admin owner. You can use that login now; enrollment is
 not an unfinished startup step on this laptop.
 
 ## 8. Sign in on the laptop and iPad
 
 1. On the laptop, open:
-   **https://windows-asus.tail110867.ts.net/admin/**
+   **https://ada.your-tailnet.ts.net/admin/**
 2. **Browser server origin** must be exactly
-   `https://windows-asus.tail110867.ts.net`, without `/admin/` or a trailing slash.
-3. Enter the enrolled login, such as `gourishankar-admin`, and its chosen password.
+   `https://ada.your-tailnet.ts.net`, without `/admin/` or a trailing slash.
+3. Enter the enrolled login, such as `your-admin-login`, and its chosen password.
    Select **Sign in**. Keep advanced bearer-token mode off for normal password use.
 4. Use Settings to change your password or sign out all password sessions. Normal
    sign-out revokes the current session. The browser receives Secure/HttpOnly
    cookies; you do not need to copy tokens.
 5. On the iPad, open **Tailscale**, sign in to the same tailnet and connect. Then
    open the same `/admin/` URL in Safari and sign in. The iPad's observed Tailscale
-   address is100.90.118.114. Its Wi-Fi address is not the ADA server address.
+   address is `<ipad-tailscale-ip>`. Its Wi-Fi address is not the ADA server address.
 
 The current iPad option is the browser admin dashboard. A native iOS ADA/chat app
 is not implemented. The admin dashboard monitors ADA; conversation chat is in the
@@ -373,11 +373,11 @@ admin owner. iPad Safari sign-in was documented but not tested in this run.
 
 ## 9. Connect the S24 FE
 
-1. Open Tailscale on the phone, sign in to the **same tailnet** as `windows-asus`,
+1. Open Tailscale on the phone, sign in to the **same tailnet** as `your-laptop`,
    approve its Android VPN connection prompt and turn it on. Having the app
    installed is not the same as being connected. No exit node is needed.
 2. On the laptop, `tailscale status` should show an Android peer once enrolled.
-   This setup subsequently observed your S24 FE online at100.126.191.82.
+   This setup subsequently observed your S24 FE online at `<phone-tailscale-ip>`.
    In the phone's browser, open the HTTPS readiness URL from Step6. If it fails,
    resolve Tailscale/DNS/policy first. Do not change ADA to LAN HTTP.
 3. Open the current **ADA** app. The connected SM-S721U1/Android16 was observed
@@ -407,7 +407,7 @@ admin owner. iPad Safari sign-in was documented but not tested in this run.
 
 5. If already connected to another server/account, use Settings → Disconnect.
    On the connection screen use **Server**:
-   `https://windows-asus.tail110867.ts.net` — no `/admin/`, `/v1` or port8000.
+   `https://ada.your-tailnet.ts.net` — no `/admin/`, `/v1` or port8000.
 6. Open **Saved servers and connection checks**. Use **Check server without
    signing in**. Optionally save the label **Home laptop**. Bookmarks contain only
    an address/label, not a password or an authorization grant.
@@ -479,7 +479,7 @@ directory needs a proxy restart. Caddy serves rebuilt files from disk.
 | Database authentication fails after editing `.env` | Changing `POSTGRES_PASSWORD` does not change the existing PostgreSQL role. Its password and `ADA_DATABASE_URL` must match; see rotation below. Check stale terminal overrides too. |
 | Browser sign-in403/origin rejected | Match the HTTPS address bar origin exactly with `ADA_BROWSER_ORIGIN`. Restart ADA after editing it. Use the same proxy/hostname for app and API. |
 | Password sign-in401 | Ensure enrollment completed and use its login identifier, not an ambiguous display name or a legacy token. Generic failure messages intentionally do not identify which credential was wrong. |
-| Normalized login collision | Use the exact owner UUID and a distinct login such as `gourishankar-admin`; keep both existing accounts. |
+| Normalized login collision | Use the exact owner UUID and a distinct login such as `your-admin-login`; keep both existing accounts. |
 | Admin403 after successful login | Authentication worked; that owner lacks an explicit admin grant. Select the existing granted owner. A username does not grant a role. |
 | Phone has no route/DNS/TLS connection | Connect Tailscale to the same tailnet; check the laptop is online and the node is authorized/unexpired. Verify tailnet policy permits this device to laptop443. Do not bypass certificate checks. |
 | VPN conflict on Android | Check whether another VPN app is taking the Android VPN slot. Use the intended Tailscale connection while accessing ADA. |

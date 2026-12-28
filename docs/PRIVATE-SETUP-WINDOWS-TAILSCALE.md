@@ -6,7 +6,7 @@ are [archived](archive/PRIVATE-SETUP-OBSERVATIONS.md), not current setup require
 
 ## Current route
 
-`https://windows-asus.tail110867.ts.net` → Tailscale Serve → loopback18764 Caddy →
+`https://ada.your-tailnet.ts.net` → Tailscale Serve → loopback18764 Caddy →
 loopback8000 ADA. `/admin/` serves the built admin website. Android uses the origin
 without `/admin/`. PostgreSQL and Ollama are not exposed through this proxy.
 
@@ -19,7 +19,7 @@ or LAN-IP certificate are required for this selected route. Keep Funnel off.
 Review `.env` locally. Use your actual hostname and absolute checkout path:
 
 ```dotenv
-ADA_BROWSER_ORIGIN=https://windows-asus.tail110867.ts.net
+ADA_BROWSER_ORIGIN=https://ada.your-tailnet.ts.net
 ADA_ADMIN_DIST=G:/Project/AgenticAIProject/Ada_Adaptive_Digital_Assistant/adaptive-digital-assistant/apps/admin-web/dist
 ```
 
@@ -72,12 +72,12 @@ tailnet-only forwarding to18764. An existing correct configuration needs no rese
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8000/health/ready
 Invoke-RestMethod http://127.0.0.1:18764/health/ready
-Invoke-RestMethod https://windows-asus.tail110867.ts.net/health/ready
+Invoke-RestMethod https://ada.your-tailnet.ts.net/health/ready
 ```
 
 Expect ready/schema 0022. Open the dashboard at the HTTPS `/admin/` URL, using the
 enrolled username/password and explicit admin grant. Tailscale does not replace
-ADA authentication. Existing `gourishankar-admin` enrollment need not be repeated.
+ADA authentication. Existing `your-admin-login` enrollment need not be repeated.
 For new owners/recovery, use the exact UUID and hidden password prompts in the
 [password guide](PASSWORD-LOGIN-AND-SESSIONS.md).
 

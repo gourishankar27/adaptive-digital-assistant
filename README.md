@@ -63,9 +63,10 @@ repository root:
 ```
 
 Tailscale Serve forwards private HTTPS to the loopback proxy. On this installation,
-Android uses `https://windows-asus.tail110867.ts.net`; the dashboard is at
-`https://windows-asus.tail110867.ts.net/admin/`. Use username/password sign-in.
-The [guide](docs/HOW-TO-USE-ADA.md) explains checks and first-time configuration.
+Android uses `https://ada.your-tailnet.ts.net`; the dashboard is at
+`https://ada.your-tailnet.ts.net/admin/`. Use username/password sign-in.
+`ada.your-tailnet.ts.net` is a placeholder; run `tailscale serve status` on the laptop
+to see the real address. The [guide](docs/HOW-TO-USE-ADA.md) explains checks and first-time configuration.
 
 ## Release boundary
 
