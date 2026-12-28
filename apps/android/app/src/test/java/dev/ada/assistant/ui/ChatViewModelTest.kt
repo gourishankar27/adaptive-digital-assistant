@@ -99,10 +99,12 @@ private class ChatApiMock(val store: MemorySessionStore) : AdaApi by unsupported
 
     val voicePosts = mutableListOf<ReviewedVoiceInputDto>()
     var voiceReject = false
+    var historyError: String? = null
     override suspend fun voiceInputs(connection: ConnectionCredential, conversation: UUID) = ApiResult.Success(emptyList<VoiceLineageDto>())
     override suspend fun submitVoice(connection: ConnectionCredential, conversation: UUID, body: ReviewedVoiceInputDto): ApiResult<StreamStatusDto> {
         assertEquals(body, ReviewedVoiceInputDto.from(store.journal!!)); assertNull(store.voice)
         voicePosts += body
+        historyError?.let { return ApiResult.Failure(ApiFailure.TooLarge, it) }
         if (voiceReject) return ApiResult.Failure(ApiFailure.Validation)
         val result = completed(body.request_id).copy(status = "running", response = null)
         streamSnapshot = StreamStatusDto(body.request_id, conversation, result.attempt, true, "running", 1, 0, "", result)
@@ -376,6 +378,23 @@ class ChatViewModelTest {
         assertTrue(api.voicePosts.isEmpty()); assertTrue(api.sent.isEmpty()); assertEquals(0, api.streamPosts)
         vm.observeForeground(false)
     }
+    @Test fun historyErrorsKeepSeparateDraftAndExplainRetryOrLegacyServer() = runTest {
+        for (code in listOf("stream_history_limit", "voice_history_limit", "long_voice_history_limit")) {
+            val (vm, api, store) = voiceReady()
+            api.historyError = code
+            vm.updateDraft("Independent draft")
+            vm.sendReviewedVoice()
+            runCurrent()
+            assertNull(store.journal)
+            assertFalse(store.voice!!.approved)
+            assertEquals("Independent draft", vm.state.value.draft)
+            val notice = vm.state.value.notice.orEmpty()
+            assertTrue(notice.contains(if (code == "stream_history_limit") "retry limit" else "older server"))
+            assertFalse(notice.contains("erase", ignoreCase = true))
+            vm.observeForeground(false)
+        }
+    }
+
     @Test fun rejectedVoiceReturnsToSeparateUnapprovedReviewInsteadOfPlainComposer() = runTest {
         val (vm, api, store) = voiceReady(); api.voiceReject = true
         vm.updateDraft("Independent typed draft"); vm.sendReviewedVoice(); runCurrent()

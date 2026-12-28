@@ -13,6 +13,15 @@ import org.junit.Before
 import org.junit.Test
 
 class HttpAdaApiTest {
+    @Test fun historyErrorsPreserveKnownLegacyCodesOnly() = runTest {
+        for (code in listOf("stream_history_limit", "voice_history_limit", "long_voice_history_limit", "unknown_detail")) {
+            server.enqueue(MockResponse().setResponseCode(413).setBody("""{"detail":"$code"}"""))
+            val failure = api.submitStream(credential(), UUID.randomUUID(), ChatInputDto(UUID.randomUUID(), "demo")) as ApiResult.Failure
+            assertEquals(ApiFailure.TooLarge, failure.reason)
+            assertEquals(code.takeUnless { it == "unknown_detail" }, failure.code)
+        }
+    }
+
     @Test fun calendarWindowUsesAuthenticatedVersionedBodyAndPreservesInterval() = runTest {
         server.enqueue(MockResponse().setBody("""{"version":"ada-window-retrieval-v1","resolution":{"version":"ada-time-window-v1","state":"resolved","reason":"explicit_calendar_window","semantics":"valid_time_overlap_current_recorded_state","start":1772956800000,"end":1773039600000},"guidance":"Compare the whole interval."}"""))
         val scope = UUID.randomUUID()

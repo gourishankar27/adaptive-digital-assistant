@@ -28,6 +28,8 @@ def voice_router(service, current_user, error_responses, chat_input):
     submit_long.__annotations__["body"] = long_input
     router.post(
         "/conversations/{conversation_id}/long-voice-requests",
+        description="Reviewed long voice follows the per-request retry limit. "
+        "No lifetime voice count. Transcript bounds and owner checks apply.",
         status_code=202,
         response_model=StreamStatus,
         responses=errors,
@@ -45,6 +47,8 @@ def voice_router(service, current_user, error_responses, chat_input):
     submit.__annotations__["body"] = reviewed_input
     router.post(
         "/conversations/{conversation_id}/voice-requests",
+        description="Reviewed voice follows the per-request retry limit. "
+        "No lifetime voice count. Transcript bounds and owner checks apply.",
         status_code=202,
         response_model=StreamStatus,
         responses=errors,

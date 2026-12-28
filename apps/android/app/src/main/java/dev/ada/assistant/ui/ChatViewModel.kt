@@ -788,7 +788,16 @@ class ChatViewModel(
                         storage.withLock { if (current(epoch)) store.removePending(message.identity, message.body.request_id) }
                         if (!current(epoch)) return
                         if (message.voiceTranscript != null) voice.rejected(message)
-                        update { it.copy(pending = null, stream = null, stopping = false, draft = if (message.voiceTranscript == null) message.body.content else it.draft, notice = if (streamed.code == "voice_history_limit") "The server voice history limit was reached. Discard the voice draft or keep it for review; text entry remains available." else "The input was rejected. Edit and approve the review draft before submitting a new request.") }
+                        val notice = when (streamed.code) {
+                            "stream_history_limit" -> "The server reported a retry limit. Check the original request before starting a new one. An older server may need an update."
+                            "voice_history_limit", "long_voice_history_limit" -> "This older server limits voice history. Keep your draft for review and update the server."
+                            else -> "The input was rejected. Edit and approve the review draft before submitting a new request."
+                        }
+                        update {
+                            it.copy(pending = null, stream = null, stopping = false,
+                                draft = if (message.voiceTranscript == null) message.body.content else it.draft,
+                                notice = notice)
+                        }
                     } else {
                         val phase = if (streamed.reason == ApiFailure.Conflict) PendingPhase.Conflict else PendingPhase.Unknown
                         update { it.copy(pending = PendingState(message, phase, failure = streamed.reason, code = streamed.code), notice = "Check the original request before retrying. A lost stream submission has an unknown outcome.") }

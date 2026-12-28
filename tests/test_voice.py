@@ -209,20 +209,26 @@ def test_private_voice_routes_replay_and_cancellation_do_not_change_original(har
         h["app"].state.streaming.stop()
 
 
-def test_voice_quota_rolls_back_reservation_and_corrupt_lineage_fails_closed(harness, monkeypatch):
+def test_voice_rejection_rolls_back_reservation_and_corrupt_lineage_fails_closed(
+    harness, monkeypatch
+):
     h = harness
     cid, _ = make_conversation(h)
     p = attach(h)
     body = voice_body()
     try:
-        monkeypatch.setattr("ada.voice.MAX_VOICE_INPUTS", 1)
         assert post(h, cid, body).status_code == 202
         p.release.set()
         wait_state(h, body["request_id"], "completed")
         second = voice_body()
-        assert post(h, cid, second).status_code == 413
+        with monkeypatch.context() as patch:
+            patch.setattr("ada.streaming.MAX_REQUEST_ATTEMPTS", 0)
+            assert post(h, cid, second).status_code == 413
+        duplicate = voice_body(transcript=body["transcript"])
+        assert post(h, cid, duplicate).status_code == 409
         with h["sessions"].begin() as db:
             assert db.get(Request, (h["a_id"], second["request_id"])) is None
+            assert db.get(Request, (h["a_id"], duplicate["request_id"])) is None
             assert db.scalar(select(func.count()).select_from(VoiceInput)) == 1
             row = db.get(VoiceInput, (h["a_id"], body["request_id"]))
             row.original_text = "Changed storage without matching hash"
@@ -306,3 +312,38 @@ def test_populated_0013_upgrade_preserves_plain_text_completed_replay(harness):
         h["client"].get(f"/v1/requests/{old['request_id']}/voice-input", headers=h["a"]).status_code
         == 404
     )
+
+
+def test_reviewed_short_input_1001_works_and_first_replays(harness):
+    from history_fixture import seed_completed
+    from test_streaming import submit
+
+    from ada.voice_models import VoiceInput
+
+    h = harness
+    cid, _ = make_conversation(h)
+    provider = attach(h)
+    provider.release.set()
+    first = voice_body()
+    assert post(h, cid, first).status_code == 202
+    initial = wait_state(h, first["request_id"], "completed")
+    path = f"/v1/requests/{first['request_id']}/voice-input"
+    lineage = h["client"].get(path, headers=h["a"])
+    assert lineage.status_code == 200
+    seed_completed(h["sessions"], h["a_id"], first["request_id"])
+    for number in range(999, 1003):
+        value = voice_body()
+        assert post(h, cid, value).status_code == 202, number
+        wait_state(h, value["request_id"], "completed")
+    with h["sessions"]() as db:
+        assert db.scalar(select(func.count()).select_from(VoiceInput)) == 1002
+    assert post(h, cid, first).json() == initial
+    assert h["client"].get(path, headers=h["a"]).content == lineage.content
+    assert h["client"].get(path, headers=h["b"]).status_code == 404
+    assert len(provider.calls) == 5
+    text, accepted = submit(h, cid)
+    assert accepted.status_code == 202
+    wait_state(h, text, "completed")
+    other, _ = make_conversation(h, "b")
+    assert post(h, other, first, "b").status_code == 202
+    wait_state({**h, "a": h["b"]}, first["request_id"], "completed")

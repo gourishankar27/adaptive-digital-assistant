@@ -180,3 +180,38 @@ def test_populated_upgrade_preserves_old_voice_replay_and_schema_checks(harness)
     finally:
         p.release.set()
         h["app"].state.streaming.stop()
+
+
+def test_reviewed_long_input_1001_works_and_first_replays(harness):
+    from history_fixture import seed_completed
+    from test_streaming import submit
+
+    from ada.long_voice import LongVoiceInput
+
+    h = harness
+    cid, _ = make_conversation(h)
+    provider = attach(h)
+    provider.release.set()
+    first = body()
+    assert post(h, cid, first).status_code == 202
+    initial = wait_state(h, first["request_id"], "completed")
+    path = f"/v1/requests/{first['request_id']}/long-voice-input"
+    lineage = h["client"].get(path, headers=h["a"])
+    assert lineage.status_code == 200
+    seed_completed(h["sessions"], h["a_id"], first["request_id"])
+    for number in range(999, 1003):
+        value = body()
+        assert post(h, cid, value).status_code == 202, number
+        wait_state(h, value["request_id"], "completed")
+    with h["sessions"]() as db:
+        assert db.scalar(select(func.count()).select_from(LongVoiceInput)) == 1002
+    assert post(h, cid, first).json() == initial
+    assert h["client"].get(path, headers=h["a"]).content == lineage.content
+    assert h["client"].get(path, headers=h["b"]).status_code == 404
+    assert len(provider.calls) == 5
+    text, accepted = submit(h, cid)
+    assert accepted.status_code == 202
+    wait_state(h, text, "completed")
+    other, _ = make_conversation(h, "b")
+    assert post(h, other, first, "b").status_code == 202
+    wait_state({**h, "a": h["b"]}, first["request_id"], "completed")

@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-28 · Phase 33 A · built, phone test pending
+
+New text and both reviewed voice paths no longer count an owner's entire history. Attempt nine on the same request still fails without mutating the frozen answer. Android distinguishes legacy voice limits from request exhaustion. Host health reports verified backup time, bytes and growth separately from the latest failed attempt.
+77 targeted Python cases passed across focused runs, 97 Android JVM tests, lint and APK, Ruff, contracts and 72 web tests passed. Native PostgreSQL restore and concurrency, emulator and phone test 1 remain unverified.
+
 ## 2026-12-28 · Local implementation run
 
 [Checkpoint results](RUN-PROGRESS.md) and [remaining owner checks](OWNER-TODO.md)

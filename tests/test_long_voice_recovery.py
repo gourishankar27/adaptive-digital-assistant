@@ -38,6 +38,12 @@ def test_native_narrative_restore_replay_and_latest_owner_deletion(recovery_data
             original = wait_state(h, value["request_id"], "completed")
             route = f"/v1/requests/{value['request_id']}/long-voice-input"
             lineage = client.get(route, headers=h["a"]).json()
+            from history_fixture import seed_completed
+
+            seed_completed(sessions, owner, value["request_id"], copies=999)
+            latest_input = body()
+            assert post(h, cid, latest_input).status_code == 202
+            latest_result = wait_state(h, latest_input["request_id"], "completed")
             artifact = backup(url, binary, tmp_path, phrase, settings)["artifact"]
             manifest, _ = unpack(read_artifact(artifact, phrase))
             assert manifest["head"] == "0022" and "long_voice_inputs" in manifest["tables"]
@@ -67,12 +73,17 @@ def test_native_narrative_restore_replay_and_latest_owner_deletion(recovery_data
                         wait_state(restored_h, value["request_id"], "completed")["result"]
                         == original["result"]
                     )
+                    assert post(restored_h, cid, latest_input).status_code == 202
+                    assert (
+                        wait_state(restored_h, latest_input["request_id"], "completed")
+                        == latest_result
+                    )
                     assert not restored_provider.calls
             finally:
                 restored_engine.dispose()
             settings.deletion_worker_enabled = True
             preview = client.post("/v1/security/deletion-previews", headers=h["a"]).json()
-            assert preview["counts"]["long_voice_inputs"] == 1
+            assert preview["counts"]["long_voice_inputs"] == 1001
             deletion = {
                 "job_id": str(uuid4()),
                 "preview_id": preview["id"],

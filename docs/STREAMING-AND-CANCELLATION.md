@@ -92,7 +92,7 @@ Ollama supplies no independent remote GPU-stop acknowledgement in this contract.
 | Native NDJSON frame / received block | 16,384 / 65,536 bytes |
 | Retained stream events | Newest 256 per attempt; older sequence cursors expire |
 | Finished cursor availability | 24 hours after terminal publication |
-| Retained attempts | 8 per request; 1,000 per owner; quota rejection rolls back reservation |
+| Registered attempts | 8 per request ID, with no lifetime owner count. Rejection rolls back the new reservation |
 | Concurrent observers / database batch | 16 per process / 16 events |
 | Android observer buffer | One frame; bounded line/frame parsing |
 
@@ -103,10 +103,19 @@ Generation also has the configured native timeout and a checkpoint deadline.
 
 The 24-hour limit expires cursor access, **not physical data**. Checkpoints,
 provisional text, terminal snapshots and up to 256 rows per retained attempt remain
-stored under the count limits; this phase adds no timed erasure or account-wide
-deletion. Provisional text is private/incomplete, excluded from assistant history,
-ordinary source evidence and factual retrieval. Backups/account erasure require a
-separately selected retention policy; no automatic cleanup is claimed.
+stored until explicit deletion. A ninth attempt on one request returns HTTP 413
+`stream_history_limit`. A completed replay does not register another attempt.
+Ordinary text, reviewed short voice and reviewed long voice can continue with
+new request IDs without clearing history. Provisional text remains private
+and excluded from assistant history, ordinary evidence and factual retrieval.
+
+Host diagnostics report the last verified backup snapshot, encrypted archive
+size and change since the previous verified pair when available. Disk free
+space and the most recent failed backup attempt remain visible independently.
+The 256 MiB ceiling applies to the unencrypted archive payload. A verified pair
+is a recovery point. Only a successful isolated restore tests recovery.
+A database allocation failure returns HTTP 503 `database_not_ready`. Preserve
+the request ID and check status before resubmitting.
 
 ## Android and admin
 

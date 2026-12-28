@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from sqlalchemy import create_engine, text
 
-from ada.host_health import discretionary_reason, resources
+from ada.host_health import backup_state, discretionary_reason, resources
 from ada.host_security import (
     HostError,
     Singleton,
@@ -127,6 +127,7 @@ def run_backup(config, root, settings):
                 tables=len(manifest["tables"]),
                 seconds=receipt["seconds"],
                 bytes=artifact.stat().st_size,
+                previous_bytes=backup_state(root, config.backup_fresh_hours)["artifact_bytes"],
                 artifact_sha256=hashlib.sha256(artifact.read_bytes()).hexdigest(),
                 ledger_sha256=hashlib.sha256(ledger.read_bytes()).hexdigest(),
             )

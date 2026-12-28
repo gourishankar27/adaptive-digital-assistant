@@ -12,6 +12,7 @@ from sqlalchemy import create_engine, text
 
 from ada.host_security import timestamp
 from ada.monitoring import ProviderProbe, _probe_logging, model_key
+from ada.operations import MAX_BYTES
 from ada.providers import FakeProvider, OllamaProvider
 from ada.schema import SCHEMA_HEAD
 
@@ -186,6 +187,10 @@ def backup_state(root, fresh_hours):
     result = {
         "state": "missing",
         "last_verified_at": None,
+        "snapshot_at": None,
+        "artifact_bytes": None,
+        "growth_bytes": None,
+        "payload_limit_bytes": MAX_BYTES,
         "age_seconds": None,
         "last_attempt": None,
         "ledger_verified_at": None,
@@ -215,6 +220,16 @@ def backup_state(root, fresh_hours):
             name = receipt[key]
             if Path(name).name != name or not (Path(receipt["directory"]) / name).is_file():
                 result["state"] = "artifact_missing"
+        if result["state"] != "artifact_missing":
+            snapshot = receipt.get("snapshot_at")
+            if type(snapshot) is int and 0 <= snapshot <= checked:
+                result["snapshot_at"] = snapshot
+            size = receipt.get("bytes")
+            prior = receipt.get("previous_bytes")
+            if type(size) is int and size > 0:
+                result["artifact_bytes"] = size
+                if type(prior) is int and prior > 0:
+                    result["growth_bytes"] = size - prior
     except (OSError, ValueError, KeyError, TypeError):
         pass
     try:

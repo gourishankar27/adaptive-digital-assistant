@@ -128,12 +128,16 @@ unchanged. A populated voice history cannot be downgraded; lower history guards
 also run before any voice-table DDL. Intended application installation is pending;
 the configured database was read as **0005** during this phase and was not changed.
 
-The server caps voice history at **1,000 reviewed inputs per owner**. Text fields
-are bounded at 4,000 Unicode code points and duration at 1–60,000 milliseconds.
-The transcript remains part of durable private request lineage. The count bound
-is not an automatic deletion policy. This phase adds no server deletion or account/
-backup erasure path. **Discard voice draft** deletes the local encrypted review
-draft; logout/account changes clear local private state. It does not delete a
+Reviewed short and long inputs have **no lifetime count limit**. Short input
+remains bounded at 4,000 Unicode code points and 1–60,000 milliseconds.
+Long input retains its own segment, duration and review requirements.
+Both share the eight-attempt guard for one request ID. A legacy
+`voice_history_limit` or `long_voice_history_limit` response means the server
+requires an update. Preserve the separate review draft. Clearing history is
+unnecessary. Submitted transcripts remain part of private request lineage.
+
+**Discard voice draft** deletes the local encrypted review draft. Logout or an
+account change clears local private state. These actions do not delete a
 submitted request or its server lineage. Keep retained transcript text under the
 same private database/backup controls as chat evidence. Nothing private is logged.
 

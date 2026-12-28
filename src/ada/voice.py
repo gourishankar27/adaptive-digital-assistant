@@ -3,14 +3,12 @@
 import hashlib
 import json
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from ada.errors import ServiceError
 from ada.evidence import content_hash
 from ada.models import Conversation, Event, SourceVersion, User, now_ms
 from ada.voice_models import VoiceInput
-
-MAX_VOICE_INPUTS = 1000
 
 
 class VoiceService:
@@ -32,11 +30,6 @@ class VoiceService:
                     raise ServiceError(409, "idempotency_key_reused")
                 return
             db.scalar(select(User).where(User.id == owner).with_for_update())
-            count = db.scalar(
-                select(func.count()).select_from(VoiceInput).where(VoiceInput.owner_id == owner)
-            )
-            if count >= MAX_VOICE_INPUTS:
-                raise ServiceError(413, "voice_history_limit")
             conversation = db.get(Conversation, cid)
             event = db.scalar(
                 select(Event).where(

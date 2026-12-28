@@ -223,3 +223,33 @@ def test_owned_job_close_stops_only_assigned_children():
             if process.poll() is None:
                 process.terminate()
                 process.wait(timeout=10)
+
+
+def test_storage_reports_growth_and_last_verified_pair_despite_failed_attempt(tmp_path):
+    from ada.host_health import backup_state
+    from ada.host_security import timestamp
+
+    now = timestamp()
+    receipt = {
+        "state": "verified",
+        "verified_at": now,
+        "snapshot_at": now - 1000,
+        "directory": tmp_path.as_posix(),
+        "artifact": "archive",
+        "ledger": "ledger",
+        "bytes": 174,
+        "previous_bytes": 159,
+    }
+    for name in ("archive", "ledger"):
+        (tmp_path / name).write_bytes(b"x" * 174)
+    (tmp_path / "backup-latest.json").write_text(json.dumps(receipt))
+    (tmp_path / "backup-attempt.json").write_text(json.dumps({"state": "failed"}))
+    status = backup_state(tmp_path, 26)
+    assert status["state"] == "current" and status["last_attempt"] == "failed"
+    assert status["snapshot_at"] == now - 1000
+    assert status["artifact_bytes"] == 174 and status["growth_bytes"] == 15
+    assert status["payload_limit_bytes"] == 256 * 1024 * 1024
+    assert "directory" not in status and "ledger" not in status
+    (tmp_path / "ledger").unlink()
+    status = backup_state(tmp_path, 26)
+    assert status["state"] == "artifact_missing" and status["snapshot_at"] is None

@@ -14,7 +14,6 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
-    func,
     select,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -182,13 +181,6 @@ class LongVoiceService:
                 if previous.input_hash != binding:
                     raise ServiceError(409, "idempotency_key_reused")
                 return
-            count = db.scalar(
-                select(func.count())
-                .select_from(LongVoiceInput)
-                .where(LongVoiceInput.owner_id == owner)
-            )
-            if count >= 1000:
-                raise ServiceError(413, "long_voice_history_limit")
             conversation = db.get(Conversation, cid)
             event = db.scalar(
                 select(Event).where(

@@ -34,6 +34,8 @@ def stream_router(service, current_user, error_responses, chat_input, request_ou
     submit.__annotations__["body"] = chat_input
     router.post(
         "/conversations/{conversation_id}/stream-requests",
+        description="At most eight attempts per request ID. No owner lifetime limit. "
+        "HTTP 413 stream_history_limit rejects further attempts without changing prior status.",
         status_code=202,
         response_model=StreamStatus,
         responses=errors,

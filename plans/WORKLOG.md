@@ -5027,3 +5027,11 @@ suite was run (documentation only). Earlier commits still contain the old values
   It passed, with Ruff check and format clean. No test assertion changed.
   PostgreSQL-dependent tests lacked an active disposable database. Skips
   were not counted as passes. Proceed to 33 A.
+
+### 2026-12-28 — Phase 33 A — Remove lifetime caps on streams and reviewed voice
+
+- New text and both reviewed voice paths no longer count an owner's entire history. Attempt nine on the same request still fails without mutating the frozen answer. Android distinguishes legacy voice limits from request exhaustion. Host health reports verified backup time, bytes and growth separately from the latest failed attempt.
+- Updated the stream and voice guides, three OpenAPI operation descriptions and generated web types. Existing requests, evidence, scopes, messages, database head 0022, prompts, v8 backups and cursor retention are unchanged. The old owner-quota tests now force the surviving admission guard to reject the reservation. Their rollback and corruption assertions remain. Added a real ninth retry and duplicate transcript collision.
+- On the original code text, short voice and long voice failed at 1,001 with 413. Loopback TCP also failed. After removing just the common guard, both independent voice guards still failed. All passed after removal. Each path reached 1,002, including restart/replay and owner isolation checks. Five SQLite registration samples per size gave medians of 0.683 ms before and 0.672 ms after 1,000 extra turns. The query trace saw no owner-wide attempt count. Real SQLite page exhaustion returned a sanitized 503 and rolled back. The 256 MiB encrypted round trip passed and the next byte was rejected while preserving the previous copy. Focused Python results comprise 3 initial controls, 2 disk checks, 2 stream retries, 3 voice and receipt retries and 67 further checks. Two initially failing Android regressions passed and the expanded 97-test run passed. Debug lint and APK, 299-file Ruff checks, generated contract check, typecheck, web lint, 72 tests and build passed.
+- The PostgreSQL, Playwright and emulator restrictions recorded at preparation still apply. Added a native encrypted restore regression for 1,001 long inputs. It requires the isolated PostgreSQL fixture. Phone test 1 remains open. No data was purged.
+- Next checkpoint — 33 B.

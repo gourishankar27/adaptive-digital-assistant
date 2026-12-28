@@ -2315,7 +2315,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Submit */
+        /**
+         * Submit
+         * @description At most eight attempts per request ID. No owner lifetime limit. HTTP 413 stream_history_limit rejects further attempts without changing prior status.
+         */
         post: operations["submit_v1_conversations__conversation_id__stream_requests_post"];
         delete?: never;
         options?: never;
@@ -2383,7 +2386,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Submit Long */
+        /**
+         * Submit Long
+         * @description Reviewed long voice follows the per-request retry limit. No lifetime voice count. Transcript bounds and owner checks apply.
+         */
         post: operations["submit_long_v1_conversations__conversation_id__long_voice_requests_post"];
         delete?: never;
         options?: never;
@@ -2417,7 +2423,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Submit */
+        /**
+         * Submit
+         * @description Reviewed voice follows the per-request retry limit. No lifetime voice count. Transcript bounds and owner checks apply.
+         */
         post: operations["submit_v1_conversations__conversation_id__voice_requests_post"];
         delete?: never;
         options?: never;

@@ -16,13 +16,32 @@ Keep one server worker, the existing request fingerprint, owner lock order, stre
 
 ## A. Remove the lifetime limits first
 
+**Implementation contract.** Keep the existing `requests`, `stream_attempts`,
+`stream_events`, `events`, `sources`, `source_versions`, `voice_inputs` and
+`long_voice_inputs` schema. No added columns, routes, payload fields or prompt
+versions. All three authenticated POSTs under `/v1/conversations/{conversation_id}/`
+(`stream-requests`, `voice-requests`, `long-voice-requests`) return the existing
+202 stream status. The ninth registered attempt on a single request returns 413
+`stream_history_limit`. Earlier servers can also report `voice_history_limit` or
+`long_voice_history_limit`. Preserve the pending content for review. A failed
+database allocation returns 503 `database_not_ready` without partial registration.
+The existing GET status and input routes keep their original owner checks.
+Host diagnostics expose only snapshot time, encrypted archive bytes, change
+since the last verified pair and the payload ceiling. The snapshot is a
+verified backup point, not evidence of a completed restore rehearsal.
+
+Tests include the three 1,001 crossings, real TCP restart, ninth attempt,
+SQLite pager exhaustion, backup boundary, receipt growth and Android history
+error wording. Record timing as a diagnostic. Query shape is the regression
+guard because machine load makes a fixed millisecond threshold unreliable.
+
 | Change surface | Planned change | Invariant to prove |
 |---|---|---|
 | [streaming.py](../src/ada/streaming.py#L61), [stream_models.py](../src/ada/stream_models.py), [service.py](../src/ada/service.py#L340) | Remove `MAX_OWNER_ATTEMPTS = 1000`, the owner-wide count query and its rejection branch. Retain the per-request check and transactional registration. | One owner can create new request IDs indefinitely while resources are available. Attempt 9 on a single ID still hits the existing eight-attempt guard. |
 | [voice.py](../src/ada/voice.py#L28), [long_voice.py](../src/ada/long_voice.py#L176) | Remove `MAX_VOICE_INPUTS` and the separate literal `count >= 1000` with their owner counts. Keep duplicate binding, validation, authorization, epoch checks where supported and locking. | Reviewed short and long inputs 1,001 work independently. Neither path can evade transcript limits or relabel evidence. |
 | [stream_api.py](../src/ada/stream_api.py), [voice_api.py](../src/ada/voice_api.py), Android `data/AdaApi.kt` and `ui/ChatViewModel.kt` | Keep current routes, status lookup, ID conflicts and compatibility with older servers. Explain request retry exhaustion separately from legacy voice limits. | No suggestion to erase history. Distinct UI for interrupted, running, rejected and completed turns. An old server remains understandable. |
 
-**Retention.** A completed or running duplicate already returns current status. A new registered attempt, including a failed one, contributes to today's owner count. A cursor can expire after 24 hours from completion or fall behind the last 256 events during a stream. Neither rule makes the attempt disposable. Removing the checks needs no data purge, schema change or reset. Preserve the final reply, request, evidence, attempt, cancellation receipt and current replay behavior. Never edit released migrations.
+**Retention.** A completed or running duplicate already returns current status. Each registered attempt, including a failed one, counts only toward its own request limit. A cursor can expire after 24 hours from completion or fall behind the last 256 events during a stream. Neither rule makes the attempt disposable. Removing the checks needs no data purge, schema change or reset. Preserve the final reply, request, evidence, attempt, cancellation receipt and current replay behavior. Never edit released migrations.
 
 **Storage is a separate problem.** Report aggregate growth and last successful restore point in existing host diagnostics. Exercise backups approaching the current 256 MiB payload boundary before extended use. If a backup cannot be created, display the failure and retain the last good copy. Track bytes and usable disk space, not message totals. Reject a new allocation cleanly on actual space exhaustion and roll back the reservation. Never silently evict transcripts or disable reading. If storage needs it, propose a separate bounded cleanup of already-expired terminal event payloads after proving status, cursor behavior, replay, backup and deletion invariants. It is independent of removing the checks.
 

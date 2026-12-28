@@ -6,6 +6,8 @@ private copy, with no credentials, conversation text or personal identifiers.
 
 ## Phone tests
 
+Phase 33 A — The server and client regression checks cover synthetic threshold crossings. Test 1 below still needs a validation phone and a disposable server.
+
 ### 1. Phase 33 A–B · reviewed messages and sign-in
 
 Build to install — separate validation debug APK for the Phase 33 commit,

@@ -35,7 +35,18 @@ def fixture_app():
 
 
 def test_actual_tcp_detach_reconnect_cancel_and_inflight_revocation(harness):
+    from conftest import make_conversation
+    from history_fixture import seed_completed
+    from test_streaming import attach, submit, wait_state
+
     h = harness
+    # The actual TCP server must still accept request 1,001 after a restart.
+    history, _ = make_conversation(h)
+    attach(h).release.set()
+    first, accepted = submit(h, history)
+    assert accepted.status_code == 202
+    early = wait_state(h, first, "completed")
+    seed_completed(h["sessions"], h["a_id"], first, copies=999)
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -77,6 +88,10 @@ def test_actual_tcp_detach_reconnect_cancel_and_inflight_revocation(harness):
                     time.sleep(0.05)
                 else:
                     raise AssertionError("owned stream server did not become ready")
+                assert (
+                    client.get(f"/v1/requests/{first}/stream-status", headers=h["a"]).json()
+                    == early
+                )
                 p = client.post("/v1/personalities", headers=h["a"], json={}).json()["id"]
                 cid = client.post(
                     "/v1/conversations", headers=h["a"], json={"personality_id": p}

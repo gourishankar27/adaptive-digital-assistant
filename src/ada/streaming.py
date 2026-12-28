@@ -16,7 +16,6 @@ from ada.stream_provider import MAX_TEXT_BYTES
 ACTIVE = ("running", "cancel_requested")
 RETAIN_EVENTS = 256
 RETENTION_MS = 86400000
-MAX_OWNER_ATTEMPTS = 1000
 MAX_REQUEST_ATTEMPTS = 8
 
 
@@ -61,11 +60,6 @@ class StreamingService:
     def register(self, db, request):
         # Called in the same transaction as the old request/source/context reservation.
         db.scalar(select(User).where(User.id == request.owner_id).with_for_update())
-        owner_count = db.scalar(
-            select(func.count())
-            .select_from(StreamAttempt)
-            .where(StreamAttempt.owner_id == request.owner_id)
-        )
         request_count = db.scalar(
             select(func.count())
             .select_from(StreamAttempt)
@@ -73,7 +67,7 @@ class StreamingService:
                 StreamAttempt.owner_id == request.owner_id, StreamAttempt.request_id == request.id
             )
         )
-        if owner_count >= MAX_OWNER_ATTEMPTS or request_count >= MAX_REQUEST_ATTEMPTS:
+        if request_count >= MAX_REQUEST_ATTEMPTS:
             raise ServiceError(413, "stream_history_limit")
         row = StreamAttempt(
             owner_id=request.owner_id,

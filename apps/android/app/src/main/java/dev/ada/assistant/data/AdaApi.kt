@@ -405,7 +405,7 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
     private val safeErrorCodes = setOf(
         "attempt_superseded", "stream_cursor_expired", "invalid_stream_cursor", "streaming_unavailable", "stream_history_limit", "stream_observer_capacity_busy", "request_cancelled", "response_too_large",
         "preference_revision_changed", "expression_session_changed", "expression_signal_stale", "expression_requires_prompt_upgrade", "expression_receipt_limit",
-        "voice_input_not_found", "voice_history_limit", "voice_lineage_unavailable",
+        "voice_input_not_found", "voice_history_limit", "long_voice_history_limit", "voice_lineage_unavailable",
         "idempotency_key_reused", "retry_history_changed", "request_in_progress", "conversation_busy",
         "request_conflict", "request_superseded", "unsupported_prompt_upgrade", "message_exceeds_context_budget",
         "provider_unavailable", "model_not_found", "provider_timeout", "invalid_response", "interrupted",

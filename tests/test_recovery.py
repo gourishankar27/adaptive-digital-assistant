@@ -406,3 +406,17 @@ def test_populated_restore_replay_revocation_and_latest_deletion_ledger(
             )
         )
     engine.dispose()
+
+
+def test_real_backup_size_boundary_never_overwrites_prior_pair(tmp_path):
+    from ada.operations import MAX_BYTES
+
+    phrase = "Synthetic size boundary fixture"
+    original = write_artifact(tmp_path / "previous.adaenc", b"prior snapshot", phrase)
+    assert MAX_BYTES == 256 * 1024 * 1024
+    target = write_artifact(tmp_path / "boundary.adaenc", bytes(MAX_BYTES), phrase)
+    assert len(read_artifact(target, phrase)) == MAX_BYTES
+    with pytest.raises(RecoveryError):
+        write_artifact(tmp_path / "too-large.adaenc", bytes(MAX_BYTES + 1), phrase)
+    assert not (tmp_path / "too-large.adaenc").exists()
+    assert read_artifact(original, phrase) == b"prior snapshot"
