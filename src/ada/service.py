@@ -13,8 +13,10 @@ from ada.memory import time_ms
 from ada.models import Conversation, PromptChange, Request, RetrievalTrace, now_ms
 from ada.personality import (
     DOCUMENT_PROMPT_VERSIONS,
+    IDENTITY_PROMPT_VERSION,
     PROMPT_VERSION,
     QUALITY_PROMPT_VERSION,
+    QUALITY_PROMPT_VERSIONS,
     RETRIEVAL_PROMPT_VERSIONS,
     build_prompt,
 )
@@ -190,7 +192,7 @@ class ChatService:
             else:
                 remaining -= needed
         # Complete pairs only. Failed/in-flight turns remain evidence, not model history.
-        quality = conversation.prompt_version == QUALITY_PROMPT_VERSION
+        quality = conversation.prompt_version in QUALITY_PROMPT_VERSIONS
         rows = db.scalars(
             select(Request)
             .where(
@@ -461,7 +463,7 @@ class ChatService:
         return attempt, messages, None
 
     def upgrade_prompt(self, owner, conversation_id, *, target=PROMPT_VERSION):
-        if target not in (PROMPT_VERSION, QUALITY_PROMPT_VERSION):
+        if target not in (PROMPT_VERSION, *QUALITY_PROMPT_VERSIONS):
             raise ServiceError(409, "unsupported_prompt_upgrade")
         with self.sessions.begin() as db:
             conversation = db.scalar(
@@ -481,7 +483,11 @@ class ChatService:
                 "ada-baseline-v1",
                 "ada-baseline-v2",
                 "ada-baseline-v3",
-            ) + ((PROMPT_VERSION,) if target == QUALITY_PROMPT_VERSION else ())
+            )
+            if target in QUALITY_PROMPT_VERSIONS:
+                supported += (PROMPT_VERSION,)
+            if target == IDENTITY_PROMPT_VERSION:
+                supported += (QUALITY_PROMPT_VERSION,)
             if conversation.prompt_version not in supported:
                 raise ServiceError(409, "unsupported_prompt_upgrade")
             active = db.scalar(

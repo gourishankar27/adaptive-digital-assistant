@@ -26,7 +26,7 @@ from ada.learning_models import (
 )
 from ada.memory import owned_scope
 from ada.models import Event, Request, Source, SourceVersion, User, now_ms
-from ada.personality import QUALITY_PROMPT_VERSION, RETRIEVAL_PROMPT_VERSIONS
+from ada.personality import QUALITY_PROMPT_VERSIONS, RETRIEVAL_PROMPT_VERSIONS
 from ada.proposals import canonical, fingerprint
 from ada.retrieval import plan_query
 
@@ -567,7 +567,7 @@ class LearningService:
         cutoff = min(self.clock(), plan["as_of"])
         terms = set(re.findall(r"\w{3,}", content.casefold())) - STOP_WORDS
         snapshot["continuity_reason"] = "no_relevant_authorized_episode"
-        quality = conversation.prompt_version == QUALITY_PROMPT_VERSION
+        quality = conversation.prompt_version in QUALITY_PROMPT_VERSIONS
         episodes = db.scalars(
             select(Episode)
             .where(

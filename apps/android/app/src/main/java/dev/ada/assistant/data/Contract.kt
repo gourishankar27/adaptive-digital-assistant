@@ -65,7 +65,13 @@ val adaJson = Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefa
     val work_protocol: String = "unsupported",
     val pdf_ingestion: String = "disabled",
     val device_draft_sync:String="disabled",
+    val identity_prompt_version: String? = null,
 )
+
+fun CapabilitiesDto.offersIdentity(version: String): Boolean =
+    identity_prompt_version == "ada-baseline-v6" && version in setOf(
+        "ada-baseline-v1", "ada-baseline-v2", "ada-baseline-v3", "ada-baseline-v4", "ada-baseline-v5"
+    )
 @Serializable data class PersonalitySnapshotDto(
     val name: String, val style: String, val warmth: String, val detail: String,
 )

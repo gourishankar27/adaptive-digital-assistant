@@ -72,7 +72,7 @@ from ada.models import (
 )
 from ada.monitoring import Monitoring, admin_router
 from ada.passwords import PasswordSessions
-from ada.personality import PROMPT_VERSION, build_prompt
+from ada.personality import IDENTITY_PROMPT_VERSION, PROMPT_VERSION, build_prompt
 from ada.proposal_api import proposal_router
 from ada.proposals import ProposalService
 from ada.providers import FakeProvider
@@ -503,6 +503,7 @@ def create_app(settings=None, provider=None, sessions=None):
             "answer_quality": "ada-quality-context-v1",
             "calendar_windows": "ada-time-window-v1",
             "quality_prompt_version": "ada-baseline-v5",
+            "identity_prompt_version": IDENTITY_PROMPT_VERSION,
             "device_credentials": "ada-device-credentials-v1",
             "web_research": "ada-web-research-v1"
             if app.state.research.broker.available

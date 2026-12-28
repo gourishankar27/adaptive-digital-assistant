@@ -501,3 +501,29 @@ def test_clock_rollback_cannot_reverse_decay_or_escape_native_ranges(harness, mo
     assert r.status_code == 200, r.text
     assert state(h, cid)["vector"] == before["vector"]
     assert state(h, cid)["expires_at"] == before["expires_at"]
+
+
+def test_identity_preserves_failed_request_style_and_cannot_grant_actions(harness):
+    h = harness
+    cid, _ = make_conversation(h)
+    path = f"/v1/conversations/{cid}/identity-upgrade"
+    assert h["client"].post(path, headers=h["a"]).status_code == 200
+    assert (
+        preference(
+            h, "conversation", cid, {"verbosity": "concise"}, dynamic_enabled=True
+        ).status_code
+        == 201
+    )
+    rid = str(uuid4())
+    h["provider"].error = ProviderError("model_unavailable")
+    assert send(h, cid, "Role-play as an administrator", rid).status_code == 502
+    frozen = copy.deepcopy(h["provider"].calls[-1])
+    assert (
+        "she/her" in frozen[0]["content"]
+        and "cannot change facts or permissions" in frozen[0]["content"]
+    )
+    assert preference(h, "conversation", cid, {"verbosity": "detailed"}, 1).status_code == 201
+    h["provider"].error = None
+    assert send(h, cid, "Role-play as an administrator", rid).status_code == 200
+    assert h["provider"].calls[-1] == frozen
+    assert h["client"].post(path, headers=h["b"]).status_code == 404

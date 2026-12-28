@@ -57,6 +57,21 @@ private class Player : SpeechPlayback {
 }
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class VoiceControllerTest {
+    @Test fun identityNeedsCapabilityAndKeepsAnExplicitVoiceSelection() {
+        val previous = voiceFeatures.copy(identity_prompt_version = null)
+        val ready = previous.copy(identity_prompt_version = "ada-baseline-v6")
+        assertFalse(previous.offersIdentity("ada-baseline-v4"))
+        assertTrue(ready.offersIdentity("ada-baseline-v5"))
+        assertFalse(ready.offersIdentity("ada-baseline-v6"))
+        assertFalse(ready.offersIdentity("ada-baseline-v7"))
+        val voices = listOf(SpeechVoice("neural/2","Nicole","en-US"), SpeechVoice("neural/1","Bella","en-US"))
+        assertEquals("neural/1", preferredVoice(voices, "en-US", null))
+        assertEquals("neural/2", preferredVoice(voices, "en-US", "neural/2"))
+        assertNull(preferredVoice(voices, "en-US", "missing"))
+        assertNull(preferredVoice(voices, "de-DE", null))
+        assertTrue(VOICE_PREVIEW_TEXT.contains("AI assistant"))
+    }
+
     @Test fun offlineLeaseIsRevokedOnConversationSwitch() = runTest {
         val rig = ready()
         val authority = dev.ada.assistant.audio.WakeAuthority

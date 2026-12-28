@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from ada.contracts import PromptUpgradeOutput
 from ada.errors import ServiceError
 from ada.models import Request, RetrievalTrace
-from ada.personality import QUALITY_PROMPT_VERSION
+from ada.personality import IDENTITY_PROMPT_VERSION, QUALITY_PROMPT_VERSION
 from ada.retrieval import lock_scope_for_retrieval
 from ada.temporal import (
     TimeResolution,
@@ -53,6 +53,14 @@ def quality_router(service, sessions, current_user, error_responses):
     )
     def upgrade(conversation_id: UUID, owner: principal):
         return service.upgrade_prompt(owner, str(conversation_id), target=QUALITY_PROMPT_VERSION)
+
+    @router.post(
+        "/v1/conversations/{conversation_id}/identity-upgrade",
+        response_model=PromptUpgradeOutput,
+        responses=errors,
+    )
+    def upgrade_identity(conversation_id: UUID, owner: principal):
+        return service.upgrade_prompt(owner, str(conversation_id), target=IDENTITY_PROMPT_VERSION)
 
     @router.get(
         "/v1/requests/{request_id}/quality-context",

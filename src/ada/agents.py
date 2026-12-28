@@ -25,6 +25,7 @@ from ada.errors import ServiceError
 from ada.evidence import content_hash
 from ada.memory import owned_scope, time_ms
 from ada.models import Conversation, now_ms
+from ada.personality import IDENTITY_POLICY, IDENTITY_PROMPT_VERSION
 from ada.providers import ProviderError
 from ada.tools import REGISTRY, execute_tool, source_result
 
@@ -276,7 +277,13 @@ class AgentService:
                     messages=[
                         {
                             "role": "system",
-                            "content": POLICY + canonical(conv.personality_snapshot),
+                            "content": (
+                                IDENTITY_POLICY
+                                if conv.prompt_version == IDENTITY_PROMPT_VERSION
+                                else ""
+                            )
+                            + POLICY
+                            + canonical(conv.personality_snapshot),
                         },
                         {"role": "user", "content": body.task},
                     ],

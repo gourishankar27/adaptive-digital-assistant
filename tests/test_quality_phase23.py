@@ -265,3 +265,92 @@ def test_failed_retry_and_unsupported_prompt_never_receive_new_policy(harness):
         h["client"].post(f"/v1/conversations/{cid}/quality-upgrade", headers=h["a"]).status_code
         == 409
     )
+
+
+def test_identity_versions_keep_exact_older_bytes_and_agent_eligibility():
+    import hashlib
+
+    from ada.agent_provider import COMPATIBLE_CHAT_PROMPTS
+    from ada.personality import DOCUMENT_PROMPT_VERSIONS, RETRIEVAL_PROMPT_VERSIONS, build_prompt
+
+    for version, digest in enumerate(
+        [
+            "76c2f79c9f4c386a22854a7c98d618bb649e0beca24aadd834bfda08e27d2dce",
+            "86357598c5021429a6c000f4eddd32de375632af6dfb1bef48aec7dc1fc61885",
+            "6887991ef1cc229c0f273e796f15f9a9df508a0633113bd1b01f08007a03319e",
+        ],
+        3,
+    ):
+        prompt = build_prompt({}, version=f"ada-baseline-v{version}")
+        assert hashlib.sha256(prompt.encode()).hexdigest() == digest
+    v6 = "ada-baseline-v6"
+    assert v6 in DOCUMENT_PROMPT_VERSIONS & RETRIEVAL_PROMPT_VERSIONS
+    assert v6 in COMPATIBLE_CHAT_PROMPTS
+    prompt = build_prompt({"name": "Synthetic operator"}, version=v6)
+    for part in (
+        "she/her",
+        "AI assistant",
+        "human",
+        "permissions",
+        "ada-quality-context-v1",
+        "imported_untrusted",
+    ):
+        assert part in prompt
+    with pytest.raises(ValueError):
+        build_prompt({}, version="ada-baseline-v7")
+
+
+def test_identity_upgrade_owner_only_monotone_audited_and_preserves_prior_turn(harness):
+    h = harness
+    client = h["client"]
+    cid, _ = make_conversation(h)
+    old = send(h, cid, "Synthetic fixture").json()
+    base = f"/v1/conversations/{cid}"
+    path = base + "/identity-upgrade"
+    assert client.post(path).status_code == 401
+    assert client.post(path, headers=h["b"]).status_code == 404
+    assert (
+        client.get("/v1/capabilities", headers=h["a"]).json()["identity_prompt_version"]
+        == "ada-baseline-v6"
+    )
+    assert client.post(base + "/quality-upgrade", headers=h["a"]).status_code == 200
+    before = client.get(base, headers=h["a"]).json()
+    upgraded = client.post(path, headers=h["a"]).json()
+    assert upgraded == {
+        "id": cid,
+        "prompt_version": "ada-baseline-v6",
+        "revision": before["revision"] + 1,
+    }
+    assert client.post(path, headers=h["a"]).json() == upgraded
+    assert client.post(base + "/quality-upgrade", headers=h["a"]).status_code == 409
+    assert client.post(base + "/prompt-upgrade", headers=h["a"]).status_code == 409
+    assert send(h, cid, "Synthetic fixture", old["request_id"]).json() == old
+    assert send(h, cid, "What is your identity?").status_code == 200
+    assert "she/her" in h["provider"].calls[-1][0]["content"]
+    with h["sessions"]() as db:
+        changes = list(db.scalars(select(PromptChange).where(PromptChange.conversation_id == cid)))
+        assert len(changes) == 2
+        row = next(change for change in changes if change.new_version == "ada-baseline-v6")
+        assert row.previous_version == "ada-baseline-v5" and "she/her" not in row.previous_prompt
+        assert row.new_prompt == db.get(Conversation, cid).system_prompt
+
+
+def test_identity_upgrade_rejects_an_active_turn_and_fences_old_failure(harness):
+    from ada.models import Request
+    from ada.providers import ProviderError
+
+    h = harness
+    cid, _ = make_conversation(h)
+    path = f"/v1/conversations/{cid}/identity-upgrade"
+    rid = str(uuid4())
+    h["provider"].error = ProviderError("model_unavailable")
+    assert send(h, cid, request_id=rid).status_code == 502
+    with h["sessions"].begin() as db:
+        db.get(Request, (h["a_id"], rid)).status = "running"
+    assert h["client"].post(path, headers=h["a"]).status_code == 409
+    with h["sessions"].begin() as db:
+        db.get(Request, (h["a_id"], rid)).status = "failed"
+    assert h["client"].post(path, headers=h["a"]).status_code == 200
+    h["provider"].error = None
+    assert send(h, cid, request_id=rid).status_code == 409
+    assert len(h["provider"].calls) == 1

@@ -181,6 +181,7 @@ interface AdaApi {
     suspend fun researchOperation(connection: ConnectionCredential, id: UUID, operation: ResearchOperation): ApiResult<ResearchRunDto> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun saveResearchNote(connection: ConnectionCredential, id: UUID, body: String): ApiResult<DocumentUploadDto> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun researchSource(connection: ConnectionCredential, id: UUID, receipt: UUID): ApiResult<WebSnapshotDto> = ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun upgradeIdentityPrompt(connection: ConnectionCredential, id: UUID): ApiResult<PromptUpgradeDto> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun upgradeQualityPrompt(connection: ConnectionCredential, id: UUID): ApiResult<PromptUpgradeDto> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun retrieveWindow(connection: ConnectionCredential, scope: UUID, body: WindowRetrieveInputDto): ApiResult<WindowRetrievalDto> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun send(connection: ConnectionCredential, conversation: UUID, body: ChatInputDto): ApiResult<RequestDto>
@@ -520,6 +521,7 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
     }
     override suspend fun saveResearchNote(connection: ConnectionCredential, id: UUID, body: String) = call<DocumentUploadDto>(connection, "research-runs/$id/save-note", body)
     override suspend fun researchSource(connection: ConnectionCredential, id: UUID, receipt: UUID) = call<WebSnapshotDto>(connection, "research-runs/$id/sources/$receipt")
+    override suspend fun upgradeIdentityPrompt(connection: ConnectionCredential, id: UUID) = call<PromptUpgradeDto>(connection, "conversations/$id/identity-upgrade", "{}")
     override suspend fun upgradeQualityPrompt(connection: ConnectionCredential, id: UUID) = call<PromptUpgradeDto>(connection, "conversations/$id/quality-upgrade", "{}")
     override suspend fun retrieveWindow(connection: ConnectionCredential, scope: UUID, body: WindowRetrieveInputDto) = call<WindowRetrievalDto>(connection, "scopes/$scope/retrieve-window", adaJson.encodeToString(body))
     override suspend fun send(connection: ConnectionCredential, conversation: UUID, body: ChatInputDto): ApiResult<RequestDto> {

@@ -244,7 +244,7 @@ import dev.ada.assistant.audio.WakePreference
             }
         }
         FlowRow { listOf(.75f, 1f, 1.25f, 1.5f).forEach { speed -> AdaChoiceChip(speed == state.speed, "${speed}×", { vm.voice.speed(speed) }) } }
-        if (state.voiceId == null) Text("No voice matches the default en-US language. Choose an installed voice explicitly; ADA will not switch languages for you.")
+        if (state.voiceId == null) Text("The selected voice or language is unavailable. Choose a local alternative or continue with text.")
         AdaOutlinedButton(onClick = vm.voice::previewVoice, enabled = state.voiceId != null && !vm.voice.captureActive,
             modifier = Modifier.testTag("voice-preview")) { Text("Preview voice") }
     }

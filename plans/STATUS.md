@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-28 · Phase 34 C · built, phone test pending
+
+Conversation owners can opt into v6 in Android or the API. V6 includes v5 quality ranking, retrieval, eligible tools and AI identity. It retains exact v3–v5 prompt construction, authority, retries and replay. The approved English pack prefers Bella when no voice was chosen.
+806 passed, 639 skipped in full pytest, Ruff clean. 369 JVM tests per Android variant, lint, both APK builds and 72 web tests passed. Phone test 4, emulator, PostgreSQL, browser integration and real-model identity checks remain open.
+
 ## 2026-12-28 · Phase 34 B · built and checked
 
 Chat, stream, extraction, consolidation, native agents, Calendar and reflection use the validated keep-alive profile. Structured adapters share the chosen context with the existing 8192-token floor. Embeddings remain independent.

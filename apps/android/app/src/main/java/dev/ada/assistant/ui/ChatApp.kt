@@ -102,6 +102,7 @@ import dev.ada.assistant.data.ApiFailure
 import dev.ada.assistant.data.EventDto
 import dev.ada.assistant.data.hasAgentTools
 import dev.ada.assistant.data.hasEpisodes
+import dev.ada.assistant.data.offersIdentity
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -555,6 +556,7 @@ private fun ConversationContext(state: ChatState, vm: ChatViewModel, maximumHeig
     val scope = state.scopes.items.firstOrNull { it.id == conversation.scope_id }
     var contextDetails by remember(conversation.id) { mutableStateOf(false) }
     var confirmUpgrade by remember(conversation.id) { mutableStateOf(false) }
+    var confirmIdentity by remember(conversation.id) { mutableStateOf(false) }
     var confirmQuality by remember(conversation.id) { mutableStateOf(false) }
     val scroll = rememberScrollState()
     val scrolling = if (scrollWithin) Modifier.heightIn(max = maximumHeight).verticalScroll(scroll) else Modifier
@@ -571,11 +573,24 @@ private fun ConversationContext(state: ChatState, vm: ChatViewModel, maximumHeig
             AdaTextButton(onClick = { confirmUpgrade = true }, enabled = state.pending == null && !state.upgrading, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("prompt-upgrade")) { Text(if (state.upgrading) "Updating prompt…" else "Update saved prompt") }
         }
         StateFeedback(state, suppressFailure = state.pending?.failure != null && state.pending.failure == state.fault)
+        if (state.capabilities?.offersIdentity(conversation.prompt_version) == true) {
+            AdaTextButton({ confirmIdentity = true }, enabled = state.pending == null && !state.upgrading,
+                modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("identity-prompt-upgrade")) {
+                Text("Review ADA’s voice and identity")
+            }
+        } else if (conversation.prompt_version == "ada-baseline-v6") {
+            Text("ADA · AI assistant · she/her", style = MaterialTheme.typography.bodyMedium)
+        }
         if (state.capabilities?.quality_prompt_version == "ada-baseline-v5" && conversation.prompt_version in setOf("ada-baseline-v1", "ada-baseline-v2", "ada-baseline-v3", "ada-baseline-v4")) {
             AdaTextButton({ confirmQuality = true }, enabled = state.pending == null && !state.upgrading,
                 modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("quality-prompt-upgrade")) { Text("Review context upgrade") }
         }
     }
+    if (confirmIdentity && state.capabilities?.offersIdentity(conversation.prompt_version) == true) AlertDialog(
+        onDismissRequest = { confirmIdentity = false }, title = { Text("Use ADA’s v6 identity?") },
+        text = { Text("In future replies here, ADA identifies herself as an AI assistant and uses she/her. This includes v5 context ranking. Your style, selected voice, past replies and permissions stay the same. This conversation cannot return to an older prompt.") },
+        confirmButton = { AdaTextButton({ confirmIdentity = false; vm.upgradePrompt(identityUpgrade = true) }) { Text("Enable for future replies") } },
+        dismissButton = { AdaTextButton({ confirmIdentity = false }) { Text("Cancel") } })
     if (confirmQuality) AlertDialog(
         onDismissRequest = { confirmQuality = false }, title = { Text("Use the v5 context policy?") },
         text = { Text("This explicitly changes future replies: relevant original excerpts and complete chat pairs are ranked within bounded searches. Missing context stays uncertain. Nothing is automatically saved to memory. Past answers and source snapshots stay as recorded; the server audits this change.") },
@@ -772,11 +787,11 @@ private fun Composer(state: ChatState, vm: ChatViewModel, maximumHeight: Dp) {
                 }
                 if (state.capabilities?.let { it.document_retrieval && it.document_citations } == true) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(state.useDocuments, vm::updateDocuments, enabled = !reserved && state.useMemory && state.conversation?.prompt_version in setOf("ada-baseline-v4", "ada-baseline-v5"),
+                        Checkbox(state.useDocuments, vm::updateDocuments, enabled = !reserved && state.useMemory && state.conversation?.prompt_version in setOf("ada-baseline-v4", "ada-baseline-v5", "ada-baseline-v6"),
                             modifier = Modifier.testTag("use-documents").semantics { contentDescription = "Use imported documents in this message" })
                         Text("Use imported documents", style = MaterialTheme.typography.bodyMedium)
                     }
-                    if (state.conversation?.prompt_version !in setOf("ada-baseline-v4", "ada-baseline-v5")) Text("Explicitly update this conversation’s saved prompt to use imported documents.", style = MaterialTheme.typography.bodyMedium)
+                    if (state.conversation?.prompt_version !in setOf("ada-baseline-v4", "ada-baseline-v5", "ada-baseline-v6")) Text("Explicitly update this conversation’s saved prompt to use imported documents.", style = MaterialTheme.typography.bodyMedium)
                     else if (!state.useMemory) Text("Turn on saved memory to use scoped evidence, including imported documents.", style = MaterialTheme.typography.bodyMedium)
                 }
                 if (state.capabilities?.historical_memory_queries == true) OutlinedTextField(

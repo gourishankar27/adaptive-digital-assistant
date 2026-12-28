@@ -757,19 +757,32 @@ class ChatViewModel(
             }
         }
     }
-    fun upgradePrompt(quality: Boolean = false) {
+    fun upgradePrompt(quality: Boolean = false, identityUpgrade: Boolean = false) {
         val row = mutableState.value.conversation ?: return
+        if (identityUpgrade && (quality || mutableState.value.pending != null ||
+                mutableState.value.capabilities?.offersIdentity(row.prompt_version) != true)) return
         if (quality && mutableState.value.capabilities?.quality_prompt_version != "ada-baseline-v5") return
         if (mutableState.value.upgrading) return
         update { it.copy(upgrading = true, fault = null, notice = null) }
         sessionWork { connection, epoch ->
-            val result = if (quality) api.upgradeQualityPrompt(connection, row.id) else api.upgradePrompt(connection, row.id)
+            val result = when {
+                identityUpgrade -> api.upgradeIdentityPrompt(connection, row.id)
+                quality -> api.upgradeQualityPrompt(connection, row.id)
+                else -> api.upgradePrompt(connection, row.id)
+            }
             if (!current(epoch)) return@sessionWork
-            value(result, epoch)
+            val checked = if (identityUpgrade && result is ApiResult.Success &&
+                (result.value.id != row.id || result.value.prompt_version != "ada-baseline-v6" ||
+                    result.value.revision <= row.revision)) ApiResult.Failure(ApiFailure.IncompatibleContract) else result
+            value(checked, epoch)
             if (!current(epoch)) return@sessionWork
+            if (state.value.conversation?.id != row.id) {
+                update { it.copy(upgrading = false) }
+                return@sessionWork
+            }
             openConversation(row.id); refreshConversations()
             // Refresh resets transient feedback; publish the explicit operation's result afterward.
-            update { it.copy(upgrading = false, notice = if (result is ApiResult.Success) "Prompt updated for future replies. Completed answers and saved style remain unchanged."
+            update { it.copy(upgrading = false, notice = if (checked is ApiResult.Success) "Prompt updated for future replies. Completed answers and saved style remain unchanged."
                 else "Prompt update was not confirmed. Refresh the conversation; an active request or changed history may require waiting.") }
         }
     }
@@ -822,7 +835,7 @@ class ChatViewModel(
         useDocuments = it.useDocuments && enabled) }; saveDraft() }
     fun updateDocuments(enabled: Boolean) {
         update { it.copy(useDocuments = enabled && it.useMemory && it.capabilities?.document_retrieval == true &&
-            it.capabilities.document_citations && it.conversation?.prompt_version in setOf("ada-baseline-v4", "ada-baseline-v5")) }; saveDraft()
+            it.capabilities.document_citations && it.conversation?.prompt_version in setOf("ada-baseline-v4", "ada-baseline-v5", "ada-baseline-v6")) }; saveDraft()
     }
     fun updateAsOf(instant: String) { update { it.copy(asOf = instant) }; saveDraft() }
     private fun normalizedTime(value: String): String? {
@@ -849,7 +862,7 @@ class ChatViewModel(
         if (voiceDraft != null && (current.capabilities?.hasVoiceInput() != true || voiceDraft.identity != verified || voiceDraft.conversationId != row.id || voiceDraft.scopeId != row.scope_id)) return
         val content = if(voiceDraft != null) voiceDraft.contextText() ?: return else current.draft
         if ((current.useMemory && current.capabilities?.memory_in_chat != true) ||
-            (current.useDocuments && (!current.useMemory || current.capabilities?.document_retrieval != true || !current.capabilities.document_citations || row.prompt_version !in setOf("ada-baseline-v4", "ada-baseline-v5"))) ||
+            (current.useDocuments && (!current.useMemory || current.capabilities?.document_retrieval != true || !current.capabilities.document_citations || row.prompt_version !in setOf("ada-baseline-v4", "ada-baseline-v5", "ada-baseline-v6"))) ||
             (current.asOf.isNotBlank() && current.capabilities?.historical_memory_queries != true)) { invalidDraft(); return }
         val at = try { normalizedTime(current.asOf) } catch (_: DateTimeParseException) { invalidDraft(); return }
             catch (_: IllegalArgumentException) { invalidDraft(); return }

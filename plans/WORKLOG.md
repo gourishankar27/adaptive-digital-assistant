@@ -5075,3 +5075,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Tests first observed all 14 failures for settings, provider and release behavior. Then 164 passed and 28 gated cases skipped including the real loopback cancellation and synthetic digest, background preemption, timeout, provider loss, locking and failure coverage in the selected suite. Ruff clean.
 - No generation or unload on any running model. Release is off and only safe for one dedicated worker. An in-progress uninterruptible job can still return busy. The ten-cycle reload, crash recovery and expiry measurements require the blocked isolated benchmark.
 - Next checkpoint — 34 C.
+
+### 2026-12-28 — Phase 34 C — Offer an audited she/her AI identity while preserving prior prompts
+
+- Conversation owners can opt into v6 in Android or the API. V6 includes v5 quality ranking, retrieval, eligible tools and AI identity. It retains exact v3–v5 prompt construction, authority, retries and replay. The approved English pack prefers Bella when no voice was chosen.
+- Added the optional identity capability, authenticated forward-only identity upgrade and regenerated OpenAPI and web types. Reused PromptChange. Existing prompt columns fit the new version. Explicit voice choice is controller-local. No new grant, automatic playback or persistent voice profile.
+- Three new Python cases initially failed and the Kotlin test exposed missing negotiation and selection. A separate failing agent test caught a missing identity policy. All passed after implementation. Phase totals across eight disjoint groups were 806 passed and 639 gated skips of 1,445. Ruff check and format passed on 303 files. Core and private voice validation builds each passed 369 JVM tests, lint, debug and instrumentation APK assembly. Web contract, typecheck, lint, 72 tests and build passed. Five previous private identifiers absent.
+- Dedicated PostgreSQL gate could not prepare the database. Browser integration stopped at the dedicated PostgreSQL requirement. The launch denials still prevent isolated emulator, model and PostgreSQL runs. No phone or live service involved. Owner test 4 includes physical voice and headset checks.
+- Next checkpoint — 35 A.

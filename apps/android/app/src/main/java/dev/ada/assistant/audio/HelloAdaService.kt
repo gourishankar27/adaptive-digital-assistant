@@ -34,7 +34,7 @@ class HelloAdaService : Service() {
         private const val NOTIFICATION=3201
         private const val RESUME_SETTLE_MS=600L
         const val ARMED="Armed · listening locally for Hello Ada"
-        const val LOCAL_ONLY="Listening locally · Server offline"
+        const val LOCAL_ONLY="ADA is listening locally · Server offline"
         const val PAUSED="Paused while ADA uses the microphone"
         const val GAVE_UP="Hello Ada stopped: microphone unavailable. Open ADA to turn it back on."
         private val mutable=MutableStateFlow("Not armed")

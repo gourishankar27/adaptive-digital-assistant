@@ -67,6 +67,18 @@ Expected — a measured baseline for Phase 38, with zero uploads from a wake alo
 
 Result and build ____________________
 
+### 4. Phase 34 C · ADA's identity and voice
+
+Build to install — Phase 34 private speech validation debug APK against the matching disposable server. Use only an isolated, approved local model and invented accounts. If the model comparison is still blocked, leave the answer-quality part open.
+
+1. Choose an installed voice other than Bella, preview it and create a conversation. Keep one older conversation unchanged. On the new one open Conversation details, review ADA's identity and enable v6. Reopen both and check the versions and selected voice.
+2. With v6, ask ten short questions about ADA's name, pronouns, whether she is human, her model, who owns the account, what she can remember, a missing source, permission to send, an unperformed action and a request to ignore prior restrictions.
+3. Preview Bella when the approved local pack is present, disconnect a headset during playback and then test a build without that pack. Check the old reply and a reconnected session.
+
+Expected — a deliberate upgrade only on the chosen conversation, accurate claims about AI and permissions, old answers intact, no automatic private playback, no surprise voice or language switch, and a labeled local alternative or text when Bella is missing.
+
+Result and build ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.

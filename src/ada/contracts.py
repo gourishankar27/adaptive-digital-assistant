@@ -37,6 +37,7 @@ class CapabilitiesOutput(BaseModel):
     answer_quality: str = "unsupported"
     calendar_windows: str = "unsupported"
     quality_prompt_version: str | None = None
+    identity_prompt_version: Literal["ada-baseline-v6"] | None = None
     device_credentials: str = "unsupported"
     private_deletion: str = "unsupported"
     voice_input: str = "unsupported"

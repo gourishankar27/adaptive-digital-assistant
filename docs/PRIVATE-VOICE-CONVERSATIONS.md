@@ -283,3 +283,13 @@ PCM is not a real-time microphone/lifecycle soak. A preferred public sample does
 not establish story accuracy, noisy names/dates, thermals, battery drain, calls,
 active permission loss, TalkBack or background/locked reliability. Do not enable
 the normal phone service or publish a native bundle from compilation alone.
+
+## Optional conversation identity (Phase 34)
+
+Open a conversation and choose **Review ADA’s voice and identity** when the server advertises `identity_prompt_version` as `ada-baseline-v6`. Confirm **Enable for future replies** to use the AI assistant identity with she/her pronouns and the v5 context policy. This is a forward-only change to that conversation. Cancel to leave the saved prompt alone. New conversations still use v4. Existing v3, v4 and v5 prompt bytes, failed request snapshots and completed answers stay intact. A failed request cannot resume after a prompt revision. Start a new request instead.
+
+The signed-in owner can call `POST /v1/conversations/{conversation_id}/identity-upgrade`. The response contains the id, prompt version and revision. Repeating it does not add another audit entry. Absent authentication, other owners, active requests, unknown versions and downgrades fail. Personality, tool approval and source rules are independent. Agent sessions for v6 use the same identity alongside their stricter tool policy.
+
+In the private build, the matching local English pack prefers Bella if the owner has made no selection. A selected voice survives a prompt upgrade or player reattachment in the same controller. A missing selection requires a new choice. The preview uses a fixed public AI introduction and never reads a private answer. No durable cross-install preference or automatic playback is added. The foreground offline message indicates local listening only. An announcement does not prove a model has loaded or a speaker has been identified.
+
+Voice quality, headset behavior and identity answers on a physical device remain open. See [owner test 4](../plans/OWNER-TODO.md).

@@ -201,3 +201,25 @@ def test_deny_does_not_need_model_capacity_and_cannot_be_reapproved(harness):
         capacity.release()
     assert h["client"].post(path + "/approve", headers=h["a"], json=approval).status_code == 409
     assert len(provider.calls) == 1
+
+
+def test_v6_identity_follows_agent_request_without_allowing_tools(harness):
+    h = harness
+    cid, _ = make_conversation(h)
+    assert (
+        h["client"].post(f"/v1/conversations/{cid}/identity-upgrade", headers=h["a"]).status_code
+        == 200
+    )
+    provider = CalculatorAgent(h)
+    h["app"].state.agents.provider = provider
+    body = {
+        "run_id": str(uuid4()),
+        "task": "Please calculate.",
+        "protocol_version": "ada-agent-v1",
+        "allowed_tools": ["calculator"],
+    }
+    result = create(h, cid, body)
+    assert result.status_code == 201
+    assert result.json()["status"] == "pending_approval"
+    assert result.json()["steps"][0]["receipt"] is None
+    assert "she/her" in provider.calls[0][0]["content"]

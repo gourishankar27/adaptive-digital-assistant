@@ -10,7 +10,13 @@ import kotlinx.coroutines.flow.asStateFlow
 enum class SpeechAvailability { Available, UnsupportedDevice, NoMicrophone, NoEngine }
 enum class VoicePhase { Idle, Permission, Checking, Recording, Transcribing, Review, Denied, Interrupted, Unavailable, Error }
 data class SpeechVoice(val id: String, val label: String, val language: String)
-const val VOICE_PREVIEW_TEXT = "The blue notebook is beside the green cup. Tomorrow, we can explore a new idea together."
+const val VOICE_PREVIEW_TEXT = "Hello, I’m ADA, your AI assistant. We can take this one step at a time."
+
+internal fun preferredVoice(voices: List<SpeechVoice>, language: String, selected: String?): String? {
+    if (selected != null) return voices.firstOrNull { it.id == selected }?.id
+    val matching = voices.filter { it.language.equals(language, true) }
+    return matching.firstOrNull { it.id == "neural/1" }?.id ?: matching.firstOrNull()?.id
+}
 interface SpeechCapture {
     val longForm: Boolean get() = false
     val longFormAvailable: Boolean get() = false
@@ -94,16 +100,17 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
             if(!current(e,s)) return@launch
             update { it.copy(modelWork=false,localModelsInstalled=engine.installed,longFormAvailable=engine.installed,longFormEnabled=false,
                 notice=if(success) "Local speech files ${if(remove) "removed" else "verified"}. Choose the recording mode and preview a voice explicitly." else "Local speech files could not be changed. Stop audio, check free space and retry; text and platform speech remain available.") }
-            output?.initialize { voices -> if(current(e,s)) update { it.copy(voices=voices,voiceId=null) } }
+            output?.initialize { voices -> if(current(e,s)) update { it.copy(voices=voices,voiceId=preferredVoice(voices, it.language, selectedVoice)) } }
         }
     }
+    private var selectedVoice: String? = null
     private fun update(f: (VoiceState) -> VoiceState) { mutable.value = f(state.value) }
     private fun current(e: Long, s: Long) = e == epoch && s == selection && identity != null
     fun attachAudio(recorder: SpeechCapture, player: SpeechPlayback) {
         detachAudio(); input = recorder; output = player
         update { it.copy(availability = recorder.availability, captureAdapter = recorder.adapterInfo, playbackAdapter = player.adapterInfo, longFormAvailable = recorder.longFormAvailable) }
         val key = audioKey
-        player.initialize { voices -> if (key == audioKey) update { it.copy(voices = voices, voiceId = voices.firstOrNull { v -> v.language.equals(it.language, true) }?.id) } }
+        player.initialize { voices -> if (key == audioKey) update { it.copy(voices = voices, voiceId = preferredVoice(voices, it.language, selectedVoice)) } }
     }
     fun detachAudio() { audioKey++; interruptCapture(); stopPlayback(); input?.close(); output?.close(); input = null; output = null; update { it.copy(voices = emptyList(), voiceId = null, captureAdapter = null, playbackAdapter = null, availability = SpeechAvailability.NoEngine) } }
     fun reset(preserveWake:Boolean=false) {
@@ -371,7 +378,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
         }
     }
     fun language(tag: String) { if (!captureActive && state.value.draft == null) update { it.copy(language = tag, fault = null) } }
-    fun selectVoice(id: String) { if (state.value.voices.any { it.id == id }) { stopPlayback(); update { it.copy(voiceId = id) } } }
+    fun selectVoice(id: String) { if (state.value.voices.any { it.id == id }) { stopPlayback(); selectedVoice = id; update { it.copy(voiceId = id) } } }
     fun speed(value: Float) { if (value in setOf(0.75f,1f,1.25f,1.5f)) { stopPlayback(); update { it.copy(speed = value) } } }
     /** Public, fixed sample only: no HTTP request, microphone, draft or saved reply. */
     fun previewVoice() {
