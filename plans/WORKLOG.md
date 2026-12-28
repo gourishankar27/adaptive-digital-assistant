@@ -5195,3 +5195,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Tests covered synthetic first reservation, replay, wrong owner and session, conflicts, simultaneous wakes, revocation, endorsement, old data upgrade, SQLite copy and PostgreSQL DDL. A red test exposed pinning of a generated answer from the spoken exchange. Both sides are now excluded. Corrected missing UI imports, then moved the toggle out of the composer icon row and rebuilt. Added native managed restore coverage for the next available PostgreSQL gate.
 - Isolated PostgreSQL preparation still fails at the connection gate. No native restore or phone result claimed. The lexical command filter is conservative. Genuine runtime activation still depends on 33 D and 38 A. No outside lookup is authorized by this protocol.
 - Next checkpoint — 38 C.
+
+### 2026-12-28 — Phase 38 C — Separate encrypted offline questions and foreground timers from chat
+
+- A verified chat can keep an explicit question for up to 24 hours. Edit rotates the ID. After review the client rechecks account, conversation and status, recovers an existing reply or atomically promotes a missing request. Timers run in the open view or use a separately confirmed clock request.
+- Encrypted session format v22 adds one device-bound target and draft, preserving previous readers for 1–21. Existing authenticated chat and status APIs only. Added the Android SET_ALARM permission and a narrowly scoped timer query. No background alarm or notification.
+- Started with failing tests for the new storage and clock interface. Verified encryption, key and epoch isolation, expiry, time rollback, payload rejection, failed persistence, recovery, timeout, stale edits and duplicate Send using disposable client tests. Checked the Android timer intent documentation.
+- Offline access assumes an existing verified session. Cold launch exposes no previous private data before verification. The clock app controls its own UI. A handoff is never presented as proof of completion.
+- Next checkpoint — 38 D.

@@ -179,6 +179,18 @@ Expected — at most one answer on an unlocked screen, no private playback, no a
 
 Result — ____________________
 
+### 12. Phase 38 C · offline draft and clock
+
+Build to install — validation debug APK, synthetic account and an existing test chat.
+
+1. Open the chat, go offline and open Offline question or timer in the message options. Save an invented question, then edit it. Test countdown and a short timer with a chosen clock app.
+2. Close ADA, restore the network over mobile data, reconnect and open the saved question. Verify it stayed local. Tap Send twice. Interrupt connectivity and return to check the request.
+3. Save another draft and delete it. Verify sign-out clears unsent drafts.
+
+Expected — one server request, no automatic send, the correct conversation, and no claim that the clock created a timer. Check actual clock behavior and the transition between mobile data and Wi-Fi.
+
+Result — ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.

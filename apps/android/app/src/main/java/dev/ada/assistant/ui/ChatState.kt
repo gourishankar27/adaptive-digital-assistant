@@ -14,6 +14,7 @@ data class PendingState(
     val response: RequestDto? = null, val failure: ApiFailure? = null, val code: String? = null,
 )
 data class ChatState(
+    val offlineDraft:OfflineDraft?=null,val offlineBusy:Boolean=false,
     val companion: CoachCompanion? = null,
     val stream: StreamStatusDto? = null, val streamConnected: Boolean = false, val stopping: Boolean = false,
     val destination: ChatDestination = ChatDestination.Connect,

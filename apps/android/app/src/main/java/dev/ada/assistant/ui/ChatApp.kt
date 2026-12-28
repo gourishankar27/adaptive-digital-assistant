@@ -118,6 +118,12 @@ import kotlin.math.sin
 fun ChatApp(vm: ChatViewModel, openSettings: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     val voice by vm.voice.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.offlineDraft?.request) {
+        state.offlineDraft?.let {
+            kotlinx.coroutines.delay((it.expiresAt-System.currentTimeMillis()).coerceIn(0L,86_400_000L))
+            vm.refreshOffline()
+        }
+    }
     val tools by vm.agents.state.collectAsStateWithLifecycle()
     val presence = adaPresenceState(state, voice, state.destination == ChatDestination.Tools && tools.run?.status == "running")
     val focus = LocalFocusManager.current
@@ -228,6 +234,7 @@ private fun ChatConnect(state: ChatState, connect: (String, String) -> Unit, cle
     ) {
         AdaPresenceHeading("Welcome back.", "Your private space for a clearer conversation.", if (state.connecting) AdaPresenceState.Unconfirmed else AdaPresenceState.Idle)
         state.connectionBanner?.let { title ->
+            OfflineTimer()
             StatusCard(title, if (state.canRetryConnection)
                 "Your saved sign-in is available. Retry when the laptop is reachable."
                 else "Private information is hidden. Check your connection before signing in.") {
@@ -305,6 +312,9 @@ private fun ConversationsScreen(state: ChatState, vm: ChatViewModel) {
             }
         }
         item { StateFeedback(state) }
+        state.offlineDraft?.let { saved -> item {
+            AdaOutlinedButton({vm.openConversation(saved.target.conversation)}){Text("Review offline question")}
+        } }
         if (state.pending != null) item {
             StatusCard("A message needs attention", "A reserved message is still pending. Return to its conversation to check the original request.") {
                 AdaTextButton(onClick = { vm.openConversation(state.pending.message.conversationId) }, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Return to pending message") }
@@ -745,6 +755,8 @@ private fun Composer(state: ChatState, vm: ChatViewModel, maximumHeight: Dp) {
     val shortWindow = maximumHeight < AdaLayout.shortComposer
     var advanced by remember { mutableStateOf(false) }
     var addMenu by remember { mutableStateOf(false) }
+    var offline by remember(state.conversation?.id){ mutableStateOf(false) }
+    if(offline) OfflineReview(state,vm){offline=false}
     var dictating by remember(state.conversation?.id) { mutableStateOf(false) }
     val scope=state.conversation?.scope_id
     if(dictating && scope!=null) LaptopSpeechPanel(vm,scope){ dictating=false }
@@ -763,6 +775,7 @@ private fun Composer(state: ChatState, vm: ChatViewModel, maximumHeight: Dp) {
                 Box {
                     AdaIconButton(AdaIcon.Attach, "Add or message options", { addMenu = true }, Modifier.testTag("composer-menu").semantics { stateDescription = if (addMenu) "Expanded" else "Collapsed" })
                     DropdownMenu(addMenu, { addMenu = false }) {
+                        DropdownMenuItem(text={Text("Offline question or timer")},onClick={ addMenu=false; focus.clearFocus(); offline=true })
                         if (state.capabilities?.let { it.document_uploads && it.document_ingestion == "text_markdown_v1" } == true) DropdownMenuItem(
                             text = { Text("Open document imports") }, leadingIcon = { AdaIconGlyph(AdaIcon.Attach) },
                             onClick = { addMenu = false; focus.clearFocus(); vm.navigate(ChatDestination.Documents) }, modifier = Modifier.testTag("attach-document"))
@@ -794,6 +807,8 @@ private fun Composer(state: ChatState, vm: ChatViewModel, maximumHeight: Dp) {
                     vm::stopGeneration, Modifier.testTag("stop-generation"), enabled = !state.stopping && progress?.stream_state == "running")
                 else AdaIconButton(AdaIcon.Send, "Send message", { focus.clearFocus(); vm.send() }, Modifier.testTag("send"), enabled = canSend)
             }
+            if(state.offlineDraft?.target?.conversation==state.conversation?.id && state.offlineDraft!=null)
+                AdaTextButton({offline=true}){Text("Review offline question")}
             state.conversation?.let { HandsFreePanel(vm,it) }
             if(state.capabilities?.playback_protocol=="ada-speech-v1") LaptopPlaybackPanel(state,vm)
             if (voiceState.enabled || vm.voice.captureActive || voiceState.draft != null) {

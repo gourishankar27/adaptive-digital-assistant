@@ -177,6 +177,7 @@ class ChatViewModel(
         if (!visible) readAloud.stop()
         if (!visible) dictation.clear()
         if (!visible) privateHistory.clear()
+        if(visible && !foreground) refreshOffline()
         if (!visible) { hideCompanion(); journal.clear() }
         val resumed=visible && !foreground
         sessionRefresh.foreground(this,visible)
@@ -588,6 +589,7 @@ class ChatViewModel(
             pending = savedPending?.let { message -> PendingState(message, PendingPhase.Unknown) },
             submittedMessages = savedPending?.let { mapOf(it.body.request_id to it) } ?: emptyMap()) }
         refreshConversations(); refreshProfiles(); refreshScopes()
+        refreshOffline()
         if (savedPending != null) {
             openConversation(savedPending.conversationId)
             reconcile()
@@ -947,6 +949,104 @@ class ChatViewModel(
             voice.composerDraftForSend()?.let { sendInput(it.copy(approved = true), approveVoice = true) }
         } else sendInput()
     }
+    fun refreshOffline(){
+        val owner=identity ?: return
+        val epoch=generation
+        launchWork {
+            val draft=storage.withLock {
+                if(!current(epoch)) return@launchWork
+                val row=store.offlineState()?.draft ?: return@launchWork
+                if(row.target.identity!=owner || row.target.epoch!=credential?.dataEpoch) return@launchWork
+                if(!row.fresh(row.target,System.currentTimeMillis())){
+                    store.replaceOffline(row,null)
+                    null
+                } else row
+            }
+            if(current(epoch) && identity==owner && foreground)
+                update { if(draft==null) it.copy(offlineDraft=null,notice="The offline draft expired and was removed.") else it.copy(offlineDraft=draft) }
+        }
+    }
+
+    private fun offlineReady(owner:SessionIdentity,row:ConversationDto,draft:OfflineDraft?):Boolean {
+        val chat=state.value
+        return foreground && !chat.connecting && identity==owner &&
+            accessExpiresAt?.let {it<=System.currentTimeMillis()}!=true &&
+            chat.destination==ChatDestination.Chat && chat.conversation?.id==row.id &&
+            chat.conversation.scope_id==row.scope_id && chat.pending==null && chat.offlineDraft==draft &&
+            (draft==null || draft.target.identity==owner && draft.target.epoch==credential?.dataEpoch &&
+                draft.target.scope==row.scope_id && draft.target.conversation==row.id)
+    }
+
+    fun editOffline(expected:OfflineDraft?,text:String?) {
+        val owner=identity ?: return
+        val row=state.value.conversation ?: return
+        val dataEpoch=credential?.dataEpoch ?: return
+        if(!offlineReady(owner,row,expected) || state.value.offlineBusy ||
+            (text==null && expected==null) || (text!=null && !offlineTextAllowed(text))) return
+        val epoch=generation
+        update {it.copy(offlineBusy=true)}
+        launchWork {
+            try {
+                val next=storage.withLock {
+                    if(!current(epoch) || !offlineReady(owner,row,expected))return@launchWork
+                    val target=store.chooseOffline(owner,dataEpoch,row.id,row.scope_id)
+                    val now=System.currentTimeMillis()
+                    val next=text?.let{
+                        if(expected==null) target.newDraft(it,now)
+                        else if(expected.fresh(target,now)) expected.edit(it) else null
+                    }
+                    if(!current(epoch))return@launchWork
+                    store.replaceOffline(expected,next)
+                    next
+                }
+                if(current(epoch))update {it.copy(offlineDraft=next,notice=when {
+                    text==null->"Deleted the local draft."
+                    next==null->"Draft expired. Nothing sent."
+                    else->"Saved on this device for up to 24 hours. Reopen this chat and choose Send."
+                })}
+            } finally { if(current(epoch))update {it.copy(offlineBusy=false)} }
+        }
+    }
+
+    fun sendOffline(draft:OfflineDraft) {
+        val owner=identity ?: return
+        val row=state.value.conversation ?: return
+        val c=credential ?: return
+        val epoch=generation
+        fun ready()=current(epoch) && offlineReady(owner,row,draft) && draft.fresh(draft.target,System.currentTimeMillis())
+        if(!ready() || state.value.offlineBusy) return
+        update {it.copy(offlineBusy=true,notice="Checking the original ID and account…")}
+        launchWork {
+            try {
+                val user=value(api.me(c),epoch) ?: return@launchWork
+                if(user.id!=owner.owner || user.data_epoch!=draft.target.epoch){expire();return@launchWork}
+                if(!ready()) return@launchWork
+                val target=value(api.conversation(c,row.id),epoch) ?: return@launchWork
+                if(target.id!=row.id || target.scope_id!=row.scope_id || !ready()) return@launchWork
+                val status=api.request(c,draft.request)
+                if(!ready()) return@launchWork
+                val choice=dispatchChoice(draft,status)
+                if(choice==DispatchChoice.Block){
+                    if(status is ApiResult.Failure) failure(status,epoch)
+                    if(current(epoch)) update {it.copy(notice="Could not verify the saved question. Nothing sent.")}
+                    return@launchWork
+                }
+                val pending=draft.pending()
+                storage.withLock {
+                    if(!ready()) return@launchWork
+                    store.promoteOffline(draft,System.currentTimeMillis())
+                }
+                if(!current(epoch)) return@launchWork
+                val send=ready()
+                update {it.copy(offlineDraft=null,pending=PendingState(pending,PendingPhase.Unknown),
+                    submittedMessages=it.submittedMessages+(draft.request to pending),notice=null)}
+                if(status is ApiResult.Success)consume(status.value,pending,epoch)
+                else if(send)submit(pending,epoch)
+                else reconcile()
+            } finally { if(current(epoch))update {it.copy(offlineBusy=false)} }
+        }
+    }
+
     private val wakeDevice = UUID.randomUUID()
     fun wakeSessionMatches(grant: WakeAuthority.Grant): Boolean {
         val chat=state.value

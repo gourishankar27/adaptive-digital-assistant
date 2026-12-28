@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-28 · Phase 38 C · built, phone test pending
+
+A verified chat can keep an explicit question for up to 24 hours. Edit rotates the ID. After review the client rechecks account, conversation and status, recovers an existing reply or atomically promotes a missing request. Timers run in the open view or use a separately confirmed clock request.
+97 Android JVM tests passed. Core debug APK and lint passed. Emulator denied. Verify OEM clock handler and mobile reconnection in test 12.
+
 ## 2026-12-28 · Phase 38 B · built, phone test pending
 
 A dedicated one-device wake lease and unreviewed speech route bind identity, scope, device, epoch, engine and exact text. Foreground validation capture requires a separate opt-in. Android labels evidence, polls uncertain submissions and keeps answers on screen. A deliberate review writes a distinct linked note.

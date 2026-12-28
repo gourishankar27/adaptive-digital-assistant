@@ -230,3 +230,11 @@ fix, application migration or deployment was performed by this audit.
 ### Optional laptop path, Phase 37
 
 [Reviewed laptop dictation and public sentence playback](LAPTOP-SPEECH.md) have distinct opt-ins. The speech API accepts temporary audio only through its private ingress, then discards it. Existing Android-only transcript and long-input contracts are unchanged. A laptop interpretation is separate from a chat message until the owner approves text into the composer and sends it.
+
+## Offline essentials (Phase 38 C)
+
+Use Add or message options → Offline question or timer in a verified chat. Save one typed question on this device, even after a network interruption. The separate draft editor excludes action requests, obvious Google content and approvals. It never saves sound or invokes tools. Avoid pasting private third-party data here. A cold app start must verify the same account before exposing protected drafts. A general timer is also accessible from the offline sign-in banner.
+
+The v22 encrypted journal stores the normalized server, owner, device identifier, scope, conversation, epoch, question, creation and expiry times and request ID. It never extends the 24-hour window on edit. Changing words gives the draft a new ID. Sign-out or an identity or epoch change drops the draft. An expired draft is removed on the next foreground check. The ADA timer uses elapsed time and lasts only while the view is retained. No background delivery, exact alarm, notification or wake lock is added. The [Android clock request](https://developer.android.com/guide/components/intents-common#create-a-timer) requests visible UI and sends only the selected duration after a separate approval. Some handlers may start it immediately. Verify in that app. ADA cannot certify the result.
+
+Review the saved question in its chat, then Send. ADA checks account, epoch, scope and request status. An existing reply is recovered. Only a verified missing ID can lead to an initial submission. Encrypted promotion to pending is atomic. After that point ordinary pending-request recovery applies, including checking the same ID after a timeout. An unsent editor buffer is still separate from a selected draft.

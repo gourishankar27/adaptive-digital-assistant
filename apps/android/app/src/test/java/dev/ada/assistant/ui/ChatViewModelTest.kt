@@ -24,6 +24,23 @@ private class MemorySessionStore : SessionStore {
     override suspend fun voiceDraft(identity: SessionIdentity) = voice?.takeIf { it.identity == identity }
     override suspend fun saveVoiceDraft(draft: VoiceDraft) { if (failJournal) throw SessionStorageException(); voice = draft }
     override suspend fun removeVoiceDraft(identity: SessionIdentity, transcript: UUID) { if (voice?.identity == identity && voice?.transcript?.transcript_id == transcript) voice = null }
+    var offline:OfflineState?=null
+    override suspend fun offlineState()=offline
+    override suspend fun chooseOffline(identity:SessionIdentity,epoch:Long,conversation:UUID,scope:UUID):OfflineTarget {
+        val target=offline?.target ?: OfflineTarget(identity,epoch,UUID.randomUUID(),conversation,scope)
+        if(offline==null) offline=OfflineState(target)
+        return target
+    }
+    override suspend fun replaceOffline(old:OfflineDraft?,next:OfflineDraft?) {
+        assertEquals(old,offline?.draft)
+        offline=offline!!.copy(draft=next)
+    }
+    override suspend fun promoteOffline(draft:OfflineDraft,now:Long){
+        assertEquals(draft,offline?.draft)
+        assertTrue(draft.fresh(offline!!.target,now))
+        savePending(draft.pending())
+        offline=offline!!.copy(draft=null)
+    }
     var composer: ComposerDraft? = null
     override suspend fun composerDraft(identity: SessionIdentity, dataEpoch: Long) =
         composer?.takeIf { it.identity == identity && it.dataEpoch == dataEpoch }
@@ -213,6 +230,30 @@ private fun journal(identity: SessionIdentity) = PendingMessage(identity, conver
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatViewModelTest {
+    @Test fun offlineReviewChecksFirstAndRecoversWithoutPosting()=runTest {
+        val (vm,api,store)=ready()
+        vm.editOffline(null,"Why is the sky blue?");advanceUntilIdle()
+        val draft=requireNotNull(store.offline?.draft)
+        assertEquals(draft,vm.state.value.offlineDraft)
+        assertTrue(api.sent.isEmpty())
+        api.requestCall={ ApiResult.Failure(ApiFailure.Timeout) }
+        vm.sendOffline(draft);advanceUntilIdle()
+        assertEquals(draft,store.offline?.draft)
+        assertTrue(api.sent.isEmpty())
+        api.requestCall={ApiResult.Success(completed(it))}
+        vm.sendOffline(draft);advanceUntilIdle()
+        assertTrue(api.sent.isEmpty());assertNull(store.journal);assertNull(store.offline?.draft)
+        assertEquals("completed",vm.state.value.sources[draft.request]?.status)
+        vm.editOffline(null,"A new question");advanceUntilIdle()
+        val fresh=store.offline!!.draft!!
+        api.requestCall={ApiResult.Failure(ApiFailure.NotFound)}
+        vm.sendOffline(draft);advanceUntilIdle()
+        assertTrue(api.sent.isEmpty())
+        repeat(2){vm.sendOffline(fresh)}
+        advanceUntilIdle()
+        assertEquals(listOf(fresh.pending().body),api.sent)
+    }
+
     @Test fun spokenRecoveryNeverRetriesOrRelabelsWhenMissing()=runTest {
         val (vm,api,store)=ready(streaming=true,spoken=true)
         val wake=dev.ada.assistant.audio.WakeAuthority

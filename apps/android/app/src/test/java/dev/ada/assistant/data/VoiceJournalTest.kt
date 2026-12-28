@@ -26,6 +26,39 @@ class VoiceJournalTest {
     private fun draft() = VoiceDraft(identity,cid,sid,
         TranscriptInputDto(UUID.randomUUID(),"android_on_device","Android 16 API36","en-US",2300,"Generated cattle 🫖"),
         "Reviewed kettle 🫖",true)
+    @Test fun offlineIsolationAndIdempotentPromotion()=runTest {
+        val disk=VoiceDisk();val cipher=AesGcmSessionCipher(VoiceKeys())
+        val store=EncryptedSessionStore(disk,cipher,true)
+        store.saveCredential(StoredCredential(identity,"synthetic-token",7))
+        val target=store.chooseOffline(identity,7,cid,sid)
+        val next=target.newDraft("An offline sample",500)
+        store.replaceOffline(null,next)
+        assertFalse(disk.bytes!!.toString(Charsets.UTF_8).contains(next.text))
+        val fresh=EncryptedSessionStore(disk,cipher,true)
+        assertEquals(next,fresh.offlineState()?.draft)
+        assertEquals(22,kotlinx.serialization.json.Json.parseToJsonElement(cipher.decrypt(disk.bytes!!).decodeToString()).let{
+            (it as kotlinx.serialization.json.JsonObject)["version"].toString().toInt()
+        })
+        assertFails { fresh.replaceOffline(null,next.edit("A different thing")) }
+        assertFails { fresh.promoteOffline(next,86_400_500) }
+        assertFails { fresh.replaceOffline(next,next.copy(target=target.copy(device=UUID.randomUUID()))) }
+        disk.failWrite=true
+        assertFails { fresh.promoteOffline(next,501) }
+        disk.failWrite=false
+        assertEquals(next,fresh.offlineState()?.draft)
+        assertNull(fresh.pending(identity))
+        fresh.promoteOffline(next,501)
+        assertEquals(next.pending(),fresh.pending(identity))
+        assertNull(fresh.offlineState()?.draft)
+        assertFails { fresh.promoteOffline(next,502) }
+        fresh.saveCredential(StoredCredential(identity,"synthetic-token",8))
+        assertNull(fresh.offlineState())
+        assertNull(fresh.pending(identity))
+    }
+    private suspend fun assertFails(operation:suspend ()->Unit) {
+        try {operation();fail("Must reject invalid transition")} catch(_:SessionStorageException){}
+    }
+
     @Test fun spokenSurvivesEncryptedRestartButNeverAnOlderJournal()=runTest{
         val disk=VoiceDisk();val cipher=AesGcmSessionCipher(VoiceKeys())
         val store=EncryptedSessionStore(disk,cipher,true)

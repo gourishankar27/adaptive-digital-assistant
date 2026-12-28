@@ -82,6 +82,10 @@ data class ComposerDraft(
 }
 
 interface SessionStore {
+    suspend fun offlineState():OfflineState?=null
+    suspend fun chooseOffline(identity:SessionIdentity,epoch:Long,conversation:UUID,scope:UUID):OfflineTarget=throw SessionStorageException()
+    suspend fun replaceOffline(old:OfflineDraft?,next:OfflineDraft?) { throw SessionStorageException() }
+    suspend fun promoteOffline(draft:OfflineDraft,now:Long) { throw SessionStorageException() }
     suspend fun composerDraft(identity: SessionIdentity, dataEpoch: Long): ComposerDraft? = null
     suspend fun saveComposerDraft(draft: ComposerDraft) { throw SessionStorageException() }
     val coordinationKey:String? get()=null
@@ -211,6 +215,7 @@ private data class PersistedSession(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val composerDraft: ComposerDraft? = null,
+    val offline:OfflineState?=null,
 )
 
 internal interface SessionDisk {
@@ -265,6 +270,36 @@ internal class EncryptedSessionStore(
     }
 
     override suspend fun readCredential(): StoredCredential? = transaction { read()?.credential }
+    override suspend fun offlineState()=transaction { read()?.offline }
+    override suspend fun chooseOffline(identity:SessionIdentity,epoch:Long,conversation:UUID,scope:UUID)=transaction {
+        val saved=read() ?: throw SessionStorageException()
+        if(saved.credential.identity!=identity || saved.credential.dataEpoch!=epoch)
+            throw SessionStorageException(SessionStoreFailure.IdentityMismatch)
+        val previous=saved.offline
+        val target=OfflineTarget(identity,epoch,previous?.target?.device ?: UUID.randomUUID(),conversation,scope)
+        if(previous?.target!=target) {
+            if(previous?.draft!=null) throw SessionStorageException(SessionStoreFailure.PendingConflict)
+            write(saved.copy(offline=OfflineState(target)))
+        }
+        target
+    }
+    override suspend fun replaceOffline(old:OfflineDraft?,next:OfflineDraft?)=transaction {
+        val saved=read() ?: throw SessionStorageException()
+        val state=saved.offline ?: throw SessionStorageException()
+        if(state.draft!=old || next!=null && (next.target!=state.target || saved.pending!=null ||
+            old!=null && (next.createdAt!=old.createdAt || next.request==old.request)))
+            throw SessionStorageException(SessionStoreFailure.PendingConflict)
+        write(saved.copy(offline=state.copy(draft=next)))
+    }
+    override suspend fun promoteOffline(draft:OfflineDraft,now:Long)=transaction {
+        val saved=read() ?: throw SessionStorageException()
+        val state=saved.offline ?: throw SessionStorageException()
+        if(state.draft!=draft || !draft.fresh(state.target,now) || saved.pending!=null)
+            throw SessionStorageException(SessionStoreFailure.PendingConflict)
+        val pending=draft.pending()
+        validatePending(pending)
+        write(saved.copy(pending=pending,offline=state.copy(draft=null)))
+    }
     override suspend fun composerDraft(identity: SessionIdentity, dataEpoch: Long) = transaction {
         read()?.composerDraft?.takeIf { it.identity == identity && it.dataEpoch == dataEpoch }
     }
@@ -488,6 +523,7 @@ internal class EncryptedSessionStore(
         val previous = read()
         val sameIdentity = previous?.credential?.identity == credential.identity && previous?.credential?.dataEpoch == credential.dataEpoch
         write(PersistedSession(credential = credential,
+            offline = previous?.offline?.takeIf { sameIdentity },
             composerDraft = previous?.composerDraft?.takeIf { sameIdentity },
             pending = previous?.pending?.takeIf { sameIdentity && it.identity == credential.identity },
             memoryPending = previous?.memoryPending?.takeIf { sameIdentity && it.reservation.identity == credential.identity },
@@ -666,12 +702,16 @@ internal class EncryptedSessionStore(
             if (plaintext.size > MAX_PLAINTEXT_BYTES) throw IOException("Invalid session record")
             val snapshot = json.decodeFromString<PersistedSession>(plaintext.toString(Charsets.UTF_8))
             if (snapshot.version < 10 && (snapshot.voiceDraft != null || snapshot.pending?.voiceTranscript != null || snapshot.pending?.voiceScopeId != null)) throw IOException("Unsupported session record")
-            if (snapshot.version !in 1..21 || (snapshot.version<21 && snapshot.pending?.spoken!=null) || (snapshot.version < 20 && snapshot.composerDraft != null) || (snapshot.version < 19 && (snapshot.credential.refreshPending || snapshot.credential.loginSessionId!=null || snapshot.voiceDraft?.transcript?.isLong() == true || snapshot.pending?.voiceTranscript?.isLong() == true)) || (snapshot.version < 18 && (snapshot.edgeJournal != null || snapshot.documentPending?.mediaType == "application/pdf")) || (snapshot.version < 17 && snapshot.workJournal != null) || (snapshot.version < 16 && snapshot.reflectionJournal != null) || (snapshot.version < 15 && snapshot.scheduleJournal != null) || (snapshot.version < 14 && snapshot.curiosityJournal != null) || (snapshot.version < 13 && snapshot.researchJournal != null) || (snapshot.version < 12 && snapshot.credential.passwordSession) || (snapshot.version < 11 && snapshot.securityJournal != null) || (snapshot.version == 1 && snapshot.memoryPending != null) ||
+            if (snapshot.version !in 1..22 || (snapshot.version<22 && snapshot.offline!=null) || (snapshot.version<21 && snapshot.pending?.spoken!=null) || (snapshot.version < 20 && snapshot.composerDraft != null) || (snapshot.version < 19 && (snapshot.credential.refreshPending || snapshot.credential.loginSessionId!=null || snapshot.voiceDraft?.transcript?.isLong() == true || snapshot.pending?.voiceTranscript?.isLong() == true)) || (snapshot.version < 18 && (snapshot.edgeJournal != null || snapshot.documentPending?.mediaType == "application/pdf")) || (snapshot.version < 17 && snapshot.workJournal != null) || (snapshot.version < 16 && snapshot.reflectionJournal != null) || (snapshot.version < 15 && snapshot.scheduleJournal != null) || (snapshot.version < 14 && snapshot.curiosityJournal != null) || (snapshot.version < 13 && snapshot.researchJournal != null) || (snapshot.version < 12 && snapshot.credential.passwordSession) || (snapshot.version < 11 && snapshot.securityJournal != null) || (snapshot.version == 1 && snapshot.memoryPending != null) ||
                 (snapshot.version < 3 && snapshot.documentPending != null) || (snapshot.version < 4 && snapshot.entityPending != null) ||
                 (snapshot.version < 5 && (snapshot.proposalPending != null || snapshot.proposalDraft != null)) || (snapshot.version < 6 && snapshot.agentJournal != null) || (snapshot.version < 7 && snapshot.consolidationJournal != null) || (snapshot.version < 8 && snapshot.expressionJournal != null) || (snapshot.version < 9 && snapshot.learningJournal != null)) {
                 throw IOException("Unsupported session record")
             }
             validateCredential(snapshot.credential)
+            snapshot.offline?.let {
+                if(it.target.identity!=snapshot.credential.identity || it.target.epoch!=snapshot.credential.dataEpoch ||
+                    (it.draft!=null && it.draft.request==snapshot.pending?.body?.request_id)) throw IOException("Offline binding")
+            }
             snapshot.composerDraft?.let {
                 if (it.identity != snapshot.credential.identity || it.dataEpoch != snapshot.credential.dataEpoch)
                     throw IOException("Mismatched draft")
@@ -754,7 +794,7 @@ internal class EncryptedSessionStore(
     private fun write(snapshot: PersistedSession) {
         var plaintext: ByteArray? = null
         try {
-            plaintext = json.encodeToString(snapshot.copy(version = if(snapshot.pending?.spoken!=null) 21 else if (snapshot.composerDraft == null) 19 else 20)).toByteArray(Charsets.UTF_8)
+            plaintext = json.encodeToString(snapshot.copy(version = if(snapshot.offline!=null) 22 else if(snapshot.pending?.spoken!=null) 21 else if (snapshot.composerDraft == null) 19 else 20)).toByteArray(Charsets.UTF_8)
             if (plaintext.size > MAX_PLAINTEXT_BYTES) throw SessionStorageException(SessionStoreFailure.InvalidPayload)
             val ciphertext = cipher.encrypt(plaintext)
             if (ciphertext.size > MAX_FILE_BYTES) throw SessionStorageException(SessionStoreFailure.InvalidPayload)
