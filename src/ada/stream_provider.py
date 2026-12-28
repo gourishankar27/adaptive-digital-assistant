@@ -46,7 +46,7 @@ class StreamingOllamaProvider(OllamaProvider):
                         "messages": messages,
                         "stream": True,
                         "think": False,
-                        "keep_alive": "5m",
+                        "keep_alive": self.settings.ollama_keep_alive,
                         "options": {
                             "num_ctx": self.settings.context_tokens,
                             "num_predict": self.settings.output_tokens,

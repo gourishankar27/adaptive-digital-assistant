@@ -37,6 +37,7 @@ def test_native_tool_protocol_is_separate_and_bounded():
     )
     assert answer["tool_calls"][0]["function"]["name"] == "calculator"
     assert captured[0]["stream"] is False and captured[0]["think"] is False
+    assert captured[0]["keep_alive"] == "5m"
     assert captured[0]["tools"][0]["type"] == "function"
     bad = OllamaAgentProvider(
         settings,

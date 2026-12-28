@@ -1,7 +1,6 @@
 import hashlib
 import json
 import re
-import threading
 
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
@@ -20,6 +19,7 @@ from ada.personality import (
     build_prompt,
 )
 from ada.providers import ProviderError
+from ada.residency import GenerationCapacity
 from ada.retrieval import (
     iso_time,
     lock_scope_for_retrieval,
@@ -92,7 +92,7 @@ def request_fingerprint(content, as_of, use_memory, use_documents=False, input_b
 class ChatService:
     def __init__(self, sessions, provider, settings):
         self.sessions, self.provider, self.settings = sessions, provider, settings
-        self.capacity = threading.BoundedSemaphore(settings.max_parallel)
+        self.capacity = GenerationCapacity(settings.max_parallel)
         self.semantic = SemanticService(sessions, settings, self.capacity)
         self.expression = ExpressionService(sessions)
         self.learning = None  # Wired to the same proposal/consolidation services by create_app.

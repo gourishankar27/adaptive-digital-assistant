@@ -246,6 +246,14 @@ def create_app(settings=None, provider=None, sessions=None):
             app.state.consolidation.stop()
             app.state.scheduling.stop()
             app.state.deletion.stop()
+            if settings.ollama_release_on_shutdown and isinstance(
+                provider, StreamingOllamaProvider
+            ):
+                from ada.residency import release_idle
+
+                app.state.model_release_status = release_idle(
+                    settings, service.capacity, provider.transport
+                )
             if engine is not None:
                 engine.dispose()
 

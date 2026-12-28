@@ -5067,3 +5067,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Initial test collection failed on the missing comparison module. The focused retrieval, documents, quality, extraction, agent and comparison set passed 138 with 80 gated skips, plus 2 new simulated matrix and safety tests. Verified both installed platform manifest hashes and all eight referenced config and layer hashes. Ruff clean.
 - Automatic approval review rejected the separate offline Ollama service launch as blocked by policy without further detail. No retry or live inference. Temporary validation model copies removed. Shared GPU, paging, throttling, server queue, actual cancellation, calibrated review and timed workloads remain unmeasured.
 - Next checkpoint — 34 B.
+
+### 2026-12-28 — Phase 34 B — Unify local generation residency and reserve idle shutdown safely
+
+- Chat, stream, extraction, consolidation, native agents, Calendar and reflection use the validated keep-alive profile. Structured adapters share the chosen context with the existing 8192-token floor. Embeddings remain independent.
+- Configuration only. No HTTP or storage change. The worker gives waiting foreground handoffs priority, reserves all free slots for optional shutdown release and checks the exact loaded model. Android already distinguishes connection, request and offline state.
+- Tests first observed all 14 failures for settings, provider and release behavior. Then 164 passed and 28 gated cases skipped including the real loopback cancellation and synthetic digest, background preemption, timeout, provider loss, locking and failure coverage in the selected suite. Ruff clean.
+- No generation or unload on any running model. Release is off and only safe for one dedicated worker. An in-progress uninterruptible job can still return busy. The ten-cycle reload, crash recovery and expiry measurements require the blocked isolated benchmark.
+- Next checkpoint — 34 C.

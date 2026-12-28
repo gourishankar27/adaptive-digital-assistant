@@ -6,6 +6,8 @@ private copy, with no credentials, conversation text or personal identifiers.
 
 ## Phone tests
 
+Phase 34 B — No new hardware action. Connecting and generating are request states. Actual GPU residency is unverified.
+
 Phase 33 D — Use the private speech validation package for tests 2–3. Neither APK has been installed. Emulator checks remain a development task, separate from your phone tests.
 
 Phase 33 C — Test 2 requires the validation-only offline cue switch. Turn it on before arming. Test 3 measures the unchanged detector.

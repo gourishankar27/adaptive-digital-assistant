@@ -80,6 +80,7 @@ def test_structured_stream_never_executes_tools_or_returns_reasoning(extra):
     else:
         assert provider.complete([], {}, threading.Event(), 1).model == "public-test"
     body = json.loads(calls[-1].content)
+    assert body["keep_alive"] == "5m"
     assert body["think"] is False and body["stream"] is True and "tools" not in body
 
 

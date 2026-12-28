@@ -114,8 +114,12 @@ class OllamaReflectionProvider:
                         "format": schema,
                         "stream": True,
                         "think": False,
-                        "keep_alive": "5m",
-                        "options": {"temperature": 0, "num_ctx": 8192, "num_predict": 1024},
+                        "keep_alive": self.settings.ollama_keep_alive,
+                        "options": {
+                            "temperature": 0,
+                            "num_ctx": self.settings.structured_context_tokens,
+                            "num_predict": 1024,
+                        },
                     },
                 ) as response:
                     response.raise_for_status()

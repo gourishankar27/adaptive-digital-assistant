@@ -391,7 +391,7 @@ def exercise(client, model, caps, guard, report, condition):
             provider="ollama",
             timeout_seconds=180,
         )
-        provider = OllamaAgentProvider(settings, keep_alive="5m", max_seconds=180)
+        provider = OllamaAgentProvider(settings, max_seconds=180)
         data = calendar_cases()
         now = datetime.fromisoformat(data["now"])
         for run in (1, 2):

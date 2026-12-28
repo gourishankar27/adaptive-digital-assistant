@@ -57,8 +57,12 @@ class OllamaExtractor:
                         "stream": False,
                         "think": False,
                         "format": ExtractionResult.model_json_schema(),
-                        "keep_alive": "0",
-                        "options": {"temperature": 0, "num_ctx": 8192, "num_predict": 2048},
+                        "keep_alive": self.settings.ollama_keep_alive,
+                        "options": {
+                            "temperature": 0,
+                            "num_ctx": self.settings.structured_context_tokens,
+                            "num_predict": 2048,
+                        },
                     },
                 ) as response:
                     if response.status_code == 404:

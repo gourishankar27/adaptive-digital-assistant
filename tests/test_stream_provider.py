@@ -34,6 +34,7 @@ def test_native_stream_fragmented_unicode_and_final_usage():
     def handle(request):
         payload = json.loads(request.content)
         assert payload["stream"] is True and payload["think"] is False
+        assert payload["keep_alive"] == "5m"
         assert payload["options"] == {"num_ctx": 8192, "num_predict": 512}
         assert request.headers["Accept-Encoding"] == "identity"
         return httpx.Response(200, stream=body)

@@ -34,6 +34,7 @@ def test_candidate_rejects_coerced_model_types(mutation):
 def test_bounded_structured_extractor_does_not_follow_or_supply_tools():
     def handler(request):
         body = json.loads(request.content)
+        assert body["keep_alive"] == "5m"
         assert body["format"]["additionalProperties"] is False
         assert body["stream"] is False and body["think"] is False
         assert "tools" not in body and body["options"]["num_predict"] == 2048

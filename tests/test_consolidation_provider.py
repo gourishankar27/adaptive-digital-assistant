@@ -41,6 +41,7 @@ def test_structured_native_adapter_bounds_no_tools_thinking_and_private_logs(cap
         and observed[0]["stream"] is False
         and "tools" not in observed[0]
     )
+    assert observed[0]["keep_alive"] == "5m"
     assert observed[0]["options"] == {"temperature": 0, "num_ctx": 8192, "num_predict": 2048}
     assert not any(
         x in caplog.text

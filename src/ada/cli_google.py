@@ -103,7 +103,7 @@ def run(args, settings):
         print(
             answer(
                 args.question,
-                OllamaAgentProvider(settings, keep_alive="5m", max_seconds=180),
+                OllamaAgentProvider(settings, max_seconds=180),
                 google,
                 now,
                 on_read=lambda name, arguments: print(

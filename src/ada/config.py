@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     provider: Literal["ollama", "fake"] = "ollama"
     ollama_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen3.8:27b"
+    ollama_keep_alive: Literal["0", "1m", "5m", "10m", "15m", "30m"] = "5m"
+    ollama_release_on_shutdown: bool = False
     context_tokens: int = Field(default=8192, ge=2048, le=32768)
     output_tokens: int = Field(default=512, ge=64, le=4096)
     timeout_seconds: int = Field(default=180, ge=1, le=900)
@@ -49,6 +51,11 @@ class Settings(BaseSettings):
     embedding_dimensions: Literal[128, 256, 512, 768] = 768
     embedding_timeout_seconds: int = Field(default=10, ge=1, le=30)
     embedding_min_similarity: float = Field(default=0.7, ge=0, le=1, allow_inf_nan=False)
+
+    @property
+    def structured_context_tokens(self) -> int:
+        # Existing structured schemas and output caps assume at least this window.
+        return max(8192, self.context_tokens)
 
     @model_validator(mode="after")
     def fits_context(self):

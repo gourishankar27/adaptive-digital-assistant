@@ -32,3 +32,11 @@ Both installed packages advertise completion, tools and thinking. Only the first
 4. Use independent OS counters for shared GPU memory, paging and throttling and a timed server-side trace for queue delay and actual cancellation. The direct client records stream closure only. The 1 Hz monitor is sampled, not an absolute peak. The script returns aggregate measurements and never certifies a model. Run the ten-cycle restart/expiry check separately. Record absent counters and broken or truncated passes explicitly. A provider crash during a test never authorizes touching another service.
 
 See the Ollama [model metadata](https://docs.ollama.com/api/show), [chat response fields](https://docs.ollama.com/api/chat) and [residency settings](https://docs.ollama.com/faq).
+
+## Runtime settings · Phase 34 B
+
+One worker admits foreground and background generation. A waiting foreground handoff takes priority over new opportunistic jobs. A running non-interruptible job still occupies its slot. Busy requests can retry with the same ID. Connecting, sending, generating and offline in the Android client describe observed request state. They do not attest to GPU residency.
+
+Use `ADA_OLLAMA_KEEP_ALIVE` with 0, 1m, 5m (default), 10m, 15m or 30m. It affects chat, streaming, agents including Calendar, extraction, consolidation and the separately gated reflection provider. Embeddings stay independent. `ADA_CONTEXT_TOKENS` applies to chat and streaming. Structured workloads keep an 8192-token minimum. The agent byte limit is independent. Task deadlines, reflection digest requirements, output budgets and schema checks continue to apply.
+
+The optional `ADA_OLLAMA_RELEASE_ON_SHUTDOWN` defaults to false. Enable only for a dedicated local instance with no other clients. Ordered shutdown attempts a release only on a literal loopback endpoint, after all local admission slots are free and no requester is waiting. An unknown model, missing loaded entry, busy slot, redirect or invalid response cannot report success. No remote control is exposed. Normal expiry remains the fallback. Turning the switch off requires no data changes. Changes to actual loading times remain unverified until a dedicated service is available.

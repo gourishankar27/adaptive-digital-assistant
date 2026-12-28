@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-28 · Phase 34 B · built and checked
+
+Chat, stream, extraction, consolidation, native agents, Calendar and reflection use the validated keep-alive profile. Structured adapters share the chosen context with the existing 8192-token floor. Embeddings remain independent.
+14 new red tests, then 164 focused Python passes and 28 gated skips. Ruff clean. Live reload and timing are blocked by 34 A. Optional shutdown release defaults off.
+
 ## 2026-12-28 · Phase 34 A · blocked
 
 A synthetic comparison checks the loopback port, pinned inventory and corpus, two Calendar passes, 30 hostile receipts, 20 generated cards, cancellation and resource limits. The installed custom comparator differs from the absent official tag.
