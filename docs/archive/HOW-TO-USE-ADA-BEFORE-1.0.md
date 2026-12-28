@@ -16,8 +16,8 @@ The startup banner identifies the listening API; `/health/ready` confirms databa
 readiness. A quiet window alone proves neither success nor failure.
 
 The normal phone/browser workflow uses **username/password over Tailscale HTTPS**:
-Android server `https://windows-asus.tail110867.ts.net`, dashboard
-`https://windows-asus.tail110867.ts.net/admin/`. These are this laptop's configured
+Android server `https://ada.your-tailnet.ts.net`, dashboard
+`https://ada.your-tailnet.ts.net/admin/`. These are this laptop's configured
 addresses; use your own `tailscale serve status` origin on another installation.
 The advanced token/Vite/USB instructions below are optional developer workflows.
 
@@ -71,8 +71,8 @@ run natively. There is no command here to start a Docker container for the API.
 | API liveness | `http://127.0.0.1:8000/health/live` | Is the API process responding? |
 | API readiness | `http://127.0.0.1:8000/health/ready` | Is the database reachable at the required schema? |
 | Private internal proxy | `http://127.0.0.1:18764` | Caddy forwards API requests and serves built admin assets |
-| Tailscale HTTPS origin | `https://windows-asus.tail110867.ts.net` | Normal Android server URL; also the browser server origin |
-| Admin dashboard | `https://windows-asus.tail110867.ts.net/admin/` | Normal browser/password login |
+| Tailscale HTTPS origin | `https://ada.your-tailnet.ts.net` | Normal Android server URL; also the browser server origin |
+| Admin dashboard | `https://ada.your-tailnet.ts.net/admin/` | Normal browser/password login |
 | PostgreSQL host port | `127.0.0.1:5433` on this laptop | Fresh default is5432; use the matching `POSTGRES_PORT`/database URL |
 | Ollama | `http://127.0.0.1:11434` | Server-side model provider |
 | Optional admin development page | `http://127.0.0.1:5173/admin/` | Vite with advanced bearer login; not password login |
@@ -409,7 +409,7 @@ Do not downgrade populated history as a routine troubleshooting step.
 ### Normal sign-in — username and password
 
 If you already enrolled a password, **reuse that account and password**. On this
-laptop the previously verified admin login is `gourishankar-admin`; a display name
+laptop the previously verified admin login is `your-admin-login`; a display name
 and a login identifier may differ. Do not recreate the account to resolve a proxy
 or startup failure.
 
@@ -633,7 +633,7 @@ an arbitrary emulator image may not provide one.
 On **Welcome back.**:
 
 1. In **ADA server URL**, enter:
-   - Normal S24 FE/Tailscale use: `https://windows-asus.tail110867.ts.net`.
+   - Normal S24 FE/Tailscale use: `https://ada.your-tailnet.ts.net`.
    - Another installation: its verified private HTTPS origin.
 2. Connect Tailscale on the phone to the same tailnet as the laptop. Tap
    **Check server without signing in** and confirm readiness.
@@ -684,7 +684,7 @@ Set these nonsecret values in `.env` using a literal path; PowerShell expression
 such as `(Resolve-Path ...).Path` are not evaluated inside dotenv files:
 
 ```dotenv
-ADA_BROWSER_ORIGIN=https://windows-asus.tail110867.ts.net
+ADA_BROWSER_ORIGIN=https://ada.your-tailnet.ts.net
 ADA_ADMIN_DIST=G:/Project/AgenticAIProject/Ada_Adaptive_Digital_Assistant/adaptive-digital-assistant/apps/admin-web/dist
 ```
 
@@ -705,12 +705,12 @@ certificate/key, public Funnel or Vite server is needed for this route.
 
 ### Step 3 — sign in over private HTTPS
 
-Open **https://windows-asus.tail110867.ts.net/admin/** with Tailscale connected.
+Open **https://ada.your-tailnet.ts.net/admin/** with Tailscale connected.
 
 | Field | Enter |
 |---|---|
-| Browser server origin | `https://windows-asus.tail110867.ts.net` (no path/trailing slash) |
-| Username | Your enrolled login identifier, such as this laptop's `gourishankar-admin` |
+| Browser server origin | `https://ada.your-tailnet.ts.net` (no path/trailing slash) |
+| Username | Your enrolled login identifier, such as this laptop's `your-admin-login` |
 | Password | Your enrolled private passphrase |
 
 The origin must match the address bar and `ADA_BROWSER_ORIGIN` exactly.
@@ -1104,8 +1104,8 @@ ADA API is running at http://127.0.0.1:8000 (one worker).
   Readiness: http://127.0.0.1:8000/health/ready (expect status: ready)
   Local API explorer: http://127.0.0.1:8000/docs
   With the private proxy and HTTPS route running:
-    Admin: https://windows-asus.tail110867.ts.net/admin/
-    Android server: https://windows-asus.tail110867.ts.net
+    Admin: https://ada.your-tailnet.ts.net/admin/
+    Android server: https://ada.your-tailnet.ts.net
 Leave this window open. Press Ctrl+C to stop ADA.
 ```
 
@@ -1140,8 +1140,8 @@ error is a failure. If Caddy is already running, do not launch another copy.
 
 ```powershell
 Invoke-RestMethod 'http://127.0.0.1:18764/health/ready' -TimeoutSec 10
-Invoke-RestMethod 'https://windows-asus.tail110867.ts.net/health/ready' -TimeoutSec 10
-Start-Process 'https://windows-asus.tail110867.ts.net/admin/'
+Invoke-RestMethod 'https://ada.your-tailnet.ts.net/health/ready' -TimeoutSec 10
+Start-Process 'https://ada.your-tailnet.ts.net/admin/'
 ```
 
 Both checks should report `ready`/0021. Opening the dashboard HTML alone does not
@@ -1151,11 +1151,11 @@ calls return502. `/` may return404; use `/admin/` for the dashboard.
 #### 5. Connect the clients
 
 - **Laptop browser:** use the opened HTTPS `/admin/` page. Browser server origin
-  is `https://windows-asus.tail110867.ts.net`. Sign in with your enrolled username
+  is `https://ada.your-tailnet.ts.net`. Sign in with your enrolled username
   and password; this laptop's previously verified admin identifier is
-  `gourishankar-admin`.
+  `your-admin-login`.
 - **S24 FE:** connect Tailscale to the same tailnet. In ADA use server
-  `https://windows-asus.tail110867.ts.net` without `/admin/`, check the server,
+  `https://ada.your-tailnet.ts.net` without `/admin/`, check the server,
   then sign in with username/password. A valid saved session can renew itself.
 
 Tailscale needs to be connected on both devices. USB debugging, ADB reverse,
@@ -1215,7 +1215,7 @@ Invoke-RestMethod 'http://127.0.0.1:8000/health/live'
 Invoke-RestMethod 'http://127.0.0.1:8000/health/ready'
 Invoke-RestMethod 'http://127.0.0.1:18764/health/ready'
 tailscale serve status
-Invoke-RestMethod 'https://windows-asus.tail110867.ts.net/health/ready' -TimeoutSec 10
+Invoke-RestMethod 'https://ada.your-tailnet.ts.net/health/ready' -TimeoutSec 10
 ```
 
 Then check password sign-in, your admin grant if relevant, and the client origin.

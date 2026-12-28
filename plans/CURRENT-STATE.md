@@ -191,7 +191,7 @@ separate. Use [the Windows setup guide](../docs/PRIVATE-SETUP-WINDOWS-TAILSCALE.
 The no-live-operation statements below describe the earlier implementation run.
 
 Setup follow-up: hidden-password enrollment succeeded for the existing admin owner
-with login `gourishankar-admin`. The user confirms the S24FE's real HTTPS server
+with login `your-admin-login`. The user confirms the S24FE's real HTTPS server
 check and password sign-in work in current debug app15. Laptop browser sign-in
 is also confirmed by the user and active session metadata. Signed-release,
 reopen/chat/handover and voice claims are not inferred from these results.

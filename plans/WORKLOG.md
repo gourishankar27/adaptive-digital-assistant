@@ -2524,7 +2524,7 @@ this setup. Later feature phases still require explicit selection.
 
 Setup enrollment follow-up: the initial short-password rejection was corrected
 by the operator's hidden-prompt retry. Local metadata now confirms the existing
-admin owner is password-enabled with login `gourishankar-admin`; its UUID/grant
+admin owner is password-enabled with login `your-admin-login`; its UUID/grant
 and the two other accounts are unchanged. The local success receipt is timestamped
 2026-10-17T00:35:35Z (2026-10-16 America/Phoenix). No password was captured by the
 agent. Real owner browser/phone use remains pending user results, distinct from
@@ -2538,7 +2538,7 @@ and ordinary password sign-in both work through the real Tailscale HTTPS origin.
 This is current debug app15/0.22.0-sessions evidence, not a signed-release,
 reopen/refresh/chat/SSE/cellular/voice test. The user's console confirms successful
 hidden-password enrollment; agent metadata independently confirms password-enabled
-`gourishankar-admin` on the existing granted owner. Browser opening was not an
+`your-admin-login` on the existing granted owner. Browser opening was not an
 enrollment side effect: a shell URL launch was rejected as blocked by policy and
 the browser connector had no available Chrome. The user was given the exact
 clickable HTTPS/admin URL for manual opening/sign-in; that result is pending.
@@ -4961,3 +4961,13 @@ Checks actually run on merged main (Windows, laptop):
 
 Skips/limits: no PostgreSQL fixtures (Docker was not running), admin web e2e, emulator,
 physical phone or real Google account. No restart, install or deployment.
+
+## 2026-12-28 — Replace private identifiers in the public docs
+
+Scope: owner asked for the Tailscale address and ADA login name to be removed from the
+public docs. The Tailscale HTTPS name, laptop name, Tailscale IP addresses and admin login
+are now placeholders in README, docs, docs/archive and plans, including older STATUS and
+WORKLOG entries. Only those identifiers changed; the recorded results did not.
+
+Checks actually run: a search of all tracked files finds none of the old values. No test
+suite was run (documentation only). Earlier commits still contain the old values.
