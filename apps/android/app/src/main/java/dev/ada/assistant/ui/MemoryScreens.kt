@@ -375,4 +375,4 @@ private fun MemoryProgress(label: String) {
 
 private fun intervalLabel(claim: ClaimDto) = "Valid from ${displayInstant(claim.valid_from)} until ${claim.valid_to?.let(::displayInstant) ?: "open"} (exclusive)"
 private fun kindLabel(kind: String) = when (kind) { "fact" -> "Fact"; "preference" -> "Preference"; "decision" -> "Decision"; else -> "Unrecognized kind (read only)" }
-private fun sourceTrustLabel(source: SourceVersionDto) = when (source.trust_class) { "user_explicit" -> "User evidence"; "model_generated" -> "Model output"; else -> "Unrecognized source trust" }
+private fun sourceTrustLabel(source: SourceVersionDto) = when (source.trust_class) { "user_explicit" -> "User evidence"; "model_generated" -> "Model output"; "spoken_unreviewed" -> "Unreviewed speech"; else -> "Unrecognized source trust" }

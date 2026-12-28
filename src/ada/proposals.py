@@ -16,7 +16,7 @@ from ada.errors import ServiceError
 from ada.evidence import content_hash, record_source
 from ada.extraction import EXTRACTOR_VERSION, MAX_OUTPUT_BYTES, extraction_messages
 from ada.memory import MemoryService, owned_scope, time_ms
-from ada.models import Claim, DocumentUpload, Source, SourceVersion, now_ms
+from ada.models import Claim, DocumentUpload, Event, Source, SourceVersion, now_ms
 from ada.proposal_contracts import Candidate, ExtractionResult, SourcePin
 from ada.proposal_models import ClaimSupport, MemoryExtraction, MemoryProposal, MemoryReview
 from ada.retrieval import iso_time
@@ -64,6 +64,23 @@ class ProposalService:
             if row is None:
                 raise ServiceError(404, "proposal_source_not_found")
             source, kind = row
+            if source.trust_class == "spoken_unreviewed" or (
+                kind == "chat_event"
+                and source.trust_class == "model_generated"
+                and db.scalar(
+                    select(Event.id).where(
+                        Event.owner_id == owner,
+                        Event.trust_class == "spoken_unreviewed",
+                        Event.request_id
+                        == select(Event.request_id)
+                        .where(Event.owner_id == owner, Event.id == source.source_id)
+                        .correlate(None)
+                        .scalar_subquery(),
+                    )
+                )
+                is not None
+            ):
+                raise ServiceError(422, "source_not_user_evidence")
             if (
                 source.version != p.version
                 or source.content_hash != p.content_hash

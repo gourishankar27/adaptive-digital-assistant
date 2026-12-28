@@ -49,7 +49,7 @@ def test_unattended_pair_receipts_restore_and_fail_closed(recovery_database, tmp
     assert result["state"] == "verified" and result["tables"] == 80
     artifact, ledger = destination / result["artifact"], destination / result["ledger"]
     manifest = verify_pair(artifact, ledger, key(root))
-    assert manifest["head"] == "0023"
+    assert manifest["head"] == "0024"
     refresh_ledger(config, root, settings)
     value = json.loads(read_artifact(ledger, phrase))
     stale = write_artifact(

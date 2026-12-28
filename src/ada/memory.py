@@ -48,7 +48,7 @@ class SourceVersionOutput(BaseModel):
     version: int
     content: str
     content_hash: str
-    trust_class: Literal["user_explicit", "model_generated"]
+    trust_class: Literal["user_explicit", "model_generated", "spoken_unreviewed"]
     created_at: Timestamp
 
 
@@ -224,6 +224,7 @@ class MemoryService:
                         source.scope_id != scope_id
                         or source.kind != "user_note"
                         or version is None
+                        or version.endorses_id is not None
                         or version.content != body.content
                         or version.content_hash != content_hash(body.content)
                     ):

@@ -89,6 +89,14 @@ private class ContinuousChatPlayer:SpeechPlayback {
 }
 
 private class ChatApiMock(val store: MemorySessionStore) : AdaApi by unsupportedChatApi() {
+    var unreviewedPosts=0
+    override suspend fun reserveWake(c:ConnectionCredential,id:UUID,b:WakeLease)=
+        ApiResult.Success(HeldWake(b.lease_id,b.device_id,b.data_epoch,70000))
+    override suspend fun unreviewed(c:ConnectionCredential,id:UUID,b:SpokenTurn):ApiResult<StreamStatusDto> {
+        assertEquals(b,store.journal?.spoken)
+        unreviewedPosts++
+        return ApiResult.Failure(ApiFailure.Unreachable)
+    }
     var passwordLifetimeMs = 900000L
     var passwordRenewals = 0
     var passwordLogouts = 0
@@ -205,6 +213,34 @@ private fun journal(identity: SessionIdentity) = PendingMessage(identity, conver
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatViewModelTest {
+    @Test fun spokenRecoveryNeverRetriesOrRelabelsWhenMissing()=runTest {
+        val (vm,api,store)=ready(streaming=true,spoken=true)
+        val wake=dev.ada.assistant.audio.WakeAuthority
+        val grant=dev.ada.assistant.audio.WakeAuthority.Grant(store.credential!!.identity,conversation.id,conversation.scope_id,0,System.currentTimeMillis()+50000)
+        wake.arm(grant)
+        try {
+            val held=requireNotNull(vm.holdWake(grant))
+            val turn=held.turn(grant.scope,"Tell me about bees",1200)
+            vm.submitWake(grant,turn){false}
+            assertNull(vm.state.value.pending)
+            api.requestCall={ApiResult.Failure(ApiFailure.NotFound)}
+            repeat(2){vm.submitWake(grant,turn){true}}
+            advanceUntilIdle()
+            assertEquals(1,api.unreviewedPosts)
+            vm.reconcile();advanceUntilIdle()
+            assertEquals(PendingPhase.Missing,vm.state.value.pending?.phase)
+            vm.resubmitSamePayload();vm.retry();advanceUntilIdle()
+            assertEquals(1,api.unreviewedPosts)
+            vm.discardPending();advanceUntilIdle()
+            assertEquals("",vm.state.value.draft)
+            assertNull(store.journal)
+            assertTrue(api.sent.isEmpty() && api.streamPosts==0 && api.voicePosts.isEmpty())
+            val again=held.turn(grant.scope,"A new question",1100)
+            vm.submitWake(grant,again){true}
+            wake.revoke();advanceUntilIdle()
+            assertEquals(1,api.unreviewedPosts)
+        } finally { wake.revoke() }
+    }
     @Test fun heldComposerAppendsTypedPrefixDiscardRestoresItAndSendClearsOnlyIncludedText() = runTest {
         val (vm, api, _) = ready(streaming = true)
         var callback: CaptureListener? = null
@@ -526,8 +562,9 @@ class ChatViewModelTest {
         assertEquals("Original generated cattle", vm.voice.state.value.draft!!.transcript.original_text)
         assertNull(vm.voice.approvedDraft()); vm.observeForeground(false)
     }
-    private suspend fun TestScope.ready(store: MemorySessionStore = MemorySessionStore(), streaming: Boolean = false, coaching: Boolean = false): Triple<ChatViewModel, ChatApiMock, MemorySessionStore> {
+    private suspend fun TestScope.ready(store: MemorySessionStore = MemorySessionStore(), streaming: Boolean = false, coaching: Boolean = false, spoken:Boolean=false): Triple<ChatViewModel, ChatApiMock, MemorySessionStore> {
         val api = ChatApiMock(store)
+        if(spoken) api.features=api.features.copy(hands_free_voice=HANDS_FREE)
         if (coaching) api.features = api.features.copy(goal_coaching = COACH_PROTOCOL, work_protocol = WORK_PROTOCOL)
         if (streaming) api.features = api.features.copy(streaming = true, generation_cancellation = true, stream_protocol = "ada-stream-v1", voice_input = VOICE_PROTOCOL)
         val vm = ChatViewModel(api, store, true, pollDelaysMs = listOf(0, 1, 2))

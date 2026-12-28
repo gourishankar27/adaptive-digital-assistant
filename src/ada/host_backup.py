@@ -71,7 +71,7 @@ def verify_pair(artifact, ledger, phrase, max_age_ms=None):
             raise ValueError("stale_ledger")
     except (KeyError, TypeError, ValueError):
         raise RecoveryError("Current consistent deletion ledger required") from None
-    if manifest["head"] == "0023":
+    if manifest["head"] in ("0023", "0024"):
         from ada.history import check_ledger
 
         check_ledger(value, manifest["deletion_ledger"])

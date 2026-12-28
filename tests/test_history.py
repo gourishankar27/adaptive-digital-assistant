@@ -48,7 +48,7 @@ def test_upgrade_from_populated_0022_and_guarded_downgrade(harness, store):
     command.upgrade(h["config"], "head")
     command.check(h["config"])
     with h["sessions"].begin() as db:
-        assert db.scalar(text("select version_num from alembic_version")) == "0023"
+        assert db.scalar(text("select version_num from alembic_version")) == "0024"
         assert {i["name"] for i in inspect(db.connection()).get_indexes("history_records")} == {
             "ix_history_group",
             "ix_history_scope_kind_time",

@@ -46,7 +46,7 @@ def test_native_narrative_restore_replay_and_latest_owner_deletion(recovery_data
             latest_result = wait_state(h, latest_input["request_id"], "completed")
             artifact = backup(url, binary, tmp_path, phrase, settings)["artifact"]
             manifest, _ = unpack(read_artifact(artifact, phrase))
-            assert manifest["head"] == "0023" and "long_voice_inputs" in manifest["tables"]
+            assert manifest["head"] == "0024" and "long_voice_inputs" in manifest["tables"]
             with sessions() as db:
                 ledger = deletion_ledger(db.connection())
             ledger_path = write_artifact(

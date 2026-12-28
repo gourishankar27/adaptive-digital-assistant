@@ -26,6 +26,19 @@ class VoiceJournalTest {
     private fun draft() = VoiceDraft(identity,cid,sid,
         TranscriptInputDto(UUID.randomUUID(),"android_on_device","Android 16 API36","en-US",2300,"Generated cattle 🫖"),
         "Reviewed kettle 🫖",true)
+    @Test fun spokenSurvivesEncryptedRestartButNeverAnOlderJournal()=runTest{
+        val disk=VoiceDisk();val cipher=AesGcmSessionCipher(VoiceKeys())
+        val store=EncryptedSessionStore(disk,cipher,true)
+        store.saveCredential(StoredCredential(identity,"synthetic-voice-token"))
+        val turn=WakeLease(UUID.randomUUID(),UUID.randomUUID(),0).turn(sid,"An invented question",2100)
+        val next=PendingMessage(identity,cid,ChatInputDto(turn.request_id,turn.content,use_memory=false),spoken=turn)
+        store.savePending(next)
+        assertEquals(next,EncryptedSessionStore(disk,cipher,true).pending(identity))
+        assertFalse(disk.bytes!!.toString(Charsets.UTF_8).contains(turn.content))
+        val before=cipher.decrypt(disk.bytes!!).toString(Charsets.UTF_8).replace("\"version\":21","\"version\":20")
+        disk.bytes=cipher.encrypt(before.toByteArray())
+        assertNull(store.readCredential())
+    }
     @Test fun releasedV9WithoutVoiceFieldsReadsAndFutureVoiceDataFailsClosed() = runTest {
         val disk = VoiceDisk(); val cipher = AesGcmSessionCipher(VoiceKeys()); val store = EncryptedSessionStore(disk,cipher,true)
         store.saveCredential(StoredCredential(identity,"synthetic-voice-token"))

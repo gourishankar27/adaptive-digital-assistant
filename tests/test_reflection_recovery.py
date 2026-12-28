@@ -78,7 +78,7 @@ def test_native_encrypted_reflection_restore_is_paused_and_requires_new_probe(
         phrase = "Public synthetic reflection recovery phrase"
         artifact = backup(url, binary, tmp_path, phrase, settings)["artifact"]
         manifest, _ = unpack(read_artifact(artifact, phrase))
-        assert manifest["head"] == "0023" and manifest["format"] == "ada-postgres-backup-v9"
+        assert manifest["head"] == "0024" and manifest["format"] == "ada-postgres-backup-v9"
         assert len(manifest["tables"]) == 80 and manifest["tables"]["reflection_runs"]["rows"] == 2
         assert manifest["tables"]["reflection_artifacts"]["rows"] == 1
         with sessions() as db:

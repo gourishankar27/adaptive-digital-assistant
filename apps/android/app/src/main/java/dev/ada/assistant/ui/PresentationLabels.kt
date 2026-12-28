@@ -70,6 +70,7 @@ internal fun toolLabel(value: String) = when (value) {
 
 internal fun trustLabel(value: String) = when (value) {
     "user_explicit" -> "Explicit user evidence"
+    "spoken_unreviewed" -> "Unreviewed speech"
     "model_generated", "generated_interpretation" -> "Generated interpretation"
     "tool_output", "tool_result" -> "Tool output; untrusted"
     "untrusted_web" -> "Public web; untrusted"

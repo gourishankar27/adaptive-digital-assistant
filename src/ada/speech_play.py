@@ -115,7 +115,10 @@ def permitted(service, args, body):
             changed()
         query = db.scalar(
             select(Event.content).where(
-                Event.owner_id == owner, Event.request_id == rid, Event.role == "user"
+                Event.owner_id == owner,
+                Event.request_id == rid,
+                Event.role == "user",
+                Event.trust_class == "user_explicit",
             )
         )
         prompt = re.fullmatch(

@@ -6,6 +6,7 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    FetchedValue,
     ForeignKey,
     ForeignKeyConstraint,
     Index,
@@ -97,6 +98,10 @@ class Conversation(Base):
 
 class Request(Base):
     __tablename__ = "requests"
+    __mapper_args__ = {"eager_defaults": False}
+    spoken_input: Mapped[dict | None] = mapped_column(
+        JSON(none_as_null=True), deferred=True, server_default=FetchedValue()
+    )
     __table_args__ = (
         Index("request_admin_created", "created_at", "owner_id", "id"),
         Index("request_admin_status", "status", "created_at", "owner_id", "id"),
@@ -192,7 +197,16 @@ class Source(Base):
 
 class SourceVersion(Base):
     __tablename__ = "source_versions"
+    __mapper_args__ = {"eager_defaults": False}
+    endorses_id: Mapped[str | None] = mapped_column(
+        String(36), deferred=True, server_default=FetchedValue()
+    )
     __table_args__ = (
+        ForeignKeyConstraint(
+            ["owner_id", "scope_id", "endorses_id"],
+            ["source_versions.owner_id", "source_versions.scope_id", "source_versions.id"],
+            name="spoken_endorsement_scope",
+        ),
         UniqueConstraint("owner_id", "scope_id", "id"),
         UniqueConstraint("source_id", "version"),
         ForeignKeyConstraint(
@@ -201,7 +215,7 @@ class SourceVersion(Base):
         ),
         CheckConstraint("version >= 1", name="source_version_positive"),
         CheckConstraint(
-            "trust_class IN ('user_explicit', 'model_generated', 'imported_untrusted')",
+            "trust_class IN ('user_explicit', 'model_generated', 'imported_untrusted', 'spoken_unreviewed')",
             name="source_trust_allowed",
         ),
     )

@@ -910,3 +910,9 @@ projects existing aggregate states/counts only. OpenAPI117paths/156schemas is
 additive; old prompts, citation contracts and chat fingerprints are unchanged.
 See [the security/usage runbook](SECURE-WEB-RESEARCH.md) for measured proof,
 limits, corrected disclosure error and remaining target/host/native-quality gates.
+
+## Hands-free trust boundary
+
+Schema 0024 adds nullable request metadata and an endorsement reference without changing historic sources. Under `ada-hands-free-v1` the device obtains a scoped lease, then sends one complete recognized turn to the separate hands-free route. A single worker holds the digest-bound lease in memory for up to 70 seconds, with a seven-second duplicate suppression window after submission. Restart loses the lease. Recovery uses the original authenticated request ID. Exact replay uses the original binding, including origin, engine, duration, device, epoch and text hash. The server cannot attest microphone authenticity.
+
+The initial event, source version, request output and trace carry `spoken_unreviewed`. Neither half of this exchange may seed another prompt, a work pin or an extraction. A later reviewed note references the immutable original. Pre-head data stays unchanged and existing archive readers distinguish heads 0023 and 0024. See [validation behavior](PRIVATE-VOICE-CONVERSATIONS.md#validation-hands-free-chat-phase-38-b).

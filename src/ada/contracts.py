@@ -28,6 +28,7 @@ class CapabilitiesOutput(BaseModel):
     pdf_ingestion: str = "disabled"
     work_protocol: str = "unsupported"
     playback_protocol: str = "disabled"
+    hands_free_voice: str = "disabled"
     speech_protocol: str = "disabled"
     history_protocol: str = "disabled"
     journal_protocol: str = "disabled"
@@ -132,7 +133,7 @@ class EventOutput(BaseModel):
     id: UUID
     role: Literal["user", "assistant"]
     content: str
-    trust_class: Literal["user_explicit", "model_generated"]
+    trust_class: Literal["user_explicit", "model_generated", "spoken_unreviewed"]
     request_id: UUID
     request_status: Literal["running", "completed", "failed"]
     created_at: Timestamp

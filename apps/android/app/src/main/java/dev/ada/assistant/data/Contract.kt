@@ -67,6 +67,7 @@ val adaJson = Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefa
     val device_draft_sync:String="disabled",
     val identity_prompt_version: String? = null,
     val playback_protocol: String = "disabled",
+    val hands_free_voice:String="disabled",
     val speech_protocol: String = "disabled",
     val history_protocol: String = "disabled",
     val journal_protocol: String = "disabled",
@@ -125,6 +126,7 @@ fun CapabilitiesDto.offersIdentity(version: String): Boolean =
     val citation_warnings: List<String> = emptyList(),
     val document_citations: List<DocumentCitationDto> = emptyList(),
     val continuity_citations: List<ContinuityCardDto> = emptyList(),
+    val input_trust:String="user_explicit",
 ) {
     val observedState: ObservedRequestState get() = when (status) {
         "running" -> ObservedRequestState.Running
@@ -153,6 +155,7 @@ enum class ObservedRequestState { Running, Completed, Failed, Unknown }
     val candidates: List<RetrievalCandidateDto>, val selected: List<CitationDto>, val budget: RetrievalBudgetDto,
     val retrieval_ms: Long,
     val document_selected: List<DocumentCitationDto> = emptyList(), val document_candidates: List<DocumentCandidateDto> = emptyList(),
+    val input_trust:String="user_explicit",
 )
 @Serializable data class PromptUpgradeDto(
     val id: UUID, val prompt_version: String, val revision: Int,

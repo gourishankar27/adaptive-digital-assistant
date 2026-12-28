@@ -1,5 +1,8 @@
 package dev.ada.assistant.ui
 
+import dev.ada.assistant.data.UNREVIEWED
+import dev.ada.assistant.data.HANDS_FREE
+
 import dev.ada.assistant.data.PRIVATE_HISTORY
 import dev.ada.assistant.data.JOURNAL
 import dev.ada.assistant.data.coachRatings
@@ -461,14 +464,15 @@ private fun ConversationScreen(state: ChatState, vm: ChatViewModel, typing: Bool
                         if (userMissing) AdaMessageSurface(true) {
                             Column(Modifier.padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
                                 Text("You", style = MaterialTheme.typography.labelLarge)
-                                SafeChatText(submitted.body.content)
+                                if(submitted.spoken!=null) Text("Spoken hands-free · unreviewed")
+                                SafeChatText(submitted.body.content,links=submitted.spoken==null)
                             }
                         }
                         if (replyMissing && response.response != null) AdaMessageSurface(false) {
                             Column(Modifier.padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
                                 Text("ADA", style = MaterialTheme.typography.labelLarge)
                                 SafeChatText(response.response)
-                                ReadReplyButton(vm, requestId)
+                                if(response.input_trust=="user_explicit") ReadReplyButton(vm, requestId)
                                 val labels = Regex("\\[([MDC][1-9][0-9]*)]").findAll(response.response).map { it.groupValues[1] }.distinct().toList()
                                 labels.forEach { label ->
                                     AdaTextButton(onClick = { vm.openSources(requestId, label) }, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("source-chip-$label")) { Text("Source [$label]") }
@@ -615,17 +619,20 @@ private fun ConversationContext(state: ChatState, vm: ChatViewModel, maximumHeig
 @Composable
 private fun EventCard(event: EventDto, state: ChatState, vm: ChatViewModel) {
     val user = event.role == "user"
+    val spoken=event.trust_class==UNREVIEWED || state.sources[event.request_id]?.input_trust==UNREVIEWED ||
+        state.events.items.any { it.request_id==event.request_id && it.trust_class==UNREVIEWED }
     AdaMessageSurface(user, Modifier.testTag("event-${event.id}")) {
         Column(Modifier.padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (user) "You" else if (event.role == "assistant") "ADA" else "Recorded message", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                Text(if(user && spoken) "Spoken hands-free · unreviewed" else if (user) "You" else if (event.role == "assistant") "ADA" else "Recorded message", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                 if (user) AdaIconButton(AdaIcon.Sources, "Input and reply sources", { vm.openSources(event.request_id) })
             }
             if (event.request_status != "completed") Text(
                 when (event.request_status) { "running" -> "Request still running"; "failed" -> "Request did not complete"; else -> "Request status is not recognized" },
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            SafeChatText(event.content)
+            SafeChatText(event.content,links=!spoken)
+            if(user && spoken && event.request_status=="completed" && state.capabilities?.hands_free_voice==HANDS_FREE) ReviewSpokenEvent(event,vm)
             if (event.role == "assistant" && event.request_status == "completed") {
                 state.companion?.takeIf { it.request_id == event.request_id }?.offer?.let { offer ->
                     Column(Modifier.testTag("goal-closing-line")) {
@@ -637,8 +644,8 @@ private fun EventCard(event: EventDto, state: ChatState, vm: ChatViewModel) {
                     }
                 }
             }
-            if (event.role == "assistant" && event.request_status == "completed" && state.capabilities?.work_protocol == WORK_PROTOCOL) AdaTextButton({ vm.saveNextAction(event) }, modifier = Modifier.testTag("save-next-action-${event.request_id}")) { Text("Save next action") }
-            if (event.role == "assistant" && event.request_status == "completed") ReadReplyButton(vm, event.request_id)
+            if (event.role == "assistant" && event.request_status == "completed" && !spoken && state.capabilities?.work_protocol == WORK_PROTOCOL) AdaTextButton({ vm.saveNextAction(event) }, modifier = Modifier.testTag("save-next-action-${event.request_id}")) { Text("Save next action") }
+            if (event.role == "assistant" && !spoken && event.request_status == "completed") ReadReplyButton(vm, event.request_id)
             if (event.role == "assistant") {
                 val labels = remember(event.content) { Regex("\\[([MDC][1-9][0-9]*)]").findAll(event.content).map { it.groupValues[1] }.distinct().toList() }
                 labels.forEach { label ->
@@ -695,13 +702,14 @@ private fun PendingPanel(state: ChatState, vm: ChatViewModel, maximumHeight: Dp,
                     contentDescription = if (pending.phase == PendingPhase.Unknown) "Request outcome unresolved; check the original request" else title
                 })
             }
+            if(pending.message.spoken!=null) Text("Unreviewed speech · status checks only")
             if (state.events.items.none { it.request_id == pending.message.body.request_id && it.role == "user" }) SafeChatText(pending.message.body.content, links = false)
             if (details || pending.phase !in setOf(PendingPhase.Journaling, PendingPhase.Submitting, PendingPhase.Running)) Text(
                 when (pending.phase) {
                     PendingPhase.Unknown -> "A lost connection or timed-out wait does not mean generation failed. Check the original request ID."
                     PendingPhase.Running, PendingPhase.Submitting -> "You can leave this screen. The server may continue working; another Send will not duplicate this request."
-                    PendingPhase.Missing -> "After verifying the same account, you can submit the original ID and exact saved message."
-                    PendingPhase.Failed -> "Retry keeps the original message, options and request ID. Editing a draft creates a separate new message."
+                    PendingPhase.Missing -> if(pending.message.spoken!=null) "Discard this attempt. Start a fresh turn." else "After verifying the same account, you can submit the original ID and exact saved message."
+                    PendingPhase.Failed -> if(pending.message.spoken!=null) "Discard this attempt. Start a fresh turn." else "Retry keeps the original message, options and request ID. Editing a draft creates a separate new message."
                     PendingPhase.Conflict -> "Refresh history and check the reserved request before deciding what to do next."
                     PendingPhase.Blocked -> if (receivedWithCleanupFailure) "The reply completed, but encrypted recovery storage could not be cleared. After resolving device storage, Check request safely checks this same ID and tries clearing its journal again." else "This request will not be submitted under another account or server."
                     PendingPhase.Journaling -> "The exact request is saved securely before it is sent."
@@ -711,8 +719,8 @@ private fun PendingPanel(state: ChatState, vm: ChatViewModel, maximumHeight: Dp,
             pending.failure?.let { FailureNotice(it) }
             when (pending.phase) {
                 PendingPhase.Unknown, PendingPhase.Running, PendingPhase.Conflict -> AdaTextButton(onClick = vm::reconcile, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("check-request")) { Text("Check request") }
-                PendingPhase.Failed -> AdaButton(onClick = vm::retry, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("retry-request")) { Text("Retry original request") }
-                PendingPhase.Missing -> AdaButton(onClick = vm::resubmitSamePayload, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("resubmit-request")) { Text("Submit original request") }
+                PendingPhase.Failed -> if(pending.message.spoken==null) AdaButton(onClick = vm::retry, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("retry-request")) { Text("Retry original request") }
+                PendingPhase.Missing -> if(pending.message.spoken==null) AdaButton(onClick = vm::resubmitSamePayload, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("resubmit-request")) { Text("Submit original request") }
                 PendingPhase.Blocked -> if (receivedWithCleanupFailure) AdaTextButton(onClick = vm::reconcile, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("check-request")) { Text("Check request") }
                 else -> Unit
             }
@@ -786,6 +794,7 @@ private fun Composer(state: ChatState, vm: ChatViewModel, maximumHeight: Dp) {
                     vm::stopGeneration, Modifier.testTag("stop-generation"), enabled = !state.stopping && progress?.stream_state == "running")
                 else AdaIconButton(AdaIcon.Send, "Send message", { focus.clearFocus(); vm.send() }, Modifier.testTag("send"), enabled = canSend)
             }
+            state.conversation?.let { HandsFreePanel(vm,it) }
             if(state.capabilities?.playback_protocol=="ada-speech-v1") LaptopPlaybackPanel(state,vm)
             if (voiceState.enabled || vm.voice.captureActive || voiceState.draft != null) {
                 Text(when {
@@ -875,6 +884,7 @@ private fun RetrievalScreen(state: ChatState, vm: ChatViewModel) {
         if (state.traceMissing) item { StatusCard("No recorded retrieval details", "This older request has no retrieval trace. Its saved reply remains the original reply; no context is reconstructed.") }
         if (trace != null) {
             item {
+                if(trace.input_trust==UNREVIEWED) Text("Unreviewed spoken input")
                 StatusCard("Recorded context", "Selected claims: ${trace.selected.size}\nSelected document excerpts: ${trace.document_selected.size}\nCandidates considered: ${trace.candidates.size + trace.document_candidates.size}\nRetrieval time: ${trace.retrieval_ms} ms\nEvidence budget: ${trace.budget.memory_used_bytes} / ${trace.budget.memory_limit_bytes} bytes\nPrompt budget: ${trace.budget.prompt_used_bytes ?: "unknown"} / ${trace.budget.prompt_limit_bytes ?: "unknown"} bytes")
             }
             if (trace.selected.isEmpty() && trace.document_selected.isEmpty()) item { Text("No evidence was selected for this request.") }

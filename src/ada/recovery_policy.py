@@ -133,8 +133,11 @@ SUPPORTED_TABLES["0023"] = SUPPORTED_TABLES["0022"] | {
 }
 
 
+SUPPORTED_TABLES["0024"] = SUPPORTED_TABLES["0023"]
+
+
 def validate_inventory(head, names):
     if head not in SUPPORTED_TABLES or set(names) != SUPPORTED_TABLES[head]:
         raise RecoveryError("Schema inventory is not covered by a reviewed recovery policy")
-    if head in ("0015", "0016", "0017", "0018", "0019", "0020", "0021", "0022", "0023"):
+    if head in ("0015", "0016", "0017", "0018", "0019", "0020", "0021", "0022", "0023", "0024"):
         content_tables()  # An unclassified new owner model must also fail closed.

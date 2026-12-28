@@ -167,6 +167,18 @@ Expected — at least 90/100, no condition under 16/20, at most one false wake p
 
 Result — ____________________
 
+### 11. Phase 38 B · hands-free input and interruptions
+
+Build to install — private speech validation debug APK with a disposable upgraded server. Complete tests 1–10 first. Enable hands-free only in validation.
+
+1. Open a test chat, arm Hello Ada and opt in. Wait for the tone, ask a short invented question and inspect the trust label and answer. Review one utterance explicitly. Verify the copy and original keep separate labels.
+2. Try silence, one word, TV audio, a call, a second display, Cancel and locking midway. Repeat while the laptop is offline and with two listeners. Verify the cue is generic on lock.
+3. Interrupt data after sending. Reopen the chat, check the same request, then disable hands-free and verify the ordinary mic.
+
+Expected — at most one answer on an unlocked screen, no private playback, no action or memory from speech alone, no replay on unlock and no background submission.
+
+Result — ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.

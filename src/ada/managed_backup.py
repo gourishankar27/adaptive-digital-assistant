@@ -82,7 +82,7 @@ def check_manifest(m):
     if (
         not isinstance(m, dict)
         or m["format"] != FORMAT
-        or m["head"] != "0023"
+        or m["head"] not in ("0023", "0024")
         or type(m["snapshot_at"]) is not int
         or not isinstance(m["tables"], dict)
         or not isinstance(m["history_keys"], str)

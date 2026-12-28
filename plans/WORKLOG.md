@@ -5187,3 +5187,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Original 36/100, short blanks 41/100, lower threshold 56/100, alternate 0/100. All profiles recorded zero false wakes over only 37.79 s. Synthetic temporary fit accepted 4/4 held speeds for the training voice, 0/4 for another voice, and 0/16 near negatives. Per-condition intervals recorded in private voice docs.
 - No synthetic candidate satisfies the pilot. Retain the original pending physical evidence. The 33 D emulator gate remains unresolved and live hands-free activation stays off.
 - Next checkpoint — 38 B.
+
+### 2026-12-28 — Phase 38 B — Preserve unreviewed provenance through hands-free chat and recovery
+
+- A dedicated one-device wake lease and unreviewed speech route bind identity, scope, device, epoch, engine and exact text. Foreground validation capture requires a separate opt-in. Android labels evidence, polls uncertain submissions and keeps answers on screen. A deliberate review writes a distinct linked note.
+- Head 0024 preserves old rows, extends source trust, references endorsements and records nullable spoken bindings. Encryption journal v21 reads prior versions. Recovery accepts heads 0023 and 0024 in v9 and v10. Updated current-head assertions while retaining historical fixtures. No released migrations edited.
+- Tests covered synthetic first reservation, replay, wrong owner and session, conflicts, simultaneous wakes, revocation, endorsement, old data upgrade, SQLite copy and PostgreSQL DDL. A red test exposed pinning of a generated answer from the spoken exchange. Both sides are now excluded. Corrected missing UI imports, then moved the toggle out of the composer icon row and rebuilt. Added native managed restore coverage for the next available PostgreSQL gate.
+- Isolated PostgreSQL preparation still fails at the connection gate. No native restore or phone result claimed. The lexical command filter is conservative. Genuine runtime activation still depends on 33 D and 38 A. No outside lookup is authorized by this protocol.
+- Next checkpoint — 38 C.

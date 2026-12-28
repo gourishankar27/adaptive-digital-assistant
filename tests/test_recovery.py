@@ -539,6 +539,15 @@ def test_native_managed_restore_journal_recovery_and_empty_target(recovery_datab
         path = f"/v1/scopes/{scope}/journal"
         assert client.put(path + "/access", headers=h["a"], json=grant()).status_code == 200
         f, _ = save_entry(h, path, change())
+        from test_spoken import ask, body, lease, ready, reserve, wait_state
+
+        h.update(app=app, settings=settings)
+        cid, area, p = ready(h)
+        turn = body(area)
+        p.release.set()
+        assert reserve(h, area, lease(turn)).status_code == 200
+        assert ask(h, cid, turn).status_code == 202
+        wait_state(h, turn["request_id"], "completed")
     try:
         archive = backup(url, binary, tmp_path / "archives", phrase, settings)["artifact"]
         with sessions() as db:
@@ -553,5 +562,22 @@ def test_native_managed_restore_journal_recovery_and_empty_target(recovery_datab
         result = restore(url, binary, name, archive, ledger, phrase, file_target=target)
         assert result["quarantined"]
         assert next(target.rglob("*.md")).read_bytes() == f.read_bytes()
+        from ada.models import Request, RetrievalTrace
+        from ada.service import public_request
+
+        recovered, reader = connect(
+            make_url(url).set(database=name).render_as_string(hide_password=False)
+        )
+        try:
+            with reader() as db:
+                key = (owner, turn["request_id"])
+                request = db.get(Request, key)
+                assert request.spoken_input["text_hash"]
+                assert (
+                    public_request(request, db.get(RetrievalTrace, key))["input_trust"]
+                    == "spoken_unreviewed"
+                )
+        finally:
+            recovered.dispose()
     finally:
         engine.dispose()

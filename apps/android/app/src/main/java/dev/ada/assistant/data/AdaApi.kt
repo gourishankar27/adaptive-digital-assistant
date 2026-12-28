@@ -112,6 +112,10 @@ interface AdaApi {
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun speechFrame(c:ConnectionCredential,id:UUID, b:PlayRequest):ApiResult<PlaybackFrame> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun reserveWake(c:ConnectionCredential,id:UUID, b:WakeLease):ApiResult<HeldWake> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun endorseSpeech(c:ConnectionCredential,id:UUID, b:SpokenEndorsement):ApiResult<SourceVersionDto> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =
@@ -176,6 +180,7 @@ interface AdaApi {
     suspend fun voiceInputs(connection: ConnectionCredential, conversation: UUID): ApiResult<List<VoiceLineageDto>> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun voiceInput(connection: ConnectionCredential, request: UUID): ApiResult<VoiceLineageDto> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun longVoiceInput(connection: ConnectionCredential, request: UUID): ApiResult<LongVoiceLineageDto> = ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun unreviewed(c:ConnectionCredential,id:UUID,b:SpokenTurn):ApiResult<StreamStatusDto> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun submitStream(connection: ConnectionCredential, conversation: UUID, body: ChatInputDto): ApiResult<StreamStatusDto> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun streamStatus(connection: ConnectionCredential, id: UUID): ApiResult<StreamStatusDto> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun cancelGeneration(connection: ConnectionCredential, id: UUID, attempt: Int): ApiResult<CancelReceiptDto> = ApiResult.Failure(ApiFailure.IncompatibleContract)
@@ -285,6 +290,10 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         call(c,"scopes/$id/speech/play-access",b?.let { adaJson.encodeToString(it) },put=b!=null)
     override suspend fun speechFrame(c:ConnectionCredential,id:UUID, b:PlayRequest):ApiResult<PlaybackFrame> =
         call(c,"scopes/$id/speech/play",adaJson.encodeToString(b))
+    override suspend fun reserveWake(c:ConnectionCredential,id:UUID, b:WakeLease):ApiResult<HeldWake> =
+        call(c,"scopes/$id/wake-lease",adaJson.encodeToString(b))
+    override suspend fun endorseSpeech(c:ConnectionCredential,id:UUID, b:SpokenEndorsement):ApiResult<SourceVersionDto> =
+        call(c,"scopes/$id/spoken-endorsements",adaJson.encodeToString(b))
     override suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         call(c, "scopes/$id/journal/access",body?.let { adaJson.encodeToString(it) },put=body!=null)
     override suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =
@@ -338,6 +347,8 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
     override suspend fun voiceInputs(connection: ConnectionCredential, conversation: UUID) = call<List<VoiceLineageDto>>(connection, "conversations/$conversation/voice-inputs")
     override suspend fun voiceInput(connection: ConnectionCredential, request: UUID) = call<VoiceLineageDto>(connection, "requests/$request/voice-input")
     override suspend fun longVoiceInput(connection: ConnectionCredential, request: UUID) = call<LongVoiceLineageDto>(connection, "requests/$request/long-voice-input")
+    override suspend fun unreviewed(c:ConnectionCredential,id:UUID,b:SpokenTurn) =
+        call<StreamStatusDto>(c,"conversations/$id/hands-free",adaJson.encodeToString(b))
     override suspend fun submitStream(connection: ConnectionCredential, conversation: UUID, body: ChatInputDto) = call<StreamStatusDto>(connection, "conversations/$conversation/stream-requests", adaJson.encodeToString(body))
     override suspend fun streamStatus(connection: ConnectionCredential, id: UUID) = call<StreamStatusDto>(connection, "requests/$id/stream-status")
     override suspend fun cancelGeneration(connection: ConnectionCredential, id: UUID, attempt: Int) = call<CancelReceiptDto>(connection, "requests/$id/cancel", adaJson.encodeToString(CancelInputDto(attempt)))

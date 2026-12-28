@@ -249,7 +249,7 @@ n32768/r8/p1. The hidden prompt requires a passphrase of at least 16 characters.
 
 ### Managed archive version 10
 
-At schema 0023 the managed writer is selected when journal or private history
+At schemas 0023 and 0024 the managed writer is selected when journal or private history
 is enabled, or journal records exist. It refuses to silently omit an unavailable
 managed folder. It streams the custom PostgreSQL dump and approved file revisions
 into authenticated 4 MiB blocks. An independently wrapped random data key,
@@ -298,7 +298,7 @@ a separate inventory until those copies and offline clients are accounted for.
 
 The commands below operate on the protected `ADA_DATABASE_URL`; never print it.
 Use the matching PostgreSQL major version's client binaries. The implementation
-requires the default `public` schema and reviewed heads 0015 through 0023. URLs with query or search-path overrides are refused.
+requires the default `public` schema and reviewed heads 0015 through 0024. URLs with query or search-path overrides are refused.
 
 1. Activate the configured virtual environment. Confirm `ada doctor` and readiness
    using your normal local setup. Keep one application worker.

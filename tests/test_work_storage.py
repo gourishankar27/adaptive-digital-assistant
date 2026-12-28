@@ -32,7 +32,7 @@ def test_populated_0019_upgrade_replay_and_schema_drift(harness):
     command.check(h["config"])
     assert send(h, cid, "Public phase30 migration replay.", key).json() == saved
     with h["sessions"]() as db:
-        assert db.scalar(text("SELECT version_num FROM alembic_version")) == "0023"
+        assert db.scalar(text("SELECT version_num FROM alembic_version")) == "0024"
         assert (
             len(
                 [
@@ -197,7 +197,7 @@ def test_native_encrypted_v6_work_snapshot_survives_restore(recovery_database, t
         phrase = "Public synthetic work recovery phrase"
         artifact = backup(url, binary, tmp_path, phrase, settings)["artifact"]
         manifest, _ = unpack(read_artifact(artifact, phrase))
-        assert manifest["head"] == "0023" and manifest["format"] == "ada-postgres-backup-v9"
+        assert manifest["head"] == "0024" and manifest["format"] == "ada-postgres-backup-v9"
         assert len(manifest["tables"]) == 80 and manifest["tables"]["work_items"]["rows"] == 1
         with sessions() as db:
             ledger = deletion_ledger(db.connection())

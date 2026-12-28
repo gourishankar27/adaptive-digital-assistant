@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-28 · Phase 38 B · built, phone test pending
+
+A dedicated one-device wake lease and unreviewed speech route bind identity, scope, device, epoch, engine and exact text. Foreground validation capture requires a separate opt-in. Android labels evidence, polls uncertain submissions and keeps answers on screen. A deliberate review writes a distinct linked note.
+75 Python passed, 75 skipped. Targeted Android 62 passed in each variant. Core and private APK, private lint, Ruff, contract generation and web contract check passed. PostgreSQL native gate unavailable. Emulator and live validation outstanding. Validation only, disabled.
+
 ## 2026-12-28 · Phase 38 A · built, phone test pending
 
 The private validation build can change one keyword parameter between sessions. Synthetic CPU replay compares four profiles with held-out reporting gates. An offline opt-in trainer fits disposable isolated-phrase templates. No changed production detector or retained enrollment.

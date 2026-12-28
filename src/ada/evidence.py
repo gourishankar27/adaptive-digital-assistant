@@ -20,7 +20,9 @@ def validate_text(value):
     return value
 
 
-def record_source(db, *, owner, scope_id, content, kind, source_id=None, event=None):
+def record_source(
+    db, *, owner, scope_id, content, kind, source_id=None, event=None, endorses_id=None
+):
     source_id = source_id or new_id()
     timestamp = event.created_at if event is not None else now_ms()
     source = Source(
@@ -45,12 +47,14 @@ def record_source(db, *, owner, scope_id, content, kind, source_id=None, event=N
         trust_class=event.trust_class if event else "user_explicit",
         created_at=timestamp,
     )
+    if endorses_id is not None:
+        version.endorses_id = endorses_id
     db.add(version)
     db.flush()
     return version
 
 
-def record_chat_event(db, conversation, request_id, role, content):
+def record_chat_event(db, conversation, request_id, role, content, *, spoken=False):
     event = Event(
         id=new_id(),
         owner_id=conversation.owner_id,
@@ -58,7 +62,9 @@ def record_chat_event(db, conversation, request_id, role, content):
         request_id=request_id,
         role=role,
         content=content,
-        trust_class="user_explicit" if role == "user" else "model_generated",
+        trust_class=("spoken_unreviewed" if spoken else "user_explicit")
+        if role == "user"
+        else "model_generated",
     )
     db.add(event)
     db.flush()

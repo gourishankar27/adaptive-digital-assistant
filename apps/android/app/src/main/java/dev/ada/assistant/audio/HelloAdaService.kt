@@ -39,6 +39,8 @@ class HelloAdaService : Service() {
         const val GAVE_UP="Hello Ada stopped: microphone unavailable. Open ADA to turn it back on."
         private val mutable=MutableStateFlow("Not armed")
         val status=mutable.asStateFlow()
+        private val detected=kotlinx.coroutines.flow.MutableSharedFlow<UUID>(extraBufferCapacity=1)
+        val foregroundCues:kotlinx.coroutines.flow.SharedFlow<UUID> = detected
         // Aggregate diagnostics only in the separate public validation package.
         @Volatile internal var publicFrames=0L
             private set
@@ -353,6 +355,8 @@ class HelloAdaService : Service() {
             SystemClock.elapsedRealtime() < nextCue) return
         nextCue=SystemClock.elapsedRealtime()+5000
         val localOnly = WakeAuthority.current() == null
+        if (!localOnly && !getSystemService(KeyguardManager::class.java).isKeyguardLocked)
+            lease?.let { detected.tryEmit(it) }
         mutable.value = if (localOnly) LOCAL_ONLY else "Hello Ada detected · unlock and open ADA to record"
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION,
             notification(if (localOnly) LOCAL_ONLY else "Hello Ada heard · open ADA to continue"))

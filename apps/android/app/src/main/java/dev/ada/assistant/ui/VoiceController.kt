@@ -402,7 +402,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
                 is ApiResult.Success -> {
                     if (!current(e,s) || key != playbackKey || !visible || !foreground) return@launch
                     val row = result.value
-                    if (row.request_id != request || row.conversation_id != cid || row.status != "completed" || row.response == null) { update { it.copy(playbackLoading = false, notice = "Playback is available only for an owned completed reply.") }; return@launch }
+                    if (row.input_trust!="user_explicit" || row.request_id != request || row.conversation_id != cid || row.status != "completed" || row.response == null) { update { it.copy(playbackLoading = false, notice = "Playback is available only for an owned completed reply.") }; return@launch }
                     val text = safeSpeechText(row.response)
                     if (text.isBlank()) { update { it.copy(playbackLoading = false, notice = "This reply has no plain text to read. It remains available on screen.") }; return@launch }
                     update { it.copy(playing = true, playbackLoading = false, notice = "Reading completed reply text (up to 12,000 characters). Sources remain on screen.") }

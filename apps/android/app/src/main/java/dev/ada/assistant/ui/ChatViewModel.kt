@@ -1,6 +1,7 @@
 package dev.ada.assistant.ui
 
 import androidx.lifecycle.ViewModel
+import dev.ada.assistant.audio.WakeAuthority
 import androidx.lifecycle.viewModelScope
 import dev.ada.assistant.data.*
 import java.time.OffsetDateTime
@@ -946,6 +947,77 @@ class ChatViewModel(
             voice.composerDraftForSend()?.let { sendInput(it.copy(approved = true), approveVoice = true) }
         } else sendInput()
     }
+    private val wakeDevice = UUID.randomUUID()
+    fun wakeSessionMatches(grant: WakeAuthority.Grant): Boolean {
+        val chat=state.value
+        return foreground && !chat.connecting && chat.destination==ChatDestination.Chat &&
+            identity==grant.identity && credential?.dataEpoch==grant.dataEpoch &&
+            chat.conversation?.id==grant.conversation && chat.conversation.scope_id==grant.scope &&
+            chat.capabilities?.hands_free_voice==HANDS_FREE && chat.capabilities.hasStreaming() &&
+            WakeAuthority.current()?.leaseId==grant.leaseId
+    }
+
+    suspend fun holdWake(grant:WakeAuthority.Grant):WakeLease? {
+        val c=credential ?: return null
+        val epoch=generation
+        if(!wakeSessionMatches(grant)) return null
+        val owner=value(api.me(c),epoch) ?: return null
+        if(owner.id!=grant.identity.owner || owner.data_epoch!=grant.dataEpoch){expire();return null}
+        if(!wakeSessionMatches(grant)) return null
+        val lease=WakeLease(UUID.randomUUID(),wakeDevice,grant.dataEpoch)
+        val held=value(api.reserveWake(c,grant.scope,lease),epoch) ?: return null
+        return lease.takeIf { held.valid(lease) && wakeSessionMatches(grant) }
+    }
+
+    fun submitWake(grant:WakeAuthority.Grant,turn:SpokenTurn,visible:()->Boolean) {
+        val body=ChatInputDto(turn.request_id,turn.content,use_memory=false)
+        fun ready()=wakeSessionMatches(grant) && visible() && !voice.captureActive &&
+            voice.state.value.draft==null && state.value.draft.isEmpty()
+        if(!ready() || state.value.pending!=null || turn.device_id!=wakeDevice ||
+            turn.scope_id!=grant.scope || turn.data_epoch!=grant.dataEpoch || !turn.valid(body)) return
+        val message=PendingMessage(grant.identity,grant.conversation,body,spoken=turn)
+        val epoch=generation
+        hideCompanion()
+        update { it.copy(pending=PendingState(message,PendingPhase.Journaling),notice=null,fault=null) }
+        launchWork {
+            try {
+                storage.withLock {
+                    if(!current(epoch)) return@launchWork
+                    store.savePending(message)
+                }
+            } catch(_:Exception) {
+                if(current(epoch)) update { it.copy(pending=null,notice="Could not secure the spoken request. Nothing sent.") }
+                return@launchWork
+            }
+            if(!current(epoch)) return@launchWork
+            if(!ready()){
+                update { it.copy(pending=PendingState(message,PendingPhase.Missing),notice="Listening ended before submission. Discard the spoken draft.") }
+                return@launchWork
+            }
+            update { it.copy(submittedMessages=it.submittedMessages+(body.request_id to message)) }
+            submit(message,epoch)
+        }
+    }
+
+    fun endorseSpoken(event:EventDto) {
+        val row=state.value.conversation ?: return
+        fun ready()=foreground && state.value.destination==ChatDestination.Chat &&
+            state.value.conversation?.id==row.id && event in state.value.events.items &&
+            event.trust_class==UNREVIEWED && event.role=="user" && event.request_status=="completed" &&
+            state.value.capabilities?.hands_free_voice==HANDS_FREE
+        if(!ready()) return
+        sessionWork { c,epoch ->
+            val req=SpokenEndorsement(UUID.randomUUID(),event.source_version_id,c.dataEpoch ?: return@sessionWork,voiceHash(event.content))
+            if(!ready()) return@sessionWork
+            val saved=value(api.endorseSpeech(c,row.scope_id,req),epoch) ?: return@sessionWork
+            if(!ready()) return@sessionWork
+            if(saved.id!=req.operation_id || saved.scope_id!=row.scope_id || saved.trust_class!="user_explicit" ||
+                saved.content_hash!=req.expected_hash || saved.content!=event.content)
+                update { it.copy(fault=ApiFailure.IncompatibleContract) }
+            else update { it.copy(notice="Reviewed copy saved as a separate note. The spoken source is unchanged.") }
+        }
+    }
+
     fun sendReviewedVoice() { if(!state.value.connecting) voice.approvedDraft()?.let { sendInput(it) } }
     private fun sendInput(voiceDraft: VoiceDraft? = null, approveVoice: Boolean = false) {
         val current = mutableState.value
@@ -1019,11 +1091,17 @@ class ChatViewModel(
         val connection = credential ?: return
         if (!current(epoch) || identity != message.identity) return
         update { it.copy(pending = PendingState(message, PendingPhase.Submitting), fault = null) }
+        if (message.spoken!=null && (state.value.capabilities?.hands_free_voice!=HANDS_FREE ||
+            state.value.capabilities?.hasStreaming()!=true || !message.spoken.valid(message.body) ||
+            message.spoken.data_epoch!=connection.dataEpoch || state.value.conversation?.scope_id!=message.spoken.scope_id)) {
+            update { it.copy(pending=PendingState(message,PendingPhase.Missing),fault=ApiFailure.IncompatibleContract) }
+            return
+        }
         if ((message.voiceTranscript?.isLong() == true && state.value.capabilities?.hasLongVoice() != true) || (message.voiceTranscript != null && state.value.capabilities?.hasVoiceInput() != true)) {
             update { it.copy(pending = PendingState(message, PendingPhase.Blocked), fault = ApiFailure.IncompatibleContract, notice = "This server does not support reviewed voice input. Keep the original request for recovery.") }; return
         }
         if (state.value.capabilities?.hasStreaming() == true) {
-            val submission = if (message.voiceTranscript?.isLong() == true) api.submitLongVoice(connection,message.conversationId,longVoiceRequest(message)) else if (message.voiceTranscript != null) api.submitVoice(connection, message.conversationId, ReviewedVoiceInputDto.from(message)) else api.submitStream(connection, message.conversationId, message.body)
+            val submission = if (message.spoken!=null) api.unreviewed(connection,message.conversationId,message.spoken) else if (message.voiceTranscript?.isLong() == true) api.submitLongVoice(connection,message.conversationId,longVoiceRequest(message)) else if (message.voiceTranscript != null) api.submitVoice(connection, message.conversationId, ReviewedVoiceInputDto.from(message)) else api.submitStream(connection, message.conversationId, message.body)
             when (val streamed = submission) {
                 is ApiResult.Success -> {
                     if (!current(epoch) || identity != message.identity) return
@@ -1047,7 +1125,7 @@ class ChatViewModel(
                         }
                         update {
                             it.copy(pending = null, stream = null, stopping = false,
-                                draft = if (message.voiceTranscript == null) message.body.content else it.draft,
+                                draft = if (message.spoken==null && message.voiceTranscript == null) message.body.content else it.draft,
                                 notice = notice)
                         }
                     } else {
@@ -1094,6 +1172,10 @@ class ChatViewModel(
     }
     private suspend fun consume(response: RequestDto, message: PendingMessage, epoch: Long, startReconcile: Boolean = true) {
         if (!current(epoch)) return
+        if(response.input_trust!=(if(message.spoken==null) "user_explicit" else UNREVIEWED)){
+            update { it.copy(stream=null,pending=PendingState(message,PendingPhase.Conflict),fault=ApiFailure.IncompatibleContract) }
+            return
+        }
         val conflictCode = mutableState.value.pending?.code
         if (response.request_id != message.body.request_id || response.conversation_id != message.conversationId) {
             update { it.copy(pending = PendingState(message, PendingPhase.Unknown, failure = ApiFailure.IncompatibleContract), fault = ApiFailure.IncompatibleContract) }
@@ -1243,7 +1325,7 @@ class ChatViewModel(
                     is ApiResult.Failure -> {
                         failure(result, epoch); if (!current(epoch)) return@launchWork
                         if (result.reason == ApiFailure.NotFound) {
-                            update { it.copy(pending = PendingState(message, PendingPhase.Missing, failure = result.reason), notice = "No request with this ID is available to the verified account. You may explicitly submit the saved message with its same ID.") }; return@launchWork
+                            update { it.copy(pending = PendingState(message, PendingPhase.Missing, failure = result.reason), notice = if(message.spoken!=null) "No spoken request found. Discard it and start again." else "No request with this ID is available to the verified account. You may explicitly submit the saved message with its same ID.") }; return@launchWork
                         }
                         if (result.reason == ApiFailure.Forbidden) {
                             update { it.copy(pending = PendingState(message, PendingPhase.Blocked, failure = result.reason), events = ChatPage(), sources = emptyMap(), trace = null) }; return@launchWork
@@ -1273,14 +1355,14 @@ class ChatViewModel(
             }
             if (!current(epoch)) return@launchWork
             update { it.copy(pending = null, stream = null, streamConnected = false, stopping = false, submittedMessages = it.submittedMessages - pending.message.body.request_id,
-                draft = if (it.conversation?.id == pending.message.conversationId && it.draft.isEmpty()) pending.message.body.content else it.draft,
+                draft = if (pending.message.spoken==null && it.conversation?.id == pending.message.conversationId && it.draft.isEmpty()) pending.message.body.content else it.draft,
                 notice = "The previous request was not canceled or rewritten. Edit the draft and Send to consciously create a new request ID.") }
             saveDraft()
         }
     }
     private fun explicitSubmit(required: PendingPhase) {
         val pending = mutableState.value.pending ?: return
-        if (pending.phase != required || identity != pending.message.identity) return
+        if (pending.message.spoken!=null || pending.phase != required || identity != pending.message.identity) return
         if (System.currentTimeMillis() < retryNotBefore) { update { it.copy(notice = "Wait for the server's retry interval before trying again.") }; return }
         pollJob?.cancel(); pollJob = null
         update { it.copy(pending = pending.copy(phase = PendingPhase.Submitting), fault = null) }

@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     retrieval_limit: int = Field(default=8, ge=1, le=16)
     consolidation_worker_enabled: bool = True
     journal_root: str | None = Field(default=None, repr=False)
+    hands_free_enabled: bool = False
     laptop_playback_enabled: bool = False
     speech_pack: str | None = Field(default=None, repr=False)
     laptop_speech_enabled: bool = False

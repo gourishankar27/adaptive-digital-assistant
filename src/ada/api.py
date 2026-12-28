@@ -180,6 +180,7 @@ class ChatInput(StrictInput):
 
 
 class RequestOutput(BaseModel):
+    input_trust: Literal["user_explicit", "spoken_unreviewed"] = "user_explicit"
     request_id: UUID
     conversation_id: UUID
     status: Literal["running", "completed", "failed"]
@@ -197,6 +198,7 @@ class RequestOutput(BaseModel):
 
 
 class TraceOutput(RetrievalOutput):
+    input_trust: Literal["user_explicit", "spoken_unreviewed"] = "user_explicit"
     request_id: UUID
     conversation_id: UUID
     created_at: Timestamp
@@ -480,6 +482,10 @@ def create_app(settings=None, provider=None, sessions=None):
     app.include_router(
         stream_router(app.state.streaming, current_user, error_responses, ChatInput, RequestOutput)
     )
+    from ada.spoken import HandsFree, spoken_router
+
+    app.state.hands_free = HandsFree(app.state.streaming, app.state.scheduling, settings)
+    app.include_router(spoken_router(app.state.hands_free, current_user, error_responses))
     from ada.voice import VoiceService
     from ada.voice_api import voice_router
 
@@ -557,6 +563,9 @@ def create_app(settings=None, provider=None, sessions=None):
             "long_voice_input": "ada-long-reviewed-voice-v1"
             if app.state.streaming.available
             else "unsupported",
+            "hands_free_voice": "ada-hands-free-v1"
+            if settings.hands_free_enabled and app.state.streaming.available
+            else "disabled",
             "voice_audio_uploads": False,
             "interaction_learning": LEARNING_VERSION,
             "interaction_preferences": "explicit_settings_v1",
@@ -807,7 +816,9 @@ def create_app(settings=None, provider=None, sessions=None):
             trace = db.get(RetrievalTrace, (owner, str(request_id)))
             if trace is None:
                 raise HTTPException(404, "retrieval_trace_unavailable")
-            return public_trace(trace)
+            return public_trace(trace) | {
+                "input_trust": trace.plan.get("input_trust", "user_explicit")
+            }
 
     @app.post(
         "/v1/scopes",
@@ -913,7 +924,9 @@ def create_app(settings=None, provider=None, sessions=None):
                 .where(
                     SourceVersion.owner_id == owner,
                     SourceVersion.scope_id == str(scope_id),
-                    SourceVersion.trust_class.in_(("user_explicit", "model_generated")),
+                    SourceVersion.trust_class.in_(
+                        ("user_explicit", "model_generated", "spoken_unreviewed")
+                    ),
                 )
                 .order_by(SourceVersion.created_at, SourceVersion.id)
                 .limit(limit)
@@ -932,7 +945,9 @@ def create_app(settings=None, provider=None, sessions=None):
                 select(SourceVersion).where(
                     SourceVersion.owner_id == owner,
                     SourceVersion.id == str(source_version_id),
-                    SourceVersion.trust_class.in_(("user_explicit", "model_generated")),
+                    SourceVersion.trust_class.in_(
+                        ("user_explicit", "model_generated", "spoken_unreviewed")
+                    ),
                 )
             )
             if row is None:

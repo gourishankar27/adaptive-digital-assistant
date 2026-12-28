@@ -58,7 +58,7 @@ class StoredCredential(val identity: SessionIdentity, val token: String, val dat
 @Serializable
 data class PendingMessage(val identity: SessionIdentity, val conversationId: UUID, val body: ChatInputDto,
     val voiceTranscript: TranscriptInputDto? = null, val voiceScopeId: UUID? = null,
-    val longReviewedText: String? = null, val longContextStart: Int = 0, val longDataEpoch: Long? = null, val longConversationStyle: String = "listen") {
+    val longReviewedText: String? = null, val longContextStart: Int = 0, val longDataEpoch: Long? = null, val longConversationStyle: String = "listen", val spoken:SpokenTurn?=null) {
     override fun toString() = "PendingMessage(redacted)"
 }
 
@@ -518,6 +518,7 @@ internal class EncryptedSessionStore(
         if (previous.pending != null && previous.pending != message) {
             throw SessionStorageException(SessionStoreFailure.PendingConflict)
         }
+        if(message.spoken!=null && message.spoken.data_epoch!=previous.credential.dataEpoch) throw SessionStorageException(SessionStoreFailure.IdentityMismatch)
         val voice = message.voiceTranscript
         if(voice?.isLong()==true && message.longDataEpoch!=previous.credential.dataEpoch) throw SessionStorageException(SessionStoreFailure.IdentityMismatch)
         if (voice != null && previous.pending == null) {
@@ -532,7 +533,7 @@ internal class EncryptedSessionStore(
         }
         write(previous.copy(pending = message, voiceDraft = if (voice != null) null else previous.voiceDraft,
             composerDraft = previous.composerDraft?.takeUnless {
-                voice == null && it.conversation == message.conversationId && it.text == message.body.content
+                voice == null && message.spoken==null && it.conversation == message.conversationId && it.text == message.body.content
             }))
     }
     override suspend fun removePending(identity: SessionIdentity, requestId: UUID) = transaction {
@@ -619,6 +620,9 @@ internal class EncryptedSessionStore(
         }
     }
     private fun validatePending(message: PendingMessage) {
+        message.spoken?.let {
+            if(message.voiceTranscript!=null || !it.valid(message.body)) throw SessionStorageException(SessionStoreFailure.InvalidPayload)
+        }
         if (message.voiceTranscript?.isLong() == true) {
             try { longVoiceRequest(message) } catch (_: Exception) { throw SessionStorageException(SessionStoreFailure.InvalidPayload) }
         } else if (message.longReviewedText != null || message.longDataEpoch != null || message.longContextStart != 0) throw SessionStorageException(SessionStoreFailure.InvalidPayload)
@@ -662,7 +666,7 @@ internal class EncryptedSessionStore(
             if (plaintext.size > MAX_PLAINTEXT_BYTES) throw IOException("Invalid session record")
             val snapshot = json.decodeFromString<PersistedSession>(plaintext.toString(Charsets.UTF_8))
             if (snapshot.version < 10 && (snapshot.voiceDraft != null || snapshot.pending?.voiceTranscript != null || snapshot.pending?.voiceScopeId != null)) throw IOException("Unsupported session record")
-            if (snapshot.version !in 1..20 || (snapshot.version < 20 && snapshot.composerDraft != null) || (snapshot.version < 19 && (snapshot.credential.refreshPending || snapshot.credential.loginSessionId!=null || snapshot.voiceDraft?.transcript?.isLong() == true || snapshot.pending?.voiceTranscript?.isLong() == true)) || (snapshot.version < 18 && (snapshot.edgeJournal != null || snapshot.documentPending?.mediaType == "application/pdf")) || (snapshot.version < 17 && snapshot.workJournal != null) || (snapshot.version < 16 && snapshot.reflectionJournal != null) || (snapshot.version < 15 && snapshot.scheduleJournal != null) || (snapshot.version < 14 && snapshot.curiosityJournal != null) || (snapshot.version < 13 && snapshot.researchJournal != null) || (snapshot.version < 12 && snapshot.credential.passwordSession) || (snapshot.version < 11 && snapshot.securityJournal != null) || (snapshot.version == 1 && snapshot.memoryPending != null) ||
+            if (snapshot.version !in 1..21 || (snapshot.version<21 && snapshot.pending?.spoken!=null) || (snapshot.version < 20 && snapshot.composerDraft != null) || (snapshot.version < 19 && (snapshot.credential.refreshPending || snapshot.credential.loginSessionId!=null || snapshot.voiceDraft?.transcript?.isLong() == true || snapshot.pending?.voiceTranscript?.isLong() == true)) || (snapshot.version < 18 && (snapshot.edgeJournal != null || snapshot.documentPending?.mediaType == "application/pdf")) || (snapshot.version < 17 && snapshot.workJournal != null) || (snapshot.version < 16 && snapshot.reflectionJournal != null) || (snapshot.version < 15 && snapshot.scheduleJournal != null) || (snapshot.version < 14 && snapshot.curiosityJournal != null) || (snapshot.version < 13 && snapshot.researchJournal != null) || (snapshot.version < 12 && snapshot.credential.passwordSession) || (snapshot.version < 11 && snapshot.securityJournal != null) || (snapshot.version == 1 && snapshot.memoryPending != null) ||
                 (snapshot.version < 3 && snapshot.documentPending != null) || (snapshot.version < 4 && snapshot.entityPending != null) ||
                 (snapshot.version < 5 && (snapshot.proposalPending != null || snapshot.proposalDraft != null)) || (snapshot.version < 6 && snapshot.agentJournal != null) || (snapshot.version < 7 && snapshot.consolidationJournal != null) || (snapshot.version < 8 && snapshot.expressionJournal != null) || (snapshot.version < 9 && snapshot.learningJournal != null)) {
                 throw IOException("Unsupported session record")
@@ -696,6 +700,7 @@ internal class EncryptedSessionStore(
             }
             snapshot.pending?.let {
                 if (it.identity != snapshot.credential.identity) throw IOException("Invalid session binding")
+                if(it.spoken!=null && it.spoken.data_epoch!=snapshot.credential.dataEpoch) throw IOException("Invalid spoken binding")
                 validatePending(it)
             }
             snapshot.memoryPending?.let {
@@ -749,7 +754,7 @@ internal class EncryptedSessionStore(
     private fun write(snapshot: PersistedSession) {
         var plaintext: ByteArray? = null
         try {
-            plaintext = json.encodeToString(snapshot.copy(version = if (snapshot.composerDraft == null) 19 else 20)).toByteArray(Charsets.UTF_8)
+            plaintext = json.encodeToString(snapshot.copy(version = if(snapshot.pending?.spoken!=null) 21 else if (snapshot.composerDraft == null) 19 else 20)).toByteArray(Charsets.UTF_8)
             if (plaintext.size > MAX_PLAINTEXT_BYTES) throw SessionStorageException(SessionStoreFailure.InvalidPayload)
             val ciphertext = cipher.encrypt(plaintext)
             if (ciphertext.size > MAX_FILE_BYTES) throw SessionStorageException(SessionStoreFailure.InvalidPayload)
