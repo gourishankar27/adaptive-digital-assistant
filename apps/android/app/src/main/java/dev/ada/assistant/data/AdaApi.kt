@@ -82,6 +82,7 @@ sealed interface ApiFailure {
 
 /** Typed owner-authenticated ADA routes; clients never access the provider or database. */
 interface AdaApi {
+    suspend fun companion(connection: ConnectionCredential, request: UUID, change: CoachTurn): ApiResult<CoachCompanion> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun coaching(connection: ConnectionCredential, item: UUID): ApiResult<CoachDetail> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun coachingChange(connection: ConnectionCredential, op: WorkPending): ApiResult<CoachDetail> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun workItems(connection: ConnectionCredential, scope: UUID, offset: Int = 0): ApiResult<List<WorkItemDto>> = ApiResult.Failure(ApiFailure.IncompatibleContract)
@@ -205,6 +206,8 @@ interface AdaApi {
 }
 
 class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
+    override suspend fun companion(connection: ConnectionCredential, request: UUID, change: CoachTurn) =
+        call<CoachCompanion>(connection, "requests/$request/coaching", adaJson.encodeToString(change))
     override suspend fun coaching(connection: ConnectionCredential, item: UUID) =
         call<CoachDetail>(connection, "work/$item/coaching")
     override suspend fun coachingChange(connection: ConnectionCredential, op: WorkPending): ApiResult<CoachDetail> =

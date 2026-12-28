@@ -1075,6 +1075,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/requests/{request_id}/coaching": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Closing Line */
+        post: operations["closing_line_v1_requests__request_id__coaching_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/edge/devices": {
         parameters: {
             query?: never;
@@ -3976,6 +3993,65 @@ export interface components {
             origin: "user_asserted";
             evidence: components["schemas"]["EvidenceOutput"];
         };
+        /** Companion */
+        Companion: {
+            /**
+             * Version
+             * @default goal_coaching_v1
+             * @constant
+             */
+            version: "goal_coaching_v1";
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Reservation Id */
+            reservation_id?: string | null;
+            offer?: components["schemas"]["Offer"] | null;
+            /**
+             * Suppress Curiosity
+             * @default true
+             */
+            suppress_curiosity: boolean;
+        };
+        /** CompanionInput */
+        CompanionInput: {
+            /**
+             * Operation Id
+             * Format: uuid
+             */
+            operation_id: string;
+            /**
+             * Conversation Id
+             * Format: uuid
+             */
+            conversation_id: string;
+            /** Expected Epoch */
+            expected_epoch: number;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "reserve" | "present";
+            /** Offer Id */
+            offer_id?: string | null;
+            /**
+             * Interrupted
+             * @default false
+             */
+            interrupted: boolean;
+            /**
+             * Approval Pending
+             * @default false
+             */
+            approval_pending: boolean;
+            /**
+             * Quiz Active
+             * @default false
+             */
+            quiz_active: boolean;
+        };
         /** ConflictOutput */
         ConflictOutput: {
             /**
@@ -6142,6 +6218,40 @@ export interface components {
              * @enum {string}
              */
             confidence_class: "explicit_statement" | "repeated_observation" | "weak_inference";
+        };
+        /** Offer */
+        Offer: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /**
+             * Scope Id
+             * Format: uuid
+             */
+            scope_id: string;
+            /** Revision */
+            revision: number;
+            /** Work Revision */
+            work_revision: number;
+            /**
+             * Sequence
+             * Format: int64
+             */
+            sequence: bigint;
+            /**
+             * Tactic
+             * @enum {string}
+             */
+            tactic: "step" | "question" | "timing" | "rehearse" | "encourage";
+            /** Line */
+            line: string;
         };
         /** OperationInput */
         OperationInput: {
@@ -16547,6 +16657,122 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Detail"];
+                };
+            };
+            /** @description Sanitized error code */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized validation issues or error code; input is omitted */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+        };
+    };
+    closing_line_v1_requests__request_id__coaching_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanionInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Companion"];
                 };
             };
             /** @description Sanitized error code */

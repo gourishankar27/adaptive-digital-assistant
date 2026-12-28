@@ -619,6 +619,14 @@ private fun EventCard(event: EventDto, state: ChatState, vm: ChatViewModel) {
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             SafeChatText(event.content)
+            if (event.role == "assistant" && event.request_status == "completed") {
+                state.companion?.takeIf { it.request_id == event.request_id }?.offer?.let { offer ->
+                    Column(Modifier.testTag("goal-closing-line")) {
+                        SafeChatText(offer.line, links = false)
+                        AdaTextButton(vm::hideCompanion) { Text("Hide suggestion") }
+                    }
+                }
+            }
             if (event.role == "assistant" && event.request_status == "completed" && state.capabilities?.work_protocol == WORK_PROTOCOL) AdaTextButton({ vm.saveNextAction(event) }, modifier = Modifier.testTag("save-next-action-${event.request_id}")) { Text("Save next action") }
             if (event.role == "assistant" && event.request_status == "completed") ReadReplyButton(vm, event.request_id)
             if (event.role == "assistant") {

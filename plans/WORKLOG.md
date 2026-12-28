@@ -5091,3 +5091,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Tests initially failed for missing history, settings, acknowledgement, scope exclusivity and Android protocol. Disposable SQLite migration, schema comparison, DPAPI, envelope tampering, atomic erasure, independent key recovery, stale ledger, real failure rollback and earlier history guards passed. Native PostgreSQL DDL compiled. Focused tests passed as listed in STATUS. A dedicated native backup and restore test was collected and skipped. No existing migration changed.
 - The denied database launch precludes native migration, row locks and full dump/restore rehearsal. v9 needs a current independent deletion floor from the source instance. File and offline disaster recovery await 36. This is a synthetic-only gate, never personal data readiness.
 - Next checkpoint — 35 B.
+
+### 2026-12-28 — Phase 35 B — Reserve and recheck a single removable coaching line per completed reply
+
+- A two-stage companion uses a recent typed turn in the enrolled scope and checks consent again before rendering. Goal text stays outside the model, chat, receipts and speech. Android renders the optional line in the reply bubble and clears it on context loss. Curiosity observes the same reservation.
+- Added POST /v1/requests/{request_id}/coaching with reserve and present, exact Android DTOs and generated contracts. Receipt and reservation records use the 0023 history store. Invitations are narrow first-person openings. Both ASR origins remain excluded from this text pilot.
+- Reproduced missing endpoint and client support. Tests then covered access, stale revisions and consent, replay, expiry, injection, topic blocks, curiosity in both orders and app backgrounding. Additional tests exposed a contraction parsing error and a stale line after memory was switched off. Both failed opening cases and the specific JVM case passed after fixes.
+- A successful present response means the line was authorized, not proof of an impression. No automatic retry after a lost presentation. The native transaction and visual checks still require an isolated service and emulator.
+- Next checkpoint — 35 C.

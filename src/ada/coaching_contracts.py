@@ -80,3 +80,39 @@ class Detail(WorkInput):
     feedback: str | None = None
     feedback_id: UUID | None = None
     counts: dict[str, int] = Field(default_factory=dict)
+
+
+class CompanionInput(WorkInput):
+    operation_id: UUID
+    conversation_id: UUID
+    expected_epoch: int = Field(ge=0, strict=True)
+    stage: Literal["reserve", "present"]
+    offer_id: UUID | None = None
+    interrupted: StrictBool = False
+    approval_pending: StrictBool = False
+    quiz_active: StrictBool = False
+
+    @model_validator(mode="after")
+    def valid_stage(self):
+        if (self.stage == "present") != (self.offer_id is not None):
+            raise ValueError("Wrong presentation reference")
+        return self
+
+
+class Offer(WorkInput):
+    id: UUID
+    item_id: UUID
+    scope_id: UUID
+    revision: int
+    work_revision: int
+    sequence: Timestamp
+    tactic: Tactic
+    line: str = Field(max_length=320)
+
+
+class Companion(WorkInput):
+    version: Literal["goal_coaching_v1"] = VERSION
+    request_id: UUID
+    reservation_id: UUID | None = None
+    offer: Offer | None = None
+    suppress_curiosity: bool = True

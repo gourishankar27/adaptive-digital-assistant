@@ -148,6 +148,16 @@ private class ChatApiMock(val store: MemorySessionStore) : AdaApi by unsupported
     var upgradeCall: suspend (UUID) -> ApiResult<PromptUpgradeDto> = { ApiResult.Failure(ApiFailure.Conflict) }
     val upgraded = mutableListOf<UUID>()
     var features = capabilities
+    val companionCalls = mutableListOf<CoachTurn>()
+    var presentGate: CompletableDeferred<Unit>? = null
+    override suspend fun companion(connection: ConnectionCredential, request: UUID, change: CoachTurn): ApiResult<CoachCompanion> {
+        assertNull(store.journal)
+        companionCalls += change
+        if (change.stage == "reserve") return ApiResult.Success(CoachCompanion(COACH_PROTOCOL, request, true, change.operation_id))
+        presentGate?.await()
+        return ApiResult.Success(CoachCompanion(COACH_PROTOCOL, request, true, offer =
+            GoalOffer(requireNotNull(change.offer_id), UUID.randomUUID(), conversationRow.scope_id, 1, 1, 0, "step", "A synthetic optional closing line.")))
+    }
     var profileRows = emptyList<PersonalityDto>()
     val sent = mutableListOf<ChatInputDto>()
     val queried = mutableListOf<UUID>()
@@ -516,14 +526,35 @@ class ChatViewModelTest {
         assertEquals("Original generated cattle", vm.voice.state.value.draft!!.transcript.original_text)
         assertNull(vm.voice.approvedDraft()); vm.observeForeground(false)
     }
-    private suspend fun TestScope.ready(store: MemorySessionStore = MemorySessionStore(), streaming: Boolean = false): Triple<ChatViewModel, ChatApiMock, MemorySessionStore> {
+    private suspend fun TestScope.ready(store: MemorySessionStore = MemorySessionStore(), streaming: Boolean = false, coaching: Boolean = false): Triple<ChatViewModel, ChatApiMock, MemorySessionStore> {
         val api = ChatApiMock(store)
+        if (coaching) api.features = api.features.copy(goal_coaching = COACH_PROTOCOL, work_protocol = WORK_PROTOCOL)
         if (streaming) api.features = api.features.copy(streaming = true, generation_cancellation = true, stream_protocol = "ada-stream-v1", voice_input = VOICE_PROTOCOL)
         val vm = ChatViewModel(api, store, true, pollDelaysMs = listOf(0, 1, 2))
         vm.connect("http://localhost:8000", "synthetic-test-token"); advanceUntilIdle()
         vm.openConversation(conversation.id); advanceUntilIdle()
         store.writes.clear()
         return Triple(vm, api, store)
+    }
+
+    @Test fun closingLineBelongsOnlyToTheCurrentCompletedTurn() = runTest {
+        val (vm, api, _) = ready(coaching = true)
+        vm.updateDraft("I have ten minutes free."); vm.send(); advanceUntilIdle()
+        assertEquals(listOf("reserve","present"), api.companionCalls.map { it.stage })
+        val answer = api.sent.single().request_id
+        assertEquals(answer, vm.state.value.companion?.request_id)
+        assertFalse(vm.state.value.sources.getValue(answer).response.orEmpty().contains("closing line"))
+        vm.updateMemory(false)
+        assertNull(vm.state.value.companion)
+        vm.updateMemory(true)
+        assertNull(vm.state.value.companion)
+        api.presentGate = CompletableDeferred()
+        vm.updateDraft("Help me with my goal."); vm.send(); runCurrent()
+        vm.observeForeground(false); vm.observeForeground(true)
+        api.presentGate!!.complete(Unit); advanceUntilIdle()
+        assertNull(vm.state.value.companion)
+        assertEquals(2, api.sent.size)
+        vm.disconnect(); advanceUntilIdle()
     }
 
     @Test fun provisionalStreamingSavesBeforePostAndStopTargetsOriginalAttempt() = runTest {

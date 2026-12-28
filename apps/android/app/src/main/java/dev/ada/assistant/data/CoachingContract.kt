@@ -50,3 +50,19 @@ val coachTactics = listOf("step", "question", "timing", "rehearse", "encourage")
         }
     override fun toString() = "CoachChange(redacted)"
 }
+
+@Serializable data class CoachTurn(
+    val operation_id: UUID, val conversation_id: UUID, val expected_epoch: Long, val stage: String,
+    val offer_id: UUID? = null, val interrupted: Boolean = false, val approval_pending: Boolean = false,
+    val quiz_active: Boolean = false,
+) { override fun toString() = "CoachTurn(redacted)" }
+
+@Serializable data class GoalOffer(
+    val id: UUID, val item_id: UUID, val scope_id: UUID, val revision: Int, val work_revision: Int,
+    val sequence: Long, val tactic: String, val line: String,
+) { override fun toString() = "GoalOffer(redacted)" }
+
+@Serializable data class CoachCompanion(
+    val version: String, val request_id: UUID, val suppress_curiosity: Boolean,
+    val reservation_id: UUID? = null, val offer: GoalOffer? = null,
+) { override fun toString() = "CoachCompanion(redacted)" }

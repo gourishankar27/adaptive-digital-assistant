@@ -36,6 +36,56 @@ class ChatViewModel(
     val reflection = ReflectionController(api, store, viewModelScope) { expire() }
     val scheduling = ScheduleController(api, store, viewModelScope) { expire() }
     private val curiosityTurns = mutableSetOf<UUID>()
+    private var coachingGeneration = 0L
+    fun hideCompanion() {
+        coachingGeneration++
+        if (state.value.companion != null) update { it.copy(companion = null) }
+    }
+
+    private fun optionalClosingLine(conversation: ConversationDto, request: UUID, typed: Boolean) {
+        if (!typed || state.value.capabilities?.goal_coaching != COACH_PROTOCOL) {
+            curiosity.afterReply(conversation, request)
+            return
+        }
+        val key = ++coachingGeneration
+        sessionWork { connection, epoch ->
+            fun visible() = current(epoch) && key == coachingGeneration && foreground &&
+                state.value.conversation?.id == conversation.id && state.value.destination == ChatDestination.Chat &&
+                state.value.capabilities?.goal_coaching == COACH_PROTOCOL && state.value.pending == null &&
+                !state.value.connecting && state.value.useMemory && !voice.captureActive
+            suspend fun ask(body: CoachTurn): CoachCompanion? {
+                if (!visible()) return null
+                val response = try { api.companion(connection, request, body) }
+                    catch (cancelled: CancellationException) { throw cancelled }
+                    catch (_: Exception) { return null }
+                if (!visible()) return null
+                if (response is ApiResult.Failure && response.reason == ApiFailure.Unauthorized) {
+                    expire()
+                    return null
+                }
+                return (response as? ApiResult.Success)?.value?.takeIf {
+                    it.version == COACH_PROTOCOL && it.request_id == request
+                }
+            }
+            val initial = CoachTurn(UUID.randomUUID(), conversation.id, connection.dataEpoch ?: return@sessionWork, "reserve")
+            val reservation = ask(initial) ?: return@sessionWork
+            if (reservation.offer != null) return@sessionWork
+            val id = reservation.reservation_id
+            if (id == null) {
+                if (!reservation.suppress_curiosity) curiosity.afterReply(conversation, request)
+                return@sessionWork
+            }
+            if (id != initial.operation_id || !reservation.suppress_curiosity) return@sessionWork
+            val final = ask(initial.copy(operation_id = UUID.randomUUID(), stage = "present", offer_id = id)) ?: return@sessionWork
+            val offer = final.offer ?: return@sessionWork
+            if (visible() && final.suppress_curiosity && final.reservation_id == null &&
+                offer.id == id && offer.scope_id == conversation.scope_id && offer.revision > 0 &&
+                offer.work_revision > 0 && offer.sequence >= 0 && offer.tactic in coachTactics &&
+                offer.line.length in 1..640 && voiceTextValid(offer.line)) {
+                update { it.copy(companion = final) }
+            }
+        }
+    }
     val agents = AgentController(api, store, viewModelScope, { expire() })
     val episodes = EpisodeController(api, store, viewModelScope, { expire() })
     val expression = ExpressionController(api, store, viewModelScope, { expire() })
@@ -93,6 +143,7 @@ class ChatViewModel(
         }
     }
     fun observeForeground(visible: Boolean) {
+        if (!visible) hideCompanion()
         val resumed=visible && !foreground
         sessionRefresh.foreground(this,visible)
         foreground = visible
@@ -139,7 +190,7 @@ class ChatViewModel(
         proposals.reset()
         agents.reset()
         research.reset()
-        curiosity.reset(); curiosityTurns.clear(); scheduling.reset(); reflection.reset(); work.reset(); edge.reset()
+        hideCompanion(); curiosity.reset(); curiosityTurns.clear(); scheduling.reset(); reflection.reset(); work.reset(); edge.reset()
         episodes.reset()
         expression.reset()
         learning.reset()
@@ -528,6 +579,7 @@ class ChatViewModel(
         work.fromReply(event, selected)
     }
     fun navigate(destination: ChatDestination) {
+        hideCompanion()
         if (destination == ChatDestination.Edge && mutableState.value.capabilities?.device_draft_sync != EDGE_PROTOCOL) return
         if (destination == ChatDestination.Work && mutableState.value.capabilities?.work_protocol != WORK_PROTOCOL) return
         if (destination == ChatDestination.Reflection && mutableState.value.capabilities?.reflection_protocol != "ada-reflection-v1") return
@@ -630,6 +682,7 @@ class ChatViewModel(
     }
 
     fun openConversation(id: UUID) {
+        hideCompanion()
         val version = ++selection
         val draft = drafts[id] ?: Draft(memory = mutableState.value.capabilities?.memory_in_chat == true)
         update { it.copy(conversation = null, events = ChatPage(loading = true), destination = ChatDestination.Chat,
@@ -831,13 +884,13 @@ class ChatViewModel(
         voiceComposerBase = row.id to current.draft
         return true
     }
-    fun updateMemory(enabled: Boolean) { update { it.copy(useMemory = enabled && it.capabilities?.memory_in_chat == true,
+    fun updateMemory(enabled: Boolean) { if (!enabled) hideCompanion(); update { it.copy(useMemory = enabled && it.capabilities?.memory_in_chat == true,
         useDocuments = it.useDocuments && enabled) }; saveDraft() }
     fun updateDocuments(enabled: Boolean) {
         update { it.copy(useDocuments = enabled && it.useMemory && it.capabilities?.document_retrieval == true &&
             it.capabilities.document_citations && it.conversation?.prompt_version in setOf("ada-baseline-v4", "ada-baseline-v5", "ada-baseline-v6")) }; saveDraft()
     }
-    fun updateAsOf(instant: String) { update { it.copy(asOf = instant) }; saveDraft() }
+    fun updateAsOf(instant: String) { if (instant.isNotBlank()) hideCompanion(); update { it.copy(asOf = instant) }; saveDraft() }
     private fun normalizedTime(value: String): String? {
         if (value.isBlank()) return null
         val parsed = OffsetDateTime.parse(value)
@@ -907,6 +960,7 @@ class ChatViewModel(
                 if (mutableState.value.conversation?.id == row.id && mutableState.value.draft == content) update { it.copy(draft = "") }
             }
             update { it.copy(submittedMessages = it.submittedMessages + (message.body.request_id to message)) }
+            hideCompanion()
             curiosityTurns += message.body.request_id
             submit(message, epoch)
         }
@@ -1025,7 +1079,7 @@ class ChatViewModel(
                 if (mutableState.value.conversation?.id == message.conversationId) refreshEvents()
                 refreshConversations()
                 if (curiosityTurns.remove(response.request_id) && message.voiceTranscript?.isLong()!=true) {
-                    mutableState.value.conversation?.takeIf { it.id == message.conversationId }?.let { curiosity.afterReply(it, response.request_id) }
+                    mutableState.value.conversation?.takeIf { it.id == message.conversationId }?.let { optionalClosingLine(it, response.request_id, message.voiceTranscript == null) }
                 }
             }
             ObservedRequestState.Failed -> update { it.copy(pending = PendingState(message,

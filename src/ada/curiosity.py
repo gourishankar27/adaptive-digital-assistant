@@ -439,6 +439,30 @@ class CuriosityService:
                         question_id=existing.id,
                     ),
                 )
+            if self.chat.settings.coaching_enabled:
+                from ada.history_models import HistoryRecord
+
+                reserved = db.scalar(
+                    select(HistoryRecord.id).where(
+                        HistoryRecord.owner_id == owner,
+                        HistoryRecord.scope_id == scope,
+                        HistoryRecord.kind == "coach_offer",
+                        HistoryRecord.anchor == request.id,
+                    )
+                )
+                if reserved:
+                    return self._receipt_output(
+                        db,
+                        self._receipt(
+                            db,
+                            owner,
+                            body.operation_id,
+                            payload,
+                            "create",
+                            state="not_offered",
+                            reason="reply_already_has_companion",
+                        ),
+                    )
             values, origins, _ = self.chat.expression.effective(db, conv)
             ordinal = db.scalar(
                 select(func.count())

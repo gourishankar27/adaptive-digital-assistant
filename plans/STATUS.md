@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-28 · Phase 35 B · built and checked
+
+A two-stage companion uses a recent typed turn in the enrolled scope and checks consent again before rendering. Goal text stays outside the model, chat, receipts and speech. Android renders the optional line in the reply bubble and clears it on context loss. Curiosity observes the same reservation.
+29 companion and curiosity tests passed, 29 gated skips. Six opening cases passed after corrections. 62 JVM tests and a memory-off regression passed. Web contracts and Ruff clean. Capability withheld until integrated. Direct trials, native races and emulator remain open.
+
 ## 2026-12-28 · Phase 35 A · built and checked
 
 Migration 0023 adds history keys, encrypted records and erasure markers. Single-record deletion, v9 database backups and ledger v2 precede agreement storage. Signed-in owners can review one goal per scope and pause, defer, stop or resume coaching without editing work.

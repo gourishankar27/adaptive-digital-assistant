@@ -7,7 +7,8 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy import func, select
 
-from ada.coaching_contracts import VERSION, Agreement, Detail
+from ada.coaching_contracts import VERSION, Agreement, Companion, CompanionInput, Detail
+from ada.companion import companion
 from ada.errors import ServiceError
 from ada.history import History
 from ada.history_models import HistoryErasure, HistoryRecord
@@ -234,5 +235,11 @@ def coaching_router(service, current_user, errors):
     @router.put(path, response_model=Detail, responses=failures)
     def agreement(item_id: UUID, body: Agreement, request: Request, owner: principal):
         return invoke(service.put, owner, str(item_id), body, request.scope["ada.principal"])
+
+    @router.post("/v1/requests/{request_id}/coaching", response_model=Companion, responses=failures)
+    def closing_line(request_id: UUID, body: CompanionInput, request: Request, owner: principal):
+        return invoke(
+            companion, service, owner, str(request_id), body, request.scope["ada.principal"]
+        )
 
     return router
