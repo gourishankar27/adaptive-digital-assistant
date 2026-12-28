@@ -5,7 +5,7 @@ below. Earlier implementation/test descriptions retain their original scope.
 See [the verified gap matrix](ANDROID-DESIGN-GAPS.md#8-verified-follow-up-2026-10-18)
 and the dated STATUS/WORKLOG entries for current device evidence.
 
-Implementation scope: [the requested redesign](../plans/ADA-Android-UI-Redesign.md).
+Implementation scope: [the requested redesign](../plans/version1_plan/ADA-Android-UI-Redesign.md).
 Audit/design recorded2026-10-18 America/Phoenix before the screen rollout. Source
 baseline HEAD844d560 includes the existing uncommitted proxy fix and redesign plan;
 those are preserved. This work changes presentation, not server capabilities.

@@ -255,7 +255,7 @@ or the real HTTP/Keystore tests. Finish review/Stop releases local audio.
 
 ## Acceptance still required
 
-Use the [Phase32 checkpoint matrix](../plans/phase-32-private-voice-conversations.md).
+Use the [Phase32 checkpoint matrix](../plans/version1_plan/phase-32-private-voice-conversations.md).
 Record initial failures as failures, then the exact corrected reruns. Long decoded
 PCM is not a real-time microphone/lifecycle soak. A preferred public sample does
 not establish story accuracy, noisy names/dates, thermals, battery drain, calls,

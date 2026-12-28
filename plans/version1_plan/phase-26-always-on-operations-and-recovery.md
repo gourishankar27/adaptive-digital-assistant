@@ -2,9 +2,9 @@
 
 Status: **Source/local checks and four-hour development soak passed; installed-host target verification remains.**
 No live deployment or host-policy change. See the dated STATUS/WORKLOG entry and
-[operational guide](../docs/ALWAYS-ON-OPERATIONS.md). Inputs: 20 safe upgrade/recovery, 18 operational
+[operational guide](../../docs/ALWAYS-ON-OPERATIONS.md). Inputs: 20 safe upgrade/recovery, 18 operational
 bounds, G-08/G-09/G-34/G-35.21 is needed for remote reachability. Follow
-[shared rules](FUTURE-ROADMAP.md). Confirmed target: existing Windows laptop
+[shared rules](../FUTURE-ROADMAP.md). Confirmed target: existing Windows laptop
 plugged in and awake. This cannot provide availability while powered off/asleep.
 
 ## Outcome

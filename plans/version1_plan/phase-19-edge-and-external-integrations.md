@@ -4,7 +4,7 @@ Status: **19A study/protocol implemented; activation and exit remain open.** Use
 selected offline draft replies, then Qwen3-0.6B evaluation after SmolLM2 failed.
 Both failed reply quality; local drafting stays disabled, edge_inference=false.
 19B selected 2026-12-23: read-only Google Calendar, terminal checkpoint only
-(see [guide](../docs/GOOGLE-CALENDAR.md)); chat, Android and Gmail remain unbuilt. See [study](../docs/ON-DEVICE-DRAFTS.md) and
+(see [guide](../../docs/GOOGLE-CALENDAR.md)); chat, Android and Gmail remain unbuilt. See [study](../../docs/ON-DEVICE-DRAFTS.md) and
 dated STATUS/WORKLOG for actual checks and outstanding target evidence. No deployment.
 
 Prerequisites: Phases 12/18 plus measured device or

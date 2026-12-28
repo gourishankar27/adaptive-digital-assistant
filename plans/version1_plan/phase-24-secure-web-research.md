@@ -1,9 +1,9 @@
 # Phase 24 — secure, cited web research
 
 Status: **A–E implemented; local validation recorded, default-off and target gates
-remain.** See [STATUS](STATUS.md), [WORKLOG](WORKLOG.md) and
-[the implementation/runbook](../docs/SECURE-WEB-RESEARCH.md). Inputs: 20 readiness, 12 approval/receipt
-protocol, 18 privacy/erasure, G-24/G-33. Follow [shared rules](FUTURE-ROADMAP.md).
+remain.** See [STATUS](../STATUS.md), [WORKLOG](../WORKLOG.md) and
+[the implementation/runbook](../../docs/SECURE-WEB-RESEARCH.md). Inputs: 20 readiness, 12 approval/receipt
+protocol, 18 privacy/erasure, G-24/G-33. Follow [shared rules](../FUTURE-ROADMAP.md).
 21/22 improve remote sign-in but do not block isolated server security tests.
 
 ## Outcome and privacy boundary

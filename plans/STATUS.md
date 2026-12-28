@@ -1,5 +1,12 @@
 # Phase status
 
+## 2026-12-28 · Local implementation run
+
+[Checkpoint results](RUN-PROGRESS.md) and [remaining owner checks](OWNER-TODO.md)
+track this branch. See the [work log](WORKLOG.md) for the original validation
+baseline and environmental limitations. Historical entries below describe
+their own revisions.
+
 ## 2026-12-28 · Planning update for Phases 33–50
 
 **Documentation only.** The [roadmap](ROADMAP.md), [phase index](README.md)

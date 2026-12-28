@@ -89,5 +89,5 @@ preferences and automatic long-term inference remain Phase 15.
   native-model wording/performance checks. No application migration, deployment,
   automatic classifier, Phase 15 learning or later phase was performed.
 
-See [implemented policy](../docs/INTERACTION-PREFERENCES-AND-AFFECT.md),
-[STATUS](STATUS.md) and [WORKLOG](WORKLOG.md).
+See [implemented policy](../../docs/INTERACTION-PREFERENCES-AND-AFFECT.md),
+[STATUS](../STATUS.md) and [WORKLOG](../WORKLOG.md).

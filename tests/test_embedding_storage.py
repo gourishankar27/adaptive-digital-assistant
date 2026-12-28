@@ -130,4 +130,5 @@ def test_exact_search_capacity_at_256_items_768_dimensions_and_257_fallback(harn
         / ".pytest_cache"
         / f"hybrid-capacity-{h['backend']}.json"
     )
+    destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(json.dumps(report, indent=2), encoding="utf-8")

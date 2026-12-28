@@ -3,7 +3,7 @@
 Status: **Implemented in source; local verification recorded 2026-10-22.** Inputs: 23 relevance, private scopes,
 explicit owner review and Phase 18 erasure. Phase 27 is needed only for reminders; 28 optional.
 Addresses useful daily outcomes behind G-23, not a required addition to every ADA
-installation. Follow [shared rules](FUTURE-ROADMAP.md). Confirm task priorities
+installation. Follow [shared rules](../FUTURE-ROADMAP.md). Confirm task priorities
 with the owner before selecting this phase.
 
 ## Implementation record
@@ -30,7 +30,7 @@ speech gates are independent and remain open.
 The initial brief is deterministic: it projects selected records and field
 changes without model synthesis. Task T-labels are navigation, not factual
 citations. No installed database/app/service upgrade or deployment occurred.
-[Guide and limitations](../docs/PROJECTS-AND-FOLLOW-THROUGH.md).
+[Guide and limitations](../../docs/PROJECTS-AND-FOLLOW-THROUGH.md).
 
 ## Outcome
 

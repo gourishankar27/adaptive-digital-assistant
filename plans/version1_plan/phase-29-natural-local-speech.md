@@ -3,7 +3,7 @@
 Status: **Study/interface and platform-preview source locally checked; new runtime
 selection and physical activation pending (2026-10-21).** Inputs: 17/17-A source, en-US primary
 language, target S24 FE/Android16, G-22/G-27. The current review excludes connected
-phone testing. Follow [shared rules](FUTURE-ROADMAP.md). Do not mark voice ready
+phone testing. Follow [shared rules](../FUTURE-ROADMAP.md). Do not mark voice ready
 or select a device runtime solely from desktop/emulator results.
 
 ## Outcome and model distinction
@@ -69,7 +69,7 @@ Recheck exact versions/licenses at implementation; none establishes S24 FE quali
 
 ## Selected implementation boundary — 2026-10-21
 
-[Study, local contract, usage and target protocol](../docs/NATURAL-LOCAL-SPEECH.md)
+[Study, local contract, usage and target protocol](../../docs/NATURAL-LOCAL-SPEECH.md)
 records exact candidate revisions, separate license findings and unresolved bundle
 clearance. A is closed as an evidence-qualified study, **not** runtime selection or
 permission to redistribute a final bundle. B defines opt-in installation/removal,

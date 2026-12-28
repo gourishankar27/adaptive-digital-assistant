@@ -2,7 +2,7 @@
 
 Status: **Implemented checkpoints A–E; isolated verification and target limits recorded in STATUS/WORKLOG. No live enrollment, migration or deployment.** Inputs: 20 readiness, 18 device lifecycle,
 G-21/G-28/G-32.21 is required before remote login, not local disposable tests.
-Follow [shared rules](FUTURE-ROADMAP.md). Existing owner IDs/admin grants survive.
+Follow [shared rules](../FUTURE-ROADMAP.md). Existing owner IDs/admin grants survive.
 
 ## Outcome
 
@@ -78,7 +78,7 @@ and [session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_
 
 ## Implementation record
 
-See [the password/session guide](../docs/PASSWORD-LOGIN-AND-SESSIONS.md) for exact
+See [the password/session guide](../../docs/PASSWORD-LOGIN-AND-SESSIONS.md) for exact
 routes, normalization, Argon2 profile, admission/rotation limits, lost-delivery policy,
 Android v12 compatibility, HTTPS cookies/CSRF, legacy credential boundaries and
 0015/v1–0016/v2 restore quarantine. Physical/release HTTPS and manual review remain

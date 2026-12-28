@@ -3,7 +3,7 @@
 Status: **Hardening implemented; validation paused at the user's request on
 2026-10-14 UTC. Native audible focus-stop confirmation and other target gates
 remain open.** The original audit below is historical evidence, not a new run.
-See the new checkpoint in [STATUS](STATUS.md) and [WORKLOG](WORKLOG.md).
+See the new checkpoint in [STATUS](../STATUS.md) and [WORKLOG](../WORKLOG.md).
 This plan follows the user's
 request to test the connected phone and record required changes, subsequently
 authorized for implementation together with Phase18. Prerequisites:
@@ -29,7 +29,7 @@ Secure Folder, were not accessed.
 
 Machine evidence was collected on 2026-10-13 UTC; the session crossed midnight
 in America/Phoenix. Detailed runs and earlier failures are preserved in
-[STATUS](STATUS.md) and [WORKLOG](WORKLOG.md). Ignored local artifacts are under
+[STATUS](../STATUS.md) and [WORKLOG](../WORKLOG.md). Ignored local artifacts are under
 `.pytest_cache/phase17a/`; they are diagnostic evidence, not a committed runner.
 
 ## Findings and planned changes

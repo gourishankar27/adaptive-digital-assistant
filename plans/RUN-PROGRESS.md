@@ -1,0 +1,76 @@
+# ADA build evidence
+
+[Run instructions](CODEX-RUN.md) · [Owner checklist](OWNER-TODO.md) · [Work log](WORKLOG.md)
+
+Each checkpoint links to its specification. A dash marks outstanding work during
+the run. Only a completed row has a status. Commit subjects are unique local
+references until their hashes can be recorded in the next commit. A passing
+build does not establish a phone result or enable an optional feature.
+
+| Checkpoint | Scope | Status | Commit | Checks run | Pending |
+|---|---|---|---|---|---|
+| [33 A](phase-33-daily-reliability.md) | Remove the lifetime limits first | — | — | — | Awaiting implementation |
+| [33 B](phase-33-daily-reliability.md) | Survive an offline launch without reusing a login secret | — | — | — | Awaiting implementation |
+| [33 C](phase-33-daily-reliability.md) | Separate local wake permission from private server access | — | — | — | Awaiting implementation |
+| [33 D](phase-33-daily-reliability.md) | Device acceptance and handoff | — | — | — | Awaiting implementation |
+| [34 A](phase-34-local-model-and-identity.md) | Establish a comparable benchmark | — | — | — | Awaiting implementation |
+| [34 B](phase-34-local-model-and-identity.md) | Align residency and release behavior | — | — | — | Awaiting implementation |
+| [34 C](phase-34-local-model-and-identity.md) | Apply identity without changing permissions | — | — | — | Awaiting implementation |
+| [35 A](phase-35-adaptive-goals.md) | Owner agreement and controls | — | — | — | Awaiting implementation |
+| [35 B](phase-35-adaptive-goals.md) | Decide whether to raise the goal | — | — | — | Awaiting implementation |
+| [35 C](phase-35-adaptive-goals.md) | Learn without moving the target | — | — | — | Awaiting implementation |
+| [35 D](phase-35-adaptive-goals.md) | Data and API proposal | — | — | — | Awaiting implementation |
+| [35 E](phase-35-adaptive-goals.md) | Verification and exit | — | — | — | Awaiting implementation |
+| [36 A](phase-36-journal-and-private-history.md) | Start with a file people can read | — | — | — | Awaiting implementation |
+| [36 B](phase-36-journal-and-private-history.md) | Make local collection sustainable | — | — | — | Awaiting implementation |
+| [36 C](phase-36-journal-and-private-history.md) | Erase what ADA controls | — | — | — | Awaiting implementation |
+| [36 D](phase-36-journal-and-private-history.md) | Interfaces and acceptance | — | — | — | Awaiting implementation |
+| [37 A](phase-37-laptop-speech.md) | Choose recognition by error and delay | — | — | — | Awaiting implementation |
+| [37 B](phase-37-laptop-speech.md) | Version the audio path | — | — | — | Awaiting implementation |
+| [37 C](phase-37-laptop-speech.md) | Deliver Bella without speaking unsafe partials | — | — | — | Awaiting implementation |
+| [38 A](phase-38-hands-free-and-offline.md) | Tune before training | — | — | — | Awaiting implementation |
+| [38 B](phase-38-hands-free-and-offline.md) | Complete 33.2 with honest provenance | — | — | — | Awaiting implementation |
+| [38 C](phase-38-hands-free-and-offline.md) | Separate local utilities from sending | — | — | — | Awaiting implementation |
+| [38 D](phase-38-hands-free-and-offline.md) | Complete 33.4 on Windows | — | — | — | Awaiting implementation |
+| [39 A](phase-39-health-listening-and-bedtime.md) | Sleep first, then activity | — | — | — | Awaiting implementation |
+| [39 B](phase-39-health-listening-and-bedtime.md) | Start a permitted listening history | — | — | — | Awaiting implementation |
+| [39 C](phase-39-health-listening-and-bedtime.md) | Owner-started bedtime | — | — | — | Awaiting implementation |
+| [40 A](phase-40-bounded-tools-and-calendar.md) | Authorize the request before fetching evidence | — | — | — | Awaiting implementation |
+| [40 B](phase-40-bounded-tools-and-calendar.md) | Validate the actual Google connection | — | — | — | Awaiting implementation |
+| [40 C](phase-40-bounded-tools-and-calendar.md) | Keep provider material temporary | — | — | — | Awaiting implementation |
+| [40 D](phase-40-bounded-tools-and-calendar.md) | Create one event, confirm once | — | — | — | Awaiting implementation |
+| [41 A](phase-41-modes-and-outreach.md) | Manual authority first | — | — | — | Awaiting implementation |
+| [41 B](phase-41-modes-and-outreach.md) | Decide whether, when and where | — | — | — | Awaiting implementation |
+| [41 C](phase-41-modes-and-outreach.md) | Deliver quietly before adding sound | — | — | — | Awaiting implementation |
+| [41 D](phase-41-modes-and-outreach.md) | Promise capture and exit | — | — | — | Awaiting implementation |
+| [42 A](phase-42-windows-actions-and-mcp.md) | Classify the operation before execution | — | — | — | Awaiting implementation |
+| [42 B](phase-42-windows-actions-and-mcp.md) | Build a narrow helper | — | — | — | Awaiting implementation |
+| [42 C](phase-42-windows-actions-and-mcp.md) | Make confirmation enforceable | — | — | — | Awaiting implementation |
+| [42 D](phase-42-windows-actions-and-mcp.md) | Add one MCP extension | — | — | — | Awaiting implementation |
+| [43 A](phase-43-gmail-github-and-calendar-changes.md) | Reschedule only after creation is reliable | — | — | — | Awaiting implementation |
+| [43 B](phase-43-gmail-github-and-calendar-changes.md) | Gmail search and summaries | — | — | — | Awaiting implementation |
+| [43 C](phase-43-gmail-github-and-calendar-changes.md) | Project history | — | — | — | Awaiting implementation |
+| [43 D](phase-43-gmail-github-and-calendar-changes.md) | Delete last | — | — | — | Awaiting implementation |
+| [44 A](phase-44-places-focus-and-music.md) | Infer cautiously on the phone | — | — | — | Awaiting implementation |
+| [44 B](phase-44-places-focus-and-music.md) | Offer help matched to context | — | — | — | Awaiting implementation |
+| [44 C](phase-44-places-focus-and-music.md) | Focus and music | — | — | — | Awaiting implementation |
+| [44 D](phase-44-places-focus-and-music.md) | Optional study for the cut quiet check-in | — | — | — | Awaiting implementation |
+| [45 A](phase-45-speaker-mood-and-watch.md) | Optional speaker verification | — | — | — | Awaiting implementation |
+| [45 B](phase-45-speaker-mood-and-watch.md) | Mood in the owner's terms | — | — | — | Awaiting implementation |
+| [45 C](phase-45-speaker-mood-and-watch.md) | Watch feasibility and private clips | — | — | — | Awaiting implementation |
+| [46 A](phase-46-study-and-code-companion.md) | Quiz from an actual source | — | — | — | Awaiting implementation |
+| [46 B](phase-46-study-and-code-companion.md) | Rubber duck | — | — | — | Awaiting implementation |
+| [46 C](phase-46-study-and-code-companion.md) | Argue with me | — | — | — | Awaiting implementation |
+| [47 A](phase-47-on-demand-vision.md) | Test the existing model first | — | — | — | Awaiting implementation |
+| [47 B](phase-47-on-demand-vision.md) | Capture once | — | — | — | Awaiting implementation |
+| [47 C](phase-47-on-demand-vision.md) | Save a location only when requested | — | — | — | Awaiting implementation |
+| [48 A](phase-48-people-life-search-and-recaps.md) | People and private playback | — | — | — | Awaiting implementation |
+| [48 B](phase-48-people-life-search-and-recaps.md) | Life search with sources | — | — | — | Awaiting implementation |
+| [48 C](phase-48-people-life-search-and-recaps.md) | Weekly first, then longer stories | — | — | — | Awaiting implementation |
+| [48 D](phase-48-people-life-search-and-recaps.md) | What works for me | — | — | — | Awaiting implementation |
+| [49 A](phase-49-release-and-model-choice.md) | Establish rights and a clean public boundary | — | — | — | Awaiting implementation |
+| [49 B](phase-49-release-and-model-choice.md) | Reproducible setup and model selection | — | — | — | Awaiting implementation |
+| [49 C](phase-49-release-and-model-choice.md) | Demo and commercial boundary | — | — | — | Awaiting implementation |
+| [50 A](phase-50-desk-robot.md) | Simulate the experience | — | — | — | Awaiting implementation |
+| [50 B](phase-50-desk-robot.md) | Prove the safety boundary before movement | — | — | — | Awaiting implementation |
+| [50 C](phase-50-desk-robot.md) | Add optional expression | — | — | — | Awaiting implementation |

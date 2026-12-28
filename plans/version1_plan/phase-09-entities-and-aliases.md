@@ -84,5 +84,5 @@ and current client gates. No automatic extraction or cross-user entity graph.
   deterministic cases do not establish production relevance or model quality.
 
 Policy, limits and executable routes are in
-[ENTITIES-AND-ALIASES.md](../docs/ENTITIES-AND-ALIASES.md). No later phase or
+[ENTITIES-AND-ALIASES.md](../../docs/ENTITIES-AND-ALIASES.md). No later phase or
 deployment is included.

@@ -133,5 +133,5 @@ write controls require an explicit selected task.
 Final web typecheck/lint/unit/build and five Chromium production-build same-origin
 tests passed. Clean install and exported DTO check passed; server/schema snapshots
 remain unchanged. Actual counts, skips, corrected interim failures and remaining
-release/manual checks are in [STATUS](STATUS.md) and [WORKLOG](WORKLOG.md).
+release/manual checks are in [STATUS](../STATUS.md) and [WORKLOG](../WORKLOG.md).
 No application DB migration, real account grant, deployment or later phase occurred.

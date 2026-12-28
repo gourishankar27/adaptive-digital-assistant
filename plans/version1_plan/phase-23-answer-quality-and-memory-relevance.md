@@ -5,7 +5,7 @@ recorded in STATUS/WORKLOG.** V4 remains default, v5 requires explicit upgrade,
 semantic remains disabled, and native embedding/independent review/physical checks
 remain open. No deployment. Inputs: Phase 20's held-out scorecard and existing
 claim/document/entity/proposal/episode/expression/continuity paths. G-12/G-13/
-G-18/G-23/G-36. Follow [shared rules](FUTURE-ROADMAP.md). No live install or
+G-18/G-23/G-36. Follow [shared rules](../FUTURE-ROADMAP.md). No live install or
 physical phone is needed to evaluate disposable current-head fixtures.
 
 ## Outcome
@@ -92,7 +92,7 @@ Phase21/22/setup working tree; this phase preserves that work.
 - **E complete:** exact loaded suggestion grouping/conflict cues, retained support
   and separate accept/edit/reject; no automatic selection or approval.
 
-See [the quality guide](../docs/ANSWER-QUALITY-AND-MEMORY-RELEVANCE.md),
-[manifest](../evaluations/answer-quality-manifest-v1.json) and
-[reviewed results](../evaluations/answer-quality-results-v1.json) for interfaces,
+See [the quality guide](../../docs/ANSWER-QUALITY-AND-MEMORY-RELEVANCE.md),
+[manifest](../../evaluations/answer-quality-manifest-v1.json) and
+[reviewed results](../../evaluations/answer-quality-results-v1.json) for interfaces,
 commands, denominators and actionable remaining cases. No later phase implemented.

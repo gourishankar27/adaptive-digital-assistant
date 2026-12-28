@@ -99,7 +99,7 @@ page or destructive recovery endpoint is implemented in this phase.
 - C: current-head readiness, generation-free cached/bounded Ollama metadata probe,
   actual process admission, unknown GPU/throughput and additive capabilities.
 
-See [operator/API documentation](../docs/ADMIN-MONITORING.md) for finalized fields,
+See [operator/API documentation](../../docs/ADMIN-MONITORING.md) for finalized fields,
 rate/retention policy, installation and failure semantics. Actual runs and remaining
 intended-database installation/HTTPS/performance verification are in STATUS/WORKLOG.
 The application database was not migrated and no real account received a grant

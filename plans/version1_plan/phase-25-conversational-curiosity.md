@@ -1,11 +1,11 @@
 # Phase 25 — conversational curiosity and personal follow-up
 
 Status: **A–E implemented in source; local checks and target limits in STATUS.**
-See [usage/architecture](../docs/CONVERSATIONAL-CURIOSITY.md) and
-[WORKLOG](WORKLOG.md) for actual runs and remaining verification.
+See [usage/architecture](../../docs/CONVERSATIONAL-CURIOSITY.md) and
+[WORKLOG](../WORKLOG.md) for actual runs and remaining verification.
 Inputs: 20 scorecard, 14/15 owner settings/
 continuity, 11 review, G-26/G-37.23 is preferred for relevance. Follow
-[shared rules](FUTURE-ROADMAP.md). The user wants all three channels: questions
+[shared rules](../FUTURE-ROADMAP.md). The user wants all three channels: questions
 during chat, a later inbox, and occasional initiated conversations/notifications.
 This phase implements chat/inbox; 27 provides durable timed delivery.
 
@@ -113,4 +113,4 @@ Actual test counts, corrected failures, native/public-corpus and repeated emulat
 force-stop evidence are in STATUS/WORKLOG. Remaining independent helpfulness/
 premise quality, physical S24FE/Android16, accessibility/HTTPS/handover/soak and
 existing voice/G-41 gates are not closed by these local checks. No later phase or
-deployment; see [the runbook](../docs/CONVERSATIONAL-CURIOSITY.md).
+deployment; see [the runbook](../../docs/CONVERSATIONAL-CURIOSITY.md).

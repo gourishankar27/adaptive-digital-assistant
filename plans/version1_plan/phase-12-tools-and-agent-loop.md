@@ -89,11 +89,11 @@ adding unselected integrations, schedules or unlimited autonomous execution.
   restoration; admin closed aggregate counts with no private execution control.
 - Verification: owned HTTP/schema/failure/PG concurrency and populated replay tests,
   actual client adapters, real local native tool receipts, staged emulator recovery.
-  Consult [STATUS](STATUS.md) and [WORKLOG](WORKLOG.md) for actual results/skips,
+  Consult [STATUS](../STATUS.md) and [WORKLOG](../WORKLOG.md) for actual results/skips,
   remaining target verification and migration installation boundary. Tests use
   synthetic disposable data; no external message or deployment is included.
 
-Policy and exact bounds: [TOOLS-AND-AGENT-LOOP.md](../docs/TOOLS-AND-AGENT-LOOP.md).
+Policy and exact bounds: [TOOLS-AND-AGENT-LOOP.md](../../docs/TOOLS-AND-AGENT-LOOP.md).
 Stop here; no unselected integrations or later phase is implemented.
 
 Final local gate (2026-10-11 UTC): PostgreSQL/SQLite **440 passed/18 documented

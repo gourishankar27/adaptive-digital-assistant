@@ -11,7 +11,7 @@ checks/remaining gates are in STATUS/WORKLOG. Text-PDF isolation, immutable orig
 atomic publication and Android review/source display. OCR remains disabled: scans
 are visible failures and no OCR need/quality evidence was measured. Archives,
 Office, URL/directory ingestion stay outside scope. See
-[setup and limits](../docs/PDF-INGESTION.md). No deployment.
+[setup and limits](../../docs/PDF-INGESTION.md). No deployment.
 
 Checkpoint resolution:
 
@@ -30,7 +30,7 @@ Checkpoint resolution:
 
 Inputs: 08 text/Markdown ingestion,
 20 recovery/inventory rules, 23 quality scorecard, G-14. Follow
-[shared rules](FUTURE-ROADMAP.md). Start with one needed format, not every file type.
+[shared rules](../FUTURE-ROADMAP.md). Start with one needed format, not every file type.
 
 ## Outcome
 

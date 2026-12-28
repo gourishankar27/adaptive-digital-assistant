@@ -80,6 +80,6 @@ No automatic factual promotion, emotion diagnosis or unreviewed permanent rules.
 - [ ] Representative consented preference accuracy/continuity quality, native-model
   wording/resources and final account/backup/historical-snapshot retention policy.
 
-See [implemented policy](../docs/INTERACTION-LEARNING-AND-CONTINUITY.md). Reset
+See [implemented policy](../../docs/INTERACTION-LEARNING-AND-CONTINUITY.md). Reset
 deletes live derived learning; historical chat/request snapshots remain for exact
 replay and are explicitly disclosed. Later phase files remain planned.

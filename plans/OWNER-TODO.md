@@ -1,0 +1,76 @@
+# ADA owner checklist
+
+Use synthetic inputs and a separate validation account. Keep any feature
+awaiting physical acceptance disabled in everyday use. Fill results in a
+private copy, with no credentials, conversation text or personal identifiers.
+
+## Phone tests
+
+### 1. Phase 33 A–B · reviewed messages and sign-in
+
+Build to install — separate validation debug APK for the Phase 33 commit,
+with a disposable laptop server. Do not connect it to the live service.
+
+1. Sign in, save a draft, stop the disposable server and reopen the app when renewal is due.
+2. Restart the server and select Retry. Compare the draft and the account.
+3. On a fixture with 1,000 prior entries in each category, send a new text,
+   reviewed short voice and reviewed long voice message. Restart both ends
+   and reopen the earliest and latest answers.
+
+Expected — an offline banner, no silent resubmission, a preserved draft,
+recovery without a password after a proven pre-send outage and distinct
+readable replies. Uncertain rotation requires a fresh login.
+
+Result and build ____________________
+
+### 2. Phase 33 C–D · foreground listener and real audio interruptions
+
+Build to install — private voice validation debug APK for the Phase 33 commit.
+
+1. Arm explicitly with local offline listening selected. Try tap, hold,
+   conversation switch, playback, a call and a headset disconnect.
+2. Lock the phone, stop from the foreground notification, then try an app
+   swipe, sign-out and reboot. A reboot requires manual arming.
+3. Compare matched eight-hour runs with listening off and on, normal power
+   settings and the screen mostly off. Include one hour with the laptop
+   unreachable, switching between Wi-Fi and mobile data. Record battery,
+   temperature, wake time, retries, service deaths and accidental activations.
+
+Expected — visible control, no private locked content, no duplicate send or
+silent restart. Local cues only while offline. A genuine session rejection
+revokes access. Target at most one extra battery percentage point per hour.
+Repeat a marginal result and note any power exception.
+
+Result and build ____________________
+
+### 3. Phase 33 D · wake baseline
+
+Build to install — same private voice validation APK as test 2.
+
+1. Try 20 held-out calls each in quiet, at distance, with competing speech,
+   in a pocket and outdoors. Split equally between paused and immediate commands.
+2. Count false wakes during at least 24 hours of ordinary non-keyword exposure
+   without recording the ambient sound.
+3. Record counts, duration and confidence intervals separately from tuning data.
+
+Expected — a measured baseline for Phase 38, with zero uploads from a wake alone.
+
+Result and build ____________________
+
+## Decisions for me
+
+These switches remain off. Permission to test with fixtures does not enable them.
+
+- Phase 39 — allow automatic storage of selected health, listening or other
+  sensor observations without individual review. Retain separate source controls.
+- Phase 41 — allow Android notifications. Until then, outreach waits in ADA's inbox.
+- Phase 45 — allow correctable voice mood estimates. These are non-medical guesses.
+
+## Setup only I can do
+
+- Phase 34 — choose whether to switch the installed model after reviewing measurements.
+- Phase 35 — run a two-week trial with one chosen goal. Record helpfulness and timing.
+- Phases 37–38 and 45 — supply consented private recordings for device validation.
+- Phases 39–45 — connect real devices and accounts only after reviewing the
+  source controls. Use personal Google and GitHub credentials outside the repository.
+- Approve any paid service or purchase separately. No expense is part of this run.

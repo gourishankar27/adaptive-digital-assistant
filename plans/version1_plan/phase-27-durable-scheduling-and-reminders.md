@@ -3,7 +3,7 @@
 Status: **A–F implemented for foreground-inbox selection; local verification passed;
 physical/installed-host gates remain.** Inputs: 13 leased jobs, 18 erasure/revocation,
 26 operational readiness, 22 session lifecycle if installed, G-25/G-38. Follow
-[shared rules](FUTURE-ROADMAP.md). User wants occasional initiated conversations
+[shared rules](../FUTURE-ROADMAP.md). User wants occasional initiated conversations
 and notifications as well as chat/inbox; channel delivery must be explicit.
 
 ## Outcome
@@ -98,7 +98,7 @@ New schema0018 has65 total /53 owner-content tables and recovery-v4; released
 deletion, with disclosed finite quotas and a reserved off slot; no pruning.
 OpenAPI adds12 paths/13 schemas to126/168, preserving previous contracts apart
 from additive capability fields and the admin action enum. See
-[the usage/recovery/verification guide](../docs/DURABLE-SCHEDULING-AND-REMINDERS.md),
-[STATUS](STATUS.md) and [WORKLOG](WORKLOG.md) for actual checks, corrected failures,
+[the usage/recovery/verification guide](../../docs/DURABLE-SCHEDULING-AND-REMINDERS.md),
+[STATUS](../STATUS.md) and [WORKLOG](../WORKLOG.md) for actual checks, corrected failures,
 skips and remaining target verification. No live DB migration, normal app install,
 system-task/power change, later-phase implementation or deployment.

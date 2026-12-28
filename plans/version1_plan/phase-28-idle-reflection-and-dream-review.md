@@ -3,7 +3,7 @@
 Status: **Initial reports/questions job set implemented and locally verified; native summaries disabled.** Inputs: 23 evaluation, 25 question drafts,
 26 availability/resource budgets, 27 durable consent/scheduling, 13 consolidation,
 11 review and Phase 18 erasure. G-25/G-35/G-36/G-38. Follow
-[shared rules](FUTURE-ROADMAP.md). Existing explicit background jobs are reused.
+[shared rules](../FUTURE-ROADMAP.md). Existing explicit background jobs are reused.
 
 ## Outcome
 
@@ -96,7 +96,7 @@ memory-proposal generation, later phase or deployment is included.
 | E | Android While you were away: choices, provenance, source inspection, omissions/duration/empty outcomes, Keep/Discard/explicit question opening; admin fixed aggregates only | controller/Keystore tests, separate-emulator real HTTP force-stop stages and real Chromium monitoring |
 
 Actual dated results, failures/corrections, skips and final target gates are in
-[STATUS](STATUS.md), [WORKLOG](WORKLOG.md) and
-[the operational guide](../docs/IDLE-REFLECTION-AND-DREAM-REVIEW.md). Do not interpret
+[STATUS](../STATUS.md), [WORKLOG](../WORKLOG.md) and
+[the operational guide](../../docs/IDLE-REFLECTION-AND-DREAM-REVIEW.md). Do not interpret
 an implemented checkpoint as installed-host, physical-device, representative
 private-data or native-summary activation verification.

@@ -4,10 +4,10 @@ Status: **Implemented; non-device baseline recorded on 2026-10-16.** Source,
 recovery and evaluation checkpoints are implemented and locally checked. Emulator
 intermittency, unavailable old-server checkout/model, manual assistive review and
 live installation/HTTPS remain explicit limits, not completed target gates.
-See [release readiness](../docs/RELEASE-READINESS.md), [STATUS](STATUS.md) and
-[WORKLOG](WORKLOG.md) for actual evidence. Original inputs: source through Phase 18 at `fa2cbba`, actual
+See [release readiness](../../docs/RELEASE-READINESS.md), [STATUS](../STATUS.md) and
+[WORKLOG](../WORKLOG.md) for actual evidence. Original inputs: source through Phase 18 at `fa2cbba`, actual
 OpenAPI 96 paths/132 schemas, schema 0015, STATUS/WORKLOG, gap review G-01/G-03/G-04/
-G-07–G-10/G-30/G-31/G-39/G-40. Read [FUTURE-ROADMAP](FUTURE-ROADMAP.md) and the shared
+G-07–G-10/G-30/G-31/G-39/G-40. Read [FUTURE-ROADMAP](../FUTURE-ROADMAP.md) and the shared
 rules. Physical-Android and iOS checks are excluded and do not block this phase.
 
 ## Outcome and boundary

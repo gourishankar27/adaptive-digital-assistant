@@ -4,7 +4,7 @@ Status: **Implemented in source; local Windows/host/emulator checks recorded,
 actual enrollment/release HTTPS/physical handover remain separate.** No deployment.
 Inputs: Phase 20's transport/readiness audit,
 18 credentials, current HTTPS-only release client, G-06/G-29. The user wants
-same-Wi-Fi and Tailscale access. Follow [shared rules](FUTURE-ROADMAP.md).
+same-Wi-Fi and Tailscale access. Follow [shared rules](../FUTURE-ROADMAP.md).
 
 ## Outcome
 
@@ -86,5 +86,5 @@ These product capabilities are not evidence that ADA networking is already set u
 No migration, new public discovery endpoint, certificate exception, provider
 connection, password login or automatic role was added. Source OpenAPI remains
 96paths/132schemas and head0015. See
-[PRIVATE-NETWORK-CONNECTIVITY](../docs/PRIVATE-NETWORK-CONNECTIVITY.md) for the
+[PRIVATE-NETWORK-CONNECTIVITY](../../docs/PRIVATE-NETWORK-CONNECTIVITY.md) for the
 operator guide and explicit laboratory/target distinction. Stop at21.

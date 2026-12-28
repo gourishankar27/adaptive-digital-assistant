@@ -97,5 +97,5 @@ and unbounded background processing remain outside this phase.
   verification. No physical phone was attached; release/distribution/deployment
   and later phases were not performed.
 
-See [implemented policy](../docs/EPISODES-AND-CONSOLIDATION.md),
-[status](STATUS.md) and [work log](WORKLOG.md).
+See [implemented policy](../../docs/EPISODES-AND-CONSOLIDATION.md),
+[status](../STATUS.md) and [work log](../WORKLOG.md).

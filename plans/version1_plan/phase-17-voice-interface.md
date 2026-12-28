@@ -82,7 +82,7 @@ Update privacy/user documentation, capabilities and actual validation evidence.
 - [ ] Physical S24 FE/Android16 mic/speaker/headset/language/offline/resource/battery
       checks, older APIs, release HTTPS/manual accessibility and intended migration.
 
-Implementation/policy: [VOICE-INTERFACE.md](../docs/VOICE-INTERFACE.md). Tests use
+Implementation/policy: [VOICE-INTERFACE.md](../../docs/VOICE-INTERFACE.md). Tests use
 real HTTP/Keystore and explicitly synthetic audio adapters where identified;
 platform availability is separate from actual microphone/language quality.
 

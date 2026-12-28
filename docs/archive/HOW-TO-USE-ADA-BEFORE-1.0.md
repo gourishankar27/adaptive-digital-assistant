@@ -1354,7 +1354,7 @@ The script uses a disposable fake-model HTTP server and synthetic audio adapters
 it may reset/uninstall the normal debug package on its selected emulator. It does
 not prove real microphone/speaker accuracy. Bounded separate-package physical
 verification exists; use its explicit procedure in the
-[17A plan](../../plans/phase-17-a-s24-fe-validation-and-hardening.md) and Android README.
+[17A plan](../../plans/version1_plan/phase-17-a-s24-fe-validation-and-hardening.md) and Android README.
 Do not pass a personal phone into an emulator-only helper.
 
 ### Admin web checks
@@ -1400,7 +1400,7 @@ application. See [admin web details](../../apps/admin-web/README.md).
 | Generated episodes/jobs | [Episodes and consolidation](../EPISODES-AND-CONSOLIDATION.md) |
 | Preferences/learning | [Interaction preferences](../INTERACTION-PREFERENCES-AND-AFFECT.md), [learning and continuity](../INTERACTION-LEARNING-AND-CONTINUITY.md) |
 | Streaming/reconnect/Stop | [Streaming and cancellation](../STREAMING-AND-CANCELLATION.md) |
-| Voice/privacy and pending phone fixes | [Voice interface](../VOICE-INTERFACE.md), [Phase17-A plan](../../plans/phase-17-a-s24-fe-validation-and-hardening.md) |
+| Voice/privacy and pending phone fixes | [Voice interface](../VOICE-INTERFACE.md), [Phase17-A plan](../../plans/version1_plan/phase-17-a-s24-fe-validation-and-hardening.md) |
 | Checks actually run/skips/remaining targets | [STATUS](../../plans/STATUS.md), [WORKLOG](../../plans/WORKLOG.md) |
 
 Basic S24 FE/Android16 recognition/offline speaker/recovery/font checks are recorded.

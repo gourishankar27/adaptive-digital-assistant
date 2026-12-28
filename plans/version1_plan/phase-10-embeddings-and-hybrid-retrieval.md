@@ -90,6 +90,6 @@ retrieval disabled; never assert quality improvement without comparative data.
    benefit. Exit decision: keep semantic disabled; expose actual fallback diagnostics
    and retain the baseline. Real-model/representative ADA quality remains target work.
 
-See [implementation/installation policy](../docs/EMBEDDINGS-AND-HYBRID-RETRIEVAL.md).
+See [implementation/installation policy](../../docs/EMBEDDINGS-AND-HYBRID-RETRIEVAL.md).
 Stop at Phase 10. This phase authorizes no extraction, consolidation, agent tools,
 background indexing service, deployment or application database migration.

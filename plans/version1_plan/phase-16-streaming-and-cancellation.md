@@ -87,6 +87,6 @@ autonomous tasks are introduced as part of this phase.
 - [ ] Backed-up intended application installation, physical S24 FE/Android16 and HTTPS/manual accessibility.
 - [ ] Representative slow-network/load/native resource measurements and selected account/backup retention policy.
 
-See [the implemented policy](../docs/STREAMING-AND-CANCELLATION.md) and
-[STATUS](STATUS.md) for exact evidence. Local completion does not assert target
+See [the implemented policy](../../docs/STREAMING-AND-CANCELLATION.md) and
+[STATUS](../STATUS.md) for exact evidence. Local completion does not assert target
 installation or remote GPU-stop acknowledgement. No Phase 17–19 or deployment.

@@ -218,7 +218,7 @@ Actual first-grant and denial dialogs exposed a recording-intent lifecycle defec
 A separate foreground focus holder received OS focus, but the isolated native
 playback interruption callback was absent. Background playback stopping passed
 separately; audible/call focus behavior and root cause remain unresolved.
-[Phase 17-A](../plans/phase-17-a-s24-fe-validation-and-hardening.md) records planned
+[Phase 17-A](../plans/version1_plan/phase-17-a-s24-fe-validation-and-hardening.md) records planned
 hardening and all remaining gates. The behavior described earlier is the intended
 implemented contract; these target failures prevent a readiness claim. No product
 fix, application migration or deployment was performed by this audit.

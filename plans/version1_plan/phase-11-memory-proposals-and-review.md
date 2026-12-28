@@ -88,8 +88,8 @@ corpus; strict gold-string precision/recall was zero for the real model. Exact
 support matching and explicit independent review do not establish entailment or
 representative quality.
 
-See [the implementation policy](../docs/MEMORY-PROPOSALS-AND-REVIEW.md),
-[STATUS](STATUS.md) and [WORKLOG](WORKLOG.md) for checkpoints, exact checks,
+See [the implementation policy](../../docs/MEMORY-PROPOSALS-AND-REVIEW.md),
+[STATUS](../STATUS.md) and [WORKLOG](../WORKLOG.md) for checkpoints, exact checks,
 intermediate failures, skips and remaining targets. Application head 0008
 installation (observed application 0005), Samsung S24 FE/Android 16, release HTTPS,
 manual TalkBack/keyboard accessibility, short-idle connection behavior and

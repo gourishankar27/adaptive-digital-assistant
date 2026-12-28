@@ -150,7 +150,7 @@ their own original completed-request link and no factual/citation authority.
 
 ## Target comparison and activation gate (D — pending)
 
-Reopen [17-A](../plans/phase-17-a-s24-fe-validation-and-hardening.md) and
+Reopen [17-A](../plans/version1_plan/phase-17-a-s24-fe-validation-and-hardening.md) and
 [VOICE-VALIDATION](VOICE-VALIDATION.md), especially the unresolved audible native
 focus and active permission-revocation gates. The previous two quiet eight-word
 successes are historical basic-operation evidence, not a representative baseline.

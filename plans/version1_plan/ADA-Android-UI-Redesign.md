@@ -891,10 +891,10 @@ Do not use visual effects simply because they are available.
 ## Implementation record — 2026-10-18 America/Phoenix
 
 The presentation redesign is implemented as app19/0.25.1-ambient. Audit, design
-tokens, screen/file map and usage are in [ANDROID-UI-REDESIGN](../docs/ANDROID-UI-REDESIGN.md).
+tokens, screen/file map and usage are in [ANDROID-UI-REDESIGN](../../docs/ANDROID-UI-REDESIGN.md).
 Actual staged builds, unit/native-HTTP/emulator checks, corrected failures and
 remaining physical/accessibility/performance gates are recorded in
-[STATUS](STATUS.md) and [WORKLOG](WORKLOG.md). Existing backend/contracts,
+[STATUS](../STATUS.md) and [WORKLOG](../WORKLOG.md). Existing backend/contracts,
 controllers, journals, migrations and saved palette choices remain unchanged.
 No normal app installation, deployment, later backend phase or new speech model.
 

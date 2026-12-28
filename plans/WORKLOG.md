@@ -4992,3 +4992,38 @@ suite was run (documentation only). Earlier commits still contain the old values
 - **Remaining work.** Physical 33.1 acceptance, account and provider checks, performance
   measurements, file recovery, licensing and all future feature gates remain open.
   The next independent review unit is [Phase 33 A](phase-33-daily-reliability.md).
+
+### 2026-12-28 — preparation — 4afb483
+
+- The reorganized specifications and run instructions already belonged to the
+  clean starting commit. Created the local build branch. Fetch and merge of
+  the tracking branch reported no incoming changes. No empty commit or push.
+- Checked tracked content for identifiers removed by the earlier privacy
+  cleanup. None matched. Two reserved-range address literals are deliberate
+  web-policy denial fixtures. Other networking examples use placeholders.
+- Repaired 83 relative references in 36 files after the archive move.
+  Checked all local relative Markdown paths in docs and the archive again,
+  with zero unresolved targets. Added the checkpoint ledger and owner checklist.
+- Tested an isolated detached checkout of the starting revision, using a fake
+  provider and separate validation application ID. The shell policy rejected
+  the combined database setup command. An isolated empty PostgreSQL 18 cluster
+  initialized successfully. A noninteractive prompt had to be stopped. The
+  execution policy rejected the combined server start and database creation
+  command and the API 37 emulator launch command before execution. No alternate
+  service or physical device was used. API 26 was absent. Browser integration
+  exited because the dedicated PostgreSQL fixture was unavailable.
+- Ruff 0.16.10 check and format passed (298 files). Node 24.12.0 with
+  lockfile install, contract check, typecheck, lint, 72 web tests and build
+  passed. Android debug validation on JDK 21 passed 347 unit tests, lint,
+  app and instrumentation assembly. Device execution remains unverified.
+  Python 3.12.10 with pytest 9.1.1 ran on the unchanged isolated checkout.
+  The baseline result follows below.
+
+- Baseline pytest collected 1,382 cases. 752 passed, 629 skipped and one
+  failed in 835.35 seconds. The failure was a missing report directory in
+  the SQLite embedding-capacity fixture. The same test passed once the
+  cache directory existed. Added parent creation before its report write
+  and ran just that failing case in a second fresh checkout without a cache.
+  It passed, with Ruff check and format clean. No test assertion changed.
+  PostgreSQL-dependent tests lacked an active disposable database. Skips
+  were not counted as passes. Proceed to 33 A.
