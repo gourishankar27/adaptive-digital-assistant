@@ -31,6 +31,7 @@ class ChatViewModel(
     val proposals = ProposalController(api, store, viewModelScope, { expire() })
     val research = ResearchController(api, store, viewModelScope) { expire() }
     val curiosity = CuriosityController(api, store, viewModelScope) { expire() }
+    val journal = JournalController(api, viewModelScope) { expire() }
     val work = WorkController(api, store, viewModelScope) { expire() }
     val edge = EdgeController(api, store, viewModelScope, edgePlatform) { expire() }
     val reflection = ReflectionController(api, store, viewModelScope) { expire() }
@@ -140,6 +141,7 @@ class ChatViewModel(
         val previousConversation = mutableState.value.conversation?.id
         mutableState.value = block(mutableState.value)
         val next = mutableState.value
+        if (previous == ChatDestination.Journal && next.destination != previous) journal.clear()
         work.observeVisible(next.destination == ChatDestination.Work)
         edge.observeVisible(next.destination == ChatDestination.Edge)
         voice.context(next.conversation, next.destination == ChatDestination.Chat, next.pending != null)
@@ -154,7 +156,7 @@ class ChatViewModel(
         }
     }
     fun observeForeground(visible: Boolean) {
-        if (!visible) hideCompanion()
+        if (!visible) { hideCompanion(); journal.clear() }
         val resumed=visible && !foreground
         sessionRefresh.foreground(this,visible)
         foreground = visible
@@ -201,7 +203,7 @@ class ChatViewModel(
         proposals.reset()
         agents.reset()
         research.reset()
-        hideCompanion(); curiosity.reset(); curiosityTurns.clear(); scheduling.reset(); reflection.reset(); work.reset(); edge.reset()
+        hideCompanion(); curiosity.reset(); curiosityTurns.clear(); scheduling.reset(); reflection.reset(); work.reset(); journal.bind(null, false); edge.reset()
         episodes.reset()
         expression.reset()
         learning.reset()
@@ -486,6 +488,7 @@ class ChatViewModel(
         research.setVerifiedSession(connection, verified, features)
         curiosity.setVerifiedSession(connection, verified, features)
         scheduling.setVerifiedSession(connection, verified, features); reflection.setVerifiedSession(connection, verified, features); work.setVerifiedSession(connection, verified, features)
+        journal.bind(connection, features.journal_protocol == JOURNAL)
         edge.setVerifiedSession(connection, verified, features)
         episodes.setVerifiedSession(connection, verified, features)
         expression.setVerifiedSession(connection, verified, features)
@@ -592,6 +595,7 @@ class ChatViewModel(
     fun navigate(destination: ChatDestination) {
         hideCompanion()
         if (destination == ChatDestination.Edge && mutableState.value.capabilities?.device_draft_sync != EDGE_PROTOCOL) return
+        if (destination == ChatDestination.Journal && (!foreground || state.value.capabilities?.journal_protocol != JOURNAL)) return
         if (destination == ChatDestination.Work && mutableState.value.capabilities?.work_protocol != WORK_PROTOCOL) return
         if (destination == ChatDestination.Reflection && mutableState.value.capabilities?.reflection_protocol != "ada-reflection-v1") return
         if (destination == ChatDestination.Reflection) reflection.refresh()
@@ -634,7 +638,7 @@ class ChatViewModel(
         ChatDestination.Proposals -> ChatDestination.Memory
         ChatDestination.Research -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
         ChatDestination.Curiosity -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
-        ChatDestination.Edge, ChatDestination.Work, ChatDestination.Reflection, ChatDestination.Schedules -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
+        ChatDestination.Journal, ChatDestination.Edge, ChatDestination.Work, ChatDestination.Reflection, ChatDestination.Schedules -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
         ChatDestination.Tools -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
         ChatDestination.Episodes -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
         ChatDestination.Sources -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat

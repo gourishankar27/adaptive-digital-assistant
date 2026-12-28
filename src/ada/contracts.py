@@ -27,6 +27,7 @@ class CapabilitiesOutput(BaseModel):
     device_draft_sync: str = "disabled"
     pdf_ingestion: str = "disabled"
     work_protocol: str = "unsupported"
+    journal_protocol: str = "disabled"
     goal_coaching: str = "disabled"
     reflection_protocol: str = "unsupported"
     curiosity_protocol: str = "disabled"

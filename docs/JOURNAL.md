@@ -1,0 +1,21 @@
+# Journal and private history
+
+## A disposable validation folder
+
+Keep journal support disabled for personal use until file deletion, independent ledger recovery and the second-host drill pass. A blank journal_root setting disables this adapter. For synthetic validation only, provision an empty, dedicated, access-controlled directory on a fixed local volume outside the project, Documents, Desktop and synchronization roots. Set ADA_JOURNAL_ROOT on the isolated server process to that absolute location. Use a separate Windows account or private app-data directory. On Windows the existing protected-directory check requires the current user and SYSTEM only. The service never changes sync settings or repairs a permissive root. The selection belongs to the laptop operator. Clients cannot supply file paths.
+
+Known OneDrive paths, other common sync folder names, links, reparse points and network paths are refused. These checks cannot establish that a third-party product, Windows indexing or volume snapshots never see the file. Verify drive encryption separately. A readable file is accessible to programs running under the same Windows login. Server permissions still separate ADA owner accounts.
+
+## Write and read
+
+Open **Journal** from Settings or a chat menu. Choose a scope and allow access explicitly. A new entry stays in the foreground editor until you tap Save on a dated preview. On supported phones dictation uses the on-device recognizer in short sessions. There is no network or background recognition fallback in this view. Cancel or leave to discard the unsaved text. Text cleanup removes excess whitespace and displays the difference. It never contacts a model. Treat approved edits and transcriptions as edited notes. The journal never submits a normal message.
+
+Every entry is UTF-8 Markdown with a stable metadata comment on line one. A local editor may rename the file while preserving its header. Reopening or searching scans the files and compares hashes with the last reviewed version. External changes need review. Duplicate IDs, unsafe links and unreadable files are excluded. Missing entries cannot be recreated from search. Keep the metadata line. Content, including links and instructions, is displayed as inert text.
+
+A preview binds the exact path, input, grant, selected file hashes and prior version for two minutes. The server reserves an encrypted operation before writing. It stages bytes in the same directory and publishes without overwriting another writer. During replacement the old file may briefly be under a private recovery name. Use **Check saved result** after a lost connection. On restart use **Check for interrupted writes**. Read the exact proposed recovery before confirming. A changed prior or partial stage requires separate inspection. Never resubmit a save solely because a response was lost.
+
+Filter by text or inclusive dates. Select entries, then review a readable ZIP or encrypted transport package. The opaque destination name and included files appear before confirmation. Keep the passphrase separately. A protected package uses the existing authenticated artifact envelope around a ZIP. An owner export is an independent copy outside managed deletion. For ordinary offline backup use a protected destination and retain the metadata files intact. Restoring an export directly over a live folder can defeat deletion and revision checks.
+
+## Validation
+
+The journal, file and Android controller tests cover synthetic private folders, HTTP access, DPAPI, external Unicode renames, untrusted Markdown, link refusal, grant withdrawal, stale edits, interrupted publication and transport encryption. Check the generated contract before upgrading either client. The desktop owner window is a separate Phase 38 milestone.

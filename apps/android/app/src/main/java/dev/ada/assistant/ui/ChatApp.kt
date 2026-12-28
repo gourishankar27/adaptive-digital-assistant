@@ -1,5 +1,6 @@
 package dev.ada.assistant.ui
 
+import dev.ada.assistant.data.JOURNAL
 import dev.ada.assistant.data.coachRatings
 
 import dev.ada.assistant.data.WORK_PROTOCOL
@@ -170,6 +171,7 @@ fun ChatApp(vm: ChatViewModel, openSettings: () -> Unit) {
                 ChatDestination.Proposals -> ProposalScreens(vm.proposals) { vm.navigate(ChatDestination.Memory) }
                 ChatDestination.Research -> ResearchScreen(vm.research, state.conversation)
                 ChatDestination.Curiosity -> CuriosityScreen(vm.curiosity, state.conversation, state.profiles.items, vm::openConversation)
+                ChatDestination.Journal -> JournalScreen(vm.journal, state.scopes.items)
                 ChatDestination.Work -> WorkScreen(vm.work, vm::openConversation, { vm.navigate(ChatDestination.Schedules) }, { vm.navigate(ChatDestination.Curiosity) })
                 ChatDestination.Edge -> EdgeScreen(vm.edge)
                 ChatDestination.Reflection -> ReflectionScreen(vm.reflection, state.scopes.items, state.profiles.items, vm::openConversation)
@@ -520,6 +522,7 @@ private fun ConversationToolbar(state: ChatState, vm: ChatViewModel) {
                         enabled = !state.events.loading, onClick = { menu = false; vm.refreshEvents() })
                     if (state.capabilities?.web_research == "ada-web-research-v1") DropdownMenuItem(text = { Text("Public research") }, onClick = { menu = false; vm.navigate(ChatDestination.Research) }, modifier = Modifier.testTag("open-research"))
                     if (state.capabilities?.curiosity_protocol == "ada-curiosity-v1") DropdownMenuItem(text = { Text("Questions & curiosity") }, onClick = { menu = false; vm.navigate(ChatDestination.Curiosity) }, modifier = Modifier.testTag("open-curiosity"))
+                    if (state.capabilities?.journal_protocol == JOURNAL) DropdownMenuItem(text = { Text("Journal") }, onClick = { menu = false; vm.navigate(ChatDestination.Journal) })
                     if (state.capabilities?.work_protocol == WORK_PROTOCOL) DropdownMenuItem(text = { Text("Projects & next actions") }, onClick = { menu = false; vm.navigate(ChatDestination.Work) }, modifier = Modifier.testTag("open-work"))
                     if (state.capabilities?.reflection_protocol == "ada-reflection-v1") DropdownMenuItem(text = { Text("While you were away") }, onClick = { menu = false; vm.navigate(ChatDestination.Reflection) }, modifier = Modifier.testTag("open-reflection"))
                     if (state.capabilities?.scheduling_protocol == "ada-scheduling-v1") DropdownMenuItem(text = { Text("Reminders & inbox") }, onClick = { menu = false; vm.navigate(ChatDestination.Schedules) }, modifier = Modifier.testTag("open-schedules"))
@@ -910,6 +913,7 @@ private fun AccountSettingsScreen(state: ChatState, vm: ChatViewModel, openSetti
         HorizontalDivider()
         AdaSettingsGroup("Learning and continuity", "settings-learning") { LearningSettings(vm.learning, state) }
         if (state.capabilities?.curiosity_protocol == "ada-curiosity-v1") AdaTextButton({ vm.navigate(ChatDestination.Curiosity) }, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Questions & curiosity settings") }
+        if (state.capabilities?.journal_protocol == JOURNAL) AdaTextButton({ vm.navigate(ChatDestination.Journal) }, modifier = Modifier.testTag("settings-journal")) { Text("Journal") }
         if (state.capabilities?.work_protocol == WORK_PROTOCOL) AdaTextButton({ vm.navigate(ChatDestination.Work) }, modifier = Modifier.testTag("settings-work")) { Text("Projects & next actions") }
         if (state.capabilities?.device_draft_sync == EDGE_PROTOCOL) AdaTextButton({ vm.navigate(ChatDestination.Edge) }, modifier = Modifier.testTag("settings-edge")) { Text("Device drafts · study") }
         if (state.capabilities?.reflection_protocol == "ada-reflection-v1") AdaTextButton({ vm.navigate(ChatDestination.Reflection) }, modifier = Modifier.testTag("settings-reflection")) { Text("While you were away") }

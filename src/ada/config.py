@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     memory_bytes: int = Field(default=2200, ge=0, le=12000)
     retrieval_limit: int = Field(default=8, ge=1, le=16)
     consolidation_worker_enabled: bool = True
+    journal_root: str | None = Field(default=None, repr=False)
     coaching_enabled: bool = False
     scheduler_enabled: bool = False
     reflection_enabled: bool = False

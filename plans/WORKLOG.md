@@ -5123,3 +5123,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Six targeted passes with eight skips include DST, travel, sanitized rollback, revocation and ordinary curiosity. Full collection covered 1,527 cases. The release metadata assertion passed alone after correcting the label. The core lint-only retry and full private speech build passed. No tracked prior identifier matches.
 - The native collision test is present but unexecuted. PostgreSQL and browser gates still report the unavailable dedicated server. Further skips include native row locks, isolated PDF manifest and opt-in real agent probes. Android emulator launch remains blocked. The two-week trial and phone checks are pending.
 - Next checkpoint — 36 A.
+
+### 2026-12-28 — Phase 36 A — Review, save and recover readable journal files outside chat
+
+- Added an independently opted-in journal with Android entry, local dictation, deterministic cleanup, edit comparisons, file search, deletion, readable ZIP and protected exports. A restart can preview and recover a pending write. No journal body enters chat or the database.
+- Documented the three deliveries first. The 0023 encrypted store holds consent, hashes and receipts. Added scope-bound journal routes and Android parsers. The laptop selects the restricted root. Existing Android conversation recovery is untouched.
+- Tests reproduced absent capability and missing recovery first. Verified Unicode renames, duplicate IDs, external changes, disk failure, process interruption, stale review, disabled source and separate host permissions in disposable Windows folders. Native fixture variants were gated.
+- Swapping a checked file may leave a brief gap before atomic publication. Changed recovery files require manual inspection. Sync and disk encryption cannot be guaranteed. The dedicated Windows owner window follows in 38 D.
+- Next checkpoint — 36 B.

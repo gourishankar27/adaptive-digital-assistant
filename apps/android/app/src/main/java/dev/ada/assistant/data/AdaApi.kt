@@ -84,6 +84,22 @@ sealed interface ApiFailure {
 interface AdaApi {
     suspend fun companion(connection: ConnectionCredential, request: UUID, change: CoachTurn): ApiResult<CoachCompanion> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun coaching(connection: ConnectionCredential, item: UUID): ApiResult<CoachDetail> = ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun journalEntry(c: ConnectionCredential, id: UUID, entry:UUID): ApiResult<JournalEntry> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun journalDraft(c: ConnectionCredential, id: UUID, body:JournalDraft): ApiResult<JournalClean> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun journalPreview(c: ConnectionCredential, id: UUID, body:JournalChange): ApiResult<JournalPlan> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun journalConfirm(c: ConnectionCredential, id: UUID, body:JournalCommit): ApiResult<JournalReceipt> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun journalPending(c:ConnectionCredential,id:UUID):ApiResult<List<JournalInterrupted>> = ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun journalRecover(c:ConnectionCredential,id:UUID,body:JournalRepair):ApiResult<JournalReceipt> = ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun journalReceipt(c: ConnectionCredential, id: UUID, op:UUID): ApiResult<JournalReceipt> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun coachPurgePreview(connection: ConnectionCredential, item: UUID, body: CoachBound): ApiResult<CoachPurgePlan> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun coachPurge(connection: ConnectionCredential, op: WorkPending): ApiResult<CoachDetail> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun coachingFeedback(connection: ConnectionCredential, op: WorkPending): ApiResult<CoachDetail> = ApiResult.Failure(ApiFailure.IncompatibleContract)
@@ -213,6 +229,24 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         call<CoachCompanion>(connection, "requests/$request/coaching", adaJson.encodeToString(change))
     override suspend fun coaching(connection: ConnectionCredential, item: UUID) =
         call<CoachDetail>(connection, "work/$item/coaching")
+    override suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
+        call(c, "scopes/$id/journal/access",body?.let { adaJson.encodeToString(it) },put=body!=null)
+    override suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =
+        call(c, "scopes/$id/journal/search",adaJson.encodeToString(body))
+    override suspend fun journalEntry(c: ConnectionCredential, id: UUID, entry:UUID): ApiResult<JournalEntry> =
+        call(c, "scopes/$id/journal/entries/$entry")
+    override suspend fun journalDraft(c: ConnectionCredential, id: UUID, body:JournalDraft): ApiResult<JournalClean> =
+        call(c, "scopes/$id/journal/draft",adaJson.encodeToString(body))
+    override suspend fun journalPreview(c: ConnectionCredential, id: UUID, body:JournalChange): ApiResult<JournalPlan> =
+        call(c, "scopes/$id/journal/preview",adaJson.encodeToString(body))
+    override suspend fun journalConfirm(c: ConnectionCredential, id: UUID, body:JournalCommit): ApiResult<JournalReceipt> =
+        call(c, "scopes/$id/journal/confirm",adaJson.encodeToString(body))
+    override suspend fun journalPending(c:ConnectionCredential,id:UUID):ApiResult<List<JournalInterrupted>> =
+        call(c,"scopes/$id/journal/pending")
+    override suspend fun journalRecover(c:ConnectionCredential,id:UUID,body:JournalRepair):ApiResult<JournalReceipt> =
+        call(c,"scopes/$id/journal/recover",adaJson.encodeToString(body))
+    override suspend fun journalReceipt(c: ConnectionCredential, id: UUID, op:UUID): ApiResult<JournalReceipt> =
+        call(c, "scopes/$id/journal/receipts/$op")
     override suspend fun coachPurgePreview(connection: ConnectionCredential, item: UUID, body: CoachBound) =
         call<CoachPurgePlan>(connection, "work/$item/coaching/purge-preview", adaJson.encodeToString(body))
     override suspend fun coachPurge(connection: ConnectionCredential, op: WorkPending): ApiResult<CoachDetail> =

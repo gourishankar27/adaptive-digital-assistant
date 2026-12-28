@@ -66,6 +66,7 @@ val adaJson = Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefa
     val pdf_ingestion: String = "disabled",
     val device_draft_sync:String="disabled",
     val identity_prompt_version: String? = null,
+    val journal_protocol: String = "disabled",
     val goal_coaching: String = "disabled",
 )
 

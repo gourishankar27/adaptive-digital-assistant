@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-28 · Phase 36 A · built, phone test pending
+
+Added an independently opted-in journal with Android entry, local dictation, deterministic cleanup, edit comparisons, file search, deletion, readable ZIP and protected exports. A restart can preview and recover a pending write. No journal body enters chat or the database.
+7 file tests passed plus 2 repair checks and 1 real Windows ACL, DPAPI and TCP case. 57 JVM passed with lint, then 3 recovery controller cases passed. Generated contract and Ruff passed. Operator root disabled. Device procedure in 36 D. Native PostgreSQL, emulator, managed erasure and backup gates remain open.
+
 ## 2026-12-28 · Phase 35 E · built, phone test pending
 
 Two distinct authenticated loopback clients with a synthetic provider exercised the same goal, replay, tactic switch, withdrawal and deletion. A real work edit paused the reminder while feedback and purge preserved it. No owner outcome is inferred.
