@@ -1,0 +1,277 @@
+"""Reviewable records. Data never enters the ordinary prompt, transcript or retrieval store."""
+
+from typing import Annotated, Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Request
+from pydantic import AfterValidator, Field, model_validator
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
+
+from ada.errors import ServiceError
+from ada.evidence import validate_text
+from ada.history_models import HistoryErasure, HistoryRecord
+from ada.journal_contracts import Digest
+from ada.private_sources import Access, Consent, PrivateSources, SourceWrite, check_revision
+from ada.proposals import fingerprint
+from ada.work_contracts import WorkInput
+
+Source = Literal["notes", "objects", "people", "journal_index"]
+Title = Annotated[str, Field(min_length=1, max_length=120), AfterValidator(validate_text)]
+Moment = Annotated[int, Field(ge=0, le=253402300799999, strict=True)]
+
+
+class ReviewedNote(SourceWrite):
+    record_id: UUID
+    source: Source
+    observed_at: Moment
+    title: Title
+    text: str = Field(min_length=1, max_length=4000)
+    aliases: list[Title] = Field(default_factory=list, max_length=12)
+    subject_ids: list[UUID] = Field(default_factory=list, max_length=12)
+    parent_ids: list[UUID] = Field(default_factory=list, max_length=8)
+    file_revision: Digest | None = None
+    review: Literal["confirm"]
+
+    @model_validator(mode="after")
+    def explicit(self):
+        validate_text(self.text)
+        links = self.subject_ids + self.parent_ids
+        if (
+            not self.text.strip()
+            or not self.title.strip()
+            or self.operation_id == self.record_id
+            or self.record_id in links
+            or len(set(links)) != len(links)
+            or self.operation_id in links
+            or (self.aliases and self.source != "people")
+            or (self.source == "people" and links)
+            or (self.source == "journal_index") != (self.file_revision is not None)
+            or (self.source == "journal_index" and len(self.parent_ids) != 1)
+        ):
+            raise ValueError("Check note fields")
+        return self
+
+
+class Observation(WorkInput):
+    record_id: UUID
+    source: Source
+    observed_at: Moment
+    title: str
+    text: str
+    aliases: list[str]
+    subject_ids: list[UUID]
+    parent_ids: list[UUID]
+    reviewed: Literal[True] = True
+    expires_at: int | None
+    uncertainty: str | None = None
+    revision: int
+
+
+class HistoryQuery(WorkInput):
+    source: Source
+    start: Moment = 0
+    end: Moment | None = None
+    query: str = Field(default="", max_length=160)
+    offset: int = Field(default=0, ge=0, strict=True)
+
+
+class HistoryPage(WorkInput):
+    items: list[Observation]
+    next_offset: int | None = None
+
+
+def dependency():
+    raise ServiceError(409, "history_dependency_changed")
+
+
+class PrivateHistory(PrivateSources):
+    def __init__(self, scheduler, settings, journal):
+        super().__init__(scheduler, settings)
+        self.journal = journal
+        self.history = journal.history
+
+    def available(self, source):
+        return self.settings.private_history_enabled and (
+            source != "journal_index" or self.journal.available("journal")
+        )
+
+    def file(self, db, user, scope, key, revision):
+        if (
+            not self.journal.available("journal")
+            or not self.grant(db, user, scope, "journal")[2].enabled
+        ):
+            dependency()
+        folder = self.journal.folder(user, scope)
+        entry = self.journal.catalog(db, user, scope, folder)[0].get(key)
+        if not entry or not entry.reviewed or entry.revision != revision:
+            dependency()
+
+    def resolve(self, db, user, scope, key, cache):
+        if key in cache:
+            return cache[key]
+        if len(cache) >= 256:
+            dependency()
+        row = db.get(HistoryRecord, (user.id, key))
+        if not row or row.kind != "history_note" or row.scope_id != scope or row.quarantined:
+            raise ServiceError(404, "history_not_found")
+        permission = db.get(HistoryRecord, (user.id, row.group_id))
+        if (
+            not permission
+            or permission.kind != "source_grant"
+            or permission.scope_id != scope
+            or permission.quarantined
+        ):
+            dependency()
+        grant = self.history.read(db, user, scope, permission)
+        if not grant["enabled"] or not self.available(grant["source"]):
+            dependency()
+        data = self.history.read(db, user, scope, row)
+        if (
+            data["source"] != grant["source"]
+            or data["expires_at"] is not None
+            and data["expires_at"] <= self.clock()
+        ):
+            dependency()
+        depth = 0
+        for link, revision in data["links"].items():
+            if data["source"] == "journal_index" and link in data["parent_ids"]:
+                self.file(db, user, scope, link, revision)
+            else:
+                original, level = self.resolve(db, user, scope, link, cache)
+                if original.revision != revision:
+                    dependency()
+                depth = max(depth, level + 1)
+        obs = Observation(
+            revision=row.revision,
+            **{k: v for k, v in data.items() if k in Observation.model_fields},
+        )
+        cache[key] = (obs, depth)
+        return cache[key]
+
+    def save(self, owner, scope, principal, body):
+        with self.locked(owner, scope, principal, body.source) as (db, user, access):
+            check_revision(access, body)
+            key, op = str(body.record_id), str(body.operation_id)
+            if body.observed_at > self.clock():
+                raise ServiceError(422, "history_future_observation")
+            digest = fingerprint([owner, scope, body.model_dump(mode="json")])
+            old = db.get(HistoryRecord, (owner, op))
+            if old:
+                if (
+                    old.kind != "history_receipt"
+                    or old.group_id != key
+                    or old.scope_id != scope
+                    or old.quarantined
+                    or self.history.read(db, user, scope, old)["binding"] != digest
+                ):
+                    raise ServiceError(409, "history_operation_reused")
+                return self.resolve(db, user, scope, key, {})[0]
+            if db.get(HistoryRecord, (owner, key)):
+                raise ServiceError(409, "history_operation_reused")
+            if db.get(HistoryErasure, (owner, key)):
+                raise ServiceError(410, "history_erased")
+            links, cache = {}, {}
+            for link in body.subject_ids + body.parent_ids:
+                if body.source == "journal_index" and link in body.parent_ids:
+                    self.file(db, user, scope, str(link), body.file_revision)
+                    links[str(link)] = body.file_revision
+                else:
+                    ref, depth = self.resolve(db, user, scope, str(link), cache)
+                    if (link in body.subject_ids and ref.source != "people") or depth >= 4:
+                        dependency()
+                    links[str(link)] = ref.revision
+            until = (
+                self.clock() + 86400000 * access.retention_days if access.retention_days else None
+            )
+            data = body.model_dump(mode="json", include=set(Observation.model_fields))
+            data.update(
+                expires_at=until,
+                links=links,
+                uncertainty="Last recorded place only. The object may have moved."
+                if body.source == "objects"
+                else None,
+            )
+            group = self.grant(db, user, scope, body.source)[0]
+            self.history.add(db, user, scope, key, "history_note", data, group=group)
+            self.history.add(db, user, scope, op, "history_receipt", {"binding": digest}, group=key)
+            return self.resolve(db, user, scope, key, {})[0]
+
+    def search(self, owner, scope, principal, body):
+        with self.locked(owner, scope, principal, body.source) as (db, user, access):
+            group = self.grant(db, user, scope, body.source)[0]
+            ids = list(
+                db.scalars(
+                    select(HistoryRecord.id)
+                    .where(
+                        HistoryRecord.owner_id == owner,
+                        HistoryRecord.scope_id == scope,
+                        HistoryRecord.kind == "history_note",
+                        HistoryRecord.group_id == group,
+                        HistoryRecord.quarantined.is_(False),
+                    )
+                    .order_by(HistoryRecord.created_at.desc(), HistoryRecord.id.desc())
+                    .limit(65)
+                    .offset(body.offset)
+                )
+            )
+            items = []
+            for key in ids[:64]:
+                try:
+                    record, _ = self.resolve(db, user, scope, key, {})
+                except ServiceError as error:
+                    if error.code not in (
+                        "history_dependency_changed",
+                        "history_not_found",
+                        "history_erased",
+                    ):
+                        raise
+                    continue
+                if record.observed_at < body.start or record.observed_at > (
+                    body.end if body.end is not None else self.clock()
+                ):
+                    continue
+                if (
+                    body.query.casefold()
+                    in " ".join([record.title, record.text, *record.aliases]).casefold()
+                ):
+                    items.append(record)
+            items.sort(key=lambda note: note.observed_at, reverse=True)
+            return HistoryPage(items=items, next_offset=body.offset + 64 if len(ids) > 64 else None)
+
+
+def history_router(service, current_user, errors):
+    router = APIRouter(
+        tags=["private-history"],
+        prefix="/v1/scopes/{scope_id}/history",
+        responses=errors(401, 404, 409, 410, 413, 422, 503),
+    )
+
+    def context(scope_id: UUID, request: Request, owner: str = Depends(current_user)):
+        def invoke(method, *args):
+            try:
+                return method(owner, str(scope_id), request.scope["ada.principal"], *args)
+            except (SQLAlchemyError, OSError):
+                raise ServiceError(503, "history_unavailable") from None
+
+        return invoke
+
+    run = Annotated[object, Depends(context)]
+
+    @router.get("/sources/{source}", response_model=Access)
+    def history_access(source: Source, call: run):
+        return call(service.access, source)
+
+    @router.put("/sources/{source}", response_model=Access)
+    def history_consent(source: Source, body: Consent, call: run):
+        return call(service.access, source, body)
+
+    @router.post("/notes", response_model=Observation)
+    def save_note(body: ReviewedNote, call: run):
+        return call(service.save, body)
+
+    @router.post("/search", response_model=HistoryPage)
+    def search_history(body: HistoryQuery, call: run):
+        return call(service.search, body)
+
+    return router

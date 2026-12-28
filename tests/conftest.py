@@ -66,6 +66,7 @@ def harness(request, tmp_path, monkeypatch):
         edge_draft_sync_enabled=False,
         coaching_enabled=False,
         journal_root=None,
+        private_history_enabled=False,
     )
     provider = RecordingProvider()
     app = create_app(settings, provider, sessions)

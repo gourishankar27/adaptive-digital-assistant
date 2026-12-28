@@ -19,3 +19,13 @@ Filter by text or inclusive dates. Select entries, then review a readable ZIP or
 ## Validation
 
 The journal, file and Android controller tests cover synthetic private folders, HTTP access, DPAPI, external Unicode renames, untrusted Markdown, link refusal, grant withdrawal, stale edits, interrupted publication and transport encryption. Check the generated contract before upgrading either client. The desktop owner window is a separate Phase 38 milestone.
+
+## Private history
+
+On a disposable server only, ADA_PRIVATE_HISTORY_ENABLED exposes **Settings → Private history**. Each scope has independent grants for reviewed notes, objects, named people and journal summaries. Saving a file does not opt into indexing. To add a summary, grant both sources, select a reviewed file and approve a title and summary. Editing the file externally, deleting it or switching off either source hides the old summary. Indexing never writes the file. Readable entries work when history is off.
+
+Choose **Where I left it**, enter an object and its observed location, and inspect the date and place before saving. Search by label. Results show when each observation was recorded and explicitly allow for a later move. Check older pages and distinguish similar objects. This is reviewed recall only. There is no tracking, generated claim of present location or automatic addition to chat.
+
+Search reads at most 64 candidate notes per page in capture order. It checks each permitted source and dependency, then filters encrypted observation times, searches in memory and orders that page by observation time. No global ranking is implied. The database exposes opaque joins, record kinds, revisions and creation times. User text, aliases, observation times, deadlines, links and file digests stay inside authenticated envelopes. Android keeps the foreground editor in memory and clears it when leaving the screen. Backups must cover the laptop's encrypted records and files.
+
+Choosing a retention period sets a deadline for new notes. Expired data is inaccessible to search and ordinary replay. Physical removal requires the reviewed deletion flow. Source off preserves stored records and blocks access through dependent sources. Owner-managed exports require separate handling.

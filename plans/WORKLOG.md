@@ -5131,3 +5131,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Tests reproduced absent capability and missing recovery first. Verified Unicode renames, duplicate IDs, external changes, disk failure, process interruption, stale review, disabled source and separate host permissions in disposable Windows folders. Native fixture variants were gated.
 - Swapping a checked file may leave a brief gap before atomic publication. Changed recovery files require manual inspection. Sync and disk encryption cannot be guaranteed. The dedicated Windows owner window follows in 38 D.
 - Next checkpoint — 36 B.
+
+### 2026-12-28 — Phase 36 B — Extend owner-encrypted history with separate consent and reviewed object recall
+
+- Added grants with optional deadlines, encrypted reviewed notes, object observations, named people and journal references. Search rechecks the permitted owner, active grants and source revision chain before projecting records.
+- Added four scoped history operations, Android Settings controls and reversible capability. The 0023 store holds encrypted observation data and receipts. No provider, Google or sensor ingestion.
+- A failed second-scope setup revealed that the test had replaced its key. Reusing the first owner vault with an independent scope demonstrated the intended refusal. Separate loopback sessions exercised withdrawal. Files edited or missing are excluded.
+- Candidate pages are bounded, sorted locally and use readable creation metadata. Expiry suppresses use before physical cleanup. The pilot remains disabled pending recovery and device drills.
+- Next checkpoint — 36 C.

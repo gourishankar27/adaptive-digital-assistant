@@ -435,6 +435,10 @@ def create_app(settings=None, provider=None, sessions=None):
 
     app.state.journal = Journal(app.state.scheduling, settings)
     app.include_router(journal_router(app.state.journal, current_user, error_responses))
+    from ada.private_history import PrivateHistory, history_router
+
+    app.state.private_history = PrivateHistory(app.state.scheduling, settings, app.state.journal)
+    app.include_router(history_router(app.state.private_history, current_user, error_responses))
     from ada.coaching import Coach, coaching_router
 
     app.state.coaching = Coach(app.state.work, settings)
@@ -521,6 +525,9 @@ def create_app(settings=None, provider=None, sessions=None):
             "curiosity_notifications": False,
             "scheduling_protocol": "ada-scheduling-v1",
             "reflection_protocol": "ada-reflection-v1",
+            "history_protocol": "ada-history-v1"
+            if settings.private_history_enabled
+            else "disabled",
             "journal_protocol": "ada-journal-v1" if settings.journal_root else "disabled",
             "work_protocol": "ada-work-v1",
             "goal_coaching": "goal_coaching_v1" if settings.coaching_enabled else "disabled",

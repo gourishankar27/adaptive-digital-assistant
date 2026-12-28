@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     retrieval_limit: int = Field(default=8, ge=1, le=16)
     consolidation_worker_enabled: bool = True
     journal_root: str | None = Field(default=None, repr=False)
+    private_history_enabled: bool = False
     coaching_enabled: bool = False
     scheduler_enabled: bool = False
     reflection_enabled: bool = False

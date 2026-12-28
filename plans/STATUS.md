@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-28 · Phase 36 B · built and checked
+
+Added grants with optional deadlines, encrypted reviewed notes, object observations, named people and journal references. Search rechecks the permitted owner, active grants and source revision chain before projecting records.
+4 focused Python passes after scope fixture repair, 4 PostgreSQL variants gated. 56 JVM tests and Android lint passed. Ruff, OpenAPI and generated types passed. Default off. Native, emulator and physical coverage pending. Dependent erasure follows in C.
+
 ## 2026-12-28 · Phase 36 A · built, phone test pending
 
 Added an independently opted-in journal with Android entry, local dictation, deterministic cleanup, edit comparisons, file search, deletion, readable ZIP and protected exports. A restart can preview and recover a pending write. No journal body enters chat or the database.

@@ -84,6 +84,12 @@ sealed interface ApiFailure {
 interface AdaApi {
     suspend fun companion(connection: ConnectionCredential, request: UUID, change: CoachTurn): ApiResult<CoachCompanion> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun coaching(connection: ConnectionCredential, item: UUID): ApiResult<CoachDetail> = ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun sourceAccess(c:ConnectionCredential,id:UUID, source:String,body:SourceConsent?):ApiResult<SourceAccess> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun privateSave(c:ConnectionCredential,id:UUID, body:NoteChange):ApiResult<HistoryObservation> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun privateSearch(c:ConnectionCredential,id:UUID, body:HistoryQuery):ApiResult<HistoryPage> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =
@@ -229,6 +235,12 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         call<CoachCompanion>(connection, "requests/$request/coaching", adaJson.encodeToString(change))
     override suspend fun coaching(connection: ConnectionCredential, item: UUID) =
         call<CoachDetail>(connection, "work/$item/coaching")
+    override suspend fun sourceAccess(c:ConnectionCredential,id:UUID, source:String,body:SourceConsent?):ApiResult<SourceAccess> =
+        call(c,"scopes/$id/history/sources/$source",body?.let { adaJson.encodeToString(it) },put=body!=null)
+    override suspend fun privateSave(c:ConnectionCredential,id:UUID, body:NoteChange):ApiResult<HistoryObservation> =
+        call(c,"scopes/$id/history/notes",adaJson.encodeToString(body))
+    override suspend fun privateSearch(c:ConnectionCredential,id:UUID, body:HistoryQuery):ApiResult<HistoryPage> =
+        call(c,"scopes/$id/history/search",adaJson.encodeToString(body))
     override suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         call(c, "scopes/$id/journal/access",body?.let { adaJson.encodeToString(it) },put=body!=null)
     override suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =

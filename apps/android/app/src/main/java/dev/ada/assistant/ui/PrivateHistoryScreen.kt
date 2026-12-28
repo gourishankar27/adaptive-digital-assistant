@@ -1,0 +1,93 @@
+package dev.ada.assistant.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.ada.assistant.data.*
+import java.time.Instant
+
+@Composable
+fun PrivateHistoryScreen(controller:PrivateHistoryController,scopes:List<ScopeDto>) {
+    val state by controller.state.collectAsStateWithLifecycle()
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.medium),
+        verticalArrangement=Arrangement.spacedBy(AdaSpacing.small)) {
+        AdaSectionHeading("Private history")
+        Text("Choose a source and a scope. Sharing a note here never sends it to chat.")
+        scopes.forEach { scope ->
+            Text(scope.name)
+            recordSources.forEach { (id,name) ->
+                AdaTextButton({controller.open(scope.id,id)},enabled=!state.busy){Text(name)}
+            }
+        }
+        state.notice?.let { Text(it) }
+        if(state.busy) LinearProgressIndicator()
+        val a=state.access ?: return@Column
+        key(a.scope_id,a.source,a.revision) {
+            AdaSectionHeading(recordSources.getValue(a.source))
+            Text(a.warning)
+            var days by remember { mutableStateOf(a.retention_days?.toString().orEmpty()) }
+            OutlinedTextField(days,{days=it.filter(Char::isDigit).take(5)},label={Text("Days for new notes · blank until erased")})
+            AdaTextButton({controller.consent(true,days.toIntOrNull())},enabled=!state.busy &&
+                (days.isEmpty() || (days.toIntOrNull() ?: 0) in 1..36500)){
+                Text(if(a.enabled) "Apply retention to new notes" else "Enable this source")
+            }
+            if(!a.enabled) return@key
+            AdaTextButton({controller.consent(false,a.retention_days)},enabled=!state.busy){Text("Turn off and keep records")}
+            var title by remember { mutableStateOf("") }
+            var note by remember { mutableStateOf("") }
+            var aliases by remember { mutableStateOf("") }
+            var file by remember { mutableStateOf<JournalEntry?>(null) }
+            var person by remember { mutableStateOf<HistoryObservation?>(null) }
+            val objects=a.source=="objects"
+            val pending=state.change
+            if(pending==null) {
+                OutlinedTextField(title,{title=it.take(120)},label={Text(if(objects) "What did you put away?" else "Name or title")})
+                OutlinedTextField(note,{note=it.take(4000)},label={Text(if(objects) "Where did you see it?" else "Your note")})
+                if(a.source=="people") OutlinedTextField(aliases,{aliases=it},label={Text("Aliases separated by commas")})
+                else {
+                    AdaTextButton({controller.references(false)}) { Text("Choose a person from enabled people memory") }
+                    state.people.forEach { item ->
+                        AdaToggle(person==item,item.title,{person=if(it) item else null})
+                    }
+                }
+                if(a.source=="journal_index") {
+                    AdaTextButton({controller.references(true)}) { Text("Choose a reviewed journal file") }
+                    state.files.forEach { entry ->
+                        AdaToggle(file==entry,entry.filename,{file=if(it) entry else null})
+                    }
+                }
+                AdaButton({controller.preview(title,note,aliases,person,file)},enabled=!state.busy && title.isNotBlank() &&
+                    note.isNotBlank() && (a.source!="journal_index" || file!=null)) { Text("Review note") }
+            } else {
+                Text("${pending.title} · ${Instant.ofEpochMilli(pending.observed_at)}")
+                Text(pending.text)
+                if(pending.aliases.isNotEmpty()) Text(pending.aliases.joinToString())
+                person?.let { Text("Linked to ${it.title}") }
+                file?.let { Text(it.filename) }
+                AdaButton({controller.save(pending);title="";note="";aliases="";file=null;person=null}) { Text("Save this note") }
+                AdaTextButton(controller::cancel) { Text("Back to edit") }
+            }
+            var query by remember { mutableStateOf("") }
+            OutlinedTextField(query,{query=it.take(160)},label={Text(if(objects) "Find an object" else "Search this source")})
+            AdaTextButton({controller.search(query)}) { Text("Search") }
+            state.page?.items?.forEach { item ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(AdaSpacing.small)) {
+                        Text(item.title,style=MaterialTheme.typography.titleMedium)
+                        Text(item.text)
+                        Text("Owner note · ${Instant.ofEpochMilli(item.observed_at)}")
+                        item.uncertainty?.let { Text(it) }
+                        item.expires_at?.let { Text("Expires ${Instant.ofEpochMilli(it)}") }
+                    }
+                }
+            }
+            state.page?.next_offset?.let { offset ->
+                AdaTextButton({controller.search(query,offset)}) { Text("Search older records") }
+            }
+        }
+    }
+}
