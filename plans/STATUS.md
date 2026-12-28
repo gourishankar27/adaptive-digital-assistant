@@ -4,6 +4,16 @@ Current overview updated 2026-10-24 America/Phoenix; historical entries retain t
 own dates and verification provenance. Update after implementation and verification.
 “Planned” means a specification exists, not that code or a working UI exists.
 
+**Phase33.1 always-on Hello Ada + tap-to-speak (2026-12-14, implemented locally):**
+the wake now pauses for ADA's own recording/playback and resumes afterwards, retries
+microphone faults (gives up visibly after five in a row), survives swipe-away, and
+re-arms on app open via an owner-set Always-listen switch; a reboot/update posts a
+tap-to-re-arm notice. The mic button is tap-to-start/stop with long-press for Voice
+controls. No server/schema/journal/API change. Checks: core and PersonalVoice debug
+347 units + lint passed; emulator voice suite 11/11 + 4 recovery stages passed.
+Not run: three validation-ID UI suites, physical S24 FE checks (battery gate for 33.2).
+Details in WORKLOG and [Phase33](phase-33-always-on-hands-free-voice.md).
+
 **Private1.0 release preparation (2026-10-24):** owner selected personal laptop/
 S24 FE use, not public distribution. Application versions are1.0.0 (Android code28)
 with `release.json` candidate status. APIv1, schema0022, journal19 and backup-v8

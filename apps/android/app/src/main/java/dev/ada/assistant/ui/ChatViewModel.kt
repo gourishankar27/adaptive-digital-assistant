@@ -678,12 +678,6 @@ class ChatViewModel(
         voiceComposerBase = row.id to current.draft
         return true
     }
-    fun requestHeldVoiceRecording(): Long? {
-        val current = state.value; val row = current.conversation ?: return null
-        val key = voice.requestHoldRecording(current.draft) ?: return null
-        voiceComposerBase = row.id to current.draft
-        return key
-    }
     fun updateMemory(enabled: Boolean) { update { it.copy(useMemory = enabled && it.capabilities?.memory_in_chat == true,
         useDocuments = it.useDocuments && enabled) }; saveDraft() }
     fun updateDocuments(enabled: Boolean) {

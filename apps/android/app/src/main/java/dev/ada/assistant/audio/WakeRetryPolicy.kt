@@ -1,0 +1,35 @@
+package dev.ada.assistant.audio
+
+/**
+ * Consecutive wake-microphone failures (route change, silenced client, mute, read error).
+ * Each failure waits a little longer; the fifth in a row gives up. A microphone that stayed
+ * open for [cleanWindowMs] before failing or pausing resets the count.
+ */
+class WakeRetryPolicy(
+    private val maxFailures: Int = 5,
+    private val cleanWindowMs: Long = 30_000,
+    private val delaysMs: List<Long> = listOf(1_000, 2_000, 4_000, 8_000),
+) {
+    var failures = 0
+        private set
+    private var openedAt: Long? = null
+
+    fun opened(now: Long) { openedAt = now }
+
+    /** A pause or deliberate stop is not a failure. */
+    fun closed(now: Long) { forgiveIfClean(now); openedAt = null }
+
+    /** Returns the delay before retrying, or null to give up. */
+    fun failed(now: Long): Long? {
+        forgiveIfClean(now)
+        openedAt = null
+        failures++
+        if (failures >= maxFailures) return null
+        return delaysMs[(failures - 1).coerceAtMost(delaysMs.lastIndex)]
+    }
+
+    private fun forgiveIfClean(now: Long) {
+        val start = openedAt ?: return
+        if (now - start >= cleanWindowMs) failures = 0
+    }
+}

@@ -197,7 +197,7 @@ class AmbientUiHttpTest {
         assertNull(vm.state.value.pending)
         assertTrue(vm.state.value.events.items.isEmpty())
 
-        compose.onNodeWithTag("voice-toggle").performClick()
+        compose.onNodeWithTag("voice-toggle").performTouchInput { longClick() } // Long-press opens Voice controls; a tap records.
         compose.onNodeWithTag("voice-controls-dialog").assertIsDisplayed()
         compose.onNodeWithTag("voice-controls-close").assertIsDisplayed().performClick()
         compose.onNodeWithTag("voice-controls-dialog").assertDoesNotExist()

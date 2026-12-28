@@ -167,7 +167,7 @@ Oxford Blue, Dark Red and Olive Green remain available in both modes.
    creates imported, untrusted evidence, not an endorsed user assertion. Using
    those documents in chat requires the existing scoped retrieval options and
    supported saved prompt.
-5. Tap the microphone to open Voice controls. Tap Record explicitly, review the
+5. Long-press the microphone to open Voice controls (a tap starts recording). Tap Record explicitly, review the
    generated transcript, approve the wording and use **Send reviewed voice**.
    Opening the dialog alone does not activate the microphone. Stop or discard an
    active recording before closing; a reviewed draft is not implicitly approved

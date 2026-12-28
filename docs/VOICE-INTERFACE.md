@@ -49,27 +49,27 @@ Primary sources used for the implementation decision:
 
 ## Record, review and send
 
-Android app26/0.31.1 adds a shared composer: tap the microphone for **Voice controls**
-and **Record voice**, or physically hold the same button to start, then release
-to finish. Recognition language accepts a tag such as `en-US`; installed support
-is checked. Microphone permission is requested only at an explicit recording
-action. Denial leaves text available; permanent denial offers Android settings.
-If the hold ends during permission/setup, late grants/readiness cannot start
-capture; hold again after permission or use tap/Record. No permission is requested
-at startup/connection. The tap route remains available to keyboard/TalkBack users;
-a semantic long-click opens controls instead of starting an unbounded held capture.
+Phase 33.1 replaces the earlier tap-for-controls/hold-to-record gesture (app26):
+**tap the microphone to start recording and tap it again to stop; long-press opens
+Voice controls**, where **Record voice** is also available. One gesture handler
+serves touch, keyboard and TalkBack alike. While permission, language checking or
+the final transcript is in progress, a tap is ignored. If recording cannot start
+(an unsent or other-conversation voice draft, a pending reply, no conversation),
+Voice controls open with the reason instead of doing nothing. Recognition language
+accepts a tag such as `en-US`; installed support is checked. Microphone permission
+is requested only at an explicit recording action, never at startup/connection.
+Denial leaves text available; permanent denial offers Android settings.
 
 Partial results, when provided by the installed on-device engine, appear in the
 ordinary message field. They are bounded, provisional, memory-only and cannot
 send. The final result becomes an encrypted voice draft in that same editor.
 Existing typed text is prepended without changing the original ASR record;
 discard preserves the typed draft. An over-limit combined draft must be shortened.
-The recognizer may finalize on silence even before the finger is released.
+Android short recording may finalize on silence before you tap Stop.
 
 Recording displays duration and supports **Stop recording**/**Discard recording**
-in controls; tapping the recording microphone also stops it. A cancelled held
-gesture discards the active capture. Release stops only that gesture's capture;
-an old release cannot stop a later attempt.
+in controls; tapping the recording microphone also stops it. Discard abandons the
+active capture; late callbacks from a discarded attempt cannot affect a later one.
 Capture stops at 60 seconds; setup and final recognition each have a 15-second
 deadline. Leaving the conversation, pausing the activity, changing identity,
 losing audio focus or changing an audio device cancels capture. Late callbacks

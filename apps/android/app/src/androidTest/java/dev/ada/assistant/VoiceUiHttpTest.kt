@@ -45,19 +45,22 @@ class VoiceUiHttpTest {
     private fun grantSyntheticMicrophone() {
         InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("pm grant ${compose.activity.packageName} android.permission.RECORD_AUDIO").close()
     }
-    @Test fun heldMicrophonePartialEditAndComposerSendPreserveRealHttpLineage() {
+    private fun openVoiceControls() {
+        compose.onNodeWithTag("voice-toggle").performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnLongClick) { it() }
+    }
+    @Test fun tappedMicrophonePartialEditAndComposerSendPreserveRealHttpLineage() {
         val (api, c) = connect(); grantSyntheticMicrophone()
         compose.runOnIdle { vm.updateDraft("Public typed prefix:") }
-        compose.onNodeWithTag("composer").performClick() // Keep the IME open under the held control.
+        compose.onNodeWithTag("composer").performClick() // Keep the IME open while recording.
         waitForStableMicrophone()
-        compose.onNodeWithTag("voice-toggle").performTouchInput { down(center) }
+        compose.onNodeWithTag("voice-toggle").performClick()
         compose.waitUntil(5000) { input.callback != null }
         val partial = "Generated partial line one\nPublic partial line two\nPublic partial line three\nPublic partial line four"
         compose.runOnIdle { input.callback!!.ready(); input.callback!!.partial(partial) }
         compose.onNodeWithTag("composer").assertTextContains("Public typed prefix: $partial")
         compose.onNodeWithTag("send").assertIsNotEnabled()
         compose.onNodeWithTag("voice-controls-dialog").assertDoesNotExist()
-        compose.onNodeWithTag("voice-toggle").performTouchInput { up() }
+        compose.onNodeWithTag("voice-toggle").performClick()
         compose.waitUntil(5000) { input.stops == 1 }
         compose.runOnIdle { input.callback!!.result("Generated synthetic cattle 🫖") }
         compose.waitUntil(5000) { vm.voice.state.value.draft != null && !vm.voice.state.value.saving }
@@ -77,34 +80,33 @@ class VoiceUiHttpTest {
         assertEquals("user_reviewed", lineage.reviewed_origin)
         assertEquals("", vm.state.value.draft); assertNull(lineage.audio_sha256)
     }
-    @Test fun cancelledHoldAndReleaseBeforeReadyDiscardLateResultsWithoutHttp() {
+    @Test fun tapBeforeReadyIsIgnoredAndLeavingDiscardsLateResultsWithoutHttp() {
         val (api, c) = connect(); grantSyntheticMicrophone()
-        for (cancelled in listOf(true, false)) {
-            compose.runOnIdle { input.callback = null; vm.updateDraft("Preserved typed draft") }
-            waitForStableMicrophone()
-            compose.onNodeWithTag("voice-toggle").performTouchInput { down(center) }
-            compose.waitUntil(5000) { input.callback != null }
-            val late = input.callback!!
-            if (cancelled) compose.runOnIdle { late.ready(); late.partial("Unfinished synthetic words") }
-            compose.onNodeWithTag("voice-toggle").performTouchInput { if (cancelled) cancel() else up() }
-            compose.waitUntil(5000) { !vm.voice.captureActive }
-            compose.runOnIdle { late.ready(); late.partial("Late partial"); late.result("Late result") }
-            assertNull(vm.voice.state.value.partialText); assertNull(vm.voice.state.value.draft)
-            compose.onNodeWithTag("composer").assertTextContains("Preserved typed draft")
-        }
+        compose.runOnIdle { input.callback = null; vm.updateDraft("Preserved typed draft") }
+        waitForStableMicrophone()
+        compose.onNodeWithTag("voice-toggle").performClick()
+        compose.waitUntil(5000) { input.callback != null }
+        val late = input.callback!!
+        compose.onNodeWithTag("voice-toggle").performClick() // still checking: no stop, no second start
+        assertEquals(0, input.stops); assertTrue(vm.voice.captureActive); assertSame(late, input.callback)
+        compose.runOnIdle { late.ready(); late.partial("Unfinished synthetic words"); vm.navigate(ChatDestination.Settings) }
+        compose.waitUntil(5000) { !vm.voice.captureActive }
+        compose.runOnIdle { late.partial("Late partial"); late.result("Late result"); vm.navigate(ChatDestination.Chat) }
+        assertNull(vm.voice.state.value.partialText); assertNull(vm.voice.state.value.draft)
+        compose.onNodeWithTag("composer").assertTextContains("Preserved typed draft")
         assertNull(vm.state.value.pending)
         assertTrue(runBlocking { (api.events(c, vm.state.value.conversation!!.id) as ApiResult.Success).value }.isEmpty())
     }
     @Test fun publicVoicePreviewAndEngineStatusNeverCaptureOrSubmit() {
         val (api, c) = connect()
         waitForStableMicrophone()
-        compose.onNodeWithTag("voice-toggle").performTouchInput { click() }
+        compose.onNodeWithTag("voice-toggle").performTouchInput { longClick() }
         compose.onNodeWithTag("voice-controls-dialog").assertIsDisplayed()
         assertNull(input.callback)
         compose.onNodeWithTag("voice-controls-close").performClick()
-        compose.onNodeWithTag("voice-toggle").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnLongClick) { it() }
+        openVoiceControls() // TalkBack/keyboard long-press action
         compose.onNodeWithTag("voice-controls-dialog").assertIsDisplayed()
-        assertNull(input.callback) // Accessibility has no held finger/Up event.
+        assertNull(input.callback)
         compose.onNodeWithTag("voice-engine-details-toggle").performScrollTo().performClick()
         compose.onNodeWithTag("voice-engine-status").performScrollTo().assertTextContains("Android on-device service", substring = true)
         compose.onNodeWithTag("voice-preview").performScrollTo().performClick()
@@ -122,7 +124,7 @@ class VoiceUiHttpTest {
         // Explicit test setup only. Production permission is requested by Record.
         InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("pm grant ${compose.activity.packageName} android.permission.RECORD_AUDIO").close()
         compose.runOnIdle { vm.updateDraft("Independent typed draft") }
-        compose.onNodeWithTag("voice-toggle").performScrollTo().performClick()
+        openVoiceControls()
         compose.onNodeWithTag("voice-controls-dialog").assertIsDisplayed()
         compose.onNodeWithTag("voice-record").performScrollTo().performClick()
         compose.waitUntil(5000) { input.callback != null }
@@ -134,7 +136,7 @@ class VoiceUiHttpTest {
         compose.runOnIdle { input.callback!!.result("Generated synthetic cattle 🫖 wording") }
         compose.waitUntil(5000) { vm.voice.state.value.draft != null && !vm.voice.state.value.saving }
         compose.onNodeWithTag("composer").assertTextContains("Generated synthetic cattle 🫖 wording", substring = true)
-        compose.onNodeWithTag("voice-toggle").performScrollTo().performClick()
+        openVoiceControls()
         compose.onNodeWithTag("voice-send").performScrollTo().assertIsNotEnabled()
         compose.onNodeWithTag("voice-review").performScrollTo().performTextReplacement("Reviewed synthetic kettle 🫖 wording")
         // Finish the IME/edit journal before interacting with a relocated approval control.
@@ -150,7 +152,7 @@ class VoiceUiHttpTest {
         assertNotNull(vm.voice.approvedDraft())
         assertEquals("Independent typed draft", vm.state.value.draft)
         assertTrue(runBlocking { (api.events(c, vm.state.value.conversation!!.id) as ApiResult.Success).value }.isEmpty())
-        compose.onNodeWithTag("voice-toggle").performScrollTo().performClick()
+        openVoiceControls()
         compose.onNodeWithTag("voice-review").performScrollTo().assertTextContains("Reviewed synthetic kettle 🫖 wording")
         compose.onNodeWithTag("voice-approve").assertIsOn()
         compose.onNodeWithTag("voice-send").performScrollTo().assertIsEnabled().performClick()
@@ -174,7 +176,7 @@ class VoiceUiHttpTest {
         compose.waitUntil(5000) { vm.voice.state.value.playing }
         assertNotNull(output.text); assertFalse(output.text!!.contains(original.original_text))
         if (compose.onAllNodesWithTag("voice-controls-dialog").fetchSemanticsNodes().isEmpty()) {
-            compose.onNodeWithTag("voice-toggle").performScrollTo().performClick()
+            openVoiceControls()
         }
         compose.onNodeWithTag("voice-stop-playback").performScrollTo().performClick()
         assertEquals("running", runBlocking { (api.streamStatus(c, running) as ApiResult.Success).value }.stream_state)
@@ -191,7 +193,7 @@ class VoiceUiHttpTest {
         compose.waitUntil(5000) { vm.voice.state.value.draft != null && !vm.voice.state.value.saving }
         val identity = SessionIdentity(c.server.toString(), vm.state.value.account!!.owner)
         val store = AndroidSessionStore(compose.activity.applicationContext)
-        compose.onNodeWithTag("voice-toggle").performScrollTo().performClick()
+        openVoiceControls()
         compose.onNodeWithTag("voice-discard").performScrollTo().performClick()
         compose.onNodeWithTag("voice-discard-cancel").assertIsFocused().performClick()
         assertNotNull(vm.voice.state.value.draft)

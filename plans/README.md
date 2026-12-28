@@ -116,6 +116,7 @@ are designs until implemented and exported in OpenAPI. The existing
 | 30 | [phase-30-projects-and-personal-follow-through.md](phase-30-projects-and-personal-follow-through.md) | Optional proposal: reviewed goals, next actions and useful briefs | 23; 27 only for reminders |
 | 31 | [phase-31-pdf-ingestion-and-document-expansion.md](phase-31-pdf-ingestion-and-document-expansion.md) | Optional proposal: bounded text-PDF extraction; OCR separately gated | 08, 20; 23 evaluation |
 | 32 | [phase-32-private-voice-conversations.md](phase-32-private-voice-conversations.md) | Proposed: owner-controlled long-form capture, natural feminine local voice and background/locked Hello Ada | 17/17-A, 22, 29; measured native activation |
+| 33 | [phase-33-always-on-hands-free-voice.md](phase-33-always-on-hands-free-voice.md) | 33.1 implemented locally: wake pauses/resumes, retries, Always-listen switch, boot notice, tap-to-speak. 33.2 hands-free, 33.3 laptop setup, 33.4 desktop app planned | 32; S24 FE battery measurement before 33.2 |
 
 For the 2026-10-16 planning proposal, start with
 [FUTURE-ROADMAP](FUTURE-ROADMAP.md). It reviews the original

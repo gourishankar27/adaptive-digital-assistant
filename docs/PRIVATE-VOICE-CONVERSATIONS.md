@@ -86,10 +86,11 @@ The post-fix physical microphone/renewal checks are pending at the owner's reque
    saved request context/budget, not a psychological classifier. It does not
    change ownership, consent, tool permissions or factual memory. A long voice
    turn does not also request a separate automatic curiosity question.
-6. Hold the chat mic; release to finish. Alternatively tap the mic, then Record,
-   and finish with Stop. Words appear in the same editable composer. Recognition
+6. Tap the chat mic to start and tap it again to finish; long-press it for Voice
+   controls (Record/Stop are there too). If recording cannot start, Voice controls
+   open with the reason. Words appear in the same editable composer. Recognition
    endpoints commit internal segments while the microphone stays open. Nothing
-   sends on silence, release, Stop, wake detection, reconnection or restoration.
+   sends on silence, Stop, wake detection, reconnection or restoration.
 7. Inspect and edit the wording. For a story over4,000 characters, open Voice
    controls and select an exact **reply context** range. Positions are Unicode
    code points, zero-based, with an exclusive end. Preview the chosen excerpt.
@@ -111,8 +112,9 @@ The post-fix physical microphone/renewal checks are pending at the owner's reque
 
 ## Hello Ada and lock-screen privacy
 
-This first portable implementation is explicitly armed from the visible app,
-with microphone and notification permission. It runs a microphone foreground
+Turn on **Always listen for Hello Ada** in Voice controls (shown once local speech
+files are installed); it asks for microphone and notification permission. Arming
+always happens from the visible, signed-in app with a conversation open. It runs a microphone foreground
 service with a visible Stop notification. It uses a small local keyword model,
 not continuous story transcription. It stores no pre-wake audio or transcripts.
 
@@ -136,7 +138,8 @@ hold/Stop controls while other private views are hidden; failed verification or
 the old access-expiry deadline stops it. On resume, the UI joins any background rotation and restores verified private
 views. No private POST is automatically retried. Absolute session expiry,
 revocation, unavailable network/authentication, family/epoch/scope change or
-secure-storage failure stops listening and requires explicit re-arming. This
+secure-storage failure stops listening. With the switch on, ADA re-arms after a
+fresh owner check the next time it is opened. This
 provides session continuity while authorized, not indefinite authentication.
 The separate public test fixture still has a bounded synthetic grant and no
 account/refresh access; that fixture does not establish renewal correctness.
@@ -148,13 +151,24 @@ recording, endorse text or speak a private reply. Open/unlock ADA and pass its
 normal current-owner checks before private interaction. Wake is an activation
 cue, never authentication.
 
-Recording/playback preempt the wake lease through one process-wide audio
-coordinator. Wake never preempts them and never resumes automatically. Logout,
-owner/server/conversation changes, expiry, task removal, permission/privacy loss
-and interruption stop listening. Reboot/force-stop/process death require manual
-re-arming. No boot receiver, default-assistant replacement, OEM low-power claim,
-power-policy change or external speech provider is added. Background credential
-renewal uses the existing authenticated ADA password protocol.
+ADA's own recording and playback **pause** the wake through one process-wide audio
+coordinator and it resumes when they finish (Phase 33.1); the wake never pre-empts
+them. A microphone route change (for example headphones), a silenced client, mic
+mute or read error closes the wake microphone and retries after 1, 2, 4 and 8
+seconds; five failures in a row stop it with a notification, and 30 seconds of
+clean listening resets the count. Swiping ADA away from recents no longer stops it.
+Logout, owner/server changes, expiry, failed renewal and permission removal still
+stop it. A conversation switch revokes the old grant; with the switch on, ADA
+re-arms for the newly opened conversation after a fresh owner check.
+
+After a reboot or app update a receiver posts **Tap to turn Hello Ada back on**; it
+never starts the microphone itself (Android 14+ forbids microphone services from
+boot, and the grant needs a fresh owner check). Opening ADA re-arms. Force-stop or
+the OS killing the process turns it off until ADA is opened again. On Samsung
+phones set ADA's battery use to **Unrestricted**; Voice controls show a hint when
+the app is battery-optimized. No default-assistant replacement, OEM low-power
+claim, power-policy change or external speech provider is added. Background
+credential renewal uses the existing authenticated ADA password protocol.
 
 ## Recovery, retention and server compatibility
 

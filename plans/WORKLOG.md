@@ -4864,3 +4864,40 @@ selection11/2 is the new run. PersonalVoice and CoreRelease receipts both show
 remains200/schema0022 with old application label0.2.0; use the documented manual
 restart to apply1.0. No runtime deployment, phone update, key generation, public
 upload or Git release tag was performed.
+
+### 2026-12-14 — Phase33.1 wake stays armed + tap-to-speak — 34f3c10 + working tree
+Scope: Phase33 checkpoint 33.1 only (owner selected Phase1 of the always-on plan).
+Changed behavior/files: `VoiceAudioCoordinator` wake registration with pause/resume;
+`HelloAdaService` armed vs mic-open loop, `WakeRetryPolicy` backoff/give-up, in-place
+re-arm, no swipe-away revoke; new `WakePreference`/`WakeArmPolicy`, `BootReceiver`;
+manifest `RECEIVE_BOOT_COMPLETED`, receiver, `stopWithTask=false`; Voice controls
+Always-listen switch, battery hint and auto re-arm; `PushToTalkButton` renamed to
+`MicButton` with a single tap/long-press handler; hold APIs removed and blocked taps
+explain the reason. Docs: phase-33 plan, plans README row, DECISIONS, PRIVATE-VOICE-
+CONVERSATIONS, VOICE-INTERFACE, HOW-TO-USE-ADA, ANDROID-UI-REDESIGN, Android README.
+Data/API/prompt changes: none. Schema0022, journal19, OpenAPI and capabilities unchanged.
+Checks actually run and results (Windows, JDK21, worktree with the main checkout's
+gitignored SDK `local.properties` copied in):
+- Core debug `testDebugUnitTest lintDebug assembleDebug compileDebugAndroidTestKotlin`:
+  **347 unit tests passed** (0 skipped/failed; previous baseline336), lint 0 errors.
+  First lint run found one MissingPermission error in the new mic-open path; fixed
+  with an explicit permission check that ends the lease.
+- PersonalVoice profile (`-PadaSpeechRuntimeDir` = main checkout `build/private-voice`,
+  validation app ID): 347 unit tests, lint 0 errors and native debug assemble passed.
+- `apps/android/scripts/verify-voice-emulator.ps1 -Device emulator-5556` on a local
+  Medium_Phone_API_37.0 emulator with the disposable `client_test_server.py`
+  (worktree `src` on PYTHONPATH, main checkout venv via a temporary junction, removed
+  afterwards): **11 instrumented tests passed, 0 skipped** (VoicePlatformAvailability,
+  VoiceUiHttpTest incl. new tap/long-press tests, MemoryUiSmoke) and all 4 force-stop
+  voice recovery stages reported OK.
+Checks skipped/blocked and reason: AmbientUiHttpTest, DesignGapsUiTest and
+VoicePermissionDialogTest need separate validation app IDs/screenshot runners; they
+were changed (long-press opens controls) and compiled, not run. No Python change, so
+pytest/ruff/PostgreSQL were not rerun. No physical device.
+Windows/PostgreSQL/device/model evidence: emulator only; no S24 FE, no real wake model
+trial, no battery measurement.
+Remaining issues: owner S24 FE checks — armed 8 h with battery drain, record/playback
+pause and resume, headphones and a call mid-listen, swipe-away, reboot notice re-arm,
+conversation-switch re-arm, tap/long-press. Process death or force-stop still turns
+Hello Ada off until ADA is opened. Earlier human wake-trial misses remain open.
+Next eligible checkpoint: 33.2 hands-free turn, after the S24 FE battery measurement.

@@ -32,8 +32,14 @@ import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import android.content.Context
+import android.os.PowerManager
+import androidx.lifecycle.LifecycleEventObserver
 import dev.ada.assistant.audio.HelloAdaService
+import dev.ada.assistant.audio.WakeArmInputs
+import dev.ada.assistant.audio.WakeArmPolicy
 import dev.ada.assistant.audio.WakeAuthority
+import dev.ada.assistant.audio.WakePreference
 
 @Composable fun VoicePanel(vm: ChatViewModel) {
     val state by vm.voice.state.collectAsStateWithLifecycle()
@@ -52,12 +58,15 @@ import dev.ada.assistant.audio.WakeAuthority
             catch (_: Exception) { vm.voice.discard() }
         }
     }
-    PushToTalkButton(onClick = {
-        if (state.phase == VoicePhase.Recording) vm.voice.stopCapture() else expanded = true
-    }, onHold = {
-        // Keep the IME/layout stable under the held finger.
-        vm.requestHeldVoiceRecording()?.also { permission() }
-    }, onRelease = vm.voice::releaseHoldRecording, recording = state.phase == VoicePhase.Recording,
+    HelloAdaAutoArm(vm, state, chat)
+    MicButton(onClick = {
+        when {
+            state.phase == VoicePhase.Recording -> vm.voice.stopCapture()
+            vm.voice.captureActive -> Unit // Permission, language check or transcript: wait for it.
+            vm.requestVoiceRecording() -> permission()
+            else -> expanded = true // Voice controls show why recording could not start.
+        }
+    }, onLongClick = { expanded = true }, recording = state.phase == VoicePhase.Recording,
         modifier = Modifier.testTag("voice-toggle").semantics {
             stateDescription = when {
                 vm.voice.captureActive -> "Recording or processing on device"
@@ -107,20 +116,14 @@ import dev.ada.assistant.audio.WakeAuthority
     val keyboard = LocalSoftwareKeyboardController.current
     val host=LocalLifecycleOwner.current
     val wakeStatus by HelloAdaService.status.collectAsStateWithLifecycle()
-    fun armWake() {
-        if(!host.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
-        vm.armHelloAda { allowed ->
-            if(allowed && host.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                try { ContextCompat.startForegroundService(context,Intent(context,HelloAdaService::class.java)) }
-                catch (_: Exception) { WakeAuthority.revoke() }
-            } else WakeAuthority.revoke()
-        }
-    }
+    val wakePreference=remember { WakePreference(context) }
+    val alwaysListen by wakePreference.enabled.collectAsStateWithLifecycle()
+    fun turnWakeOn() { wakePreference.set(true); context.cancelHelloAdaRestoreNotice(); startHelloAda(context,vm,host.lifecycle) }
     val wakePermission=rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
-        if(grants.values.all { it }) armWake()
+        if(grants.values.all { it }) turnWakeOn()
     }
     AdaPresenceHeading("On-device voice", adaPresenceState(chat, state).label, adaPresenceState(chat, state), compact = true)
-    Text("Tap Record here, or hold the microphone in chat and release to finish. Edit the transcript in the message field; Send approves your wording. ADA uploads no audio.", style = MaterialTheme.typography.bodySmall)
+    Text("Tap the microphone in chat to start and tap it again to stop (long-press opens these controls), or use Record here. Edit the transcript in the message field; Send approves your wording. ADA uploads no audio.", style = MaterialTheme.typography.bodySmall)
     Text(if(state.longFormEnabled) "Continuous local recording · pauses keep the microphone open until release or Stop." else "Android short recording · Android may finish when you pause. Continuous recording is ${if(!state.localModelsIncluded) "not included in this build" else if(!state.localModelsInstalled) "available after installing the bundled local speech files" else if(!state.longFormSupported) "unavailable on this server" else "off; enable Long-form local recording below"}.",style=MaterialTheme.typography.bodySmall,modifier=Modifier.testTag("voice-recording-mode"))
     var engineDetails by remember { mutableStateOf(false) }
     AdaTextButton(onClick = { engineDetails = !engineDetails }, modifier = Modifier.testTag("voice-engine-details-toggle")) {
@@ -201,15 +204,23 @@ import dev.ada.assistant.audio.WakeAuthority
             AdaOutlinedButton(onClick={ vm.voice.installModels(true) },enabled=!state.modelWork && !vm.voice.captureActive,modifier=Modifier.testTag("voice-remove-local")) { Text("Remove local speech files") }
             if(state.longFormSupported) AdaToggle(state.longFormEnabled,"Long-form local recording · silence keeps recording",vm.voice::longForm,Modifier.testTag("voice-long-form"),enabled=!vm.voice.captureActive && state.draft==null)
             Text("Long-form limit: 2 hours or 32,768 characters; up to 512 internal segments. Full reviewed wording is retained. Choose a context excerpt of up to 4,000 characters when needed before Send. The server prompt byte budget can require a shorter excerpt; a rejection keeps the draft editable.",style=MaterialTheme.typography.bodySmall)
+            AdaToggle(alwaysListen,"Always listen for Hello Ada",{ on ->
+                if(on) {
+                    if(helloAdaPermissionsGranted(context)) turnWakeOn()
+                    else wakePermission.launch(helloAdaPermissions().toTypedArray())
+                } else {
+                    wakePreference.set(false); WakeAuthority.revoke()
+                    context.stopService(Intent(context,HelloAdaService::class.java))
+                }
+            },Modifier.testTag("voice-always-listen"),enabled=!state.modelWork,switch=true)
             Text(wakeStatus,modifier=Modifier.testTag("voice-wake-status"))
-            Text("Hello Ada: opt-in background/locked local detection. Stays armed through shared session renewal while authorized and connected. Sign-in failure or interruption requires re-arming. It vibrates and offers Open ADA; unlock before recording or private access. No automatic restart after reboot, force-stop, audio interruption or logout.",style=MaterialTheme.typography.bodySmall)
-            AdaOutlinedButton(onClick={
-                val required=mutableListOf(Manifest.permission.RECORD_AUDIO)
-                if(Build.VERSION.SDK_INT>=33) required+=Manifest.permission.POST_NOTIFICATIONS
-                if(required.all { context.checkSelfPermission(it)==PackageManager.PERMISSION_GRANTED }) armWake()
-                else wakePermission.launch(required.toTypedArray())
-            },enabled=!vm.voice.captureActive && !state.playing && !state.modelWork,modifier=Modifier.testTag("voice-arm-wake")) { Text("Arm Hello Ada") }
-            AdaOutlinedButton(onClick={ WakeAuthority.revoke(); context.stopService(Intent(context,HelloAdaService::class.java)) },modifier=Modifier.testTag("voice-stop-wake")) { Text("Stop wake listening") }
+            Text("Hello Ada listens on this phone with a small local keyword model, including when the screen is off or locked. No audio is saved or sent. When it hears you it vibrates and offers Open ADA; unlock before recording or private access. ADA's own recording and playback pause it, and it resumes afterwards. With this switch on, opening ADA turns it back on, including after a reboot (tap the notification) or a conversation switch. Logout, a failed sign-in check or five microphone failures in a row turn it off until you reopen ADA.",style=MaterialTheme.typography.bodySmall)
+            if(alwaysListen && context.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName)==false) {
+                Text("Samsung and other phones may stop background listening to save battery. In ADA's app settings, set Battery to Unrestricted.",style=MaterialTheme.typography.bodySmall,modifier=Modifier.testTag("voice-battery-hint"))
+                AdaOutlinedButton(onClick={
+                    context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,"package:${context.packageName}".toUri()))
+                },modifier=Modifier.heightIn(min=AdaSpacing.touch).testTag("voice-battery-settings")) { Text("Open app settings") }
+            }
         }
     } else Text("Additional local speech models are not included in this build. Platform speech stays available.",style=MaterialTheme.typography.bodySmall)
     if (state.voices.isEmpty()) Text("No installed offline playback voice is available. Replies remain readable.")
@@ -235,6 +246,65 @@ import dev.ada.assistant.audio.WakeAuthority
     }
     if (discardDraft) AdaConfirmation("Discard this voice draft?", "This removes the saved transcript review from this device. It does not cancel a submitted message or delete server history.", "Discard draft", { discardDraft = false }, { discardDraft = false; vm.voice.discard() }, "voice-discard")
 
+}
+
+private fun helloAdaPermissions() = buildList {
+    add(Manifest.permission.RECORD_AUDIO)
+    if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
+}
+
+private fun helloAdaPermissionsGranted(context: Context) =
+    helloAdaPermissions().all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+
+private fun Context.cancelHelloAdaRestoreNotice() {
+    getSystemService(android.app.NotificationManager::class.java)?.cancel(dev.ada.assistant.audio.BootReceiver.NOTIFICATION)
+}
+
+/** Fresh owner/conversation check, then the visible-start microphone service. */
+private fun startHelloAda(context: Context, vm: ChatViewModel, lifecycle: Lifecycle) {
+    if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+    vm.armHelloAda { allowed ->
+        if (allowed && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            try { ContextCompat.startForegroundService(context, Intent(context, HelloAdaService::class.java)) }
+            catch (_: Exception) { WakeAuthority.revoke() }
+        } else WakeAuthority.revoke()
+    }
+}
+
+/** With the switch on, re-arms once per app resume and conversation while ADA is open. */
+@Composable private fun HelloAdaAutoArm(vm: ChatViewModel, state: VoiceState, chat: ChatState) {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val switchOn by remember { WakePreference(context).enabled }.collectAsStateWithLifecycle()
+    val wakeStatus by HelloAdaService.status.collectAsStateWithLifecycle()
+    var resumes by remember { mutableIntStateOf(0) }
+    var resumed by remember { mutableStateOf(false) }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) { resumes++; resumed = true }
+            else if (event == Lifecycle.Event.ON_PAUSE) resumed = false
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    // Verifying or reinstalling speech files revokes the wake; finishing that is a new view too.
+    var modelRuns by remember { mutableIntStateOf(0) }
+    LaunchedEffect(state.modelWork) { if (!state.modelWork) modelRuns++ }
+    var attempted by remember { mutableStateOf<Triple<Int, Int, UUID?>?>(null) }
+    val view = Triple(resumes, modelRuns, chat.conversation?.id)
+    val busy = chat.pending != null || vm.voice.captureActive || state.modelWork
+    LaunchedEffect(switchOn, resumed, view, wakeStatus, busy, state.localModelsInstalled) {
+        val inputs = WakeArmInputs(
+            switchOn = switchOn, resumed = resumed, conversationOpen = chat.conversation != null,
+            modelsInstalled = state.localModelsInstalled, permissionsGranted = helloAdaPermissionsGranted(context),
+            grantActive = WakeAuthority.current() != null, audioOrRequestBusy = busy, attemptedForThisView = attempted == view,
+        )
+        if (WakeArmPolicy.shouldAutoArm(inputs)) {
+            attempted = view
+            context.cancelHelloAdaRestoreNotice()
+            startHelloAda(context, vm, lifecycle)
+        }
+    }
 }
 
 private fun speechAvailabilityLabel(value: SpeechAvailability) = when (value) {

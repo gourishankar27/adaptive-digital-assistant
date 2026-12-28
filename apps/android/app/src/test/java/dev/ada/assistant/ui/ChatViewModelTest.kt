@@ -202,13 +202,13 @@ class ChatViewModelTest {
             override fun close() {}
         }
         vm.voice.attachAudio(recorder, player); vm.updateDraft("Typed introduction:")
-        var key = vm.requestHeldVoiceRecording()!!; vm.voice.permissionResult(true); callback!!.ready()
+        assertTrue(vm.requestVoiceRecording()); vm.voice.permissionResult(true); callback!!.ready()
         vm.updateComposerDraft("Ignored during capture")
-        vm.voice.releaseHoldRecording(key); callback!!.result("Generated first attempt"); runCurrent()
+        vm.voice.stopCapture(); callback!!.result("Generated first attempt"); runCurrent()
         assertEquals("Typed introduction: Generated first attempt", vm.voice.state.value.draft!!.reviewedText)
         vm.voice.discard(); runCurrent(); assertEquals("Typed introduction:", vm.state.value.draft)
-        key = vm.requestHeldVoiceRecording()!!; vm.voice.permissionResult(true); callback!!.ready()
-        vm.voice.releaseHoldRecording(key); callback!!.result("Generated final words"); runCurrent()
+        assertTrue(vm.requestVoiceRecording()); vm.voice.permissionResult(true); callback!!.ready()
+        vm.voice.stopCapture(); callback!!.result("Generated final words"); runCurrent()
         vm.updateMemory(false); vm.send(); runCurrent()
         assertEquals("Typed introduction: Generated final words", api.voicePosts.single().content)
         assertFalse(api.voicePosts.single().use_memory); assertEquals("", vm.state.value.draft)
@@ -290,15 +290,15 @@ class ChatViewModelTest {
         vm.voice.attachAudio(recorder,ContinuousChatPlayer());vm.voice.longForm(true);runCurrent()
         return Triple(vm,api,recorder)
     }
-    @Test fun passwordRenewalPreservesContinuousCaptureAndItsOriginalHoldRelease()=runTest {
+    @Test fun passwordRenewalPreservesContinuousCaptureAndItsOriginalTapStop()=runTest {
         val(vm,api,recorder)=continuousPasswordCapture()
-        val lease=vm.requestHeldVoiceRecording()!!;vm.voice.permissionResult(true);runCurrent()
+        assertTrue(vm.requestVoiceRecording());vm.voice.permissionResult(true);runCurrent()
         recorder.callback!!.ready();runCurrent();val cancelled=recorder.cancels
         vm.renewSession();runCurrent()
         assertEquals(1,api.passwordRenewals);assertNotNull(vm.state.value.account)
         assertFalse(vm.state.value.connecting);assertEquals(VoicePhase.Recording,vm.voice.state.value.phase)
         assertEquals(cancelled,recorder.cancels);assertTrue(vm.voice.state.value.longFormEnabled)
-        vm.voice.releaseHoldRecording(lease);assertEquals(1,recorder.stops)
+        vm.voice.stopCapture();assertEquals(1,recorder.stops)
         vm.logout();runCurrent()
     }
     @Test fun explicitContinuousModeSurvivesIdleRenewalButLogoutClearsIt()=runTest {
@@ -326,12 +326,12 @@ class ChatViewModelTest {
         assertTrue(recorder.cancels>cancelled);assertNull(vm.state.value.account)
         assertTrue(api.sent.isEmpty());assertTrue(api.voicePosts.isEmpty())
     }
-    @Test fun releaseDuringBlockedRenewalStillStopsOnceWithoutCancellingCapture()=runTest {
+    @Test fun tapStopDuringBlockedRenewalStillStopsOnceWithoutCancellingCapture()=runTest {
         val(vm,api,recorder)=continuousPasswordCapture()
-        val lease=vm.requestHeldVoiceRecording()!!;vm.voice.permissionResult(true);runCurrent();recorder.callback!!.ready();runCurrent()
+        assertTrue(vm.requestVoiceRecording());vm.voice.permissionResult(true);runCurrent();recorder.callback!!.ready();runCurrent()
         val cancelled=recorder.cancels;api.passwordRefreshGate=CompletableDeferred()
         vm.renewSession();runCurrent();assertTrue(vm.state.value.connecting)
-        vm.voice.releaseHoldRecording(lease);assertEquals(1,recorder.stops)
+        vm.voice.stopCapture();assertEquals(1,recorder.stops)
         vm.send();assertTrue(api.sent.isEmpty());assertTrue(api.voicePosts.isEmpty())
         api.passwordRefreshGate!!.complete(Unit);runCurrent()
         assertEquals(cancelled,recorder.cancels);assertEquals(VoicePhase.Transcribing,vm.voice.state.value.phase)

@@ -25,16 +25,15 @@ class ContinuousTranscriptTest {
         assertEquals(LONG_VOICE_TEXT,session.text().length)
         assertEquals(1,session.segments().size)
     }
-    @Test fun staleAudioReleaseCannotReleaseTheNewCaptureAndWakeCannotPreempt() {
+    @Test fun staleAudioReleaseCannotReleaseTheNewCapture() {
         val old=Any(); val fresh=Any(); var interrupted=false
-        assertTrue(VoiceAudioCoordinator.acquire(old,VoiceAudioCoordinator.Use.Wake) { interrupted=true })
+        assertTrue(VoiceAudioCoordinator.acquire(old,VoiceAudioCoordinator.Use.Capture) { interrupted=true })
         assertTrue(VoiceAudioCoordinator.acquire(fresh,VoiceAudioCoordinator.Use.Capture) {})
         assertTrue(interrupted)
         VoiceAudioCoordinator.release(old)
-        assertFalse(VoiceAudioCoordinator.acquire(old,VoiceAudioCoordinator.Use.Wake) {})
+        assertTrue(VoiceAudioCoordinator.busy())
         VoiceAudioCoordinator.release(fresh)
-        assertTrue(VoiceAudioCoordinator.acquire(old,VoiceAudioCoordinator.Use.Wake) {})
-        VoiceAudioCoordinator.release(old)
+        assertFalse(VoiceAudioCoordinator.busy())
     }
     @Test fun wakeGrantExpiresAndRevocationNeverCreatesAnotherGrant() {
         WakeAuthority.stopped=null
