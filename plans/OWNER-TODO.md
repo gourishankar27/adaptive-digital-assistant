@@ -6,6 +6,8 @@ private copy, with no credentials, conversation text or personal identifiers.
 
 ## Phone tests
 
+Phase 33 D — Use the private speech validation package for tests 2–3. Neither APK has been installed. Emulator checks remain a development task, separate from your phone tests.
+
 Phase 33 C — Test 2 requires the validation-only offline cue switch. Turn it on before arming. Test 3 measures the unchanged detector.
 
 Phase 33 B — Test 1 uses the offline banner and Retry. Wait for the draft write before simulating process death. A lost response after dispatch must prompt for a fresh sign-in.

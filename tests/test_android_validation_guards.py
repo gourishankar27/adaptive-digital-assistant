@@ -84,3 +84,38 @@ def test_apk_contents_are_checked_even_when_metadata_claims_validation(
     assert all("install" not in args for args in calls)
     assert all("dev.ada.assistant.debug" not in args for args in calls)
     assert not list((tmp_path / ".pytest_cache").iterdir())
+
+
+@pytest.mark.parametrize(
+    "script",
+    sorted((ROOT / "apps/android/scripts").glob("verify-*emulator.ps1")),
+    ids=lambda p: p.name,
+)
+def test_emulator_verification_selects_only_a_validation_target(script):
+    source = script.read_text(encoding="utf-8")
+    assert "dev.ada.assistant.debug" not in source
+    assert "dev.ada.validation.run33.debug" in source
+    assert "$Device = 'emulator-" not in source
+    assert source.index("Assert-AdaEmulatorTarget -Device $Device") < source.index("& $adaGradle")
+    assert source.index("Assert-AdaValidationApks -Android $adaAndroid") < source.index(
+        "install -r"
+    )
+    for line in source.splitlines():
+        if "& $adaGradle " in line:
+            assert '"-Pandroid.injected.device.serial=$Device"' in line
+            assert "-PadaValidationApplicationId=dev.ada.validation.run33" in line
+        if "& $adaAdb " in line:
+            assert "& $adaAdb -s $Device " in line
+        if "& $AdbPath " in line:
+            assert "& $AdbPath -s $SelectedDevice " in line
+
+
+def test_validation_preflight_refuses_unselected_or_mismatched_devices_before_install():
+    source = (ROOT / "apps/android/scripts/validation-emulator.ps1").read_text(encoding="utf-8")
+    assert source.index("'^emulator-[0-9]+$'") < source.index("& $AdbPath")
+    assert " -s $Device shell getprop ro.kernel.qemu" in source
+    assert "get-state" in source and " devices" not in source
+    assert "dev.ada.validation.run33.debug.test" in source
+    assert "dev.ada.validation.run33.debug" in source
+    assert "applicationId" in source and "-cne" in source
+    assert "aapt2.exe" in source and "dump badging" in source

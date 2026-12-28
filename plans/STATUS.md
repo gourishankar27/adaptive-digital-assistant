@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-28 · Phase 33 D · blocked
+
+The seven emulator scripts require explicit virtual serials, a booted emulator and matching validation package metadata and APK manifests. Debug validation APKs and the physical test procedure are ready. The physical gate for hands-free activation remains closed.
+770 Python passed, 635 skipped. Core and native speech each passed 368 JVM tests, lint and both APK builds. Eight install guards passed. Web 72 passed. Policy blocked emulator launch. Device UI, PostgreSQL, browser integration and phone tests 1–3 remain open.
+
 ## 2026-12-28 · Phase 33 C · built, phone test pending
 
 The optional offline wake switch is disabled by default and confined to validation builds. The device can give a generic cue while server access is suspended. Returning to verified state requires the same owner, session family, epoch, conversation, scope and arm lease. Stop disables automatic re-arm.

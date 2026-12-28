@@ -941,3 +941,31 @@ Choose the actual owned emulator serial. The runner checks APK/application IDs,
 rejects physical/normal apps and owns only its fixture/reverse/packages. Rebuild
 normal APKs after verification. Physical S24FE/Android16, signed HTTPS/handover,
 TalkBack/large font and earlier voice/G-41 reliability gates remain separate.
+
+## Phase 33 validation packages
+
+All seven PowerShell emulator suites require an explicit emulator serial.
+They check emulator identity and boot state before creating a fixture, select
+`dev.ada.validation.run33.debug` and its test package, and check Gradle metadata
+and the package names inside both APKs before the first install. Each Gradle
+invocation passes the selected serial. These scripts cannot select the everyday
+Android app. The voice script uses the core stack and synthetic HTTP fixture.
+
+Build and verify the core and optional private speech variants separately.
+For an isolated Windows checkout with a prepared, checksum-verified speech
+bundle and a booted validation emulator, use the following from this folder.
+Replace the example serial with the exact validation emulator serial.
+
+```powershell
+$env:ANDROID_SERIAL = 'emulator-5662'
+$serial = "-Pandroid.injected.device.serial=$env:ANDROID_SERIAL"
+.\gradlew.bat $serial '-PadaValidationApplicationId=dev.ada.validation.run33' testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
+.\scripts\verify-voice-emulator.ps1 -Device $env:ANDROID_SERIAL
+$speech = (Resolve-Path ../../build/private-voice).Path
+.\gradlew.bat $serial '-PadaValidationApplicationId=dev.ada.validation.voice33' "-PadaSpeechRuntimeDir=$speech" testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
+```
+
+Keep the separate package requirements of the redesign, design gaps and
+voice-permission runners. The JVM tests and APK builds can run without a
+booted emulator. They do not prove microphone behavior, background survival,
+notification visibility or the reboot flow. See the [owner checklist](../../plans/OWNER-TODO.md).

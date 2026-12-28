@@ -121,3 +121,15 @@ Leave local wake optional. Remote sign-out cannot be learned while offline. Loca
 - On a disposable server seeded beyond all three former limits, send and reopen text and both reviewed voice types from the real phone. Restart server and app, recheck an early answer and observe the offline banner without losing the draft. Stop the foreground listener from its notification.
 
 **Close A, B, C and D separately.** D gates 33.2 activation. A failed battery or hardware trial leaves manual input available and does not block the text coaching pilot. Defer 33.2 to Phase 38 for explicit speech provenance and private display. Defer 33.4 until that contract exists. No change here authorizes automatic private playback. If a new client proves unreliable, disable offline listening and keep tap-to-speak. Retain the removal of lifetime caps when reverting unrelated changes.
+
+### D validation contract
+
+No data, prompt or API change. All seven emulator scripts now require
+an explicit serial, a booted virtual device and a separate validation
+package. Verify its metadata and binary manifest before installation.
+The static and fixture-based install guard checks are in
+`tests/test_android_validation_guards.py`. Exercise `VoiceUiHttpTest`,
+`AmbientUiHttpTest`, `DesignGapsUiTest`, `VoicePermissionDialogTest` and
+`SharedWakeSessionHttpTest` with the required validation bundles, followed by
+the independent physical checklist. An unavailable emulator does not justify
+using a connected physical device. Keep unverified features off.

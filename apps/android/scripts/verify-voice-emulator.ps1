@@ -1,4 +1,4 @@
-param([string]$Device = 'emulator-5556', [switch]$UiOnly)
+param([string]$Device, [switch]$UiOnly)
 $ErrorActionPreference = 'Stop'
 if ($Device -notmatch '^emulator-[0-9]+$') { throw 'This disposable verification script accepts an emulator serial only' }
 $adaPriorSerial = $env:ANDROID_SERIAL
@@ -9,6 +9,8 @@ $adaPython = Join-Path $adaRepository '.venv/Scripts/python.exe'
 $adaSdk = $env:ANDROID_HOME
 if (-not $adaSdk) { $adaSdk = Join-Path $env:LOCALAPPDATA 'Android/Sdk' }
 $adaAdb = Join-Path $adaSdk 'platform-tools/adb.exe'
+. (Join-Path $PSScriptRoot 'validation-emulator.ps1')
+Assert-AdaEmulatorTarget -Device $Device -AdbPath $adaAdb
 $adaGradle = Join-Path $adaAndroid 'gradlew.bat'
 $adaTemporary = Join-Path $adaAndroid '.gradle/voice-emulator-check'
 New-Item -ItemType Directory -Force $adaTemporary | Out-Null
@@ -18,7 +20,7 @@ $adaCredential = [Convert]::ToHexString($adaRandom).ToLowerInvariant()
 $adaHelper = $null
 function Set-AdaPrivateTestCredential {
     param([string]$AdbPath, [string]$SelectedDevice, [string]$Credential)
-    & $AdbPath -s $SelectedDevice shell run-as dev.ada.assistant.debug mkdir -p files
+    & $AdbPath -s $SelectedDevice shell run-as dev.ada.validation.run33.debug mkdir -p files
     if ($LASTEXITCODE -ne 0) { throw 'App-private test directory could not be created' }
     $adaPipeInfo = [Diagnostics.ProcessStartInfo]::new($AdbPath)
     $adaPipeInfo.UseShellExecute = $false
@@ -26,7 +28,7 @@ function Set-AdaPrivateTestCredential {
     $adaPipeInfo.RedirectStandardInput = $true
     $adaPipeInfo.RedirectStandardOutput = $true
     $adaPipeInfo.RedirectStandardError = $true
-    foreach ($adaArgument in @('-s', $SelectedDevice, 'shell', 'run-as', 'dev.ada.assistant.debug', 'sh', '-c', '"cat > files/foundation-test-token"')) {
+    foreach ($adaArgument in @('-s', $SelectedDevice, 'shell', 'run-as', 'dev.ada.validation.run33.debug', 'sh', '-c', '"cat > files/foundation-test-token"')) {
         $adaPipeInfo.ArgumentList.Add($adaArgument)
     }
     $adaPipe = [Diagnostics.Process]::Start($adaPipeInfo)
@@ -38,8 +40,9 @@ function Set-AdaPrivateTestCredential {
 }
 try {
     $env:ANDROID_SERIAL = $Device
-    & $adaGradle -p $adaAndroid assembleDebug assembleDebugAndroidTest --console=plain
+    & $adaGradle -p $adaAndroid "-Pandroid.injected.device.serial=$Device" '-PadaValidationApplicationId=dev.ada.validation.run33' assembleDebug assembleDebugAndroidTest --console=plain
     if ($LASTEXITCODE -ne 0) { throw 'Android build failed' }
+    Assert-AdaValidationApks -Android $adaAndroid
     & $adaAdb -s $Device install -r (Join-Path $adaAndroid 'app/build/outputs/apk/debug/app-debug.apk')
     if ($LASTEXITCODE -ne 0) { throw 'App installation failed' }
     $env:ADA_WEB_TEST_TOKEN = $adaCredential
@@ -56,7 +59,7 @@ try {
     if (-not $adaReady) { throw 'Disposable HTTP test server did not become ready' }
     Set-AdaPrivateTestCredential -AdbPath $adaAdb -SelectedDevice $Device -Credential $adaCredential
     $adaClasses = if ($UiOnly) { 'dev.ada.assistant.VoiceUiHttpTest' } else { 'dev.ada.assistant.VoicePlatformAvailabilityTest,dev.ada.assistant.VoiceUiHttpTest,dev.ada.assistant.MemoryUiSmokeTest' }
-    & $adaGradle -p $adaAndroid connectedDebugAndroidTest --console=plain "-Pandroid.testInstrumentationRunnerArguments.class=$adaClasses"
+    & $adaGradle -p $adaAndroid "-Pandroid.injected.device.serial=$Device" '-PadaValidationApplicationId=dev.ada.validation.run33' connectedDebugAndroidTest --console=plain "-Pandroid.testInstrumentationRunnerArguments.class=$adaClasses"
     if ($LASTEXITCODE -ne 0) { throw 'Owned voice UI HTTP verification failed' }
     if ($UiOnly) { return }
     # The connected Gradle task uninstalls both APKs after its selected suite.
@@ -69,21 +72,21 @@ try {
         @{ Prepare='saveEditedDraftBeforeActualForceStop'; Resume='editedDraftRestoresForReviewWithoutAutomaticSubmission'; Key='voiceDraftKey' },
         @{ Prepare='reserveAndSubmitReviewedVoiceBeforeActualForceStop'; Resume='originalReviewedRequestRestoresByGetAndDoesNotAllocateANewTurn'; Key='voiceRequestKey' }
     )) {
-        $adaPrepared = & $adaAdb -s $Device shell am instrument -w -e adaVoiceRecovery true -e class "dev.ada.assistant.VoiceRecoveryPrepareTest#$($adaStage.Prepare)" dev.ada.assistant.debug.test/androidx.test.runner.AndroidJUnitRunner
+        $adaPrepared = & $adaAdb -s $Device shell am instrument -w -e adaVoiceRecovery true -e class "dev.ada.assistant.VoiceRecoveryPrepareTest#$($adaStage.Prepare)" dev.ada.validation.run33.debug.test/androidx.test.runner.AndroidJUnitRunner
         $adaPrepared | Write-Output
         if ($LASTEXITCODE -ne 0 -or ($adaPrepared -join "`n") -notmatch 'OK \(1 test\)') { throw 'Voice recovery preparation failed' }
         $adaMatchedKey = [regex]::Match(($adaPrepared -join "`n"), "$($adaStage.Key)=([0-9a-f-]{36})")
         if (-not $adaMatchedKey.Success) { throw 'Voice recovery key was not reported' }
-        & $adaAdb -s $Device shell am force-stop dev.ada.assistant.debug
+        & $adaAdb -s $Device shell am force-stop dev.ada.validation.run33.debug
         if ($LASTEXITCODE -ne 0) { throw 'Actual force-stop failed' }
-        $adaResumed = & $adaAdb -s $Device shell am instrument -w -e adaVoiceRecovery true -e expectedVoiceKey $adaMatchedKey.Groups[1].Value -e class "dev.ada.assistant.VoiceRecoveryResumeTest#$($adaStage.Resume)" dev.ada.assistant.debug.test/androidx.test.runner.AndroidJUnitRunner
+        $adaResumed = & $adaAdb -s $Device shell am instrument -w -e adaVoiceRecovery true -e expectedVoiceKey $adaMatchedKey.Groups[1].Value -e class "dev.ada.assistant.VoiceRecoveryResumeTest#$($adaStage.Resume)" dev.ada.validation.run33.debug.test/androidx.test.runner.AndroidJUnitRunner
         $adaResumed | Write-Output
         if ($LASTEXITCODE -ne 0 -or ($adaResumed -join "`n") -notmatch 'OK \(1 test\)') { throw 'Voice recovery resume failed' }
     }
 
 } finally {
-    $adaInstalled = & $adaAdb -s $Device shell pm path dev.ada.assistant.debug
-    if ($adaInstalled) { & $adaAdb -s $Device shell run-as dev.ada.assistant.debug rm -f files/foundation-test-token }
+    $adaInstalled = & $adaAdb -s $Device shell pm path dev.ada.validation.run33.debug
+    if ($adaInstalled) { & $adaAdb -s $Device shell run-as dev.ada.validation.run33.debug rm -f files/foundation-test-token }
     if ($adaHelper -and -not $adaHelper.HasExited) { Stop-Process -Id $adaHelper.Id }
     $env:ADA_WEB_TEST_TOKEN = $adaPriorTestCredential
     $env:ANDROID_SERIAL = $adaPriorSerial
