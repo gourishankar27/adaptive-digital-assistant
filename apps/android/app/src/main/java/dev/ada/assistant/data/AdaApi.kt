@@ -82,6 +82,8 @@ sealed interface ApiFailure {
 
 /** Typed owner-authenticated ADA routes; clients never access the provider or database. */
 interface AdaApi {
+    suspend fun coaching(connection: ConnectionCredential, item: UUID): ApiResult<CoachDetail> = ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun coachingChange(connection: ConnectionCredential, op: WorkPending): ApiResult<CoachDetail> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun workItems(connection: ConnectionCredential, scope: UUID, offset: Int = 0): ApiResult<List<WorkItemDto>> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun workHistory(connection: ConnectionCredential, item: UUID, offset: Int = 0): ApiResult<List<WorkRevisionDto>> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun workPreview(connection: ConnectionCredential, scope: UUID, item: UUID, body: WorkWriteDto): ApiResult<WorkPreviewDto> = ApiResult.Failure(ApiFailure.IncompatibleContract)
@@ -203,6 +205,12 @@ interface AdaApi {
 }
 
 class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
+    override suspend fun coaching(connection: ConnectionCredential, item: UUID) =
+        call<CoachDetail>(connection, "work/$item/coaching")
+    override suspend fun coachingChange(connection: ConnectionCredential, op: WorkPending): ApiResult<CoachDetail> =
+        if (op.kind == "coach" && op.itemId != null)
+            call(connection, "work/${op.itemId}/coaching", op.body, put = true)
+        else ApiResult.Failure(ApiFailure.Validation)
     override suspend fun workItems(connection: ConnectionCredential, scope: UUID, offset: Int) = call<List<WorkItemDto>>(connection, "scopes/$scope/work", query = mapOf("offset" to offset.toString()))
     override suspend fun workHistory(connection: ConnectionCredential, item: UUID, offset: Int) = call<List<WorkRevisionDto>>(connection, "work/$item/history", query = mapOf("offset" to offset.toString()))
     override suspend fun workPreview(connection: ConnectionCredential, scope: UUID, item: UUID, body: WorkWriteDto) = call<WorkPreviewDto>(connection, "scopes/$scope/work/$item/preview", adaJson.encodeToString(body))
@@ -381,13 +389,15 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
     private suspend inline fun <reified T> call(
         connection: ConnectionCredential, path: String, body: String? = null,
         query: Map<String, String?> = emptyMap(),
-        raw: ByteArray? = null, mediaType: String = "application/octet-stream",
+        raw: ByteArray? = null, mediaType: String = "application/octet-stream", put: Boolean = false,
     ): ApiResult<T> = withContext(Dispatchers.IO) {
         val url = connection.server.newBuilder().addPathSegments("v1/$path")
         query.forEach { (key, value) -> if (value != null) url.addQueryParameter(key, value) }
         val builder = Request.Builder().url(url.build()).header("Authorization", "Bearer ${connection.token}")
             .header("Accept", "application/json")
-        if (body != null) builder.post(oneShotJsonBody(body))
+        if (body != null) {
+            if (put) builder.put(oneShotJsonBody(body)) else builder.post(oneShotJsonBody(body))
+        }
         if (raw != null) builder.post(oneShotBody(raw, mediaType))
         try {
             client.newCall(builder.build()).execute().use { response ->

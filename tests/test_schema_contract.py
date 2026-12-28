@@ -58,3 +58,17 @@ def test_postgresql_retrieval_query_compiles_with_scoped_temporal_predicates():
     assert "claims.owner_id =" in sql and "claims.scope_id =" in sql
     assert "claims.valid_from <=" in sql and "claims.valid_to >" in sql
     assert "'python' | 'language'" in compiled.params.values()
+
+
+def test_private_history_postgres_ddl_is_additive_and_tenant_scoped(monkeypatch):
+    monkeypatch.setenv("ADA_DATABASE_URL", "postgresql+psycopg://unused/unused")
+    output = io.StringIO()
+    config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"), output_buffer=output)
+    command.upgrade(config, "0022:0023", sql=True)
+    sql = output.getvalue()
+    for name in ("history_keys", "history_records", "history_erasures"):
+        assert f"CREATE TABLE {name}" in sql
+    assert "FOREIGN KEY(owner_id, scope_id) REFERENCES scopes (owner_id, id)" in sql
+    assert "UNIQUE (owner_id, kind, anchor)" in sql
+    assert "UNIQUE (owner_id, sequence)" in sql
+    assert "DROP " not in sql and "ALTER TABLE work_items" not in sql

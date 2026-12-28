@@ -26,6 +26,18 @@ private class WorkTestStore : SessionStore {
 }
 private fun noWorkApi() = java.lang.reflect.Proxy.newProxyInstance(AdaApi::class.java.classLoader,arrayOf(AdaApi::class.java)) { _,method,_ -> error("Unexpected ${method.name}") } as AdaApi
 private class WorkTestApi(private val store: WorkTestStore) : AdaApi by noWorkApi() {
+    var coachReads=0
+    var coachWrites=0
+    var policy: CoachDetail?=null
+    override suspend fun coaching(connection: ConnectionCredential,item:UUID):ApiResult<CoachDetail> {
+        coachReads++
+        return ApiResult.Success(requireNotNull(policy))
+    }
+    override suspend fun coachingChange(connection:ConnectionCredential,op:WorkPending):ApiResult<CoachDetail> {
+        require(op in store.rows)
+        coachWrites++
+        return ApiResult.Failure(ApiFailure.Timeout)
+    }
     var writes=0; var reads=0; var unknown=true; var returnedRevision=1
     var receiptResult: WorkReceiptDto?=null
     var gate: CompletableDeferred<ApiResult<WorkPreviewDto>>?=null
@@ -48,6 +60,31 @@ private class WorkTestApi(private val store: WorkTestStore) : AdaApi by noWorkAp
 }
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class WorkControllerTest {
+    @Test fun coachWritesAreGatedBoundAndRecoveredByExactReadOnlyAcknowledgment()=runTest {
+        val(c,api,store)=ready()
+        val item=UUID.randomUUID()
+        val goal=WorkItemDto(WORK_PROTOCOL,item,workScopeId,1,WorkFieldsDto("goal","Public lesson"),
+            overdue=false,provenance="owner_created",sources=emptyList(),created_at=1,updated_at=1)
+        api.policy=CoachDetail(COACH_PROTOCOL,item,workScopeId,0,0,1,0,"off","not_enrolled")
+        c.inspectCoaching(goal);runCurrent();assertEquals(0,api.coachReads)
+        val caps=adaJson.decodeFromString<CapabilitiesDto>(fixture("capabilities-current.json")).copy(work_protocol=WORK_PROTOCOL,goal_coaching=COACH_PROTOCOL)
+        c.setVerifiedSession(workCredential,workOwner,caps);c.observeVisible(true);c.refresh();runCurrent()
+        c.selectScope(workScopeId);runCurrent();c.inspectCoaching(goal);runCurrent()
+        assertEquals(1,api.coachReads)
+        c.changeCoaching(goal,"enroll",CoachSettings(listOf("step"),"UTC","08:00","19:00"));runCurrent()
+        assertEquals(1,api.coachWrites)
+        val op=store.rows.single()
+        assertEquals("coach",op.kind)
+        validateWorkJournal(WorkJournal(workOwner,listOf(op)))
+        assertTrue(runCatching {validateWorkJournal(WorkJournal(workOwner,listOf(op.copy(scopeId=UUID.randomUUID()))))}.isFailure)
+        api.policy=api.policy!!.copy(revision=1,state="active",last_operation=UUID.randomUUID())
+        c.check(op);runCurrent()
+        assertEquals(1,store.rows.size)
+        api.policy=api.policy!!.copy(last_operation=op.operationId)
+        c.setVerifiedSession(workCredential,workOwner,caps);runCurrent()
+        assertTrue(store.rows.isEmpty());assertEquals(1,api.coachWrites);c.reset()
+    }
+
     @Test fun reminderRecoveryChecksExactDefinitionButAcceptsEquivalentExpiryInstants()=runTest {
         val(c,api,store)=ready();val key=UUID.randomUUID();val operation=UUID.randomUUID()
         val definition=ScheduleDefinitionDto(text="Public reminder",timezone="UTC",start_local="2026-11-01T10:00",expires_at="2026-11-02T10:00:00Z")

@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-28 · Phase 35 A · built and checked
+
+Migration 0023 adds history keys, encrypted records and erasure markers. Single-record deletion, v9 database backups and ledger v2 precede agreement storage. Signed-in owners can review one goal per scope and pause, defer, stop or resume coaching without editing work.
+41 storage checks passed, 46 skips, additional DDL, v8 reader and 4 policy cases passed. 7 Android JVM tests, contracts and Ruff passed. Native PostgreSQL and cross-host recovery remain unverified. Synthetic pilot only. Capability stays disabled through integration.
+
 ## 2026-12-28 · Phase 34 C · built, phone test pending
 
 Conversation owners can opt into v6 in Android or the API. V6 includes v5 quality ranking, retrieval, eligible tools and AI identity. It retains exact v3–v5 prompt construction, authority, retries and replay. The approved English pack prefers Bella when no voice was chosen.

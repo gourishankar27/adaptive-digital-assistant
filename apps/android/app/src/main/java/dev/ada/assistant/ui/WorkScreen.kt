@@ -91,6 +91,13 @@ import java.util.UUID
                 row.due_at?.let { Text("Due ${Instant.ofEpochMilli(it)} · ${row.fields.timezone}") }
                 AdaToggle(row.id in s.selected,"Include in project/day brief",{ controller.selectForBrief(row,it) },Modifier.testTag("work-select-${row.id}"))
                 AdaOutlinedButton({ controller.edit(row) },enabled=!s.busy,modifier=Modifier.testTag("work-edit-${row.id}")) { Text("Edit status or action") }
+                if (s.coachEnabled && row.fields.kind == "goal") {
+                    AdaOutlinedButton({ controller.inspectCoaching(row) }, enabled = !s.busy,
+                        modifier = Modifier.testTag("work-coaching-${row.id}")) { Text("Coach me on this goal") }
+                    s.coach?.takeIf { it.item_id == row.id && it.work_revision == row.revision }?.let {
+                        CoachingControls(controller, row, it, s.busy)
+                    }
+                }
                 AdaTextButton({ controller.history(row); historyOffset=0 }) { Text("Revision history") }
                 row.origin_conversation_id?.let { id -> AdaTextButton({ openConversation(id) }) { Text("Resume original conversation") } }
                 AdaSettingsGroup("Original sources", "work-sources-${row.id}") { row.source_unavailable?.let { AdaNotice("Original source is unavailable. This task remains your explicitly saved work.") }; row.sources.forEach { Text("${it.source_origin} · ${it.trust_class}"); SafeChatText(it.evidence.quote,links=false) } }

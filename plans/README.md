@@ -232,3 +232,7 @@ Phase 11 now implements selected-source proposals with explicit Android review,
 new endorsement evidence and reliable scoped review receipts. Automatic extraction
 and approval remain disabled. Application migration 0008 and remaining target
 checks are separate from implementation; see STATUS. Later phases remain planned.
+
+### Run dependency clarification
+
+[Phase 35 A](phase-35-adaptive-goals.md) introduces the shared owner history encryption, record erasure and database recovery foundation before coaching. Phase 36 extends that same store for readable journal files, dependency-aware deletion and file backups. See [coaching and recovery](../docs/COACHING.md) and [current validation gates](RUN-PROGRESS.md).

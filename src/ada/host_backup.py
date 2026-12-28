@@ -57,7 +57,7 @@ def verify_pair(artifact, ledger, phrase, max_age_ms=None):
     try:
         value = json.loads(read_artifact(ledger, phrase))
         if (
-            value["format"] != "ada-deletion-ledger-v1"
+            value["format"] not in ("ada-deletion-ledger-v1", "ada-deletion-ledger-v2")
             or type(value["created_at"]) is not int
             or value["created_at"] < manifest["snapshot_at"]
             or value["created_at"] > timestamp() + 30000
@@ -67,6 +67,10 @@ def verify_pair(artifact, ledger, phrase, max_age_ms=None):
             raise ValueError("stale_ledger")
     except (KeyError, TypeError, ValueError):
         raise RecoveryError("Current consistent deletion ledger required") from None
+    if manifest["head"] == "0023":
+        from ada.history import check_ledger
+
+        check_ledger(value, manifest["deletion_ledger"])
     return manifest
 
 

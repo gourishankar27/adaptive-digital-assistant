@@ -63,7 +63,7 @@ def test_standalone_recovery_import_registers_entire_private_inventory():
         [
             sys.executable,
             "-c",
-            "from ada.inventory import content_tables; assert len(content_tables()) == 64",
+            "from ada.inventory import content_tables; assert len(content_tables()) == 66",
         ],
         capture_output=True,
         timeout=15,
@@ -420,3 +420,91 @@ def test_real_backup_size_boundary_never_overwrites_prior_pair(tmp_path):
         write_artifact(tmp_path / "too-large.adaenc", bytes(MAX_BYTES + 1), phrase)
     assert not (tmp_path / "too-large.adaenc").exists()
     assert read_artifact(original, phrase) == b"prior snapshot"
+
+
+def test_0023_native_restore_checks_independent_deletions_and_rewraps_history(
+    recovery_database, tmp_path, monkeypatch
+):
+    from test_history import TestVault
+
+    from ada import host_security
+    from ada.history import History
+    from ada.history_models import HistoryRecord
+    from ada.models import Scope, User
+
+    url, binary, owned = recovery_database
+    source, sessions = connect(url)
+    settings = Settings(database_url=url, provider="fake", consolidation_worker_enabled=False)
+    initial = TestVault()
+    monkeypatch.setattr(host_security, "protect", initial.protect)
+    monkeypatch.setattr(host_security, "unprotect", initial.unprotect)
+    try:
+        owner, _ = create_user(sessions, "Synthetic recovery fixture")
+        scope, first, second = (str(uuid4()) for _ in range(3))
+        with sessions.begin() as db:
+            db.add(Scope(id=scope, owner_id=owner, kind="personal", name="Synthetic history"))
+            db.flush()
+            for key in (first, second):
+                History().add(
+                    db, db.get(User, owner), scope, key, "test_note", {"value": "invented"}
+                )
+        phrase = "independent fixture recovery phrase"
+        artifact = backup(url, binary, tmp_path, phrase, settings)["artifact"]
+        with sessions.begin() as db:
+            old = deletion_ledger(db.connection())
+            History().erase(db, db.get(User, owner), [db.get(HistoryRecord, (owner, first))])
+        with sessions() as db:
+            current = deletion_ledger(db.connection())
+        path = write_artifact(tmp_path / "old.adaenc", json.dumps(old).encode(), phrase)
+        target = "ada_restore_" + uuid4().hex[:12]
+        owned.append(target)
+        with pytest.raises(RecoveryError, match="ledger"):
+            restore(url, binary, target, artifact, path, phrase)
+        path = write_artifact(tmp_path / "current.adaenc", json.dumps(current).encode(), phrase)
+        destination = TestVault()
+        monkeypatch.setattr(host_security, "protect", destination.protect)
+        monkeypatch.setattr(host_security, "unprotect", destination.unprotect)
+        assert restore(url, binary, target, artifact, path, phrase)["quarantined"]
+        engine, restored = connect(
+            make_url(url).set(database=target).render_as_string(hide_password=False)
+        )
+        try:
+            with restored() as db:
+                assert db.get(HistoryRecord, (owner, first)) is None
+                kept = db.get(HistoryRecord, (owner, second))
+                assert kept.quarantined
+                assert History().read(db, db.get(User, owner), scope, kept) == {"value": "invented"}
+        finally:
+            engine.dispose()
+    finally:
+        source.dispose()
+
+
+def test_history_upgrade_retains_v8_archive_reader():
+    import hashlib
+    import io
+    import zipfile
+
+    from ada.recovery_policy import SUPPORTED_TABLES, validate_inventory
+
+    old = SUPPORTED_TABLES["0022"]
+    assert len(old) == 77 and SUPPORTED_TABLES["0023"] - old == {
+        "history_keys",
+        "history_records",
+        "history_erasures",
+    }
+    dump = b"public fixture"
+    manifest = {
+        "head": "0022",
+        "format": "ada-postgres-backup-v8",
+        "tables": dict.fromkeys(old, {}),
+        "snapshot_at": 1,
+        "dump_sha256": hashlib.sha256(dump).hexdigest(),
+    }
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("manifest.json", json.dumps(manifest))
+        archive.writestr("database.dump", dump)
+    loaded, payload = unpack(buffer.getvalue())
+    validate_inventory(loaded["head"], loaded["tables"])
+    assert payload == dump and loaded == manifest

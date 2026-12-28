@@ -180,8 +180,20 @@ def database_inventory(conn):
 
 
 def deletion_ledger(conn):
+    version = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+    addition = {}
+    if version == "0023":
+        addition["history"] = [
+            dict(row)
+            for row in conn.execute(
+                text(
+                    "SELECT owner_id, id, sequence, deleted_at FROM history_erasures ORDER BY owner_id, sequence"
+                )
+            ).mappings()
+        ]
     return {
-        "format": "ada-deletion-ledger-v1",
+        **addition,
+        "format": "ada-deletion-ledger-v2" if addition else "ada-deletion-ledger-v1",
         "created_at": now_ms(),
         "owners": [
             dict(row)
@@ -215,10 +227,18 @@ def backup(url, pg_bin, destination, password, settings):
                 conn.execute(text("SET LOCAL statement_timeout=30000"))
                 snapshot_at = now_ms()
                 head = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-                if head not in ("0015", "0016", "0017", "0018", "0019", "0020", "0021", "0022"):
-                    raise RecoveryError(
-                        "Backup requires reviewed schema head 0015, 0016, 0017, 0018, 0019 or 0020"
-                    )
+                if head not in (
+                    "0015",
+                    "0016",
+                    "0017",
+                    "0018",
+                    "0019",
+                    "0020",
+                    "0021",
+                    "0022",
+                    "0023",
+                ):
+                    raise RecoveryError("Backup requires a reviewed schema from 0015 through 0023")
                 from ada.recovery_policy import validate_inventory
 
                 validate_inventory(head, inspect(conn).get_table_names(schema="public"))
@@ -246,6 +266,7 @@ def backup(url, pg_bin, destination, password, settings):
                         "0020": "ada-postgres-backup-v6",
                         "0021": "ada-postgres-backup-v7",
                         "0022": "ada-postgres-backup-v8",
+                        "0023": "ada-postgres-backup-v9",
                     }[head],
                     "head": head,
                     "snapshot_at": snapshot_at,
@@ -273,6 +294,10 @@ def backup(url, pg_bin, destination, password, settings):
                         "client Keystore/cache",
                     ],
                 }
+                if head == "0023":
+                    from ada.history import History
+
+                    manifest["history_keys"] = History().export_keys(conn, password)
         archive = io.BytesIO()
         with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_STORED) as container:
             container.writestr("manifest.json", json.dumps(manifest, sort_keys=True))
@@ -318,6 +343,7 @@ def unpack(payload):
                 ("ada-postgres-backup-v6", "0020"),
                 ("ada-postgres-backup-v7", "0021"),
                 ("ada-postgres-backup-v8", "0022"),
+                ("ada-postgres-backup-v9", "0023"),
             )
             or not isinstance(manifest.get("tables"), dict)
             or type(manifest.get("snapshot_at")) is not int
@@ -338,18 +364,33 @@ def restore(url, pg_bin, target_database, artifact, ledger_path, password):
     try:
         ledger = json.loads(read_artifact(ledger_path, password))
         if (
-            ledger["format"] != "ada-deletion-ledger-v1"
+            ledger["format"] not in ("ada-deletion-ledger-v1", "ada-deletion-ledger-v2")
             or ledger["created_at"] < manifest["snapshot_at"]
         ):
             raise RecoveryError("A current post-backup deletion ledger is required")
     except (ValueError, KeyError):
         raise RecoveryError("Invalid deletion ledger") from None
+    if manifest["head"] == "0023":
+        from ada.history import check_ledger
+
+        check_ledger(ledger, manifest["deletion_ledger"])
     if not re.fullmatch(r"ada_restore_[a-z0-9_]{1,40}", target_database):
         raise RecoveryError("Target must be a new ada_restore_* database")
     source = make_url(url)
     if target_database == source.database:
         raise RecoveryError("Restore cannot target the configured database")
     pg_environment(url)  # Reject query/credential ambiguity before creating anything.
+    if manifest["head"] == "0023":
+        # A post-snapshot timestamp alone cannot prove this is the newest ledger.
+        # Refuse recovery if the independent deletion floor cannot be established.
+        floor_engine = create_engine(url, connect_args={"connect_timeout": 5})
+        try:
+            with floor_engine.connect().execution_options(
+                isolation_level="REPEATABLE READ"
+            ) as current:
+                check_ledger(ledger, deletion_ledger(current))
+        finally:
+            floor_engine.dispose()
     admin = create_engine(source.set(database="postgres"), isolation_level="AUTOCOMMIT")
     try:
         with admin.connect() as conn:
@@ -394,12 +435,12 @@ def restore(url, pg_bin, target_database, artifact, ledger_path, password):
                 text("UPDATE device_credentials SET revoked_at=COALESCE(revoked_at, :now)"),
                 {"now": now_ms()},
             )
-            if manifest["head"] in ("0021", "0022"):
+            if manifest["head"] in ("0021", "0022", "0023"):
                 conn.execute(
                     text("UPDATE edge_devices SET revoked_at=:now, revision=revision+1"),
                     {"now": now_ms()},
                 )
-            if manifest["head"] in ("0016", "0017", "0018", "0019", "0020", "0021", "0022"):
+            if manifest["head"] in ("0016", "0017", "0018", "0019", "0020", "0021", "0022", "0023"):
                 conn.execute(text("UPDATE password_credentials SET verifier=NULL"))
                 conn.execute(
                     text("UPDATE login_sessions SET revoked_at=COALESCE(revoked_at, :now)"),
@@ -408,7 +449,7 @@ def restore(url, pg_bin, target_database, artifact, ledger_path, password):
         if restored_inventory != manifest["tables"]:
             raise RecoveryError("Restored row hashes/counts differ; credentials quarantined")
         with engine.begin() as conn:
-            if manifest["head"] in ("0017", "0018", "0019", "0020", "0021", "0022"):
+            if manifest["head"] in ("0017", "0018", "0019", "0020", "0021", "0022", "0023"):
                 # Restored consent is not authority to resume offering questions.
                 # Verify original hashes first, then require fresh owner opt-in.
                 conn.execute(
@@ -417,7 +458,7 @@ def restore(url, pg_bin, target_database, artifact, ledger_path, password):
                     ),
                     {"now": now_ms()},
                 )
-            if manifest["head"] in ("0018", "0019", "0020", "0021", "0022"):
+            if manifest["head"] in ("0018", "0019", "0020", "0021", "0022", "0023"):
                 conn.execute(
                     text(
                         "UPDATE schedule_consents SET enabled=false, revision=revision+1, updated_at=:now"
@@ -435,7 +476,7 @@ def restore(url, pg_bin, target_database, artifact, ledger_path, password):
                         "UPDATE schedule_occurrences SET status='suppressed', reason='restored_quarantine', lease_until=NULL, lease_token=NULL WHERE status IN ('queued','running')"
                     )
                 )
-            if manifest["head"] in ("0019", "0020", "0021", "0022"):
+            if manifest["head"] in ("0019", "0020", "0021", "0022", "0023"):
                 conn.execute(
                     text(
                         "UPDATE reflection_policies SET enabled=false, settings=jsonb_set(settings::jsonb, '{enabled}', 'false')::json, revision=revision+1, last_decision='restored_quarantine', updated_at=:now"
@@ -495,6 +536,10 @@ def restore(url, pg_bin, target_database, artifact, ledger_path, password):
                         )
                     )
                     conn.execute(DeletionJob.__table__.insert().values(**entry))
+            if manifest["head"] == "0023":
+                from ada.history import History
+
+                History().recover(conn, manifest.get("history_keys"), password, ledger)
     finally:
         engine.dispose()
     return {

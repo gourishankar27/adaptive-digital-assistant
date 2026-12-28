@@ -430,6 +430,10 @@ def create_app(settings=None, provider=None, sessions=None):
     from ada.work_api import work_router
 
     app.include_router(work_router(app.state.work, current_user, error_responses))
+    from ada.coaching import Coach, coaching_router
+
+    app.state.coaching = Coach(app.state.work, settings)
+    app.include_router(coaching_router(app.state.coaching, current_user, error_responses))
     from ada.edge_api import edge_router
 
     app.include_router(edge_router(app.state.edge, current_user, error_responses))

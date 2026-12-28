@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.serialization.encodeToString
 
 data class WorkDraft(val scope: UUID, val item: UUID, val body: WorkWriteDto) { override fun toString() = "WorkDraft(redacted)" }
-data class WorkState(val supported: Boolean = false, val busy: Boolean = false,
+data class WorkState(val coachEnabled: Boolean = false, val coach: CoachDetail? = null, val supported: Boolean = false, val busy: Boolean = false,
     val scopes: List<ScopeDto> = emptyList(), val scope: UUID? = null, val offset: Int = 0,
     val items: List<WorkItemDto> = emptyList(), val draft: WorkDraft? = null, val preview: WorkPreviewDto? = null,
     val selected: Map<UUID, UUID> = emptyMap(), val brief: WorkBriefDto? = null,
@@ -26,8 +26,8 @@ class WorkController(private val api: AdaApi, private val store: SessionStore, p
     private fun update(f: (WorkState) -> WorkState) { mutable.value = f(state.value) }
     private fun current(e: Long) = e == epoch && owner != null
     fun reset() { epoch++; sequence++; jobs.toList().forEach { it.cancel() }; jobs.clear(); connection = null; owner = null; cooldown = 0; mutable.value = WorkState() }
-    fun observeForeground(active: Boolean) { foreground = active; sequence++; update { it.copy(busy = false) }; if (active && visible) refresh() }
-    fun observeVisible(active: Boolean) { if (visible == active) return; visible = active; sequence++; update { it.copy(busy = false) }; if (active) refresh() }
+    fun observeForeground(active: Boolean) { foreground = active; sequence++; update { it.copy(busy = false, coach = null) }; if (active && visible) refresh() }
+    fun observeVisible(active: Boolean) { if (visible == active) return; visible = active; sequence++; update { it.copy(busy = false, coach = null) }; if (active) refresh() }
     private fun launch(block: suspend (ConnectionCredential, SessionIdentity, Long) -> Unit) {
         val c = connection ?: return; val who = owner ?: return; val e = epoch
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -51,7 +51,7 @@ class WorkController(private val api: AdaApi, private val store: SessionStore, p
         }) }; return null
     }
     fun setVerifiedSession(c: ConnectionCredential, who: SessionIdentity, caps: CapabilitiesDto) {
-        reset(); connection = c; owner = who; update { it.copy(supported = caps.work_protocol == WORK_PROTOCOL) }
+        reset(); connection = c; owner = who; update { it.copy(supported = caps.work_protocol == WORK_PROTOCOL, coachEnabled = caps.work_protocol == WORK_PROTOCOL && caps.goal_coaching == COACH_PROTOCOL) }
         if (!state.value.supported) return
         launch { conn, identity, e ->
             val saved = store.workJournal(identity)?.operations.orEmpty(); if (!current(e)) return@launch
@@ -82,8 +82,8 @@ class WorkController(private val api: AdaApi, private val store: SessionStore, p
             update { it.copy(items = rows, questionPolicy = q, schedulePolicy = p, schedules = schedules, busy = false) }
         }
     }
-    fun selectScope(id: UUID) { if (state.value.scopes.none { it.id == id }) return; sequence++; update { it.copy(scope = id, offset = 0, items = emptyList(), draft = null, preview = null, brief = null, history = emptyList(), historyItem = null, reminder = null, busy = false) }; refresh() }
-    fun page(next: Boolean) { val offset = (state.value.offset + if (next) 50 else -50).coerceIn(0,150); sequence++; update { it.copy(offset = offset, items = emptyList(), busy = false) }; refresh() }
+    fun selectScope(id: UUID) { if (state.value.scopes.none { it.id == id }) return; sequence++; update { it.copy(scope = id, coach = null, offset = 0, items = emptyList(), draft = null, preview = null, brief = null, history = emptyList(), historyItem = null, reminder = null, busy = false) }; refresh() }
+    fun page(next: Boolean) { val offset = (state.value.offset + if (next) 50 else -50).coerceIn(0,150); sequence++; update { it.copy(offset = offset, coach = null, items = emptyList(), busy = false) }; refresh() }
     fun begin(kind: String = "task") { val selected = state.value.scope ?: return; sequence++; update { it.copy(draft = WorkDraft(selected, UUID.randomUUID(), WorkWriteDto(UUID.randomUUID(),0,WorkFieldsDto(kind,""))), preview = null, busy = false) } }
     fun edit(row: WorkItemDto) { sequence++; update { it.copy(draft = WorkDraft(row.scope_id,row.id,WorkWriteDto(UUID.randomUUID(),row.revision,row.fields)), preview = null, busy = false) } }
     fun fields(value: WorkFieldsDto) { val draft = state.value.draft ?: return; if (state.value.pending.any { it.operationId == draft.body.operation_id }) return; sequence++; update { it.copy(draft = draft.copy(body = draft.body.copy(fields = value, preview_hash = null)), preview = null, busy = false) } }
@@ -153,11 +153,65 @@ class WorkController(private val api: AdaApi, private val store: SessionStore, p
         store.removeWorkOperation(who,op.operationId); if (!current(e)) return
         pending(who,e); if (visible && foreground) update { it.copy(brief = result, busy = false) }
     }
+    fun inspectCoaching(row: WorkItemDto) {
+        if (!state.value.coachEnabled || !visible || !foreground || state.value.scope != row.scope_id ||
+            row.fields.kind != "goal" || state.value.busy) return
+        val query = ++sequence
+        update { it.copy(coach = null, busy = true) }
+        launch { c, _, e ->
+            val result = api.coaching(c, row.id)
+            if (!current(e) || query != sequence || !visible || !foreground) return@launch
+            val detail = accept(result, e) ?: return@launch
+            require(detail.matches(row.id, row.scope_id, c.dataEpoch) && detail.work_revision == row.revision)
+            update { it.copy(coach = detail, busy = false) }
+        }
+    }
+
+    fun changeCoaching(row: WorkItemDto, action: String, settings: CoachSettings? = null) {
+        val state = state.value
+        val current = state.coach ?: return
+        if (!state.coachEnabled || state.scope != row.scope_id || row.revision != current.work_revision ||
+            !current.matches(row.id, row.scope_id, connection?.dataEpoch) ||
+            state.pending.any { it.itemId == row.id && it.kind == "coach" }) return
+        val body = CoachChange(UUID.randomUUID(), row.scope_id, current.epoch, current.sequence,
+            current.revision, row.revision, action, settings, settings != null)
+        if (body.valid()) queue(WorkPending(body.operation_id, "coach", adaJson.encodeToString(body), row.scope_id, row.id))
+    }
+
+    private suspend fun reconcileCoach(c: ConnectionCredential, who: SessionIdentity, op: WorkPending, e: Long, write: Boolean) {
+        if (!current(e) || !state.value.coachEnabled || (write && (!foreground || !visible))) {
+            if (current(e)) update { it.copy(busy = false) }
+            return
+        }
+        val item = requireNotNull(op.itemId)
+        val change = adaJson.decodeFromString<CoachChange>(op.body)
+        require(change.valid() && change.scope_id == op.scopeId && change.operation_id == op.operationId &&
+            (c.dataEpoch == null || c.dataEpoch == change.expected_epoch))
+        val query = sequence
+        val response = if (write) api.coachingChange(c, op) else api.coaching(c, item)
+        val confirmed = accept(response, e) ?: return
+        if (!current(e)) return
+        val agrees = confirmed.matches(item, change.scope_id, change.expected_epoch) &&
+            confirmed.last_operation == change.operation_id && confirmed.sequence == change.expected_sequence &&
+            confirmed.revision == change.expected_revision + 1 && confirmed.work_revision == change.expected_work_revision
+        if (agrees) {
+            store.removeWorkOperation(who, op.operationId)
+            if (!current(e)) return
+            pending(who,e)
+        }
+        if (!current(e) || query != sequence || !visible || !foreground || state.value.scope != change.scope_id) return
+        update { it.copy(busy = false, coach = if (agrees) confirmed else null,
+            notice = if (agrees) "Coaching preference confirmed. Your goal is unchanged."
+            else "Coaching result unconfirmed. Check the current agreement before retrying.") }
+    }
+
     private suspend fun check(c: ConnectionCredential, who: SessionIdentity, op: WorkPending, e: Long) {
+        if (op.kind == "coach") { reconcileCoach(c, who, op, e, false); return }
         if (op.kind == "brief") { when(val r = api.workBrief(c,op.operationId)) { is ApiResult.Success -> ackBrief(who,op,r.value,e,explicit=true); is ApiResult.Failure -> if (r.reason != ApiFailure.NotFound) accept(r,e) }; return }
         when(val r = api.workReceipt(c,op.operationId)) { is ApiResult.Success -> ack(who,op,r.value,e); is ApiResult.Failure -> if (r.reason != ApiFailure.NotFound) accept(r,e) else if (current(e)) update { it.copy(busy = false, notice = "No saved receipt. Retry explicitly with the original operation or discard only its local recovery record.") } }
     }
     private suspend fun submit(c: ConnectionCredential, who: SessionIdentity, op: WorkPending, e: Long) {
+        if (op.kind == "coach") { reconcileCoach(c, who, op, e, true); return }
         if (op.kind == "brief") { when(val r = api.workCreateBrief(c,op)) { is ApiResult.Success -> ackBrief(who,op,r.value,e); is ApiResult.Failure -> accept(r,e) }; return }
         when(val r = api.workWrite(c,op)) { is ApiResult.Success -> ack(who,op,r.value,e); is ApiResult.Failure -> accept(r,e) }
     }

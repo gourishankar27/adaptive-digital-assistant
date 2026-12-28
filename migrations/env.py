@@ -9,6 +9,7 @@ from ada import (  # noqa: F401
     embedding_models,
     entity_models,
     expression_models,
+    history_models,
     learning_models,
     login_models,
     long_voice,

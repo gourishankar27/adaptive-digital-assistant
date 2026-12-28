@@ -8,6 +8,7 @@ from ada import (  # noqa: F401
     embedding_models,
     entity_models,
     expression_models,
+    history_models,
     learning_models,
     login_models,
     long_voice,
@@ -23,6 +24,8 @@ from ada.errors import ServiceError
 from ada.models import Base
 
 CONTENT_TABLES = (
+    "history_keys",
+    "history_records",
     "long_voice_inputs",
     "edge_devices",
     "edge_proposals",
@@ -91,6 +94,7 @@ CONTENT_TABLES = (
 
 SECURITY_METADATA_TABLES = frozenset(
     {
+        "history_erasures",
         "device_credentials",
         "deletion_previews",
         "deletion_jobs",
