@@ -61,8 +61,16 @@ class PasswordRefreshCoordinator(private val now:()->Long=System::currentTimeMil
                 val pending=StoredCredential(current.identity,current.token,current.dataEpoch,true,true,current.loginSessionId)
                 if(!store.replaceCredential(current,pending)) return@withContext ApiResult.Failure(ApiFailure.Unauthorized)
                 val response=api.refreshLogin(current.identity.server,current.token,debug)
-                if(response !is ApiResult.Success) { cached=null; return@withContext response }
-                val result=response.value
+                if (response is ApiResult.Failure) {
+                    cached = null
+                    if (response.refreshDelivery == RefreshDelivery.NotSent &&
+                        !store.replaceCredential(pending, current)) {
+                        // A sign-out or newer family won the race. Never recreate saved state.
+                        return@withContext ApiResult.Failure(ApiFailure.Unauthorized)
+                    }
+                    return@withContext response
+                }
+                val result = (response as ApiResult.Success).value
                 if(result.refresh_token==current.token || result.access_expires_at<=now() || result.expires_at<result.access_expires_at ||
                     (current.loginSessionId!=null && current.loginSessionId!=result.session_id)) return@withContext ApiResult.Failure(ApiFailure.IncompatibleContract)
                 val access=ConnectionCredential.parse(current.identity.server,result.access_token,debug) ?: return@withContext ApiResult.Failure(ApiFailure.IncompatibleContract)

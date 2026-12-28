@@ -44,9 +44,23 @@ class ConnectionCredential private constructor(val server: HttpUrl, internal val
     }
 }
 
+/** Local transport evidence only. Never derive NotSent from an HTTP status or response body. */
+enum class RefreshDelivery { Unknown, NotSent, Rejected }
+
+internal fun refreshFailure(error: IOException, headersStarted: Boolean): ApiResult.Failure {
+    val unsent = !headersStarted && (error is java.net.ConnectException ||
+        error is java.net.UnknownHostException || error is javax.net.ssl.SSLHandshakeException)
+    return ApiResult.Failure(connectionFailure(error), refreshDelivery =
+        if (unsent) RefreshDelivery.NotSent else RefreshDelivery.Unknown)
+}
+
 sealed interface ApiResult<out T> {
     data class Success<T>(val value: T) : ApiResult<T>
-    data class Failure(val reason: ApiFailure, val code: String? = null) : ApiResult<Nothing>
+    data class Failure(
+        val reason: ApiFailure,
+        val code: String? = null,
+        val refreshDelivery: RefreshDelivery = RefreshDelivery.Unknown,
+    ) : ApiResult<Nothing>
 }
 sealed interface ApiFailure {
     data object Unauthorized : ApiFailure
@@ -325,15 +339,25 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
     }
     override suspend fun refreshLogin(server: String, refresh: String, allowDebugHttp: Boolean): ApiResult<PasswordSessionDto> {
         val origin = serverOrigin(server, allowDebugHttp) ?: return ApiResult.Failure(ApiFailure.Validation)
-        val ready = serverProbe.check(origin); if (ready is ApiResult.Failure) return ready
+        val ready = serverProbe.check(origin)
+        if (ready is ApiResult.Failure) return ready.copy(refreshDelivery = RefreshDelivery.NotSent)
         return authentication(origin, "refresh", adaJson.encodeToString(RefreshLoginInput(refresh)))
     }
     private suspend fun authentication(origin: HttpUrl, route: String, body: String): ApiResult<PasswordSessionDto> = withContext(Dispatchers.IO) {
+        val started = java.util.concurrent.atomic.AtomicBoolean(false)
+        val transport = if (route != "refresh") client else client.newBuilder()
+            .eventListener(object : okhttp3.EventListener() {
+                override fun requestHeadersStart(call: okhttp3.Call) { started.set(true) }
+            }).build()
         try {
             val request = Request.Builder().url(origin.newBuilder().addPathSegments("v1/auth/$route").build())
                 .header("Accept", "application/json").post(oneShotJsonBody(body)).build()
-            client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) return@withContext sanitizedFailure(response)
+            transport.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    val failure = sanitizedFailure(response)
+                    return@withContext if (route == "refresh" && response.code in setOf(401, 403))
+                        failure.copy(refreshDelivery = RefreshDelivery.Rejected) else failure
+                }
                 val text = response.peekBody(8193).string()
                 if (text.toByteArray().size > 8192) return@withContext ApiResult.Failure(ApiFailure.IncompatibleContract)
                 val result = adaJson.decodeFromString<PasswordSessionDto>(text)
@@ -342,8 +366,11 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
                     return@withContext ApiResult.Failure(ApiFailure.IncompatibleContract)
                 ApiResult.Success(result)
             }
-        } catch (error: IOException) { ApiResult.Failure(connectionFailure(error)) }
-        catch (_: IllegalArgumentException) { ApiResult.Failure(ApiFailure.IncompatibleContract) }
+        } catch (error: IOException) {
+            // Never infer non-delivery from a timeout, reset, cancellation or malformed response.
+            if (route == "refresh") refreshFailure(error, started.get())
+            else ApiResult.Failure(connectionFailure(error))
+        } catch (_: IllegalArgumentException) { ApiResult.Failure(ApiFailure.IncompatibleContract) }
     }
     override suspend fun changePassword(connection: ConnectionCredential, old: String, replacement: String) = call<AuthAcknowledgementDto>(connection, "auth/password", adaJson.encodeToString(PasswordChangeInput(old, replacement)))
     override suspend fun logoutSession(connection: ConnectionCredential, all: Boolean) = call<AuthAcknowledgementDto>(connection, if (all) "auth/logout-all" else "auth/logout", "{}")

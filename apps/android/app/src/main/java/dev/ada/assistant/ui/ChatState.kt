@@ -18,6 +18,8 @@ data class ChatState(
     val destination: ChatDestination = ChatDestination.Connect,
     val account: AccountSummary? = null, val capabilities: CapabilitiesDto? = null,
     val connecting: Boolean = false,
+    val connectionBanner: String? = null,
+    val canRetryConnection: Boolean = false,
     val conversations: ChatPage<ConversationDto> = ChatPage(),
     val profiles: ChatPage<PersonalityDto> = ChatPage(), val scopes: ChatPage<ScopeDto> = ChatPage(),
     val conversation: ConversationDto? = null, val events: ChatPage<EventDto> = ChatPage(),

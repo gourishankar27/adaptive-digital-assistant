@@ -13,6 +13,15 @@ import org.junit.Before
 import org.junit.Test
 
 class HttpAdaApiTest {
+    @Test fun preHeaderConnectionProofDoesNotIncludeAmbiguousNetworkErrors() {
+        val connect = java.net.ConnectException()
+        assertEquals(RefreshDelivery.NotSent, refreshFailure(connect, false).refreshDelivery)
+        for (exception in listOf(connect, java.net.UnknownHostException(), javax.net.ssl.SSLHandshakeException("test")))
+            assertEquals(RefreshDelivery.Unknown, refreshFailure(exception, true).refreshDelivery)
+        for (exception in listOf(java.net.SocketTimeoutException(), java.io.IOException(), java.net.SocketException()))
+            assertEquals(RefreshDelivery.Unknown, refreshFailure(exception, false).refreshDelivery)
+    }
+
     @Test fun historyErrorsPreserveKnownLegacyCodesOnly() = runTest {
         for (code in listOf("stream_history_limit", "voice_history_limit", "long_voice_history_limit", "unknown_detail")) {
             server.enqueue(MockResponse().setResponseCode(413).setBody("""{"detail":"$code"}"""))

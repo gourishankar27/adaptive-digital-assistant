@@ -91,9 +91,32 @@ A password, login name, VPN identity or personality never grants monitoring.
    Revoking the current family returns to sign-in. CLI/device credentials have
    their separate existing explicit rotation/revocation controls.
 
-The v12 encrypted record reads releasedv1–v11 records. Server/owner switches,
-unauthorized access, unusable storage or changed data epochs clear private state;
-recovery identity is never authority. Lost Keystore keys require reconnecting.
+### Offline launch and retry
+
+A public readiness check sends no credentials. The shared session coordinator
+persists a pending marker before attempting a rotation. It undoes that marker
+only for a failed preflight or a proven DNS, connection or TLS handshake failure
+before request headers started, and only if the same saved credential still
+holds the marker. A response from the server cannot claim non-delivery.
+Timeouts after dispatch, interrupted verification, lost responses and failed
+storage commits require sign-in. The server's refresh-token reuse detection
+and the one-shot, no-redirect POST are unchanged.
+
+**Server offline** and **Server starting** offer Retry. There are up to three
+foreground reconnects at 2, 8 and 30 seconds. The Android network-state permission
+lets a network transition bring a pending retry forward. No SSID, location or
+network history is needed. **Connection cannot be verified** and **Sign in
+again** stop automatic retries. A failed renewal during recording stops the mic.
+
+Android reads v1–v19 encrypted sessions. A session containing the most recent
+unsent typed draft uses v20. After 300 ms without edits, the draft is stored
+in the encrypted recovery file outside platform backup. A sudden process kill
+before that write can lose the latest edit. Opening the same conversation
+requires fresh owner, server, epoch and scope checks before display. A draft
+cannot be sent by recovery. Reserving matching text transfers it to the existing
+pending journal. The separate approved voice draft has its own rules. Account
+changes and sign-out clear local private recovery. Lost Keystore keys require
+reconnecting.
 
 ## Admin browser
 

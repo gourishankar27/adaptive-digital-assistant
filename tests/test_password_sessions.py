@@ -313,3 +313,24 @@ def test_password_reset_recovers_a_full_session_history(harness):
     service.set_password(h["a_id"], "alice", PASSWORD)
     assert login(h).status_code == 200
     assert len(service.list(h["a_id"])) == 128
+
+
+def test_credential_free_readiness_does_not_rotate_or_consume_refresh(harness):
+    h = harness
+    setup(h)
+    first = login(h).json()
+    for _ in range(3):
+        response = h["client"].get("/health/ready")
+        assert response.status_code == 200
+        assert "set-cookie" not in response.headers
+        assert set(response.json()) == {"status", "schema"}
+    second = h["client"].post("/v1/auth/refresh", json={"refresh_token": first["refresh_token"]})
+    assert second.status_code == 200
+    assert second.json()["session_id"] == first["session_id"]
+    assert second.json()["refresh_token"] != first["refresh_token"]
+    assert (
+        h["client"]
+        .get("/v1/me", headers={"Authorization": "Bearer " + second.json()["access_token"]})
+        .status_code
+        == 200
+    )

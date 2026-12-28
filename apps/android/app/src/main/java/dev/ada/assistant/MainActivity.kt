@@ -29,8 +29,32 @@ class MainActivity : ComponentActivity() {
     override fun onResume() { super.onResume(); chatModel?.voice?.observeForeground(true) }
     override fun onPause() { chatModel?.voice?.observeForeground(false); super.onPause() }
     override fun onDestroy() { chatModel?.voice?.detachAudio(); super.onDestroy() }
-    override fun onStart() { super.onStart(); chatModel?.observeForeground(true) }
-    override fun onStop() { chatModel?.voice?.permissionHostStopped(); chatModel?.observeForeground(false); super.onStop() }
+    private var networkObserver: android.net.ConnectivityManager.NetworkCallback? = null
+
+    override fun onStart() {
+        super.onStart()
+        chatModel?.observeForeground(true)
+        val manager = getSystemService(android.net.ConnectivityManager::class.java) ?: return
+        val callback = object : android.net.ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: android.net.Network) {
+                val active = this
+                runOnUiThread { if (networkObserver === active) chatModel?.connectionAvailable() }
+            }
+        }
+        // Transitions only. No network names, addresses, SSIDs or location are collected.
+        runCatching { manager.registerDefaultNetworkCallback(callback) }
+            .onSuccess { networkObserver = callback }
+    }
+
+    override fun onStop() {
+        networkObserver?.let { callback ->
+            networkObserver = null
+            runCatching { getSystemService(android.net.ConnectivityManager::class.java)?.unregisterNetworkCallback(callback) }
+        }
+        chatModel?.voice?.permissionHostStopped()
+        chatModel?.observeForeground(false)
+        super.onStop()
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         val initial = AppearancePreferences(applicationContext).load()
         val systemDark = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES

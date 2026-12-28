@@ -37,6 +37,32 @@ private class MemorySessionKeys : SessionKeys {
 }
 
 class SecureSessionStoreTest {
+    @Test fun unsentDraftIsEncryptedAndBoundAcrossRotationAndRestart() = runTest {
+        val disk = MemorySessionDisk()
+        val keys = MemorySessionKeys()
+        val s = store(disk, keys)
+        val original = StoredCredential(identity,"initial-fixture",3,true,false,UUID.randomUUID())
+        s.saveCredential(original)
+        val draft = ComposerDraft(identity,3,message().conversationId,UUID.randomUUID(),"unsubmitted synthetic draft")
+        s.saveComposerDraft(draft)
+        assertFalse(disk.bytes!!.toString(Charsets.UTF_8).contains(draft.text))
+        assertFalse(draft.toString().contains(draft.text))
+        val pending = StoredCredential(identity,original.token,3,true,true,original.loginSessionId)
+        assertTrue(s.replaceCredential(original,pending))
+        assertTrue(s.replaceCredential(pending,original))
+        assertEquals(draft,store(disk,keys).composerDraft(identity,3))
+        assertNull(s.composerDraft(identity,4))
+        assertNull(s.composerDraft(SessionIdentity(identity.server,UUID.randomUUID()),3))
+        s.savePending(message(body = ChatInputDto(UUID.randomUUID(),draft.text)))
+        assertNull(s.composerDraft(identity,3))
+        s.saveComposerDraft(draft.copy(text = "independent later edit"))
+        s.saveCredential(StoredCredential(identity, "rotated-demo",4,true))
+        assertNull(s.composerDraft(identity,4))
+        assertThrows(SessionStorageException::class.java) {
+            kotlinx.coroutines.runBlocking { s.saveComposerDraft(draft) }
+        }
+    }
+
     @Test fun workJournalIsEncryptedExactBoundedAndCannotMasqueradeAsV16() = runTest {
         val disk = MemorySessionDisk(); val keys = MemorySessionKeys(); val s = store(disk, keys)
         s.saveCredential(credential()); s.savePending(message())

@@ -24,6 +24,13 @@ private class MemorySessionStore : SessionStore {
     override suspend fun voiceDraft(identity: SessionIdentity) = voice?.takeIf { it.identity == identity }
     override suspend fun saveVoiceDraft(draft: VoiceDraft) { if (failJournal) throw SessionStorageException(); voice = draft }
     override suspend fun removeVoiceDraft(identity: SessionIdentity, transcript: UUID) { if (voice?.identity == identity && voice?.transcript?.transcript_id == transcript) voice = null }
+    var composer: ComposerDraft? = null
+    override suspend fun composerDraft(identity: SessionIdentity, dataEpoch: Long) =
+        composer?.takeIf { it.identity == identity && it.dataEpoch == dataEpoch }
+    override suspend fun saveComposerDraft(draft: ComposerDraft) {
+        if (credential?.identity == draft.identity && credential?.dataEpoch == draft.dataEpoch)
+            composer = draft.takeIf { it.text.isNotEmpty() }
+    }
     var credential: StoredCredential? = null
     var journal: PendingMessage? = null
     var failJournal = false
@@ -38,7 +45,7 @@ private class MemorySessionStore : SessionStore {
     }
     override suspend fun clear() {
         if (failClear) error("Synthetic cleanup failure")
-        credential = null; journal = null; writes += "clear"
+        credential = null; composer = null; journal = null; writes += "clear"
     }
     override suspend fun pending(identity: SessionIdentity) = journal?.takeIf { it.identity == identity }
     override suspend fun savePending(message: PendingMessage) {
@@ -92,12 +99,14 @@ private class ChatApiMock(val store: MemorySessionStore) : AdaApi by unsupported
     override suspend fun refreshLogin(server: String, refresh: String, allowDebugHttp: Boolean): ApiResult<PasswordSessionDto> {
         passwordRenewals++
         passwordRefreshGate?.await()
+        probeFailure?.let { return ApiResult.Failure(it,refreshDelivery=RefreshDelivery.NotSent) }
         if(passwordRefreshUnavailable) return ApiResult.Failure(ApiFailure.Unreachable)
         return passwordLogin(server, "", "", allowDebugHttp)
     }
     override suspend fun logoutSession(connection: ConnectionCredential, all: Boolean): ApiResult<AuthAcknowledgementDto> { passwordLogouts++; return ApiResult.Success(AuthAcknowledgementDto("signed_out")) }
 
     val voicePosts = mutableListOf<ReviewedVoiceInputDto>()
+    var probeFailure: ApiFailure? = null
     var voiceReject = false
     var historyError: String? = null
     override suspend fun voiceInputs(connection: ConnectionCredential, conversation: UUID) = ApiResult.Success(emptyList<VoiceLineageDto>())
@@ -261,6 +270,87 @@ class ChatViewModelTest {
         assertEquals(0, api.passwordRenewals)
         vm.logout(); runCurrent()
     }
+    @Test fun offlineColdStartRetryRecoversOnlyVerifiedDraftAndNeverPosts() = runTest {
+        val store = MemorySessionStore()
+        val api = ChatApiMock(store)
+        val vm = ChatViewModel(api, store, true)
+        vm.passwordLogin("http://localhost:8000", "synthetic-user", "Public synthetic passphrase")
+        runCurrent()
+        vm.openConversation(conversation.id)
+        runCurrent()
+        vm.updateDraft("synthetic unsent")
+        advanceTimeBy(500)
+        runCurrent()
+        vm.observeForeground(false)
+        api.probeFailure = ApiFailure.Unreachable
+        val restarted = ChatViewModel(api,store,true)
+        restarted.restore()
+        runCurrent()
+        assertNull(restarted.state.value.account)
+        assertEquals("Server offline",restarted.state.value.connectionBanner)
+        assertTrue(restarted.state.value.canRetryConnection)
+        assertFalse(store.credential!!.refreshPending)
+        assertTrue(restarted.state.value.draft.isEmpty())
+        api.probeFailure = ApiFailure.ServerNotReady
+        restarted.retryConnection()
+        runCurrent()
+        assertEquals("Server starting", restarted.state.value.connectionBanner)
+        api.probeFailure = null
+        restarted.connectionAvailable()
+        advanceTimeBy(2000)
+        runCurrent()
+        assertNotNull(restarted.state.value.account)
+        assertFalse(restarted.state.value.canRetryConnection)
+        restarted.openConversation(conversation.id)
+        runCurrent()
+        assertEquals("synthetic unsent", restarted.state.value.draft)
+        assertTrue(api.sent.isEmpty())
+        restarted.observeForeground(false)
+    }
+
+    @Test fun reconnectStopsAfterThreeDelaysAndLogoutCancelsIt() = runTest {
+        val store = MemorySessionStore()
+        val api = ChatApiMock(store)
+        val vm = ChatViewModel(api, store, true)
+        vm.passwordLogin("http://localhost:8000", "synthetic-user", "Public synthetic passphrase")
+        runCurrent()
+        api.probeFailure = ApiFailure.Unreachable
+        vm.renewSession()
+        advanceTimeBy(120000)
+        runCurrent()
+        assertEquals(4,api.passwordRenewals)
+        assertTrue(vm.state.value.canRetryConnection)
+        vm.connectionAvailable()
+        vm.disconnect()
+        advanceTimeBy(120000)
+        runCurrent()
+        assertNull(store.credential)
+        assertEquals(4,api.passwordRenewals)
+    }
+
+    @Test fun unverifiedOrUncertainRefreshNeverSchedulesRetry() = runTest {
+        for (failure in listOf(ApiFailure.Tls, null)) {
+            val store = MemorySessionStore()
+            val api = ChatApiMock(store)
+            val vm = ChatViewModel(api, store, true)
+            vm.passwordLogin("http://localhost:8000", "synthetic-user", "Public synthetic passphrase")
+            runCurrent()
+            api.passwordRefreshUnavailable = true
+            api.probeFailure = failure
+            vm.renewSession()
+            advanceTimeBy(120000)
+            runCurrent()
+            assertEquals(if (failure==null) "Sign in again" else "Connection cannot be verified", vm.state.value.connectionBanner)
+            assertFalse(vm.state.value.canRetryConnection)
+            assertEquals(failure==null,store.credential!!.refreshPending)
+            vm.retryConnection()
+            vm.connectionAvailable()
+            advanceTimeBy(120000)
+            runCurrent()
+            assertEquals(1,api.passwordRenewals)
+        }
+    }
+
     @Test fun passwordLoginReopenRenewLogoutNeverStoresAccessOrReplaysMessages() = runTest {
         val store = MemorySessionStore(); val api = ChatApiMock(store); val vm = ChatViewModel(api, store, true)
         vm.passwordLogin("http://localhost:8000", "synthetic-user", "Public synthetic passphrase"); runCurrent()
@@ -347,6 +437,29 @@ class ChatViewModelTest {
         assertEquals(1,api.passwordRenewals);assertTrue(recorder.cancels>cancelled);assertNull(vm.state.value.account)
         assertTrue(api.sent.isEmpty());assertTrue(api.voicePosts.isEmpty())
     }
+    @Test fun readinessFailureDuringCaptureStopsAudioWithoutSpendingLogin() = runTest {
+        val (vm,api,recorder) = continuousPasswordCapture()
+        assertTrue(vm.requestVoiceRecording())
+        vm.voice.permissionResult(true)
+        runCurrent()
+        recorder.callback!!.ready()
+        runCurrent()
+        val before = recorder.cancels
+        api.probeFailure = ApiFailure.Unreachable
+        vm.renewSession()
+        runCurrent()
+        assertTrue(recorder.cancels > before)
+        assertNull(vm.state.value.account)
+        assertTrue(vm.state.value.canRetryConnection)
+        api.probeFailure = null
+        vm.retryConnection()
+        runCurrent()
+        assertNotNull(vm.state.value.account)
+        assertFalse(vm.voice.captureActive)
+        assertTrue(api.voicePosts.isEmpty())
+        vm.observeForeground(false)
+    }
+
     @Test fun stalledRenewalStopsAtExpiryAndLateResponseCannotRestoreCapture()=runTest {
         val(vm,api,recorder)=continuousPasswordCapture(2500)
         assertTrue(vm.requestVoiceRecording());vm.voice.permissionResult(true);runCurrent();recorder.callback!!.ready();runCurrent()

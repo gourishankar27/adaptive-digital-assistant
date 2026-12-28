@@ -23,10 +23,11 @@ private class RefreshStore : SessionStore {
 }
 private fun unexpectedRefreshApi()=java.lang.reflect.Proxy.newProxyInstance(AdaApi::class.java.classLoader,arrayOf(AdaApi::class.java)) { _,method,_ -> error("Unexpected ${method.name}") } as AdaApi
 private class RefreshApi(private val owner:UUID) : AdaApi by unexpectedRefreshApi() {
-    var calls=0; var gate:CompletableDeferred<Unit>?=null; var unknown=false; var beforeReturn:(()->Unit)?=null
+    var calls=0; var gate:CompletableDeferred<Unit>?=null; var unknown=false; var failure: ApiResult.Failure? = null; var beforeReturn:(()->Unit)?=null
     val result=PasswordSessionDto("public-access-new","public-refresh-new",UUID.randomUUID(),1000000,2000000)
     override suspend fun refreshLogin(server:String,refresh:String,allowDebugHttp:Boolean):ApiResult<PasswordSessionDto> {
         calls++; gate?.await(); beforeReturn?.invoke()
+        failure?.let { return it }
         return if(unknown) ApiResult.Failure(ApiFailure.Unreachable) else ApiResult.Success(result)
     }
     override suspend fun me(connection:ConnectionCredential)=ApiResult.Success(MeDto(owner,"Public fixture",0))
@@ -36,6 +37,99 @@ private class RefreshApi(private val owner:UUID) : AdaApi by unexpectedRefreshAp
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class PasswordRefreshCoordinatorTest {
+    @Test fun unsentFailureCannotRestoreSignedOutOrReplacedCredential() = runTest {
+        val old = credential()
+        val store = RefreshStore().apply { saved = old }
+        val next = credential()
+        val api = RefreshApi(old.identity.owner).apply {
+            failure = ApiResult.Failure(ApiFailure.Dns, refreshDelivery = RefreshDelivery.NotSent)
+            beforeReturn = { store.saved = next }
+        }
+        val result = PasswordRefreshCoordinator().refresh(api, store, old, true)
+        assertTrue(result is ApiResult.Failure)
+        assertSame(next, store.saved)
+        store.saved = old
+        api.beforeReturn = { store.saved = null }
+        assertTrue(PasswordRefreshCoordinator().refresh(api, store, old, true) is ApiResult.Failure)
+        assertNull(store.saved)
+        store.saved = old
+        api.beforeReturn = { store.fail = true }
+        assertTrue(PasswordRefreshCoordinator().refresh(api, store, old, true) is ApiResult.Failure)
+        assertTrue(store.saved!!.refreshPending)
+    }
+
+    @Test fun postRotationVerificationFailureCannotClearPending() = runTest {
+        val old = credential()
+        val store = RefreshStore().apply { saved = old }
+        val api = RefreshApi(UUID.randomUUID())
+        assertTrue(PasswordRefreshCoordinator().refresh(api, store, old, true) is ApiResult.Failure)
+        assertTrue(store.saved!!.refreshPending)
+        assertTrue(PasswordRefreshCoordinator().refresh(api, store, store.saved!!, true) is ApiResult.Failure)
+        assertEquals(1, api.calls)
+    }
+
+    @Test fun failedReadinessNeverSpendsCredentialAndRestartCanRotate() = runTest {
+        val server = okhttp3.mockwebserver.MockWebServer()
+        server.start()
+        try {
+            val origin = server.url("/").newBuilder().host("127.0.0.1").build().toString()
+            val old = StoredCredential(SessionIdentity(origin, UUID.randomUUID()), "fake-old-refresh", passwordSession = true)
+            val store = RefreshStore().apply { saved = old }
+            val api = HttpAdaApi()
+            server.enqueue(okhttp3.mockwebserver.MockResponse().setResponseCode(502))
+            val failed = PasswordRefreshCoordinator().refresh(api, store, old, true)
+            assertEquals(ApiFailure.Unreachable, (failed as ApiResult.Failure).reason)
+            assertEquals(1, server.requestCount)
+            val probe = server.takeRequest()
+            assertEquals("/health/ready", probe.path)
+            assertNull(probe.getHeader("Authorization"))
+            assertEquals(0L, probe.bodySize)
+            assertTrue(store.saved!!.sameRefreshCredential(old))
+            val session = UUID.randomUUID()
+            val now = System.currentTimeMillis()
+            server.enqueue(okhttp3.mockwebserver.MockResponse().setHeader("Content-Type", "application/json")
+                .setBody("""{"status":"ready","schema":"0022"}"""))
+            server.enqueue(okhttp3.mockwebserver.MockResponse().setBody(
+                """{"access_token":"fake-new-access","refresh_token":"fake-new-refresh","session_id":"$session","access_expires_at":${now+900000},"expires_at":${now+1800000}}"""))
+            server.enqueue(okhttp3.mockwebserver.MockResponse().setHeader("Content-Type", "application/json")
+                .setBody("""{"status":"ready","schema":"0022"}"""))
+            server.enqueue(okhttp3.mockwebserver.MockResponse().setBody(
+                """{"id":"${old.identity.owner}","name":"Synthetic","data_epoch":0}"""))
+            val result = PasswordRefreshCoordinator().refresh(api, store, store.saved!!, true)
+            assertTrue(result is ApiResult.Success)
+            assertEquals(5, server.requestCount)
+            assertEquals("/health/ready", server.takeRequest().path)
+            assertEquals("/v1/auth/refresh", server.takeRequest().path)
+            assertEquals("/health/ready", server.takeRequest().path)
+            assertEquals("/v1/me", server.takeRequest().path)
+            assertEquals("fake-new-refresh", store.saved!!.token)
+            assertFalse(store.saved!!.refreshPending)
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test fun postWithoutReplyStaysPendingAndNeverReplaysOnRestart() = runTest {
+        val server = okhttp3.mockwebserver.MockWebServer()
+        server.start()
+        try {
+            val origin = server.url("/").newBuilder().host("127.0.0.1").build().toString()
+            val old = StoredCredential(SessionIdentity(origin, UUID.randomUUID()), "fake-rotation", passwordSession = true)
+            val store = RefreshStore().apply { saved = old }
+            server.enqueue(okhttp3.mockwebserver.MockResponse().setHeader("Content-Type", "application/json")
+                .setBody("""{"status":"ready","schema":"0022"}"""))
+            server.enqueue(okhttp3.mockwebserver.MockResponse().setSocketPolicy(
+                okhttp3.mockwebserver.SocketPolicy.DISCONNECT_AFTER_REQUEST))
+            val api = HttpAdaApi()
+            assertTrue(PasswordRefreshCoordinator().refresh(api, store, old, true) is ApiResult.Failure)
+            assertTrue(store.saved!!.refreshPending)
+            assertTrue(PasswordRefreshCoordinator().refresh(api, store, store.saved!!, true) is ApiResult.Failure)
+            assertEquals(2, server.requestCount)
+        } finally {
+            server.shutdown()
+        }
+    }
+
     private fun credential()=StoredCredential(SessionIdentity("https://ada.test/",UUID.randomUUID()),"public-refresh-old",passwordSession=true)
     @Test fun simultaneousUiAndServiceUseOneRotationAndPersistBeforeReturning()=runTest {
         val old=credential(); val store=RefreshStore().apply { saved=old }; val api=RefreshApi(old.identity.owner)

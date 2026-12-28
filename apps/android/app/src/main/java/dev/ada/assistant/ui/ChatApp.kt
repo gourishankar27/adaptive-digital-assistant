@@ -152,7 +152,7 @@ fun ChatApp(vm: ChatViewModel, openSettings: () -> Unit) {
             Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = AdaLayout.content).fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             when (state.destination) {
-                ChatDestination.Connect -> ChatConnect(state, vm::connect, vm::disconnect, openSettings, vm::passwordLogin)
+                ChatDestination.Connect -> ChatConnect(state, vm::connect, vm::disconnect, openSettings, vm::passwordLogin, vm::retryConnection)
                 ChatDestination.Conversations -> ConversationsScreen(state, vm)
                 ChatDestination.NewConversation -> NewConversationScreen(state, vm)
                 ChatDestination.Chat -> ConversationScreen(state, vm, typing)
@@ -204,7 +204,7 @@ private fun AppNavigation(state: ChatState, rail: Boolean, navigate: (ChatDestin
 }
 
 @Composable
-private fun ChatConnect(state: ChatState, connect: (String, String) -> Unit, clear: () -> Unit, openSettings: () -> Unit, passwordLogin: (String, String, String) -> Unit) {
+private fun ChatConnect(state: ChatState, connect: (String, String) -> Unit, clear: () -> Unit, openSettings: () -> Unit, passwordLogin: (String, String, String) -> Unit, retry: () -> Unit) {
     var server by remember { mutableStateOf("") }
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -217,6 +217,16 @@ private fun ChatConnect(state: ChatState, connect: (String, String) -> Unit, cle
         verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium),
     ) {
         AdaPresenceHeading("Welcome back.", "Your private space for a clearer conversation.", if (state.connecting) AdaPresenceState.Unconfirmed else AdaPresenceState.Idle)
+        state.connectionBanner?.let { title ->
+            StatusCard(title, if (state.canRetryConnection)
+                "Your saved sign-in is available. Retry when the laptop is reachable."
+                else "Private information is hidden. Check your connection before signing in.") {
+                if (state.canRetryConnection) {
+                    AdaButton(onClick = retry, enabled = !state.connecting,
+                        modifier = Modifier.testTag("connect-retry")) { Text("Retry") }
+                }
+            }
+        }
         OutlinedTextField(
             server, { clear(); server = it; token = ""; password = ""; username = "" }, label = { Text("ADA server URL") }, singleLine = true,
             enabled = !state.connecting, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
@@ -246,7 +256,7 @@ private fun ChatConnect(state: ChatState, connect: (String, String) -> Unit, cle
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 modifier = Modifier.fillMaxWidth().testTag("connect-password"))
         }
-        StateFeedback(state)
+        StateFeedback(state, suppressFailure = state.connectionBanner != null)
         AdaButton(
             onClick = { focus.clearFocus(); if (legacy) connect(server, token) else passwordLogin(server, username, password); token = ""; password = "" },
             enabled = !state.connecting && server.isNotBlank() && (if (legacy) token.isNotBlank() else username.isNotBlank() && password.isNotEmpty()),

@@ -55,6 +55,22 @@ guard because machine load makes a fixed millisecond threshold unreliable.
 
 ## B. Survive an offline launch without reusing a login secret
 
+**Client contract.** No change to tables, prompts or public API messages.
+`GET /health/ready` remains credential-free. Only the local HTTP client can
+classify a refresh as unsent, using probe failure or a proven failure before
+request headers. A remote error code cannot assert non-delivery. Send one
+`POST /v1/auth/refresh` with the current refresh token. A 401 revokes access.
+After dispatch, an inconclusive result or failed `GET /v1/me` requires sign-in.
+Never retry from the encrypted pending marker. Reset it only by comparing
+the same stored credential. A new version of the Android encrypted session
+may retain a scoped unsent typed draft. Match owner, server, epoch, scope
+and conversation after authentication before display. Never auto-submit.
+
+Verify with `PasswordRefreshCoordinatorTest` (real HTTP probe vs lost reply),
+`SecureSessionStoreTest` (encrypted draft, rotation and epoch), `ChatViewModelTest`
+(offline Retry and stale reconnect), and `tests/test_password_sessions.py`
+(server rotation, revocation and expiry).
+
 Today [PasswordRefreshCoordinator.kt](../apps/android/app/src/main/java/dev/ada/assistant/data/PasswordRefreshCoordinator.kt#L46) writes an uncertain-outcome marker before rotating. Reusing a spent credential can revoke the family in [passwords.py](../src/ada/passwords.py#L210). Preserve the single rotation shared by UI and service, owner, origin, epoch and session checks, and compare-and-replace on encrypted storage.
 
 1. Return a valid matching cached grant when the existing checks permit. Where rotation is needed and connectivity is uncertain, reuse the bounded, credential-free readiness probe in [ServerProfiles.kt](../apps/android/app/src/main/java/dev/ada/assistant/data/ServerProfiles.kt#L95) against the pinned origin. Skip rotation while offline. An OK probe is neither authentication nor proof the next call arrived.

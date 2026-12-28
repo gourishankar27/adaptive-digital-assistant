@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-28 · Phase 33 B · built, phone test pending
+
+The Android coordinator clears an unsent rotation marker by comparing the stored credential. An uncertain POST, failed verification or failed marker save blocks reuse. The reconnect banner offers Retry on an outage. Three bounded foreground retries can respond to a network change. The most recent encrypted typed draft is available after account and conversation checks.
+142 Android JVM tests, lint, debug and test APK builds, 14 password tests and Ruff passed. Emulator, PostgreSQL and phone test 1 remain open.
+
 ## 2026-12-28 · Phase 33 A · built, phone test pending
 
 New text and both reviewed voice paths no longer count an owner's entire history. Attempt nine on the same request still fails without mutating the frozen answer. Android distinguishes legacy voice limits from request exhaustion. Host health reports verified backup time, bytes and growth separately from the latest failed attempt.

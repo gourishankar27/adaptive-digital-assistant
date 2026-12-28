@@ -47,6 +47,10 @@ class ChatViewModel(
     private val mutablePasswordSessions = MutableStateFlow<List<LoginSessionDto>>(emptyList())
     val passwordSessions = mutablePasswordSessions.asStateFlow()
     private var renewalJob: Job? = null
+    private var reconnectJob: Job? = null
+    private var reconnectAttempts = 0
+    private var composerSave: Job? = null
+    private var unsavedComposer: ComposerDraft? = null
     private var captureRenewalDeadline:Job?=null
     private var accessExpiresAt: Long? = null
     private var loginFamily:UUID?=null
@@ -92,6 +96,10 @@ class ChatViewModel(
         val resumed=visible && !foreground
         sessionRefresh.foreground(this,visible)
         foreground = visible
+        if (!visible) {
+            reconnectJob?.cancel()
+            unsavedComposer?.let { queueComposer(it, immediate = true) }
+        } else if (resumed && state.value.canRetryConnection) connectionAvailable()
         voice.observeForeground(visible)
         scheduling.observeForeground(visible); reflection.observeForeground(visible); work.observeForeground(visible)
         edge.observeForeground(visible)
@@ -137,6 +145,9 @@ class ChatViewModel(
         learning.reset()
     }
     private fun resetMemory(preserveWake:Boolean=false) {
+        reconnectJob?.cancel()
+        composerSave?.cancel()
+        unsavedComposer = null
         voiceComposerBase = null
         mutablePasswordSessions.value = emptyList()
         renewalJob?.cancel(); renewalJob = null; accessExpiresAt = null; loginFamily=null
@@ -201,12 +212,63 @@ class ChatViewModel(
     }
     fun disconnect() = expire(reason = null)
 
+    fun retryConnection() {
+        if (state.value.canRetryConnection && !state.value.connecting) restore()
+    }
+
+    fun connectionAvailable() {
+        if (foreground && state.value.canRetryConnection && reconnectAttempts < 3)
+            scheduleReconnect(generation, 750)
+    }
+
+    private fun scheduleReconnect(epoch: Long, waitMs: Long) {
+        reconnectJob?.cancel()
+        reconnectJob = viewModelScope.launch {
+            delay(waitMs)
+            if (current(epoch) && foreground && state.value.canRetryConnection && reconnectAttempts < 3) {
+                reconnectAttempts++
+                restoreConnection(false)
+            }
+        }
+    }
+
+    private fun showConnectionFailure(epoch: Long, failure: ApiFailure, safeToRetry: Boolean) {
+        if (!current(epoch)) return
+        val banner = when {
+            failure == ApiFailure.Tls -> "Connection cannot be verified"
+            !safeToRetry -> "Sign in again"
+            failure == ApiFailure.ServerNotReady || failure == ApiFailure.Http(503) -> "Server starting"
+            failure in setOf(ApiFailure.Dns, ApiFailure.Unreachable, ApiFailure.Timeout) -> "Server offline"
+            else -> "Connection cannot be verified"
+        }
+        val retryable = safeToRetry && (banner == "Server starting" || banner == "Server offline")
+        update { it.copy(connecting = false, fault = failure, connectionBanner = banner, canRetryConnection = retryable) }
+        if (retryable && foreground)
+            listOf(2000L, 8000L, 30000L).getOrNull(reconnectAttempts)?.let { scheduleReconnect(epoch, it) }
+    }
+
     fun restore(forceRotation:Boolean=false) {
+        reconnectAttempts = 0
+        restoreConnection(forceRotation)
+    }
+
+    private fun restoreConnection(forceRotation: Boolean) {
+        val draft = unsavedComposer
         resetMemory(preserveWake=true); mutableState.value = ChatState(connecting = true)
         val epoch = generation
         launchWork {
             if (!awaitCleanup()) { if (current(epoch)) expire(ApiFailure.IncompatibleContract, "Private recovery storage could not be cleared safely. Resolve device storage before reconnecting."); return@launchWork }
-            val saved = try { storage.withLock { store.readCredential() } } catch (_: Exception) { null }
+            val saved = try {
+                storage.withLock {
+                    if (!current(epoch)) return@launchWork
+                    if (draft != null) store.saveComposerDraft(draft)
+                    store.readCredential()
+                }
+            } catch (_: Exception) {
+                if (current(epoch)) update { it.copy(connecting = false,
+                    notice = "Secure storage is unavailable. The latest draft may be unsaved.") }
+                return@launchWork
+            }
             if (!current(epoch)) return@launchWork
             if (saved == null) {
                 storage.withLock { if (current(epoch)) store.clear() }
@@ -214,7 +276,21 @@ class ChatViewModel(
                 return@launchWork
             }
             if (saved.passwordSession) {
-                val result = value(sessionRefresh.refresh(api,store,saved,allowDebugHttp,force=forceRotation), epoch) ?: return@launchWork
+                if (saved.refreshPending) {
+                    showConnectionFailure(epoch, ApiFailure.Unauthorized, false)
+                    return@launchWork
+                }
+                val rotation = sessionRefresh.refresh(api,store,saved,allowDebugHttp,force=forceRotation)
+                if (!current(epoch)) return@launchWork
+                if (rotation is ApiResult.Failure) {
+                    if (rotation.refreshDelivery == RefreshDelivery.Rejected) {
+                        expire(ApiFailure.Unauthorized, "Sign in again")
+                    } else {
+                        showConnectionFailure(epoch, rotation.reason, rotation.refreshDelivery == RefreshDelivery.NotSent)
+                    }
+                    return@launchWork
+                }
+                val result = (rotation as ApiResult.Success).value
                 establish(saved.identity.server, result.access_token, epoch, expectedOwner = saved.identity.owner,
                     refreshToken = result.refresh_token, expiresAt = result.access_expires_at, loginSessionId=result.session_id, passwordResult=result)
             } else establish(saved.identity.server, saved.token, epoch, expectedOwner = saved.identity.owner)
@@ -286,10 +362,21 @@ class ChatViewModel(
         launchWork {
             val saved=store.readCredential()
             if(saved==null || saved.identity!=owner || saved.dataEpoch!=old.dataEpoch || !saved.passwordSession) {if(current(epoch)) expire();return@launchWork}
-            val rotated=value(sessionRefresh.refresh(api,store,saved,allowDebugHttp,force=true),epoch) ?: run {
-                if(current(epoch)) expire(ApiFailure.Unauthorized,"Recording stopped because sign-in could not be renewed. Sign in before continuing.")
+            val renewal = sessionRefresh.refresh(api, store, saved, allowDebugHttp, force = true)
+            if (!current(epoch)) return@launchWork
+            if (renewal is ApiResult.Failure) {
+                // Audio stops even when the readiness check proves the secret was never sent.
+                if (renewal.refreshDelivery == RefreshDelivery.Rejected) {
+                    expire(ApiFailure.Unauthorized, "Sign in again")
+                } else {
+                    resetMemory()
+                    mutableState.value = ChatState(notice = "Recording stopped during sign-in renewal.")
+                    reconnectAttempts = 0
+                    showConnectionFailure(generation, renewal.reason, renewal.refreshDelivery == RefreshDelivery.NotSent)
+                }
                 return@launchWork
             }
+            val rotated = (renewal as ApiResult.Success).value
             val next=ConnectionCredential.parse(owner.server,rotated.access_token,allowDebugHttp) ?: run {if(current(epoch)) expire(ApiFailure.IncompatibleContract);return@launchWork}
             next.dataEpoch=saved.dataEpoch
             val user=value(api.me(next),epoch) ?: run {if(current(epoch)) expire();return@launchWork}
@@ -356,7 +443,15 @@ class ChatViewModel(
             if (!current(epoch)) return
             if (store.readCredential()?.identity?.server?.let { it != normalized } == true) store.clear()
         }
-        val user = value(api.me(connection), epoch) ?: return
+        fun <T> verifiedRead(result: ApiResult<T>): T? {
+            if (expectedOwner != null && result is ApiResult.Failure && result.reason != ApiFailure.Unauthorized) {
+                // These are GETs, after a successful credential swap or for a saved bearer.
+                showConnectionFailure(epoch, result.reason, true)
+                return null
+            }
+            return value(result, epoch)
+        }
+        val user = verifiedRead(api.me(connection)) ?: return
         if (user.data_epoch < 0) { expire(ApiFailure.IncompatibleContract); return }
         connection.dataEpoch = user.data_epoch
         if (!current(epoch)) return
@@ -364,7 +459,7 @@ class ChatViewModel(
             expire(ApiFailure.Unauthorized, "The stored account does not match this token. Connect again; old recovery data was cleared.")
             return
         }
-        val features = value(api.capabilities(connection), epoch) ?: return
+        val features = verifiedRead(api.capabilities(connection)) ?: return
         if (!current(epoch)) return
         if (features.api_version != "v1" || features.authority != "server" || !features.chat) {
             expire(ApiFailure.IncompatibleContract); return
@@ -545,7 +640,18 @@ class ChatViewModel(
                     fault = if (row == null) it.fault else ApiFailure.IncompatibleContract) }
                 return@sessionWork
             }
-            update { it.copy(conversation = row, events = ChatPage()) }
+            val owner = identity ?: return@sessionWork
+            val recovered = if (drafts[id] == null) storage.withLock {
+                connection.dataEpoch?.let { store.composerDraft(owner, it) }
+            } else null
+            if (!current(epoch) || version != selection || identity != owner) return@sessionWork
+            val restored = recovered?.takeIf { it.identity == owner && it.dataEpoch == connection.dataEpoch &&
+                it.scope == row.scope_id && it.conversation == row.id && drafts[id] == null }
+            update {
+                if (restored == null) it.copy(conversation = row, events = ChatPage())
+                else it.copy(conversation = row, events = ChatPage(), draft = restored.text,
+                    useMemory = restored.useMemory, useDocuments = restored.useDocuments, asOf = restored.asOf)
+            }
             curiosity.activate(row.scope_id, row.id)
             refreshEvents()
         }
@@ -665,7 +771,37 @@ class ChatViewModel(
     }
 
     private fun saveDraft() {
-        mutableState.value.conversation?.id?.let { drafts[it] = Draft(mutableState.value.draft, mutableState.value.useMemory, mutableState.value.asOf, mutableState.value.useDocuments) }
+        val s = mutableState.value
+        val row = s.conversation ?: return
+        drafts[row.id] = Draft(s.draft, s.useMemory, s.asOf, s.useDocuments)
+        val owner = identity ?: return
+        val epoch = credential?.dataEpoch ?: return
+        if (s.draft.length > 8000 || s.asOf.length > 128 || !validUnicode(s.draft)) {
+            update { it.copy(notice = "This draft exceeds secure recovery limits. Shorten it before leaving.") }
+            return
+        }
+        queueComposer(ComposerDraft(owner, epoch, row.id, row.scope_id, s.draft,
+            s.useMemory, s.useDocuments, s.asOf))
+    }
+
+    private fun queueComposer(draft: ComposerDraft, immediate: Boolean = false) {
+        composerSave?.cancel()
+        unsavedComposer = draft
+        val epoch = generation
+        composerSave = launchWork {
+            if (!immediate) delay(300)
+            try {
+                storage.withLock {
+                    if (!current(epoch) || unsavedComposer !== draft) return@launchWork
+                    store.saveComposerDraft(draft)
+                    if (unsavedComposer === draft) unsavedComposer = null
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (current(epoch)) update { it.copy(notice = "Draft recovery unavailable. This edit is only in memory.") }
+            }
+        }
     }
     fun updateDraft(text: String) { update { it.copy(draft = text, fault = null) }; saveDraft() }
     fun updateComposerDraft(text: String) {
@@ -732,6 +868,11 @@ class ChatViewModel(
                     if (approveVoice) store.saveVoiceDraft(requireNotNull(voiceDraft))
                     if (!current(epoch)) return@launchWork
                     store.savePending(message)
+                    if (message.voiceTranscript == null && unsavedComposer?.conversation == row.id &&
+                        unsavedComposer?.text == current.draft) {
+                        composerSave?.cancel()
+                        unsavedComposer = null
+                    }
                 }
             } catch (_: Exception) {
                 if (current(epoch)) update { it.copy(pending = null, notice = "The request was not sent because secure recovery storage could not be saved.") }
