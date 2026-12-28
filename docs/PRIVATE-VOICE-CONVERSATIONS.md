@@ -293,3 +293,26 @@ The signed-in owner can call `POST /v1/conversations/{conversation_id}/identity-
 In the private build, the matching local English pack prefers Bella if the owner has made no selection. A selected voice survives a prompt upgrade or player reattachment in the same controller. A missing selection requires a new choice. The preview uses a fixed public AI introduction and never reads a private answer. No durable cross-install preference or automatic playback is added. The foreground offline message indicates local listening only. An announcement does not prove a model has loaded or a speaker has been identified.
 
 Voice quality, headset behavior and identity answers on a physical device remain open. See [owner test 4](../plans/OWNER-TODO.md).
+
+## Validation wake trial (Phase 38 A)
+
+The private validation debug build can select a fixed profile while listening is stopped. Profiles are process-local, apply to the actual 320-sample detector feed and reset when removing the pack or restarting. The ordinary app always uses the pinned keyword. A lower threshold can cause more false alarms. Never interpret keyword detection as a verified speaker.
+
+The [synthetic replay](../scripts/score_wake.py) accepts the local verified assets/speech-models path using the [isolated worker environment](LAPTOP-SPEECH.md). It tests identical waveforms against four keyword configurations using the [sherpa keyword spotter](https://k2-fsa.github.io/sherpa/onnx/kws/index.html). The trial uses two synthetic voices at five speeds with and without a half-second pause. There are 20 attempts per simulated condition. Each cell gives detections and a descriptive Wilson 95% interval. Reused synthetic speech makes those intervals unsuitable for generalizing to a person or room.
+
+| Profile | Clear | Soft | Noise | Echo | Far simulation | Overall / 100 | Immediate / paused, each / 50 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Baseline | 8 (22–61%) | 12 (39–78%) | 6 (15–52%) | 10 (30–70%) | 0 (0–16%) | 36 (27–46%) | 16 / 20 |
+| Two blanks | 12 (39–78%) | 13 (43–82%) | 6 (15–52%) | 10 (30–70%) | 0 (0–16%) | 41 (32–51%) | 21 / 20 |
+| Threshold 0.35 | 12 (39–78%) | 16 (58–92%) | 11 (34–74%) | 16 (58–92%) | 1 (1–24%) | 56 (46–65%) | 25 / 31 |
+| Alternate vowel | 0 (0–16%) | 0 (0–16%) | 0 (0–16%) | 0 (0–16%) | 0 (0–16%) | 0 (0–4%) | 0 / 0 |
+
+Zero false wakes for each profile on just 37.79 seconds of negative phrases gives a point estimate of zero per hour and insufficient exposure for any safety conclusion. This CPU test excludes the phone microphone, Android scheduling and the live five-second cue cooldown. No candidate passes. Keep the default unchanged. The phone trial requires independent tuning and held-out sessions, 20 attempts per real setting, at least 90 of 100, no setting below 16 of 20, a minimum of 24 hours of consented negative exposure with at most one false wake per day, cluster review and a battery check.
+
+### Optional personal comparison
+
+Only after a deliberate decision to enroll, use a dedicated, access-restricted, encrypted local directory outside this repository and any sync root. Use separate positive and near-phrase negative clips from fully consenting speakers, captured explicitly, never a background recording. Each must be a single isolated utterance in a unique 0.5–5 second mono 16-bit 16 kHz PCM WAV. Use neutral filenames and pseudonymous room, day and session codes. Use a private enrollment.json object with version 1, consent true and a clips array. Each clip names file, label (wake or negative), split (tune or held), day, room and session. Include three or more examples of each class for tuning and at least one of each in independent holdout days, rooms and sessions. Additional examples are essential for meaningful results.
+
+Use the isolated speech interpreter with [score_wake_owner.py](../scripts/score_wake_owner.py) and arguments `--enroll <absolute-private-folder>`. The worker trains two small spectral templates and a rejection radius on the tuning set. It outputs aggregate holdout counts and exits without exporting a detector. This is an offline comparison of isolated words. It cannot establish always-on reliability, cannot fix a missed detection as a downstream verifier and cannot replace the shipped detector. Remove the private folder and any independently retained copies after testing. No owner training was performed here.
+
+The in-memory synthetic template probe fit four isolated targets and four difficult negatives synthesized at different speeds. The same synthetic voice at four previously unused speeds triggered on 4/4 targets and 0/8 negatives. A second synthetic voice triggered on 0/4 targets and 0/8 negatives. These tiny trials demonstrate sensitivity to a particular speaker. They do not establish identity or live detection accuracy.

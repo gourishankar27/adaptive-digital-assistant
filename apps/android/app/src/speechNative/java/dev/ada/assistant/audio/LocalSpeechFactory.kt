@@ -7,13 +7,13 @@ object LocalSpeechFactory {
     fun create(context: Context): LocalSpeechRuntime = SherpaLocalSpeech(context.applicationContext)
 }
 
-private class SherpaLocalSpeech(context: Context) : LocalSpeechRuntime {
+private class SherpaLocalSpeech(private val context: Context) : LocalSpeechRuntime {
     private val files = PackagedSpeechModels(context)
     override val available = true
     override val installed get() = files.installed
     override val modelDigest = "3810755ce7c3ab26b42a8bcf39d191308fa27fb0f53358823ba46141d03b7eb3"
     override fun install() = files.install()
-    override fun remove() = files.remove()
+    override fun remove() { WakeProfile.reset(); files.remove() }
     private fun model(group: String) = OnlineModelConfig(
         transducer = if(group == "asr") OnlineTransducerModelConfig(
             encoder=files.path("asr/encoder-epoch-99-avg-1.int8.onnx"),decoder=files.path("asr/decoder-epoch-99-avg-1.int8.onnx"),joiner=files.path("asr/joiner-epoch-99-avg-1.int8.onnx"))
@@ -37,7 +37,13 @@ private class SherpaLocalSpeech(context: Context) : LocalSpeechRuntime {
     }
     override fun wakeDetector(): WakeWordDecoder {
         files.beginUse("kws")
-        val engine=try { KeywordSpotter(config=KeywordSpotterConfig(modelConfig=model("kws"),keywordsFile=files.path("kws/keywords.txt"),keywordsThreshold=.5f,numTrailingBlanks=8)) } catch(t:Throwable) { files.endUse(); throw t }
+        val profile=WakeProfile.selected(context)
+        val engine=try {
+            profile.withFile(context,files.path("kws/keywords.txt")) { path ->
+                KeywordSpotter(config=KeywordSpotterConfig(modelConfig=model("kws"),keywordsFile=path,
+                    keywordsThreshold=profile.threshold,numTrailingBlanks=profile.blanks))
+            }
+        } catch(t:Throwable) { files.endUse(); throw t }
         val stream=try {engine.createStream()} catch(t:Throwable) {try {engine.release()} finally {files.endUse()}; throw t}
         return object : WakeWordDecoder {
             override fun accept(samples: FloatArray): Boolean {

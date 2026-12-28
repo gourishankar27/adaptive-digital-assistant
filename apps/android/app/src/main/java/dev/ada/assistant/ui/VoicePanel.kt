@@ -40,6 +40,7 @@ import dev.ada.assistant.audio.WakeArmInputs
 import dev.ada.assistant.audio.WakeArmPolicy
 import dev.ada.assistant.audio.WakeAuthority
 import dev.ada.assistant.audio.WakePreference
+import dev.ada.assistant.audio.WakeProfile
 
 @Composable fun VoicePanel(vm: ChatViewModel) {
     val state by vm.voice.state.collectAsStateWithLifecycle()
@@ -205,6 +206,14 @@ import dev.ada.assistant.audio.WakePreference
             if(state.longFormSupported) AdaToggle(state.longFormEnabled,"Long-form local recording · silence keeps recording",vm.voice::longForm,Modifier.testTag("voice-long-form"),enabled=!vm.voice.captureActive && state.draft==null)
             Text("Long-form limit: 2 hours or 32,768 characters; up to 512 internal segments. Full reviewed wording is retained. Choose a context excerpt of up to 4,000 characters when needed before Send. The server prompt byte budget can require a shorter excerpt; a rejection keeps the draft editable.",style=MaterialTheme.typography.bodySmall)
             if (dev.ada.assistant.BuildConfig.DEBUG && context.packageName.startsWith("dev.ada.validation.")) {
+                var profile by remember { mutableStateOf(WakeProfile.selected(context)) }
+                Text("Wake trial · ${profile.label}")
+                Text("Stop listening to change one setting. Choices reset after process exit. No training clips are stored.")
+                WakeProfile.entries.forEach { candidate ->
+                    AdaTextButton({profile=WakeProfile.choose(context,candidate)},enabled=!alwaysListen && profile!=candidate) {
+                        Text(candidate.label)
+                    }
+                }
                 var offline by remember { mutableStateOf(wakePreference.offlineEnabled) }
                 AdaToggle(offline, "Keep local wake cues while the server is offline", { on ->
                     if (!on && alwaysListen) wakePreference.set(false)

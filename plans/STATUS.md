@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-28 · Phase 38 A · built, phone test pending
+
+The private validation build can change one keyword parameter between sessions. Synthetic CPU replay compares four profiles with held-out reporting gates. An offline opt-in trainer fits disposable isolated-phrase templates. No changed production detector or retained enrollment.
+6 Python tests, Ruff, 2 Android unit tests and instrumented test compilation passed. 400 synthetic keyword comparisons plus isolated template probes. Live phone accuracy, 24-hour negative trial, explicit enrollment and battery check pending. No activation.
+
 ## 2026-12-28 · Phase 37 C · built, phone test pending
 
 An independent scoped opt-in and per-answer control play validated public sentences. The server rechecks ownership, context, scope and attempt before releasing bounded PCM. The phone rejects stale or duplicate frames and stops when the turn fails or loses focus.

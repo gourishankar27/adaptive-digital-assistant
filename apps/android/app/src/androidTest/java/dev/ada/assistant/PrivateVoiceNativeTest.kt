@@ -83,6 +83,31 @@ class PrivateVoiceNativeTest {
         assertTrue("Pinned Hello Ada tokens must detect the public synthetic phrase",detected)
         samples.fill(0f); converted.fill(0f)
     }
+    @Test fun validationProfilesDecodeIdenticalSyntheticFramesWithoutRearming() {
+        val context=InstrumentationRegistry.getInstrumentation().targetContext
+        assumeTrue(BuildConfig.DEBUG && context.packageName.startsWith("dev.ada.validation."))
+        val r=runtime()
+        val audio=r.synthesizer().use { synth -> synth.generate("Hello Ada what time is it",1,1f){false} }
+        val samples=FloatArray(audio.size*2/3+32000) { i -> audio.getOrNull(i*3/2) ?: 0f }
+        audio.fill(0f)
+        try {
+            WakeProfile.entries.forEach { candidate ->
+                assertEquals(candidate,WakeProfile.choose(context,candidate))
+                r.wakeDetector().use { detector ->
+                    var hits=0
+                    for(i in samples.indices step 320) {
+                        val piece=samples.copyOfRange(i,minOf(i+320,samples.size))
+                        try { if(detector.accept(piece)) hits++ } finally { piece.fill(0f) }
+                    }
+                    InstrumentationRegistry.getInstrumentation().sendStatus(0,android.os.Bundle().apply {
+                        putInt("synthetic_"+candidate.name,hits)
+                    })
+                }
+            }
+        } finally { samples.fill(0f); WakeProfile.reset() }
+        assertEquals(WakeProfile.Baseline,WakeProfile.selected(context))
+    }
+
     @Test fun acceleratedTwoTenAndThirtyMinuteStreamsPreserveEveryPublicSegment() {
         val r=runtime(); val phrase=publicAudio(); val silence=FloatArray(320)
         for(minutes in listOf(2,10,30)) {

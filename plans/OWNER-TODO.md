@@ -155,6 +155,18 @@ Expected — only safe sentences play, one final answer, no playback of a previo
 
 Result — ____________________
 
+### 10. Phase 38 A · controlled wake tuning
+
+Build to install — private Phase 38 validation debug APK, original profile first. Keep hands-free sending disabled.
+
+1. While disarmed choose one trial profile at a time. Alternate speaking immediately after the phrase with a half-second pause. Include hard negatives and count detections only. Do not archive background audio.
+2. Select the most promising setting on a tuning day. Use separate rooms and sessions on other days for the [five-condition procedure](../docs/PRIVATE-VOICE-CONVERSATIONS.md#validation-wake-trial-phase-38-a). Record 20 trials per condition, at least 24 hours of negative exposure, clusters and battery drain. Use the prior baseline for comparison.
+3. Reset to Original. If tuning is insufficient, use only explicit offline enrollment with separately approved recordings, compare held-out detections and remove all private clips and derived copies.
+
+Expected — at least 90/100, no condition under 16/20, at most one false wake per day, no unexpected upload or unlock and acceptable battery use. Leave activation off if uncertain.
+
+Result — ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.
@@ -165,6 +177,8 @@ These switches remain off. Permission to test with fixtures does not enable them
 - Phase 45 — allow correctable voice mood estimates. These are non-medical guesses.
 
 ## Setup only I can do
+
+- Phase 38 A — if tuning fails on your actual phone, decide whether to provide independent target and near-phrase recordings for a temporary offline comparison. See [the enrollment format](../docs/PRIVATE-VOICE-CONVERSATIONS.md#optional-personal-comparison). No trained detector is installed by the comparison.
 
 - Phase 37 — provision a separate Serve-only validation path and a unique ingress credential following [the isolation requirements](../docs/LAPTOP-SPEECH.md). Verify the worker cannot make external connections and crash reporting is off. Leave both adapters off until tested.
 
