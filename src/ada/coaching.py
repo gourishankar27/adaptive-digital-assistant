@@ -1,6 +1,7 @@
 """Coaching is a separate opt-in. The authoritative work row is never edited here."""
 
 from datetime import UTC, datetime, timedelta
+from hashlib import sha256
 from typing import Annotated
 from uuid import UUID, uuid4
 
@@ -8,7 +9,17 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy import func, select
 
 from ada.coach_feedback import describe, feedback
-from ada.coaching_contracts import VERSION, Agreement, Companion, CompanionInput, Detail, Feedback
+from ada.coaching_contracts import (
+    VERSION,
+    Agreement,
+    BoundOperation,
+    Companion,
+    CompanionInput,
+    ConfirmPurge,
+    Detail,
+    Feedback,
+    PurgePlan,
+)
 from ada.companion import companion
 from ada.errors import ServiceError
 from ada.history import History
@@ -126,6 +137,76 @@ class Coach:
             raise ServiceError(409, "work_revision_changed")
         if body.expected_sequence != self.sequence(db, user):
             raise ServiceError(409, "coaching_revision_changed")
+
+    def purge(self, owner, key, body, principal):
+        confirm = isinstance(body, ConfirmPurge)
+        op = body.preview.operation if confirm else body
+        with self.sessions.begin() as db:
+            user = self._owner(db, owner, principal)
+            item = self.work._item(db, owner, key)
+            self._check(db, user, item, op)
+            row, _ = self._agreement(db, user, item)
+            if not row:
+                raise ServiceError(404, "coaching_not_found")
+            if row.revision != op.expected_revision:
+                raise ServiceError(409, "coaching_revision_changed")
+            marker = owner, str(op.operation_id)
+            if db.get(HistoryRecord, marker) or db.get(HistoryErasure, marker):
+                raise ServiceError(409, "coaching_operation_reused")
+            records = list(
+                db.scalars(
+                    select(HistoryRecord)
+                    .where(HistoryRecord.owner_id == owner, HistoryRecord.group_id == row.id)
+                    .order_by(HistoryRecord.id)
+                    .with_for_update()
+                )
+            )
+            inventory = []
+            for record in records:
+                if record.kind not in {
+                    "coach_policy",
+                    "coach_offer",
+                    "coach_receipt",
+                    "coach_present",
+                    "coach_feedback",
+                }:
+                    raise ServiceError(409, "coaching_preview_changed")
+                self.history.read(db, user, item.scope_id, record)
+                inventory.append((record.id, record.revision, sha256(record.sealed).hexdigest()))
+            now = self.clock()
+            issued = body.preview.issued_at if confirm else now
+            digest = fingerprint(
+                {
+                    "purpose": "coach_purge_v1",
+                    "owner": owner,
+                    "item": key,
+                    "issued": issued,
+                    "operation": op.model_dump(mode="json"),
+                    "inventory": inventory,
+                }
+            )
+            plan = PurgePlan(
+                item_id=key,
+                operation=op,
+                affected=len(records),
+                issued_at=issued,
+                preview_hash=digest,
+            )
+            if not confirm:
+                return plan
+            if body.preview != plan or not 0 <= now - issued <= 120000:
+                raise ServiceError(409, "coaching_preview_changed")
+            self.history.erase(db, user, records)
+            db.add(
+                HistoryErasure(
+                    owner_id=owner,
+                    id=marker[1],
+                    sequence=op.expected_sequence + len(records) + 1,
+                    deleted_at=now,
+                )
+            )
+            db.flush()
+            return self._detail(db, user, item, None, None)
 
     def _old(self, db, user, item, body):
         key = str(body.operation_id)
@@ -248,5 +329,13 @@ def coaching_router(service, current_user, errors):
     @router.post(path + "/events", response_model=Detail, responses=failures)
     def report(item_id: UUID, body: Feedback, request: Request, owner: principal):
         return invoke(feedback, service, owner, str(item_id), body, request.scope["ada.principal"])
+
+    @router.post(path + "/purge-preview", response_model=PurgePlan, responses=failures)
+    def purge_preview(item_id: UUID, body: BoundOperation, request: Request, owner: principal):
+        return invoke(service.purge, owner, str(item_id), body, request.scope["ada.principal"])
+
+    @router.post(path + "/purge", response_model=Detail, responses=failures)
+    def purge_goal_coaching(item_id: UUID, body: ConfirmPurge, request: Request, owner: principal):
+        return invoke(service.purge, owner, str(item_id), body, request.scope["ada.principal"])
 
     return router

@@ -45,6 +45,12 @@ fun validateWorkJournal(j: WorkJournal) {
     j.operations.forEach { op ->
         require(op.body.toByteArray(Charsets.UTF_8).size in 1..24000)
         val id = when (op.kind) {
+            "coach_purge" -> {
+                val body = adaJson.decodeFromString<CoachPurge>(op.body)
+                val plan = body.preview
+                require(body.review == "confirm" && plan.valid() && plan.item_id == op.itemId && plan.operation.scope_id == op.scopeId)
+                plan.operation.operation_id
+            }
             "coach_feedback" -> {
                 val report = adaJson.decodeFromString<CoachFeedback>(op.body)
                 require(op.itemId != null && report.scope_id == op.scopeId && report.valid())

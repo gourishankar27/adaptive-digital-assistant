@@ -53,7 +53,7 @@ import java.util.UUID
             Text("Saved ${op.kind.replace('_',' ')} operation. Reopening has not resubmitted it.")
             op.scopeId?.let { id -> AdaTextButton({ controller.selectScope(id) }) { Text("Open original scope") } }
             AdaTextButton({ controller.check(op) },Modifier.testTag("work-check")) { Text("Check saved result") }
-            AdaTextButton({ controller.retry(op) },enabled=!s.busy,modifier=Modifier.testTag("work-retry")) { Text("Retry original change") }
+            if (op.kind != "coach_purge") AdaTextButton({ controller.retry(op) },enabled=!s.busy,modifier=Modifier.testTag("work-retry")) { Text("Retry original change") }
             AdaTextButton({ forget=op }) { Text("Discard local recovery record") }
         } } }
         s.draft?.let { draft -> item {

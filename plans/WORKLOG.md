@@ -5107,3 +5107,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Tests first exposed missing endpoints and Kotlin methods. Fixed an import and two failing hold tests. Both pause and later correction preserve the work revision. Counts distinguish helpfulness from progress.
 - The most recent 256 active observations are samples. The optional pilot supports exact standalone replies in text only. No success inferred from silence.
 - Next checkpoint — 35 D.
+
+### 2026-12-28 — Phase 35 D — Bind coaching deletion to the reviewed inventory and preserve work
+
+- Two-minute deletion previews bind the authenticated owner, goal revisions and exact encrypted record set. Confirmation leaves erasure markers and preserves other history and work.
+- Added the two purge routes, a validation-only capability switch and an Android confirmation with encrypted GET-only recovery. The confirmation ID is fenced by one extra tombstone. No additional tables.
+- Both new deletion cases failed before implementation. Changed, revoked, stale and expired inputs fail closed. Backgrounding invalidates the phone review. Lost confirmations never resend.
+- A later unrelated erasure can prevent sequence reconciliation. The UI then leaves the result unconfirmed. Old archive bytes remain until retirement.
+- Next checkpoint — 35 E.

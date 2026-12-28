@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-28 · Phase 35 D · built and checked
+
+Two-minute deletion previews bind the authenticated owner, goal revisions and exact encrypted record set. Confirmation leaves erasure markers and preserves other history and work.
+11 Python passes, 11 gated, 9 JVM passes, Ruff and regenerated contract check. Native row locks, device UI and integrated exercise in E. Default off.
+
 ## 2026-12-28 · Phase 35 C · built and checked
 
 Owner ratings, explicit progress and corrections bind to one presented offer. Typed refusals take precedence over a model question. Tactical choices use bounded observations and hold poorly timed contexts.

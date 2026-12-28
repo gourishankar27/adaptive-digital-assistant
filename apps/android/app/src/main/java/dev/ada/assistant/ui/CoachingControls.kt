@@ -50,6 +50,14 @@ internal fun CoachingControls(controller: WorkController, goal: WorkItemDto, pol
                 }, enabled = !busy) { Text(title) }
             }
         }
+        if (policy.revision > 0) {
+            val plan = controller.state.value.purge
+            if (plan != null && plan.item_id == goal.id && plan.operation.matches(policy)) {
+                Text("Delete ${plan.affected} coaching records for this goal, including consent, suggestions, feedback and corrections? The goal, reminders and original chat will stay. Older backups retain encrypted bytes until retired.")
+                AdaTextButton({ controller.cancelCoachPurge() }) { Text("Cancel deletion") }
+                AdaButton({ controller.confirmCoachPurge(plan) }, enabled = !busy) { Text("Delete coaching records") }
+            } else AdaTextButton({ controller.previewCoachPurge() }, enabled = !busy) { Text("Review deletion of coaching history") }
+        }
         if (policy.revision > 0 && policy.reason != "restored_review") {
             FlowRow {
                 val controls = if (policy.state == "active") listOf("pause", "not_today", "stop")

@@ -517,6 +517,7 @@ def create_app(settings=None, provider=None, sessions=None):
             "scheduling_protocol": "ada-scheduling-v1",
             "reflection_protocol": "ada-reflection-v1",
             "work_protocol": "ada-work-v1",
+            "goal_coaching": "goal_coaching_v1" if settings.coaching_enabled else "disabled",
             "scheduling_background_push": False,
             "web_search": "wikimedia-rest-v1"
             if app.state.research.broker.available and settings.web_operator_contact

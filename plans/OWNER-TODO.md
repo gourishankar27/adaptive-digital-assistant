@@ -6,6 +6,8 @@ private copy, with no credentials, conversation text or personal identifiers.
 
 ## Phone tests
 
+Phase 35 D — Use a disposable goal to check the count, cancel an expired review and verify deletion leaves the goal and any linked reminder.
+
 Phase 35 C — During the Phase 35 trial, correct a rating after pausing and check that the goal stays paused for coaching only.
 
 Phase 35 B — Future test 5 should include turning memory off and backgrounding between reservation and display. Neither should leave a visible suggestion.

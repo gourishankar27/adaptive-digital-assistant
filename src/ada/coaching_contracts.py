@@ -124,3 +124,17 @@ class Feedback(BoundOperation):
     feedback: Literal["helped", "unhelpful", "bad_timing", "wrong", "dismiss", "progress"]
     corrects: UUID | None = None
     progress: StrictBool = False
+
+
+class PurgePlan(WorkInput):
+    version: Literal["goal_coaching_v1"] = VERSION
+    item_id: UUID
+    operation: BoundOperation
+    affected: int = Field(ge=1, strict=True)
+    issued_at: Timestamp
+    preview_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+class ConfirmPurge(WorkInput):
+    preview: PurgePlan
+    review: Literal["confirm"]

@@ -79,3 +79,28 @@ val coachRatings = mapOf("helped" to "Helped", "unhelpful" to "Didn't help",
         expected_work_revision > 0 && feedback in coachRatings && operation_id != corrects
     override fun toString() = "CoachFeedback(redacted)"
 }
+
+@Serializable data class CoachBound(
+    val operation_id: UUID, val scope_id: UUID, val expected_epoch: Long, val expected_sequence: Long,
+    val expected_revision: Int, val expected_work_revision: Int,
+) {
+    fun matches(policy: CoachDetail) = scope_id == policy.scope_id && expected_epoch == policy.epoch &&
+        expected_sequence == policy.sequence && expected_revision == policy.revision &&
+        expected_work_revision == policy.work_revision
+    override fun toString() = "CoachBound(redacted)"
+}
+
+@Serializable data class CoachPurgePlan(
+    val version: String, val item_id: UUID, val operation: CoachBound,
+    val affected: Int, val issued_at: Long, val preview_hash: String,
+) {
+    fun valid() = version == COACH_PROTOCOL && affected > 0 && issued_at > 0 &&
+        operation.expected_revision > 0 && operation.expected_work_revision > 0 &&
+        operation.expected_epoch >= 0 && operation.expected_sequence >= 0 &&
+        preview_hash.matches(Regex("[a-f0-9]{64}"))
+    override fun toString() = "CoachPurgePlan(redacted)"
+}
+
+@Serializable data class CoachPurge(val preview: CoachPurgePlan, val review: String = "confirm") {
+    override fun toString() = "CoachPurge(redacted)"
+}

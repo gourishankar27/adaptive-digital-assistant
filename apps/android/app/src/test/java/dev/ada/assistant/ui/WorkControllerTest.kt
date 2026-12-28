@@ -26,6 +26,15 @@ private class WorkTestStore : SessionStore {
 }
 private fun noWorkApi() = java.lang.reflect.Proxy.newProxyInstance(AdaApi::class.java.classLoader,arrayOf(AdaApi::class.java)) { _,method,_ -> error("Unexpected ${method.name}") } as AdaApi
 private class WorkTestApi(private val store: WorkTestStore) : AdaApi by noWorkApi() {
+    var purges=0
+    override suspend fun coachPurgePreview(connection:ConnectionCredential,item:UUID,body:CoachBound):ApiResult<CoachPurgePlan> =
+        ApiResult.Success(CoachPurgePlan(COACH_PROTOCOL,item,body,2,System.currentTimeMillis(),"a".repeat(64)))
+    override suspend fun coachPurge(connection:ConnectionCredential,op:WorkPending):ApiResult<CoachDetail> {
+        require(op in store.rows)
+        purges++
+        policy=policy!!.copy(revision=0,state="off",reason="not_enrolled",sequence=3)
+        return ApiResult.Failure(ApiFailure.Conflict)
+    }
     var feedbackWrites=0
     override suspend fun coachingFeedback(connection:ConnectionCredential,op:WorkPending):ApiResult<CoachDetail> {
         require(op in store.rows)
@@ -67,6 +76,33 @@ private class WorkTestApi(private val store: WorkTestStore) : AdaApi by noWorkAp
 }
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class WorkControllerTest {
+    @Test fun previewExpiresOnBackgroundAndPurgeReconcilesByGetOnly()=runTest {
+        val(c,api,store)=ready()
+        val item=UUID.randomUUID()
+        val goal=WorkItemDto(WORK_PROTOCOL,item,workScopeId,1,WorkFieldsDto("goal","Public lesson"),
+            overdue=false,provenance="owner_created",sources=emptyList(),created_at=1,updated_at=1)
+        api.policy=CoachDetail(COACH_PROTOCOL,item,workScopeId,0,0,1,1,"active","waiting_for_opening")
+        val caps=adaJson.decodeFromString<CapabilitiesDto>(fixture("capabilities-current.json")).copy(work_protocol=WORK_PROTOCOL,goal_coaching=COACH_PROTOCOL)
+        c.setVerifiedSession(workCredential,workOwner,caps);c.observeVisible(true);c.refresh();runCurrent()
+        c.selectScope(workScopeId);runCurrent();c.inspectCoaching(goal);runCurrent()
+        c.previewCoachPurge();runCurrent()
+        val preview=requireNotNull(c.state.value.purge)
+        assertEquals(2,preview.affected)
+        c.observeForeground(false);c.confirmCoachPurge(preview);runCurrent()
+        assertNull(c.state.value.purge);assertEquals(0,api.purges)
+        c.observeForeground(true);runCurrent();c.inspectCoaching(goal);runCurrent()
+        c.previewCoachPurge();runCurrent()
+        c.confirmCoachPurge(preview);runCurrent();assertEquals(0,api.purges)
+        c.confirmCoachPurge(requireNotNull(c.state.value.purge));runCurrent()
+        assertEquals(1,api.purges)
+        val op=store.rows.single()
+        assertEquals("coach_purge",op.kind)
+        assertTrue(runCatching { validateWorkJournal(WorkJournal(workOwner,listOf(op.copy(itemId=UUID.randomUUID())))) }.isFailure)
+        c.retry(op);runCurrent()
+        c.setVerifiedSession(workCredential,workOwner,caps);runCurrent()
+        assertTrue(store.rows.isEmpty());assertEquals(1,api.purges);c.reset()
+    }
+
     @Test fun feedbackIsEncryptedBeforeDispatchAndClearsOnlyOnExactReceipt()=runTest {
         val(c,api,store)=ready()
         val caps=adaJson.decodeFromString<CapabilitiesDto>(fixture("capabilities-current.json")).copy(work_protocol=WORK_PROTOCOL,goal_coaching=COACH_PROTOCOL)
