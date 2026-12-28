@@ -737,6 +737,9 @@ private fun Composer(state: ChatState, vm: ChatViewModel, maximumHeight: Dp) {
     val shortWindow = maximumHeight < AdaLayout.shortComposer
     var advanced by remember { mutableStateOf(false) }
     var addMenu by remember { mutableStateOf(false) }
+    var dictating by remember(state.conversation?.id) { mutableStateOf(false) }
+    val scope=state.conversation?.scope_id
+    if(dictating && scope!=null) LaptopSpeechPanel(vm,scope){ dictating=false }
     val focus = LocalFocusManager.current
     val reserved = state.pending != null
     val voiceState by vm.voice.state.collectAsStateWithLifecycle()
@@ -755,6 +758,9 @@ private fun Composer(state: ChatState, vm: ChatViewModel, maximumHeight: Dp) {
                         if (state.capabilities?.let { it.document_uploads && it.document_ingestion == "text_markdown_v1" } == true) DropdownMenuItem(
                             text = { Text("Open document imports") }, leadingIcon = { AdaIconGlyph(AdaIcon.Attach) },
                             onClick = { addMenu = false; focus.clearFocus(); vm.navigate(ChatDestination.Documents) }, modifier = Modifier.testTag("attach-document"))
+                        if (state.capabilities?.speech_protocol=="ada-speech-v1" && scope!=null)
+                            DropdownMenuItem(text={Text("Laptop dictation")},enabled=!reserved && composerText.isEmpty() && !vm.voice.captureActive,
+                                onClick={addMenu=false; focus.clearFocus(); dictating=true})
                         DropdownMenuItem(text = { Text("Message options") }, leadingIcon = { AdaIconGlyph(AdaIcon.Options) },
                             onClick = { addMenu = false; focus.clearFocus(); advanced = true }, modifier = Modifier.testTag("message-options"))
                     }

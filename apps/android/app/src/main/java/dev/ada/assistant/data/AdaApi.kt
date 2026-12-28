@@ -98,6 +98,16 @@ interface AdaApi {
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun retryCleanup(c:ConnectionCredential,id:UUID, op:UUID):ApiResult<HistoryCleanup> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun speechAccess(c:ConnectionCredential,id:UUID, b:SourceConsent?):ApiResult<SourceAccess> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun speechStart(c:ConnectionCredential,id:UUID, b:SpeechOpen):ApiResult<SpeechAck> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun speechChunk(c:ConnectionCredential,id:UUID, b:SpeechChunk):ApiResult<SpeechAck> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun speechFinish(c:ConnectionCredential,id:UUID, b:SpeechFinish):ApiResult<LaptopInterpretation> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun speechCancel(c:ConnectionCredential,id:UUID, b:SpeechKey):ApiResult<SpeechAck> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =
@@ -257,6 +267,16 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         call(c,"scopes/$id/history/cleanup")
     override suspend fun retryCleanup(c:ConnectionCredential,id:UUID, op:UUID):ApiResult<HistoryCleanup> =
         call(c,"scopes/$id/history/cleanup/$op","{}")
+    override suspend fun speechAccess(c:ConnectionCredential,id:UUID, b:SourceConsent?):ApiResult<SourceAccess> =
+        call(c,"scopes/$id/speech/access",b?.let { adaJson.encodeToString(it) },put=b!=null)
+    override suspend fun speechStart(c:ConnectionCredential,id:UUID, b:SpeechOpen):ApiResult<SpeechAck> =
+        call(c,"scopes/$id/speech/start",adaJson.encodeToString(b))
+    override suspend fun speechChunk(c:ConnectionCredential,id:UUID, b:SpeechChunk):ApiResult<SpeechAck> =
+        call(c,"scopes/$id/speech/chunk",adaJson.encodeToString(b))
+    override suspend fun speechFinish(c:ConnectionCredential,id:UUID, b:SpeechFinish):ApiResult<LaptopInterpretation> =
+        call(c,"scopes/$id/speech/finish",adaJson.encodeToString(b))
+    override suspend fun speechCancel(c:ConnectionCredential,id:UUID, b:SpeechKey):ApiResult<SpeechAck> =
+        call(c,"scopes/$id/speech/cancel",adaJson.encodeToString(b))
     override suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         call(c, "scopes/$id/journal/access",body?.let { adaJson.encodeToString(it) },put=body!=null)
     override suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =
@@ -402,6 +422,15 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         .callTimeout(callTimeoutMillis, TimeUnit.MILLISECONDS).followRedirects(false).followSslRedirects(false)
         .retryOnConnectionFailure(false).build()
 
+    private val speechClient by lazy {
+        client.newBuilder().proxy(java.net.Proxy.NO_PROXY)
+            .addNetworkInterceptor { chain ->
+                val socket=chain.connection()?.socket()
+                if(!tailAddress(socket?.inetAddress?.address)) throw IOException("Private speech network unavailable")
+                chain.proceed(chain.request())
+            }.build()
+    }
+
     private fun oneShotJsonBody(body: String): RequestBody {
         return oneShotBody(body.toByteArray(Charsets.UTF_8), "application/json; charset=utf-8")
     }
@@ -467,6 +496,9 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         query: Map<String, String?> = emptyMap(),
         raw: ByteArray? = null, mediaType: String = "application/octet-stream", put: Boolean = false,
     ): ApiResult<T> = withContext(Dispatchers.IO) {
+        val privateSpeech=path.startsWith("scopes/") && path.contains("/speech/")
+        if(privateSpeech && !speechOrigin(connection.server.toString())) return@withContext ApiResult.Failure(ApiFailure.Unreachable)
+        val transport=if(privateSpeech) speechClient else client
         val url = connection.server.newBuilder().addPathSegments("v1/$path")
         query.forEach { (key, value) -> if (value != null) url.addQueryParameter(key, value) }
         val builder = Request.Builder().url(url.build()).header("Authorization", "Bearer ${connection.token}")
@@ -476,7 +508,7 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         }
         if (raw != null) builder.post(oneShotBody(raw, mediaType))
         try {
-            client.newCall(builder.build()).execute().use { response ->
+            transport.newCall(builder.build()).execute().use { response ->
                 if (!response.isSuccessful) return@withContext sanitizedFailure(response)
                 val epoch = response.header("X-ADA-Data-Epoch")?.toLongOrNull()
                 if (!path.startsWith("security/") && connection.dataEpoch != null && epoch != null && epoch != connection.dataEpoch)

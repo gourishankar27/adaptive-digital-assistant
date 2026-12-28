@@ -5163,3 +5163,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Tests failed before the modules existed. The wire checks, scorer, history, contracts, Ruff and corrected Android test filter passed. One initial expected config byte count was wrong. Its content matched the pinned upstream Git blob. See docs/LAPTOP-SPEECH.md for all four CPU results and limits.
 - Int8 with hints scored 10% held WER, zero missed names and 3.135 s p95. One inserted tuning name and Zipformer onset losses preclude any production selection. No private clips were read.
 - Next checkpoint — 37 B.
+
+### 2026-12-28 — Phase 37 B — Bind reviewed laptop dictation to a private authenticated stream
+
+- Optional Tailscale-only Android input plus a scoped Serve ingress gate, bounded worker, explicit approval into a draft and manual phone fallback. Recording data stays out of SQL and diagnostics.
+- Added v1 speech access and stream operations without changing chat lineage or global limits. No schema change. A connection loss surfaces a gap and requires the owner to use the phone mic again.
+- Tested ingress denial, session isolation, revocation, stale keys, altered and missing chunks, ten interrupted loopback captures, timeout, bad worker output and cancellation. Contract export passed after retrying an overlapping validation copy. Shared vectors passed on Android after copying the new fixture to the isolated test tree.
+- With Windows job limits the first CPU probe timed out in the feature extractor. Limiting math library threads and supervising the whole Windows job made the isolated phrase pass under the original ceiling. Tailscale and real hardware remain untested.
+- Next checkpoint — 37 C.

@@ -131,6 +131,18 @@ Expected — no crossed scopes, no automatic names or submissions. Choose a cand
 
 Result — ____________________
 
+### 8. Phase 37 B · private dictation and interruptions
+
+Build to install — Phase 37 private validation APK, with an isolated Serve-only validation host and the worker configured per [the speech guide](../docs/LAPTOP-SPEECH.md).
+
+1. Verify an untrusted route and a missing ingress credential fail before enabling speech. Check microphone denial, scoped consent, then make a short recording and edit the laptop result. Approve it, verify the draft, then tap Send once.
+2. Repeat ten times with interruptions including screen lock, headset removal, phone call, mobile network loss, session revocation and app switch. Reopen, use the phone mic to replace any missing words and try a five-minute capture.
+3. Check the validation host for leftovers and compare the older phone-only recording flow.
+
+Expected — no silent uploads over an untrusted route, no saved audio files, no duplicate messages, an explicit fallback after failure, no draft before approval and no new assistant turn before Send.
+
+Result — ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.
@@ -141,6 +153,8 @@ These switches remain off. Permission to test with fixtures does not enable them
 - Phase 45 — allow correctable voice mood estimates. These are non-medical guesses.
 
 ## Setup only I can do
+
+- Phase 37 — provision a separate Serve-only validation path and a unique ingress credential following [the isolation requirements](../docs/LAPTOP-SPEECH.md). Verify the worker cannot make external connections and crash reporting is off. Leave both adapters off until tested.
 
 - Phase 34 — leave the active model unchanged. There is no certified winner. Choose whether to switch only after a separate [measured comparison](../docs/LOCAL-COMPARISON.md).
 - Phase 35 — after the disposable technical checks pass, run a private two-week trial with one chosen goal and a short initial baseline. Define an outcome first, such as a completed study session. Count real openings, seen offers, helpfulness, bad timing, refusals, tactic changes and directly reported progress separately. Do not manufacture opportunities. Success needs one step you credit to ADA, a changed tactic and a willingness to continue. Too little evidence is inconclusive. If timing or relevance fails, keep other signals off while improving the coach. Trial result ____________________

@@ -123,3 +123,44 @@ def recognizer(kind, folder):
             samples.fill(0)
 
     return run
+
+
+def guard_worker():
+    import sys
+
+    os.environ.update(OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="2", MKL_NUM_THREADS="1")
+
+    def local_only(event, args):
+        if event in {"socket.connect", "socket.getaddrinfo", "subprocess.Popen", "os.system"}:
+            raise PermissionError()
+
+    sys.addaudithook(local_only)
+
+
+def main():
+    import sys
+
+    guard_worker()
+
+    request = json.loads(sys.stdin.buffer.readline(12000))
+    folder = Path(sys.argv[1])
+    if request["task"] != "recognize":
+        raise ValueError("unknown operation")
+    data = bytearray(sys.stdin.buffer.read(9600001))
+    try:
+        if not 32 <= len(data) <= 9600000 or len(data) % 32:
+            raise ValueError("invalid size")
+        run = recognizer("faster-whisper", folder)
+        result = run(data, request["meta"])
+        if not result or len(result) > 4000:
+            raise ValueError("review unavailable")
+        print(json.dumps(dict(text=result)))
+    finally:
+        data[:] = bytes(len(data))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception:
+        raise SystemExit(1) from None

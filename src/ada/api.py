@@ -242,6 +242,7 @@ def create_app(settings=None, provider=None, sessions=None):
             yield
         finally:
             app.state.reflection.stop()
+            app.state.speech.close()
             app.state.streaming.stop()
             app.state.consolidation.stop()
             app.state.scheduling.stop()
@@ -340,7 +341,8 @@ def create_app(settings=None, provider=None, sessions=None):
         if request.url.path.startswith("/v1/admin/") or (
             request.url.path.startswith("/v1/")
             and (
-                "/edge/" in request.url.path
+                "/speech/" in request.url.path
+                or "/edge/" in request.url.path
                 or "/document-" in request.url.path
                 or "/documents" in request.url.path
                 or "/semantic-index/" in request.url.path
@@ -440,6 +442,10 @@ def create_app(settings=None, provider=None, sessions=None):
 
     app.state.private_history = PrivateHistory(app.state.scheduling, settings, app.state.journal)
     app.include_router(history_router(app.state.private_history, current_user, error_responses))
+    from ada.speech_http import Speech, speech_router
+
+    app.state.speech = Speech(app.state.private_history)
+    app.include_router(speech_router(app.state.speech, current_user, error_responses))
     from ada.coaching import Coach, coaching_router
 
     app.state.coaching = Coach(app.state.work, settings)
@@ -526,6 +532,9 @@ def create_app(settings=None, provider=None, sessions=None):
             "curiosity_notifications": False,
             "scheduling_protocol": "ada-scheduling-v1",
             "reflection_protocol": "ada-reflection-v1",
+            "speech_protocol": "ada-speech-v1"
+            if app.state.speech.available("laptop_speech")
+            else "disabled",
             "history_protocol": "ada-history-v1"
             if settings.private_history_enabled
             else "disabled",

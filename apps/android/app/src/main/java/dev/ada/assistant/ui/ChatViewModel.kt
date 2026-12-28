@@ -31,6 +31,17 @@ class ChatViewModel(
     val proposals = ProposalController(api, store, viewModelScope, { expire() })
     val research = ResearchController(api, store, viewModelScope) { expire() }
     val curiosity = CuriosityController(api, store, viewModelScope) { expire() }
+    val dictation = LaptopSpeechController(api, viewModelScope) { expire() }
+    fun approveDictation(id:UUID,result:LaptopInterpretation,text:String):Boolean {
+        val chat=state.value
+        if(!foreground || chat.destination!=ChatDestination.Chat || chat.conversation?.scope_id!=id ||
+            chat.pending!=null || chat.draft.isNotEmpty() || voice.captureActive || voice.state.value.draft!=null ||
+            dictation.state.value.result!==result || result.epoch!=credential?.dataEpoch ||
+            text.isBlank() || text.codePointCount(0,text.length)>4000) return false
+        dictation.clear()
+        updateDraft(text)
+        return true
+    }
     val privateHistory = PrivateHistoryController(api, viewModelScope) { expire() }
     val journal = JournalController(api, viewModelScope) { expire() }
     val work = WorkController(api, store, viewModelScope) { expire() }
@@ -149,6 +160,7 @@ class ChatViewModel(
         voice.context(next.conversation, next.destination == ChatDestination.Chat, next.pending != null)
         val conversationChanged = previousConversation != next.conversation?.id
         if (previous == ChatDestination.Chat && (next.destination != ChatDestination.Chat || conversationChanged)) {
+            dictation.clear()
             streamJob?.cancel()
             mutableState.value = next.copy(streamConnected = false)
         }
@@ -158,6 +170,7 @@ class ChatViewModel(
         }
     }
     fun observeForeground(visible: Boolean) {
+        if (!visible) dictation.clear()
         if (!visible) privateHistory.clear()
         if (!visible) { hideCompanion(); journal.clear() }
         val resumed=visible && !foreground
@@ -206,7 +219,7 @@ class ChatViewModel(
         proposals.reset()
         agents.reset()
         research.reset()
-        hideCompanion(); curiosity.reset(); curiosityTurns.clear(); scheduling.reset(); reflection.reset(); work.reset(); privateHistory.bind(null,false); journal.bind(null, false); edge.reset()
+        hideCompanion(); curiosity.reset(); curiosityTurns.clear(); scheduling.reset(); reflection.reset(); work.reset(); dictation.bind(null,false); privateHistory.bind(null,false); journal.bind(null, false); edge.reset()
         episodes.reset()
         expression.reset()
         learning.reset()
@@ -491,6 +504,7 @@ class ChatViewModel(
         research.setVerifiedSession(connection, verified, features)
         curiosity.setVerifiedSession(connection, verified, features)
         scheduling.setVerifiedSession(connection, verified, features); reflection.setVerifiedSession(connection, verified, features); work.setVerifiedSession(connection, verified, features)
+        dictation.bind(connection, features.speech_protocol==LAPTOP_SPEECH)
         privateHistory.bind(connection, features.history_protocol == PRIVATE_HISTORY)
         journal.bind(connection, features.journal_protocol == JOURNAL)
         edge.setVerifiedSession(connection, verified, features)

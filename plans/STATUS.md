@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-28 · Phase 37 B · built, phone test pending
+
+Optional Tailscale-only Android input plus a scoped Serve ingress gate, bounded worker, explicit approval into a draft and manual phone fallback. Recording data stays out of SQL and diagnostics.
+9 Python cases passed plus three selective reruns, 5 PG skips. Ten interrupted loopback uploads, native synthetic worker, 58 Android unit tests, web contract and Ruff passed. Private ingress provisioning, emulator and phone tests pending. Server adapters default off.
+
 ## 2026-12-28 · Phase 37 A · built, phone test pending
 
 Strict v1 PCM vectors were tested before either endpoint or sender. Reviewed vocabulary uses the existing encrypted, erasable scoped history. Laptop recognition is still disabled.
