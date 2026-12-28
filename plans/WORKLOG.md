@@ -5203,3 +5203,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Started with failing tests for the new storage and clock interface. Verified encryption, key and epoch isolation, expiry, time rollback, payload rejection, failed persistence, recovery, timeout, stale edits and duplicate Send using disposable client tests. Checked the Android timer intent documentation.
 - Offline access assumes an existing verified session. Cold launch exposes no previous private data before verification. The clock app controls its own UI. A handoff is never presented as proof of completion.
 - Next checkpoint — 38 D.
+
+### 2026-12-28 — Phase 38 D — Add a protected Windows owner window and local speech tray
+
+- Desktop HTTPS client continues Android chats, reviews work and journal writes, loads scope preferences and recovers replies with the original ID. Native credential storage and lock protection are separate from the server. Optional local dictation and single-wake mode do not record audio to disk.
+- Corrected the archived suggestion to use reviewed Android metadata on Windows. The first full run caught widening of SourceVersionOutput. Restored its exact contract, added a separate SpokenSourceOutput variant to read routes and regenerated OpenAPI and web types. Updated the web decoder to carry the input label and reject unknown labels. No change to the legacy contract test.
+- Migrated HTTP fixtures, a withdrawn Tk surface with a synthetic tray, ABI size checks, inert task planning and a separate two-session TCP loopback passed. Initial journal preview mismatch was the file header, then an empty search object was lost by the test transport. Both fixed. PostgreSQL gate failed without a dedicated fixture, as did browser startup. Initial web types and build failed, then the new decoder case, changed lint, typecheck, contracts and build passed. Full Python skips cover PostgreSQL, opt-in PDF image and real agent paths. Privacy sweep found no previous identifiers.
+- The synthetic pack missed word onsets even in 20 ms blocks. A second paired probe got 0/3 target words via Zipformer and 3/3 with optional reviewed Whisper. This is not field accuracy. Wake trials varied. The signed-in desktop UI has bounded first-page views. No live credentials, installed task or real microphone tested.
+- Next checkpoint — 39 A.

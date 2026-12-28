@@ -16,6 +16,13 @@ const origin = 'http://localhost:3000';
 beforeEach(() => { window.history.replaceState(null, '', '/'); });
 
 describe('existing contract compatibility', () => {
+  it('preserves unreviewed speech and rejects unknown input trust', () => {
+    expect(decodeRequest(legacy).input_trust).toBe('user_explicit');
+    expect(decodeRequest({ ...current, input_trust: 'spoken_unreviewed' }).input_trust).toBe('spoken_unreviewed');
+    for (const input_trust of [null, false, 'new_origin']) {
+      expect(() => decodeRequest({ ...current, input_trust })).toThrow(ContractError);
+    }
+  });
   it('clears transport access when the server reports a privacy epoch change', async () => {
     const responses = [json({ id: ownerA, name: 'Synthetic operator' }, 200, { 'X-ADA-Privacy-Epoch': '0' }),
       json({ id: ownerA, name: 'Synthetic operator' }, 200, { 'X-ADA-Privacy-Epoch': '1' })];

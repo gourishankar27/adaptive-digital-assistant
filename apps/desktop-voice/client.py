@@ -1,0 +1,409 @@
+"""Owner-only desktop protocol. The injected transport never follows redirects."""
+
+import json
+import re
+import ssl
+import time
+from datetime import date
+from http.client import HTTPSConnection
+from urllib.parse import urlsplit
+from uuid import UUID, uuid4
+
+WAKE = "ada-hands-free-v1"
+LIMIT = 4 * 1024 * 1024
+
+
+class Refused(Exception):
+    def __init__(self, status=409):
+        self.status = status
+        super().__init__("Request unavailable")
+
+
+def require(condition):
+    if not condition:
+        raise Refused()
+
+
+def key(value):
+    return str(UUID(value))
+
+
+def uid():
+    return str(uuid4())
+
+
+def tray_event(event, signed):
+    return (
+        "quit"
+        if event == "quit"
+        else "pause"
+        if event in ("pause", "lock")
+        else "open"
+        if signed
+        else "login"
+    )
+
+
+def startup_allowed(opt_in, interactive):
+    return opt_in is True and interactive is True
+
+
+class Https:
+    def __init__(self, address):
+        url = urlsplit(address)
+        if (
+            url.scheme != "https"
+            or not url.hostname
+            or url.path not in ("", "/")
+            or url.query
+            or url.fragment
+            or "@" in url.netloc
+            or not re.fullmatch(r"[\w.-]+(?::[0-9]+)?", url.netloc, re.ASCII)
+            or url.port in (0, 5432, 11434)
+        ):
+            raise ValueError("Enter an ADA HTTPS origin")
+        self.host = url.hostname
+        self.port = url.port or 443
+        self.name = f"https://{self.host}:{self.port}"
+
+    def __call__(self, path, data, token):
+        if not re.fullmatch(
+            r"(?:me|capabilities|auth/(?:login|refresh|logout)|conversations(?:/[a-f0-9-]{36}(?:/(?:messages|hands-free|events|expression))?)?|requests/[a-f0-9-]{36}|scopes/[a-f0-9-]{36}/(?:wake-lease|work(?:/[a-f0-9-]{36}(?:/preview)?)?|journal/(?:access|search|entries/[a-f0-9-]{36}|preview|confirm)))",
+            path,
+        ):
+            raise ValueError("Unknown owner route")
+        conn = HTTPSConnection(
+            self.host, self.port, timeout=65, context=ssl.create_default_context()
+        )
+        headers = {"Accept": "application/json", "Content-Type": "application/json"}
+        if token:
+            headers["Authorization"] = "Bearer " + token
+        try:
+            conn.request(
+                "GET" if data is None else "POST",
+                "/v1/" + path,
+                None if data is None else json.dumps(data, ensure_ascii=False).encode(),
+                headers,
+            )
+            result = conn.getresponse()
+            if result.status not in (200, 201, 202):
+                raise Refused(result.status)
+            buf = result.read(LIMIT + 1)
+            require(len(buf) <= LIMIT)
+            return json.loads(buf)
+        finally:
+            conn.close()
+
+
+class Owner:
+    def __init__(self, transport, vault):
+        self.transport = transport
+        self.vault = vault
+        self.device = uid()
+        self.generation = 0
+        self.locked = False
+        self.unlocked = lambda: True
+        self.pause(lock=True)
+
+    def pause(self, lock=False):
+        self.generation += 1
+        self.armed = False
+        self.preview = None
+        self.active_lease = None
+        if lock:
+            self.locked = True
+            self.token = self.owner = self.chat = self.scope = self.pending = None
+            self.epoch = self.expires = 0
+            self.caps = {}
+
+    def login(self, username, password):
+        self.pause(lock=True)
+        require(self.unlocked())
+        login = self.transport("auth/login", dict(username=username, password=password), None)
+        self.start(login)
+
+    def start(self, login, prior=None):
+        require(self.unlocked())
+        token = login["access_token"]
+        owner = self.transport("me", None, token)
+        caps = self.transport("capabilities", None, token)
+        identity = key(owner["id"])
+        epoch = owner["data_epoch"]
+        require(
+            self.unlocked()
+            and caps["api_version"] == "v1"
+            and caps["authority"] == "server"
+            and caps["chat"] is True
+        )
+        if prior:
+            require(
+                identity == prior["owner"]
+                and epoch == prior["epoch"]
+                and prior["session"] == login["session_id"]
+            )
+        self.vault.put(
+            json.dumps(
+                dict(
+                    refresh=login["refresh_token"],
+                    owner=identity,
+                    epoch=epoch,
+                    session=login["session_id"],
+                    pending=prior.get("pending") if prior else None,
+                )
+            )
+        )
+        self.pending = prior.get("pending") if prior else None
+        self.token = token
+        self.owner = identity
+        self.epoch = epoch
+        self.expires = login["access_expires_at"]
+        self.caps = caps
+        self.locked = False
+
+    def resume(self):
+        self.pause(lock=True)
+        raw = self.vault.get()
+        require(raw and self.unlocked())
+        prior = json.loads(raw)
+        self.vault.put(None)
+        self.start(
+            self.transport("auth/refresh", dict(refresh_token=prior["refresh"]), None), prior
+        )
+
+    def logout(self):
+        token = self.token
+        self.pause(lock=True)
+        self.vault.put(None)
+        if token:
+            self.transport("auth/logout", {}, token)
+
+    def call(self, path, body=None):
+        require(self.token and not self.locked and self.unlocked())
+        generation = self.generation
+        if time.time() * 1000 >= self.expires:
+            self.pause(lock=True)
+            raise Refused(401)
+        try:
+            result = self.transport(path, body, self.token)
+        except Refused as e:
+            self.pause(lock=e.status == 401)
+            raise
+        require(self.unlocked() and not self.locked and generation == self.generation)
+        return result
+
+    def chats(self):
+        return self.call("conversations")
+
+    def select(self, cid):
+        self.pause()
+        self.chat = self.scope = None
+        row = self.call("conversations/" + key(cid))
+        require(row["id"] == cid)
+        self.scope = key(row["scope_id"])
+        self.chat = cid
+        return self.events()
+
+    def check(self):
+        require(self.scope and self.chat)
+        user = self.call("me")
+        if user["id"] != self.owner or user["data_epoch"] != self.epoch:
+            self.pause(lock=True)
+            raise Refused(401)
+        row = self.call("conversations/" + self.chat)
+        require(row["id"] == self.chat and row["scope_id"] == self.scope)
+
+    def events(self):
+        require(self.chat)
+        return self.call(f"conversations/{self.chat}/events")
+
+    def preferences(self):
+        require(self.chat and self.caps.get("interaction_preferences") == "explicit_settings_v1")
+        snapshot = self.call(f"conversations/{self.chat}/expression")
+        require(snapshot["scope_id"] == self.scope and snapshot["conversation_id"] == self.chat)
+        return snapshot["preferences"]
+
+    def path(self, part):
+        require(self.scope)
+        return f"scopes/{self.scope}/{part}"
+
+    def items(self):
+        require(self.caps.get("work_protocol") == "ada-work-v1")
+        rows = self.call(self.path("work"))
+        require(all(row["scope_id"] == self.scope for row in rows))
+        return rows
+
+    def journal(self):
+        require(self.caps.get("journal_protocol") == "ada-journal-v1")
+        access = self.call(self.path("journal/access"))
+        require(
+            access["scope_id"] == self.scope and access["enabled"] and access["epoch"] == self.epoch
+        )
+        return access
+
+    def entries(self):
+        self.journal()
+        return self.call(self.path("journal/search"), {})["items"]
+
+    def read_entry(self, eid):
+        self.journal()
+        text = self.call(self.path("journal/entries/" + key(eid)))
+        require(text["entry_id"] == eid)
+        return text
+
+    def task(self, description):
+        self.check()
+        require(self.caps.get("work_protocol") == "ada-work-v1")
+        path = self.path("work/" + uid())
+        change = dict(
+            operation_id=uid(),
+            expected_revision=0,
+            review="confirm",
+            fields=dict(kind="task", status="planned", description=description),
+        )
+        return self.plan(path, change)
+
+    def entry(self, text):
+        self.check()
+        a = self.journal()
+        change = dict(
+            operation_id=uid(),
+            expected_revision=a["revision"],
+            expected_epoch=self.epoch,
+            expected_sequence=a["sequence"],
+            entry_id=uid(),
+            day=str(date.today()),
+            text=text,
+            action="create",
+        )
+        return self.plan(self.path("journal"), change)
+
+    def plan(self, path, change):
+        self.preview = None
+        offer = self.call(path + "/preview", change)
+        require(not offer.get("conflict"))
+        if "entry_id" in change:
+            require(
+                offer["operation_id"] == change["operation_id"]
+                and not offer["overwrite"]
+                and offer["content"]
+                == f"<!-- ada-journal-v1 {change['entry_id']} {change['day']} typed -->\n"
+                + change["text"]
+            )
+        display = json.dumps(dict(change=change, preview=offer), ensure_ascii=False, indent=2)
+        self.preview = (self.chat, path, display, time.monotonic())
+        return display
+
+    def confirm(self, display):
+        require(self.preview)
+        cid, path, visible, issued = self.preview
+        self.preview = None
+        require(visible == display and self.chat == cid and time.monotonic() - issued < 110)
+        self.check()
+        package = json.loads(display)
+        change, offer = package["change"], package["preview"]
+        if "entry_id" in change:
+            return self.call(
+                path + "/confirm",
+                dict(
+                    change=change,
+                    review="confirm",
+                    issued_at=offer["issued_at"],
+                    preview_hash=offer["preview_hash"],
+                ),
+            )
+        require(self.call(path + "/preview", change) == offer)
+        return self.call(path, change | dict(preview_hash=offer["preview_hash"]))
+
+    def track(self, pending):
+        raw = json.loads(self.vault.get())
+        require(raw["owner"] == self.owner and raw["epoch"] == self.epoch)
+        self.vault.put(json.dumps(raw | dict(pending=pending)))
+        self.pending = pending
+
+    def submit(self, part, body):
+        require(not self.pending)
+        self.track(
+            dict(
+                id=body["request_id"], chat=self.chat, scope=self.scope, spoken=part == "hands-free"
+            )
+        )
+        try:
+            result = self.call(f"conversations/{self.chat}/{part}", body)
+        except Refused as e:
+            if e.status in (403, 404, 410, 422) and self.token:
+                self.track(None)
+            raise
+        return self.received(result["result"] if part == "hands-free" else result)
+
+    def received(self, result):
+        require(
+            self.pending
+            and result["request_id"] == self.pending["id"]
+            and result["conversation_id"] == self.chat
+            and result.get("input_trust", "user_explicit")
+            == ("spoken_unreviewed" if self.pending["spoken"] else "user_explicit")
+        )
+        if result["status"] in ("completed", "failed"):
+            self.track(None)
+        return result
+
+    def recover(self, rid=None):
+        self.check()
+        if self.pending:
+            require(self.pending["chat"] == self.chat and self.pending["scope"] == self.scope)
+            return self.received(self.call("requests/" + key(self.pending["id"])))
+        require(rid)
+        row = self.call("requests/" + key(rid))
+        require(row["conversation_id"] == self.chat and row["request_id"] == rid)
+        return row
+
+    def send(self, text):
+        require(text.strip() and len(text) <= 4000)
+        self.check()
+        return self.submit(
+            "messages", dict(request_id=uid(), content=text, use_memory=False, use_documents=False)
+        )
+
+    def arm(self):
+        self.check()
+        self.armed = True
+        return self.generation
+
+    def lease(self):
+        require(self.armed and self.caps.get("hands_free_voice") == WAKE and not self.pending)
+        self.check()
+        body = dict(lease_id=uid(), device_id=self.device, data_epoch=self.epoch)
+        held = self.call(self.path("wake-lease"), body)
+        require(0 < held["ttl_ms"] <= 70000 and all(held[k] == v for k, v in body.items()))
+        self.active_lease = dict(body)
+        return body
+
+    def heard(self, lease, words, duration):
+        require(
+            self.armed
+            and self.active_lease
+            and lease == self.active_lease
+            and len(words.split()) >= 2
+            and 1 <= duration <= 60000
+        )
+        self.active_lease = None
+        self.check()
+        rid = uid()
+        return self.submit(
+            "hands-free",
+            lease
+            | dict(
+                version=WAKE,
+                request_id=rid,
+                transcript_id=rid,
+                scope_id=self.scope,
+                origin="windows_wake",
+                engine_id="sherpa.zipformer.en.v1",
+                engine_version="1.13.8",
+                language="en-US",
+                model_sha256="3810755ce7c3ab26b42a8bcf39d191308fa27fb0f53358823ba46141d03b7eb3",
+                content=words,
+                transcript=words,
+                duration_ms=duration,
+            ),
+        )

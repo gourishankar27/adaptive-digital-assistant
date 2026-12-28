@@ -53,6 +53,7 @@ from ada.memory import (
     MemoryService,
     NoteInput,
     SourceVersionOutput,
+    SpokenSourceOutput,
     SupersedeInput,
     Timestamp,
     owned_scope,
@@ -908,7 +909,7 @@ def create_app(settings=None, provider=None, sessions=None):
 
     @app.get(
         "/v1/scopes/{scope_id}/source-versions",
-        response_model=list[SourceVersionOutput],
+        response_model=list[SourceVersionOutput | SpokenSourceOutput],
         responses=error_responses(401, 404, 422),
     )
     def source_versions(
@@ -936,7 +937,7 @@ def create_app(settings=None, provider=None, sessions=None):
 
     @app.get(
         "/v1/source-versions/{source_version_id}",
-        response_model=SourceVersionOutput,
+        response_model=SourceVersionOutput | SpokenSourceOutput,
         responses=error_responses(401, 404, 422),
     )
     def source_version(source_version_id: UUID, owner: str = Depends(current_user)):

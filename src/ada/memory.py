@@ -48,8 +48,14 @@ class SourceVersionOutput(BaseModel):
     version: int
     content: str
     content_hash: str
-    trust_class: Literal["user_explicit", "model_generated", "spoken_unreviewed"]
+    trust_class: Literal["user_explicit", "model_generated"]
     created_at: Timestamp
+
+
+class SpokenSourceOutput(SourceVersionOutput):
+    """Read-only speech provenance, never a reviewed note or claim input."""
+
+    trust_class: Literal["spoken_unreviewed"]
 
 
 class EvidenceOutput(BaseModel):

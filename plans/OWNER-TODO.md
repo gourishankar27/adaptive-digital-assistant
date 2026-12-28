@@ -191,6 +191,18 @@ Expected — one server request, no automatic send, the correct conversation, an
 
 Result — ____________________
 
+### 13. Phase 38 D · shared phone and desktop conversation
+
+Build to install — private validation Android debug APK paired with the Windows validation client and an isolated HTTPS server.
+
+1. Start a phone conversation with an invented account. Open it on Windows, compare preferences, send a follow-up and recover the original ID after a simulated connection loss.
+2. On Windows change scope during a work preview. Check that approval is rejected. Lock the desktop while listening and inspect the protected window after unlocking.
+3. Only after the earlier accuracy gates pass, arm both validation listeners. Speak one synthetic question. Recheck the request on both devices. Pause and quit the tray app.
+
+Expected — matching conversation and settings, no stale write or background replay, at most one wake response, private reply silent, and no microphone after Stop, lock or Quit.
+
+Result — ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.
@@ -201,6 +213,8 @@ These switches remain off. Permission to test with fixtures does not enable them
 - Phase 45 — allow correctable voice mood estimates. These are non-medical guesses.
 
 ## Setup only I can do
+
+- Phase 38 D — use an isolated interactive Windows profile for the [desktop validation](../apps/desktop-voice/README.md). Check actual tray, credential renewal, privacy on lock and manual startup after sign-in. Task creation remains optional. Disable voice until clipping and false wakes are resolved.
 
 - Phase 38 A — if tuning fails on your actual phone, decide whether to provide independent target and near-phrase recordings for a temporary offline comparison. See [the enrollment format](../docs/PRIVATE-VOICE-CONVERSATIONS.md#optional-personal-comparison). No trained detector is installed by the comparison.
 

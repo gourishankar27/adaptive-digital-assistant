@@ -1,0 +1,4 @@
+# Optional speech only, Windows x64 CPython 3.12. Install with --only-binary=:all: --require-hashes
+numpy==2.2.6 --hash=sha256:c1f9540be57940698ed329904db803cf7a402f3fc200bfe599334c9bd84a40b2
+sherpa_onnx==1.13.8 --hash=sha256:566e49ad3fb2aa8ceb723a52f9809aa6c2ee0a5eb3b0946c3fd2374af807a5c6
+sherpa-onnx-core==1.13.8 --hash=sha256:5579e80196d516e6dae23c8f629292ce3142ab8869925d32b94612fd86f93733

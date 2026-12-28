@@ -916,3 +916,7 @@ limits, corrected disclosure error and remaining target/host/native-quality gate
 Schema 0024 adds nullable request metadata and an endorsement reference without changing historic sources. Under `ada-hands-free-v1` the device obtains a scoped lease, then sends one complete recognized turn to the separate hands-free route. A single worker holds the digest-bound lease in memory for up to 70 seconds, with a seven-second duplicate suppression window after submission. Restart loses the lease. Recovery uses the original authenticated request ID. Exact replay uses the original binding, including origin, engine, duration, device, epoch and text hash. The server cannot attest microphone authenticity.
 
 The initial event, source version, request output and trace carry `spoken_unreviewed`. Neither half of this exchange may seed another prompt, a work pin or an extraction. A later reviewed note references the immutable original. Pre-head data stays unchanged and existing archive readers distinguish heads 0023 and 0024. See [validation behavior](PRIVATE-VOICE-CONVERSATIONS.md#validation-hands-free-chat-phase-38-b).
+
+## Windows owner interface
+
+The separate [interactive desktop client](../apps/desktop-voice/README.md) uses authenticated owner HTTPS and negotiated capabilities. Only the local speech pack is shared with the standalone speech runtime. The isolated administrator interface remains independent. Native token renewal, chat requests, protected review and the one-turn wake lease use the same server protocols as Android.

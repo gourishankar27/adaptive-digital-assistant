@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-28 · Phase 38 D · built, phone test pending
+
+Desktop HTTPS client continues Android chats, reviews work and journal writes, loads scope preferences and recovers replies with the original ID. Native credential storage and lock protection are separate from the server. Optional local dictation and single-wake mode do not record audio to disk.
+Full Python 934 passed, 720 skipped and 1 failed then fixed. Both focused contract cases and new dictation check passed. Ruff clean. 392 JVM tests in each build, lint and both APK tasks passed. Web 72 passed plus decoder regression, typecheck and build fixed. Native PostgreSQL and browser unavailable. Emulator denied. Real credential, tray, microphone and paired phone checks pending. Automatic wake disabled.
+
 ## 2026-12-28 · Phase 38 C · built, phone test pending
 
 A verified chat can keep an explicit question for up to 24 hours. Edit rotates the ID. After review the client rechecks account, conversation and status, recovers an existing reply or atomically promotes a missing request. Timers run in the open view or use a separately confirmed clock request.

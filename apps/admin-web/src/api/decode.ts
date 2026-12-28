@@ -86,8 +86,11 @@ export function decodeCitation(value: unknown): Citation {
 
 export function decodeRequest(value: unknown): RequestRecord {
   const row = record(value);
+  const inputTrust = row.input_trust === undefined ? 'user_explicit' : row.input_trust;
+  if (inputTrust !== 'user_explicit' && inputTrust !== 'spoken_unreviewed') throw new ContractError();
   if (row.citations !== undefined && !Array.isArray(row.citations)) throw new ContractError();
   return {
+    input_trust: inputTrust,
     request_id: uuid(row.request_id), conversation_id: uuid(row.conversation_id), status: text(row.status),
     response: optionalText(row.response), error_code: optionalText(row.error_code), attempt: integer(row.attempt, 1),
     provider: text(row.provider), model: text(row.model),

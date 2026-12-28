@@ -9594,7 +9594,7 @@ export interface components {
              * Trust Class
              * @enum {string}
              */
-            trust_class: "user_explicit" | "model_generated" | "spoken_unreviewed";
+            trust_class: "user_explicit" | "model_generated";
             /**
              * Created At
              * Format: int64
@@ -9666,6 +9666,43 @@ export interface components {
             content: string;
             /** Transcript */
             transcript: string;
+        };
+        /**
+         * SpokenSourceOutput
+         * @description Read-only speech provenance, never a reviewed note or claim input.
+         */
+        SpokenSourceOutput: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /**
+             * Scope Id
+             * Format: uuid
+             */
+            scope_id: string;
+            /** Version */
+            version: number;
+            /** Content */
+            content: string;
+            /** Content Hash */
+            content_hash: string;
+            /**
+             * Trust Class
+             * @constant
+             */
+            trust_class: "spoken_unreviewed";
+            /**
+             * Created At
+             * Format: int64
+             */
+            created_at: bigint;
         };
         /** StreamMetadata */
         StreamMetadata: {
@@ -34873,7 +34910,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SourceVersionOutput"][];
+                    "application/json": (components["schemas"]["SourceVersionOutput"] | components["schemas"]["SpokenSourceOutput"])[];
                 };
             };
             /** @description Sanitized error code */
@@ -34976,7 +35013,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SourceVersionOutput"];
+                    "application/json": components["schemas"]["SourceVersionOutput"] | components["schemas"]["SpokenSourceOutput"];
                 };
             };
             /** @description Sanitized error code */

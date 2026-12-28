@@ -31602,7 +31602,14 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/SourceVersionOutput"
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/SourceVersionOutput"
+                      },
+                      {
+                        "$ref": "#/components/schemas/SpokenSourceOutput"
+                      }
+                    ]
                   },
                   "title": "Response Source Versions V1 Scopes  Scope Id  Source Versions Get"
                 }
@@ -31732,7 +31739,15 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SourceVersionOutput"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/SourceVersionOutput"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SpokenSourceOutput"
+                    }
+                  ],
+                  "title": "Response Source Version V1 Source Versions  Source Version Id  Get"
                 }
               }
             }
@@ -46265,8 +46280,7 @@
             "type": "string",
             "enum": [
               "user_explicit",
-              "model_generated",
-              "spoken_unreviewed"
+              "model_generated"
             ],
             "title": "Trust Class"
           },
@@ -46393,6 +46407,60 @@
           "transcript"
         ],
         "title": "Spoken"
+      },
+      "SpokenSourceOutput": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "source_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Source Id"
+          },
+          "scope_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Scope Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "content_hash": {
+            "type": "string",
+            "title": "Content Hash"
+          },
+          "trust_class": {
+            "type": "string",
+            "const": "spoken_unreviewed",
+            "title": "Trust Class"
+          },
+          "created_at": {
+            "type": "integer",
+            "format": "int64",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "source_id",
+          "scope_id",
+          "version",
+          "content",
+          "content_hash",
+          "trust_class",
+          "created_at"
+        ],
+        "title": "SpokenSourceOutput",
+        "description": "Read-only speech provenance, never a reviewed note or claim input."
       },
       "StreamMetadata": {
         "properties": {
