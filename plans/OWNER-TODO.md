@@ -76,7 +76,7 @@ These switches remain off. Permission to test with fixtures does not enable them
 
 ## Setup only I can do
 
-- Phase 34 — choose whether to switch the installed model after reviewing measurements.
+- Phase 34 — leave the active model unchanged. There is no certified winner. Choose whether to switch only after a separate [measured comparison](../docs/LOCAL-COMPARISON.md).
 - Phase 35 — run a two-week trial with one chosen goal. Record helpfulness and timing.
 - Phases 37–38 and 45 — supply consented private recordings for device validation.
 - Phases 39–45 — connect real devices and accounts only after reviewing the

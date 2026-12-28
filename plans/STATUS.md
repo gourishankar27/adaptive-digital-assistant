@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-28 · Phase 34 A · blocked
+
+A synthetic comparison checks the loopback port, pinned inventory and corpus, two Calendar passes, 30 hostile receipts, 20 generated cards, cancellation and resource limits. The installed custom comparator differs from the absent official tag.
+Verified 2 manifests and 8 layers, 140 synthetic Python tests passed across two runs, 80 gated skips, Ruff clean. Dedicated Ollama launch denied. No latency, quality, soak, residency, image or speech certification. No winner.
+
 ## 2026-12-28 · Phase 33 D · blocked
 
 The seven emulator scripts require explicit virtual serials, a booted emulator and matching validation package metadata and APK manifests. Debug validation APKs and the physical test procedure are ready. The physical gate for hands-free activation remains closed.
