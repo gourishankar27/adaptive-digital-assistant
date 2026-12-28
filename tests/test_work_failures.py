@@ -82,3 +82,28 @@ def test_unrepresentable_calendar_projection_returns_validation_not_partial_brie
         },
     )
     assert result.status_code == 422
+
+
+def test_coaching_erasure_failure_rollback_and_revoked_session(harness, monkeypatch):
+    from test_coach_purge import bound, confirm, review
+    from test_companion import setup_coach
+
+    from ada.auth import rotate_token
+
+    h = harness
+    _, scope, _, path = setup_coach(h)
+    preview = review(h, path, bound(scope)).json()
+    store = h["app"].state.coaching.history
+    original = store.erase
+
+    def fault(*args):
+        original(*args)
+        raise OperationalError("fixture", {}, RuntimeError("private-canary"))
+
+    monkeypatch.setattr(store, "erase", fault)
+    result = confirm(h, path, preview)
+    assert result.status_code == 503 and "private-canary" not in result.text
+    before = h["client"].get(path, headers=h["a"]).json()
+    assert before["revision"] == 1 and before["sequence"] == 0
+    rotate_token(h["sessions"], "Alice")
+    assert confirm(h, path, preview).status_code == 401

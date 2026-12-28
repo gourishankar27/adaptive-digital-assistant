@@ -5115,3 +5115,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Both new deletion cases failed before implementation. Changed, revoked, stale and expired inputs fail closed. Backgrounding invalidates the phone review. Lost confirmations never resend.
 - A later unrelated erasure can prevent sequence reconciliation. The UI then leaves the result unconfirmed. Old archive bytes remain until retirement.
 - Next checkpoint — 35 E.
+
+### 2026-12-28 — Phase 35 E — Verify coaching through two sessions and preserve linked reminders
+
+- Two distinct authenticated loopback clients with a synthetic provider exercised the same goal, replay, tactic switch, withdrawal and deletion. A real work edit paused the reminder while feedback and purge preserved it. No owner outcome is inferred.
+- Release metadata now tracks head 0023. No package version, schema or API change in this checkpoint. The Android review uses the already observed Work state after lint flagged direct StateFlow.value access.
+- Six targeted passes with eight skips include DST, travel, sanitized rollback, revocation and ordinary curiosity. Full collection covered 1,527 cases. The release metadata assertion passed alone after correcting the label. The core lint-only retry and full private speech build passed. No tracked prior identifier matches.
+- The native collision test is present but unexecuted. PostgreSQL and browser gates still report the unavailable dedicated server. Further skips include native row locks, isolated PDF manifest and opt-in real agent probes. Android emulator launch remains blocked. The two-week trial and phone checks are pending.
+- Next checkpoint — 36 A.

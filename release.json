@@ -3,7 +3,7 @@
   "status": "candidate",
   "distribution": "private",
   "android_version_code": 28,
-  "server_schema": "0022",
+  "server_schema": "0023",
   "api_version": "v1",
   "android_journal": 19,
   "native_speech": "evaluation-only"

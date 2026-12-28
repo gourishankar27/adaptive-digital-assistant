@@ -11,7 +11,7 @@ import java.time.ZoneId
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun CoachingControls(controller: WorkController, goal: WorkItemDto, policy: CoachDetail, busy: Boolean) {
+internal fun CoachingControls(controller: WorkController, goal: WorkItemDto, policy: CoachDetail, busy: Boolean, plan: CoachPurgePlan?) {
     key(goal.id, goal.revision, policy.revision, policy.sequence) {
         val stored = policy.settings
         var tactics by remember { mutableStateOf(stored?.tactics ?: listOf("step", "question")) }
@@ -51,7 +51,6 @@ internal fun CoachingControls(controller: WorkController, goal: WorkItemDto, pol
             }
         }
         if (policy.revision > 0) {
-            val plan = controller.state.value.purge
             if (plan != null && plan.item_id == goal.id && plan.operation.matches(policy)) {
                 Text("Delete ${plan.affected} coaching records for this goal, including consent, suggestions, feedback and corrections? The goal, reminders and original chat will stay. Older backups retain encrypted bytes until retired.")
                 AdaTextButton({ controller.cancelCoachPurge() }) { Text("Cancel deletion") }

@@ -189,3 +189,36 @@ def test_concurrent_revision_edits_have_one_winner(harness):
 
     with ThreadPoolExecutor(2) as pool:
         assert sorted(pool.map(post, changes)) == [200, 409]
+
+
+def test_coaching_races_use_owner_lock_and_never_create_two_offers(harness):
+    from test_coach_feedback import send_feedback
+    from test_coach_purge import bound, confirm, review
+    from test_companion import post, setup_coach, turn
+
+    h = harness
+    if h["backend"] != "postgres":
+        pytest.skip("Native row locks")
+    cid, scope, _, path = setup_coach(h)
+    rid, _ = turn(h, cid)
+    with ThreadPoolExecutor(2) as pool:
+
+        def race(f):
+            return list(pool.map(lambda _: f(), range(2)))
+
+        keys = [
+            r.json()["reservation_id"]
+            for r in race(lambda: post(h, cid, rid))
+            if r.json()["reservation_id"]
+        ]
+        assert len(keys) == 1
+        offers = [
+            r.json()["offer"] for r in race(lambda: post(h, cid, rid, keys[0])) if r.json()["offer"]
+        ]
+        assert len(offers) == 1
+        assert sorted(
+            r.status_code for r in race(lambda: send_feedback(h, path, offers[0], "helped"))
+        ) == [200, 409]
+        plan = review(h, path, bound(scope)).json()
+        assert sorted(r.status_code for r in race(lambda: confirm(h, path, plan))) == [200, 409]
+        assert not post(h, cid, rid).json()["reservation_id"]

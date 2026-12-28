@@ -33,3 +33,9 @@ Only a presented offer accepts feedback. The server follows correction links, us
 With the validation flag enabled on an isolated instance, authenticated capabilities advertise `goal_coaching_v1`. The default stays disabled. In Work, inspect the goal and select **Review deletion of coaching history**. Compare the count and goal, then tap **Delete coaching records**. Cancelling or leaving the screen abandons the preview. A fresh review is required after two minutes, changed feedback or revised terms. Reconnecting only checks the current detail. If the result is uncertain, inspect it before starting another review.
 
 Deletion covers one agreement, its offers, presentations, ratings, corrections and operation receipts. It retains opaque erasure markers. It leaves the original chat, work revisions, reminders and other history intact. Old encrypted backup copies still need normal retirement. Never restore without a current erasure ledger.
+
+## Validation and rollback
+
+The disposable HTTP exercise uses two independent sessions on a temporary local port. It covers one delivery, exact answer replay, negative feedback, a changed tactic, second-client withdrawal and erasure. The work tests check failure rollback, a linked reminder and native contention with the dedicated PostgreSQL fixture. Time tests exercise 23-hour and 25-hour days and an agreement zone change. Run the coaching, history, companion, work, curiosity, recovery and schema test modules alongside the Android work and chat tests.
+
+For target-device and product acceptance use [the owner checklist](../plans/OWNER-TODO.md). A completed test request is never evidence of useful real-world progress. Disable the pilot on any repeated refusal, stale presentation, revived deletion or work mutation. Keep the data protected pending a separately reviewed purge or verified recovery.

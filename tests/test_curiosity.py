@@ -687,3 +687,15 @@ def test_crash_before_collision_bookkeeping_keeps_receipt_retryable(harness, mon
     assert h["client"].post(path + "/answer", headers=h["a"], json=body).status_code == 409
     assert h["client"].get(receipt_path, headers=h["a"]).json()["state"] == "rejected"
     assert h["client"].get(path, headers=h["a"]).json()["state"] == "opened"
+
+
+def test_unrelated_chat_keeps_existing_curiosity_when_coaching_enabled(harness):
+    from test_companion import post, setup_coach, turn
+
+    h = harness
+    cid, scope, _, _ = setup_coach(h)
+    enabled(h, frequency="every_reply")
+    rid, _ = turn(h, cid, "Tell me about the moon.")
+    decision = post(h, cid, rid).json()
+    assert decision["reservation_id"] is None and not decision["suppress_curiosity"]
+    assert create(h, scope, channel="chat", request_id=rid)[0].json()["state"] == "created"

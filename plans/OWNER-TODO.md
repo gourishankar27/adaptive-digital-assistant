@@ -10,8 +10,6 @@ Phase 35 D — Use a disposable goal to check the count, cancel an expired revie
 
 Phase 35 C — During the Phase 35 trial, correct a rating after pausing and check that the goal stays paused for coaching only.
 
-Phase 35 B — Future test 5 should include turning memory off and backgrounding between reservation and display. Neither should leave a visible suggestion.
-
 Phase 35 A — The pilot stays off. Use only invented goals until the native restore gate and the Phase 35 E device procedure are complete.
 
 Phase 34 B — No new hardware action. Connecting and generating are request states. Actual GPU residency is unverified.
@@ -87,6 +85,20 @@ Expected — a deliberate upgrade only on the chosen conversation, accurate clai
 
 Result and build ____________________
 
+### 5. Phase 35 · one goal across sessions
+
+Build to install — Phase 35 validation debug APK with the matching isolated server, coaching pilot enabled only for that test instance. Use invented content until native restore and device checks pass. Keep personal data out of this checklist.
+
+1. Sign into two test sessions. Create a non-sensitive test goal in Work. Confirm a reminder separately. In the goal detail, inspect the revision, choose **Coach me on this goal**, allow two tactics during the current local hour and confirm.
+2. In a memory-enabled text chat in that scope, ask an unrelated question. Next type “I have ten minutes free.” Confirm the answer comes first and any closing line is inside it. Dismiss it, interrupt another turn, disconnect, reconnect and replay the answer. Repeat while switching memory off or backgrounding during the closing-line request. Neither should leave a visible suggestion.
+3. Request help with the goal. Mark a suggestion **Didn't help**. At a fresh opening about that goal, compare tactics. Correct the latest feedback, report a step and check the goal and reminder. Try **Not today**, change the device zone and check the original local midnight boundary.
+4. Pause, resume, then stop on the second session while an answer is in progress. Review the original goal, reconfirm the agreement and repeat with a lost feedback response. Reopen Work to check recovery without an automatic submission. Repeat handoff with the Windows validation client after Phase 38.
+5. Preview deletion, leave the screen, review again and tap to erase only coaching. Check the reminder and work item. Edit the actual goal separately through its preview and verify the reminder warning and pause.
+
+Expected — one optional line at most, no repeat on replay, no disclosure after withdrawal, no revived coaching after deletion, an alternative after negative feedback when permitted, no changes to the target until a reviewed edit. Record any failures privately.
+
+Result and build ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.
@@ -99,7 +111,7 @@ These switches remain off. Permission to test with fixtures does not enable them
 ## Setup only I can do
 
 - Phase 34 — leave the active model unchanged. There is no certified winner. Choose whether to switch only after a separate [measured comparison](../docs/LOCAL-COMPARISON.md).
-- Phase 35 — run a two-week trial with one chosen goal. Record helpfulness and timing.
+- Phase 35 — after the disposable technical checks pass, run a private two-week trial with one chosen goal and a short initial baseline. Define an outcome first, such as a completed study session. Count real openings, seen offers, helpfulness, bad timing, refusals, tactic changes and directly reported progress separately. Do not manufacture opportunities. Success needs one step you credit to ADA, a changed tactic and a willingness to continue. Too little evidence is inconclusive. If timing or relevance fails, keep other signals off while improving the coach. Trial result ____________________
 - Phases 37–38 and 45 — supply consented private recordings for device validation.
 - Phases 39–45 — connect real devices and accounts only after reviewing the
   source controls. Use personal Google and GitHub credentials outside the repository.

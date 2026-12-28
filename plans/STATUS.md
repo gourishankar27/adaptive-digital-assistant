@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-28 · Phase 35 E · built, phone test pending
+
+Two distinct authenticated loopback clients with a synthetic provider exercised the same goal, replay, tactic switch, withdrawal and deletion. A real work edit paused the reminder while feedback and purge preserved it. No owner outcome is inferred.
+849 Python passed, 677 skipped, 1 stale schema label failed then passed alone after fix. Ruff clean. 373 JVM per variant, both APKs and lint after fix. 72 web tests, typecheck, contract, build, lint passed. Phone test 5, two-week product trial, native PostgreSQL and browser, emulator and later Windows handoff. Coaching off by default.
+
 ## 2026-12-28 · Phase 35 D · built and checked
 
 Two-minute deletion previews bind the authenticated owner, goal revisions and exact encrypted record set. Confirmation leaves erasure markers and preserves other history and work.
