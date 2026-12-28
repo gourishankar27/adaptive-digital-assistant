@@ -11070,7 +11070,8 @@
                 "notes",
                 "objects",
                 "people",
-                "journal_index"
+                "journal_index",
+                "vocabulary"
               ],
               "type": "string",
               "title": "Source"
@@ -11224,7 +11225,8 @@
                 "notes",
                 "objects",
                 "people",
-                "journal_index"
+                "journal_index",
+                "vocabulary"
               ],
               "type": "string",
               "title": "Source"
@@ -36928,7 +36930,8 @@
               "notes",
               "people",
               "journal_index",
-              "objects"
+              "objects",
+              "vocabulary"
             ],
             "title": "Source"
           },
@@ -37630,7 +37633,8 @@
               "notes",
               "objects",
               "people",
-              "journal_index"
+              "journal_index",
+              "vocabulary"
             ],
             "title": "Source"
           },
@@ -38774,7 +38778,8 @@
               "notes",
               "objects",
               "people",
-              "journal_index"
+              "journal_index",
+              "vocabulary"
             ],
             "title": "Source"
           },
@@ -42184,7 +42189,8 @@
               "notes",
               "objects",
               "people",
-              "journal_index"
+              "journal_index",
+              "vocabulary"
             ],
             "title": "Source"
           },

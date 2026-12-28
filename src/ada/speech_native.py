@@ -1,0 +1,125 @@
+"""Loaded only in the isolated offline speech environment. No automatic model fetch."""
+
+import hashlib
+import json
+import os
+from pathlib import Path
+
+FAST = {
+    "config.json": "14b1b421a90349bc551b881461426b561a874049cb9e4c4864f2ca384f6a7cc5",
+    "model.bin": "1a5afae06a4db91c975c9a9d78be5cc110ee4ea022ad57d55492e4550e936b2a",
+    "tokenizer.json": "929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df",
+    "vocabulary.txt": "ff77588746d3a2595d32ab5b69ffd7b95ce2441ac57533cb66fc3eb575a115cf",
+}
+BASE = {
+    "tiny.en-decoder.onnx": "54d5a5fd2a757175aeb70a837a8404fc9c31b659610724694f5a0e2c51715f94",
+    "tiny.en-encoder.onnx": "dc7de696432d97a3d64387800b230ac69d18e5e4efea0eec0613209dd8b7b0c9",
+    "tiny.en-tokens.txt": "306cd27f03c1a714eca7108e03d66b7dc042abe8c258b44c199a7ed9838dd930",
+}
+CATALOGUE = "403b9e4b16a87eedaec87bcd5219c02f7f2bc44e274092fc2a237cc0a9036038"
+
+
+def verify(folder, hashes):
+    for name, expected in hashes.items():
+        file = folder / name
+        if not file.resolve().is_relative_to(folder.resolve()):
+            raise ValueError("invalid artifact")
+        with file.open("rb") as f:
+            if hashlib.file_digest(f, "sha256").hexdigest() != expected:
+                raise ValueError("invalid artifact")
+
+
+def pack(folder, group):
+    verify(folder, {"catalogue.json": CATALOGUE})
+    rows = json.loads((folder / "catalogue.json").read_bytes())["files"]
+    files = {r["path"]: r["sha256"] for r in rows if r["path"].startswith(group + "/")}
+    if {
+        p.relative_to(folder).as_posix() for p in (folder / group).rglob("*") if p.is_file()
+    } != set(files):
+        raise ValueError("unverified pack")
+    verify(folder, files)
+    return folder / group
+
+
+def synthesizer(folder: Path):
+    import sherpa_onnx as s
+
+    base = pack(folder, "tts")
+    data = s.OfflineTtsKokoroModelConfig(
+        model=str(base / "model.onnx"),
+        voices=str(base / "voices.bin"),
+        tokens=str(base / "tokens.txt"),
+        data_dir=str(base / "espeak-ng-data"),
+    )
+    return s.OfflineTts(
+        s.OfflineTtsConfig(
+            model=s.OfflineTtsModelConfig(kokoro=data, num_threads=2), max_num_sentences=1
+        )
+    )
+
+
+def recognizer(kind, folder):
+    import numpy as np
+    import sherpa_onnx as s
+
+    if kind == "faster-whisper":
+        os.environ.update(HF_HUB_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1")
+        from faster_whisper import WhisperModel
+
+        verify(folder, FAST)
+        if (folder / "preprocessor_config.json").exists():
+            raise ValueError("unexpected model configuration")
+        engine = WhisperModel(
+            str(folder), device="cpu", compute_type="int8", cpu_threads=2, local_files_only=True
+        )
+    elif kind == "whisper-onnx":
+        verify(folder, BASE)
+        engine = s.OfflineRecognizer.from_whisper(
+            str(folder / "tiny.en-encoder.onnx"),
+            str(folder / "tiny.en-decoder.onnx"),
+            str(folder / "tiny.en-tokens.txt"),
+            num_threads=2,
+        )
+    elif kind == "zipformer":
+        folder = pack(folder, "asr")
+        engine = s.OnlineRecognizer.from_transducer(
+            str(folder / "tokens.txt"),
+            *(
+                str(folder / (k + "-epoch-99-avg-1.int8.onnx"))
+                for k in ("encoder", "decoder", "joiner")
+            ),
+            model_type="zipformer",
+            enable_endpoint_detection=True,
+            rule1_min_trailing_silence=8,
+            rule2_min_trailing_silence=2,
+            rule3_min_utterance_length=30,
+        )
+    else:
+        raise ValueError("unsupported engine")
+
+    def run(data, vocabulary=()):
+        samples = np.frombuffer(data, dtype="<i2").astype(np.float32) / 32768.0
+        try:
+            if kind == "faster-whisper":
+                terms = ", ".join(vocabulary)[:240] or None
+                segments, _ = engine.transcribe(
+                    samples,
+                    language="en",
+                    beam_size=1,
+                    condition_on_previous_text=False,
+                    hotwords=terms,
+                )
+                return " ".join(p.text.strip() for p in segments).strip()
+            stream = engine.create_stream()
+            stream.accept_waveform(16000, samples)
+            if kind == "zipformer":
+                stream.input_finished()
+                while engine.is_ready(stream):
+                    engine.decode_stream(stream)
+                return engine.get_result(stream)
+            engine.decode_stream(stream)
+            return stream.result.text
+        finally:
+            samples.fill(0)
+
+    return run

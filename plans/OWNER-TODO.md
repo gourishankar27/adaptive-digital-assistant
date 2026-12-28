@@ -119,6 +119,18 @@ Expected — no unexpected writes or speech, no overwritten external edits, no d
 
 Result and build ____________________
 
+### 7. Phase 37 A · paired speech samples
+
+Build to install — private voice validation APK with Phase 37 and an isolated CPU worker.
+
+1. Use invented terms first. Enable vocabulary in only one scope. Add, remove, replace and disable a term. Confirm the other scope stays unchanged.
+2. With separate recording consent collect at least 60 labeled utterances across commands, pauses, technical words, similar names, noise, unrelated phrases and silence. Use different tuning and holdout sessions. Keep the recordings outside the project under your control.
+3. Compare each engine on the same clips before and after hints. Note errors, invented commands, delay, peak memory and chat performance, then delete the test clips.
+
+Expected — no crossed scopes, no automatic names or submissions. Choose a candidate only after fewer owner errors without new false commands or chat slowdown.
+
+Result — ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.

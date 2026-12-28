@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 
 const val PRIVATE_HISTORY = "ada-history-v1"
 val recordSources = mapOf("notes" to "Reviewed notes", "objects" to "Where I left it",
-    "people" to "People I named", "journal_index" to "Journal summaries")
+    "people" to "People I named", "journal_index" to "Journal summaries", "vocabulary" to "Speech vocabulary")
 
 @Serializable data class HistoryQuery(val source:String, val query:String="", val offset:Int=0,
     val start:Long=0,val end:Long?=null) { override fun toString()="HistoryQuery(redacted)" }

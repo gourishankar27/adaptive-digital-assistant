@@ -6105,7 +6105,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "notes" | "people" | "journal_index" | "objects";
+            source: "notes" | "people" | "journal_index" | "objects" | "vocabulary";
             /**
              * Target
              * @enum {string}
@@ -6396,7 +6396,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "notes" | "objects" | "people" | "journal_index";
+            source: "notes" | "objects" | "people" | "journal_index" | "vocabulary";
             /**
              * Start
              * @default 0
@@ -6952,7 +6952,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "notes" | "objects" | "people" | "journal_index";
+            source: "notes" | "objects" | "people" | "journal_index" | "vocabulary";
             /** Observed At */
             observed_at: number;
             /** Title */
@@ -8383,7 +8383,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "notes" | "objects" | "people" | "journal_index";
+            source: "notes" | "objects" | "people" | "journal_index" | "vocabulary";
             /** Observed At */
             observed_at: number;
             /** Title */
@@ -18608,7 +18608,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                source: "notes" | "objects" | "people" | "journal_index";
+                source: "notes" | "objects" | "people" | "journal_index" | "vocabulary";
                 scope_id: string;
             };
             cookie?: never;
@@ -18721,7 +18721,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                source: "notes" | "objects" | "people" | "journal_index";
+                source: "notes" | "objects" | "people" | "journal_index" | "vocabulary";
                 scope_id: string;
             };
             cookie?: never;

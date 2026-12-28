@@ -5155,3 +5155,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Synthetic SQLite transport recovered an unrelated goal and file after person and dependent removal with a second simulated key vault. Missing ledger, stale deletion sequence, wrong keys, interrupted cleanup, malicious paths, duplicate IDs and corrupt chunks failed safely. Synthetic subprocess tests verified streaming and failures. D8 rejected labeled Compose returns in two screens. Conditional blocks fixed packaging in both variants. No prior identifier matches.
 - The dedicated PostgreSQL and browser gates remain inaccessible after the original launch denial. Other skipped checks cover PDF, native locking, isolated platform variants and optional local agents. Simulated recovery is not a second account or native dump. Independent floor freshness requires operator custody. Offline displays and external copies remain outside deletion until checked.
 - Next checkpoint — 37 A.
+
+### 2026-12-28 — Phase 37 A — Freeze the audio format and compare local recognizers on paired clips
+
+- Strict v1 PCM vectors were tested before either endpoint or sender. Reviewed vocabulary uses the existing encrypted, erasable scoped history. Laptop recognition is still disabled.
+- No migration. The source vocabulary adds explicitly reviewed short terms. The Windows-only CPU environment has a separate complete hash lock to avoid modifying host packages. Docs pin upstream artifacts and licensing evidence.
+- Tests failed before the modules existed. The wire checks, scorer, history, contracts, Ruff and corrected Android test filter passed. One initial expected config byte count was wrong. Its content matched the pinned upstream Git blob. See docs/LAPTOP-SPEECH.md for all four CPU results and limits.
+- Int8 with hints scored 10% held WER, zero missed names and 3.135 s p95. One inserted tuning name and Zipformer onset losses preclude any production selection. No private clips were read.
+- Next checkpoint — 37 B.

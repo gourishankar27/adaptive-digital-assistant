@@ -17,7 +17,7 @@ from ada.private_sources import Access, Consent, PrivateSources, SourceWrite, ch
 from ada.proposals import fingerprint
 from ada.work_contracts import WorkInput
 
-Source = Literal["notes", "objects", "people", "journal_index"]
+Source = Literal["notes", "objects", "people", "journal_index", "vocabulary"]
 Title = Annotated[str, Field(min_length=1, max_length=120), AfterValidator(validate_text)]
 Moment = Annotated[int, Field(ge=0, le=253402300799999, strict=True)]
 
@@ -45,6 +45,16 @@ class ReviewedNote(SourceWrite):
             or self.record_id in links
             or len(set(links)) != len(links)
             or self.operation_id in links
+            or (
+                self.source == "vocabulary"
+                and (
+                    links
+                    or len(self.title) > 48
+                    or self.title.strip() != self.title
+                    or not self.title[0].isalnum()
+                    or any(not (c.isalnum() or c in " '-.") for c in self.title)
+                )
+            )
             or (self.aliases and self.source != "people")
             or (self.source == "people" and links)
             or (self.source == "journal_index") != (self.file_revision is not None)
@@ -292,3 +302,14 @@ def history_router(service, current_user, errors):
         return call(lambda *args: removal.cleanup(service, *args), str(operation_id))
 
     return router
+
+
+def vocabulary(service, owner, scope, principal):
+    """No automatic names from any other source, even if related notes are enabled."""
+    try:
+        page = service.search(owner, scope, principal, HistoryQuery(source="vocabulary"))
+    except ServiceError as error:
+        if error.code == "source_disabled":
+            return []
+        raise
+    return list(dict.fromkeys(x.title for x in page.items))[:32]

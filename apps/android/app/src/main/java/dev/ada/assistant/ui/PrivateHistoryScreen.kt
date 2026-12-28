@@ -71,12 +71,14 @@ fun PrivateHistoryScreen(controller:PrivateHistoryController,scopes:List<ScopeDt
                     var file by remember { mutableStateOf<JournalEntry?>(null) }
                     var person by remember { mutableStateOf<HistoryObservation?>(null) }
                     val objects=a.source=="objects"
+                    val term=a.source=="vocabulary"
                     val pending=state.change
                     if(pending==null) {
-                        OutlinedTextField(title,{title=it.take(120)},label={Text(if(objects) "What did you put away?" else "Name or title")})
-                        OutlinedTextField(note,{note=it.take(4000)},label={Text(if(objects) "Where did you see it?" else "Your note")})
+                        if(term) Text("Only the latest 32 terms guide laptop recognition. Remove a term to correct it, then add its replacement.")
+                        OutlinedTextField(title,{title=it.take(if(term) 48 else 120)},label={Text(if(term) "Term or name" else if(objects) "What did you put away?" else "Name or title")})
+                        OutlinedTextField(note,{note=it.take(4000)},label={Text(if(term) "Meaning for your reference only" else if(objects) "Where did you see it?" else "Your note")})
                         if(a.source=="people") OutlinedTextField(aliases,{aliases=it},label={Text("Aliases separated by commas")})
-                        else {
+                        else if(!term) {
                             AdaTextButton({controller.references(false)}) { Text("Choose a person from enabled people memory") }
                             state.people.forEach { item ->
                                 AdaToggle(person==item,item.title,{person=if(it) item else null})

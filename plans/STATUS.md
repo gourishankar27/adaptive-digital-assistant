@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-28 · Phase 37 A · built, phone test pending
+
+Strict v1 PCM vectors were tested before either endpoint or sender. Reviewed vocabulary uses the existing encrypted, erasable scoped history. Laptop recognition is still disabled.
+14 wire and vocabulary checks passed, 1 PG skip. 10 scoring and private history checks passed, 8 PG skips. Android PrivateHistoryTest, contract and Ruff passed. 76 synthetic CPU clips. Owner holdout, actual phone, LLM overlap and optional pack rights remain open.
+
 ## 2026-12-28 · Phase 36 D · built, phone test pending
 
 Managed v10 encrypts database and reviewed journal file chunks, validates key and file coverage, requires a current independent deletion floor, restores only to fresh isolated targets and supports explicit retirement after replacement. Standalone v1–v9 readers remain.
