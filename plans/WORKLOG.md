@@ -4961,3 +4961,24 @@ Checks actually run on merged main (Windows, laptop):
 
 Skips/limits: no PostgreSQL fixtures (Docker was not running), admin web e2e, emulator,
 physical phone or real Google account. No restart, install or deployment.
+
+### 2026-12-28 — roadmap consolidation for Phases 33–50 — e1af7e0
+
+- **Scope.** Planning only. Added the [roadmap](ROADMAP.md), [evidence review](roadmap-evidence.md)
+  and eighteen phase specifications linked in [README](README.md). Updated the planning
+  index, status and dated baseline pointers. Repaired links in parent planning documents
+  to the existing version 1 archive. Left archived specifications and both input drafts intact.
+- **Behavior, data, API and prompts.** No runtime changes. Removal of the three lifetime
+  history ceilings is proposed in Phase 33 A. All later acceptance tests remain future work.
+- **Checks performed.** Compared local HEAD with the available 05076a0 tracking
+  revision and confirmed the difference was documentation only. Verified ancestry
+  of the Calendar branch. Reviewed source, tests, migration history and linked provider
+  documentation. Checked the feature matrix for IDs 1–35 and the phase index for
+  33–50. Verified 247 local link references including 99 source line anchors in the
+  twenty new files, Markdown table widths, and parent links into the archive.
+- **Environment and skips.** Windows filesystem and local Git inspection only.
+  No new pytest, Ruff, PostgreSQL, Android, browser, host, device, inference or
+  live-account runs for this documentation update. No migration, install or deployment.
+- **Remaining work.** Physical 33.1 acceptance, account and provider checks, performance
+  measurements, file recovery, licensing and all future feature gates remain open.
+  The next independent review unit is [Phase 33 A](phase-33-daily-reliability.md).

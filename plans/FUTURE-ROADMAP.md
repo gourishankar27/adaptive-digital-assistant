@@ -1,6 +1,9 @@
 # ADA development roadmap — Phase 20 onward
 
-2026-10-24 Phase32 implementation: [Phase32 — private voice conversations](phase-32-private-voice-conversations.md)
+For the current sequence see the [consolidated roadmap](ROADMAP.md) and
+[active phase index](README.md). This older proposal is preserved for context.
+
+2026-10-24 Phase32 implementation: [Phase32 — private voice conversations](version1_plan/phase-32-private-voice-conversations.md)
 records the user's warm/calm feminine voice and background/locked wake preferences.
 It now implements app-owned continuous capture, additive long-form review/recovery,
 optional pinned local speech evaluation and explicitly armed Hello Ada with shared
@@ -80,18 +83,18 @@ These are planning choices, not consent to enable live schedules or notification
 
 | Phase | Plan | Concrete result | Actual dependencies |
 |---|---|---|---|
-| 20 | [Release readiness and quality baseline](phase-20-release-readiness-and-quality-baseline.md) | Implemented: legacy recovery, explicit inventory policy, saved scorecard and locally checked readiness; limits in STATUS | Source through Phase 18; physical 17-A gates excluded |
-| 21 | [Private-network connectivity](phase-21-private-network-connectivity.md) | Implemented client profiles/preflight/diagnostics and private-route templates; local rehearsals, actual enrollment/release HTTPS deferred | 20 transport audit; 18 authentication |
-| 22 | [Password login and sessions](phase-22-password-login-and-sessions.md) | Implemented: password/session source and isolated checks; live enrollment/installation and target gates separate | 20; 21 before remote use |
-| 23 | [Answer quality and memory relevance](phase-23-answer-quality-and-memory-relevance.md) | Implemented: explicit windows/review, measured optional v5 with regressions recorded; v4 default/semantic disabled | 20; existing 08–15 |
-| 24 | [Secure web research](phase-24-secure-web-research.md) | Implemented default-off: isolated approved Python/Wikipedia pilot, saved W evidence and Android recovery; target limits in STATUS | 20, 12, 18; 21/22 for remote UX |
-| 25 | [Conversational curiosity](phase-25-conversational-curiosity.md) | Implemented opt-in: bounded chat/inbox questions, inspectable original pins and exact opening/answer recovery; no auto-memory or scheduler | 20, 14/15; 23 preferred; no scheduler required |
-| 26 | [Always-on operations and recovery](phase-26-always-on-operations-and-recovery.md) | Source and four-hour isolated development soak passed after sharing/startup fixes; installation, reboot/sleep, 24-hour and representative recovery gates remain in STATUS | 20; 21 for remote reachability; 18 |
-| 27 | [Durable scheduling and reminders](phase-27-durable-scheduling-and-reminders.md) | Implemented source: previewed finite timezone schedules, durable inbox/receipts and foreground polling; default off/no push, target limits in STATUS | 26 development gate passed; 13/18 and22 source present; installed-host gates separate |
-| 28 | [Idle reflection and dream review](phase-28-idle-reflection-and-dream-review.md) | Implemented initial reports/question drafts and owner review; summaries disabled, checks/limits in STATUS | 23, 25, 26, 27 |
-| 29 | [Natural local speech](phase-29-natural-local-speech.md) | Study/interface and platform preview implemented; new model/runtime unselected and activation pending | 17/17-A source; actual voice activation awaits device/license evidence |
-| 30 | [Projects and personal follow-through](phase-30-projects-and-personal-follow-through.md) | Reviewed goals, next actions and a useful daily brief | 23; 27 only for reminders; 28 optional |
-| 31 | [PDF ingestion and document expansion](phase-31-pdf-ingestion-and-document-expansion.md) | Citable text PDFs first; separately gated OCR when justified | 08, 20; 23 for quality scoring |
+| 20 | [Release readiness and quality baseline](version1_plan/phase-20-release-readiness-and-quality-baseline.md) | Implemented: legacy recovery, explicit inventory policy, saved scorecard and locally checked readiness; limits in STATUS | Source through Phase 18; physical 17-A gates excluded |
+| 21 | [Private-network connectivity](version1_plan/phase-21-private-network-connectivity.md) | Implemented client profiles/preflight/diagnostics and private-route templates; local rehearsals, actual enrollment/release HTTPS deferred | 20 transport audit; 18 authentication |
+| 22 | [Password login and sessions](version1_plan/phase-22-password-login-and-sessions.md) | Implemented: password/session source and isolated checks; live enrollment/installation and target gates separate | 20; 21 before remote use |
+| 23 | [Answer quality and memory relevance](version1_plan/phase-23-answer-quality-and-memory-relevance.md) | Implemented: explicit windows/review, measured optional v5 with regressions recorded; v4 default/semantic disabled | 20; existing 08–15 |
+| 24 | [Secure web research](version1_plan/phase-24-secure-web-research.md) | Implemented default-off: isolated approved Python/Wikipedia pilot, saved W evidence and Android recovery; target limits in STATUS | 20, 12, 18; 21/22 for remote UX |
+| 25 | [Conversational curiosity](version1_plan/phase-25-conversational-curiosity.md) | Implemented opt-in: bounded chat/inbox questions, inspectable original pins and exact opening/answer recovery; no auto-memory or scheduler | 20, 14/15; 23 preferred; no scheduler required |
+| 26 | [Always-on operations and recovery](version1_plan/phase-26-always-on-operations-and-recovery.md) | Source and four-hour isolated development soak passed after sharing/startup fixes; installation, reboot/sleep, 24-hour and representative recovery gates remain in STATUS | 20; 21 for remote reachability; 18 |
+| 27 | [Durable scheduling and reminders](version1_plan/phase-27-durable-scheduling-and-reminders.md) | Implemented source: previewed finite timezone schedules, durable inbox/receipts and foreground polling; default off/no push, target limits in STATUS | 26 development gate passed; 13/18 and22 source present; installed-host gates separate |
+| 28 | [Idle reflection and dream review](version1_plan/phase-28-idle-reflection-and-dream-review.md) | Implemented initial reports/question drafts and owner review; summaries disabled, checks/limits in STATUS | 23, 25, 26, 27 |
+| 29 | [Natural local speech](version1_plan/phase-29-natural-local-speech.md) | Study/interface and platform preview implemented; new model/runtime unselected and activation pending | 17/17-A source; actual voice activation awaits device/license evidence |
+| 30 | [Projects and personal follow-through](version1_plan/phase-30-projects-and-personal-follow-through.md) | Reviewed goals, next actions and a useful daily brief | 23; 27 only for reminders; 28 optional |
+| 31 | [PDF ingestion and document expansion](version1_plan/phase-31-pdf-ingestion-and-document-expansion.md) | Citable text PDFs first; separately gated OCR when justified | 08, 20; 23 for quality scoring |
 
 Numbers are stable identifiers, not a mandatory serial build. After Phase 20, 21/22 make
 daily access easier; 23/24/25 improve usefulness. Phase 26 can move forward immediately

@@ -1,5 +1,10 @@
 # Current ADA baseline
 
+The [28 December roadmap](ROADMAP.md) and [source audit](roadmap-evidence.md)
+describe proposed work after the current source. Phase 33.1 has local evidence
+and pending device checks. Phase 19B is terminal-only. See [status](STATUS.md)
+for dated validation. The following baseline retains its original dates.
+
 **Private1.0 baseline prepared (2026-10-24):** application1.0.0, Android code28;
 APIv1/schema0022/journal19/backup-v8 unchanged. PersonalVoice stages a debug-signed
 native evaluation APK; CoreRelease is standard/unsigned. Read [current setup](../docs/HOW-TO-USE-ADA.md)
@@ -597,7 +602,7 @@ owned HTTP lineage, Keystore/force-stop recovery and portrait/landscape font150%
 The existing implementation loses the recording intent across actual permission
 dialogs. A separate foreground UID received audio focus while the isolated native
 playback interruption callback did not fire; root cause/audible behavior remain
-to investigate. [Phase 17-A](phase-17-a-s24-fe-validation-and-hardening.md) plans
+to investigate. [Phase 17-A](version1_plan/phase-17-a-s24-fe-validation-and-hardening.md) plans
 these changes and a portable physical runner. No product code/contract/schema
 was changed. Battery, speech-service resources, representative noise/accent
 quality, accessories/calls, older APIs, release HTTPS/manual accessibility and

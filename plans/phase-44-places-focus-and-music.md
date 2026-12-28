@@ -1,0 +1,42 @@
+# Phase 44 — Named places, automatic modes, focus and music
+
+**Planned · Features 12, 16, 17, 32, 34, 35 · 28 December 2026.** [Roadmap and common requirements](ROADMAP.md) · [Source audit](roadmap-evidence.md)
+
+## Experience and dependencies
+
+The owner labels places and can always see the effective mode and reason on both clients. An arrival can make the right reminder more relevant. It can never create a purchase, read a mailbox, start playback or diagnose a situation. Require Phase 41 and its common outreach policy. Phase 39 history is optional. Support a useful manual-only configuration.
+
+## A. Infer cautiously on the phone
+
+Use a separate reversible location grant, local place editor and history toggle. Store encrypted labels and boundaries on the phone. Prefer sending only the derived mode or an approved coarse label to the laptop. No server-side geocoder, continuous GPS log or disclosure to a model provider. Delete local boundaries, derived transitions, cached suggestions and queued updates together. Recheck mobile provider settings. [Android location accuracy](https://support.google.com/android/answer/15157297) can involve external processing. If the required device-only boundary cannot be verified, keep location disabled and offer manual places and non-location signals.
+
+| Technique | Power and privacy | Use |
+|---|---|---|
+| [Named geofences](https://developer.android.com/develop/sensors-and-location/location/geofencing) | Coarse entry, dwell and exit events usually need less activity. Background delivery can be late or missed. Nearby places can overlap. | Preferred if device processing and permissions are acceptable. Test a radius around 100–150 m, adjust for the site and re-register after reboot. |
+| [Frequent location updates](https://developer.android.com/develop/sensors-and-location/location/request-updates) | Repeated fixes cost energy and can reveal a detailed route. | Exclude continuous tracking. A deliberately started activity can use a short, local speed estimate if explicitly enabled. |
+| Manual place or non-GPS signals | Lowest sensor burden and works with no background location grant. | Always available. Stale or absent evidence lowers confidence. |
+
+Auto combines independent signal families such as named-place dwell, trusted network presence, paired-device proximity, a permitted active meeting flag and current audio route. Do not double-count correlated evidence. Require at least two agreeing signals to suggest a confident mode and a sustained change before switching. A missing Wi-Fi signal is neutral. Contradictions, stale clues or a meeting reduce permission to speak immediately. Earbuds alone never establish privacy. Show reasons without keeping a location trail. Manual Home, Work or Public stays selected through reboot until Auto is chosen again.
+
+## B. Offer help matched to context
+
+- At a named shop offer a quiet item from an already approved list. Deduplicate on arrival, suppress completed items, expire the prompt on exit and never assume something was bought.
+- A lab or office stays work-only and silent. In a study place offer focus mode once. For travel, surface an explicitly stored local checklist or a user-requested temporary lookup. Never automatically scan email for a ticket.
+- At a sensitive location stay quiet by default. A visit says nothing about the owner's health. Only a specifically configured neutral reminder is appropriate.
+- A gym or active exercise session can suggest a suitable playlist. Use an owner-started workout or multiple recent signals. Heart rate alone cannot establish running, stress or safe attention.
+
+## C. Focus and music
+
+Start with a manual focus toggle, end time, visible queue and release summary. For automatic suggestions, use opt-in coarse foreground application category and sustained session duration, never keystrokes, screenshot scraping, source text or window titles. Windows can identify a [foreground window](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getforegroundwindow). Keep classification local. Hold ADA messages and skip expired suggestions. Only explicit owner-selected urgent classes may bypass a hold, still subject to private delivery. System-wide silence requires a separate grant, preview, reversibility and platform verification such as [Android automatic rules](https://developer.android.com/reference/android/app/AutomaticZenRule). Do not promise cross-app suppression.
+
+For music, begin with an explicit mood or activity request, allowed history and user favorites. Offer one permitted track with a concise reason, a different choice and a correction. Test [Android play from search](https://developer.android.com/guide/components/intents-common) with each permitted installed player. Restrict the request to a chosen player and song query. Never send mood, location or private context. A successful handoff does not prove playback. If unsupported or provider rules are unresolved, show the title or open the chosen player by request. No Spotify API, playlist mutation or automated player workaround. Apply Phase 39's provider review separately to playback and analysis.
+
+## D. Optional study for the cut quiet check-in
+
+Do not ship continuous silence monitoring. Reopen only after explicit enrollment in a separate experiment with its own visible indicator, foreground microphone permission and Stop control. Compare no mic, wake only and wake plus intermittent on-device sound-class detection in repeated matched eight-hour runs. Measure extra percentage points per hour, charge, CPU time, heat, wake quality and interruptions using [BatteryManager](https://developer.android.com/reference/android/os/BatteryManager) and [power profiling](https://developer.android.com/topic/performance/power/setup-battery-historian). An example ceiling is 0.5 additional percentage point per hour above wake alone, equivalent to four points over eight hours. Actual cost is unknown.
+
+Classify only coarse sound types in transient frames using a measured small classifier such as [YAMNet](https://www.tensorflow.org/hub/tutorials/yamnet). No recording, speech recognition, speaker identification, raw files or saved ambient embeddings. Use a local baseline of usual conversational gaps by time and context. Exclude TV, visitors, calls, focus, sleep, ordinary silence and uncertain conditions. Never infer danger or notify others. If reapproved later, a rare neutral check-in follows the same home policy, accepts a short reassurance and immediately backs off.
+
+## Tests and exit
+
+On a physical phone log only test counts for real boundary crossings and matched power trials. Test Wi-Fi left off, a nearby second place, drift, an active meeting at home, an unlocked public phone, permission removal, reboot and manual override synchronization. Compare false automatic changes with manual labels before enabling Auto. Require zero spontaneous speech outside verified private settings, no leaked location, a working focus release and truthful music outcomes. Each unavailable sensor or player falls back independently.

@@ -1,5 +1,30 @@
 # Phase status
 
+## 2026-12-28 · Planning update for Phases 33–50
+
+**Documentation only.** The [roadmap](ROADMAP.md), [phase index](README.md)
+and [source audit](roadmap-evidence.md) distinguish planned work from the
+implemented 19B terminal and 33.1 wake and tap flows. The three lifetime
+limits are still present. [33 A](phase-33-daily-reliability.md) proposes their
+removal. Availability includes 33.3. The 33.1 physical gate remains open for
+33.2, carried with 33.4 in [Phase 38](phase-38-hands-free-and-offline.md).
+
+[34](phase-34-local-model-and-identity.md) compares local models and identity.
+[35](phase-35-adaptive-goals.md) needs 33 A and reviewed work items. Its
+text pilot does not require a model change, voice ID or wearable.
+[36](phase-36-journal-and-private-history.md) gates new linked history.
+[40](phase-40-bounded-tools-and-calendar.md) gates broader tools and
+[41](phase-41-modes-and-outreach.md) gates unsolicited delivery. The remaining
+per-checkpoint dependencies are in the roadmap and phase files.
+
+Static planning checks covered source and test references, Calendar ancestry,
+the documentation-only difference between local e1af7e0 and tracking
+05076a0, feature and phase coverage, and links in the new documents.
+No runtime, migrations, device checks, provider trials or deployment were
+performed. All new acceptance criteria remain open.
+
+## Previous evidence
+
 Current overview updated 2026-10-24 America/Phoenix; historical entries retain their
 own dates and verification provenance. Update after implementation and verification.
 “Planned” means a specification exists, not that code or a working UI exists.
@@ -20,7 +45,7 @@ tap-to-re-arm notice. The mic button is tap-to-start/stop with long-press for Vo
 controls. No server/schema/journal/API change. Checks: core and PersonalVoice debug
 347 units + lint passed; emulator voice suite 11/11 + 4 recovery stages passed.
 Not run: three validation-ID UI suites, physical S24 FE checks (battery gate for 33.2).
-Details in WORKLOG and [Phase33](phase-33-always-on-hands-free-voice.md).
+Details in WORKLOG and [Phase33](version1_plan/phase-33-always-on-hands-free-voice.md).
 
 **Private1.0 release preparation (2026-10-24):** owner selected personal laptop/
 S24 FE use, not public distribution. Application versions are1.0.0 (Android code28)
@@ -119,7 +144,7 @@ native acceptance. Current system recognizer endpointing,60-second controller/AP
 limits and lack of a wake service are confirmed source gaps. No new model/runtime,
 service/permission, API, migration, background listening or automatic Send is
 implemented/enabled by this planning update. Existing physical gates stay open.
-See [Phase32](phase-32-private-voice-conversations.md) and WORKLOG for source review,
+See [Phase32](version1_plan/phase-32-private-voice-conversations.md) and WORKLOG for source review,
 primary references and actual documentation/baseline checks.
 
 **Android shared voice composer (2026-10-22):** app26/0.31.1-voice-composer adds
@@ -2110,7 +2135,7 @@ Scope: user-requested physical testing and a **planned** follow-up only, at sour
 standards/workflow/status and Phase17; inspected implementation, migrations,
 OpenAPI and existing test baseline. No production code, API, prompt, migration,
 lockfile or dependency change; no intended database upgrade or deployment.
-[Phase 17-A](phase-17-a-s24-fe-validation-and-hardening.md) is planned, not implemented.
+[Phase 17-A](version1_plan/phase-17-a-s24-fe-validation-and-hardening.md) is planned, not implemented.
 
 Target: connected Samsung S24 FE/SM-S721U1, Android16/API36, primary user0,
 1080×2340/450dpi. Installed user's `dev.ada.assistant.debug` v12/0.17.0-voice
@@ -3514,7 +3539,7 @@ not rerun for this launcher-only fix. No proxy started, deployment or DB operati
 
 ## 2026-10-18 — Android Ambient Intelligence UI redesign
 
-Scope: only [the requested UI plan](ADA-Android-UI-Redesign.md), HEAD844d560 plus
+Scope: only [the requested UI plan](version1_plan/ADA-Android-UI-Redesign.md), HEAD844d560 plus
 the preserved uncommitted proxy fix and this work. Audited actual Compose/Material3,
 single Activity/navigation, state/controllers, HTTP/Keystore, voice, screens,
 accessibility/insets, SDK/dependencies/OpenAPI/tests before broad UI changes.
