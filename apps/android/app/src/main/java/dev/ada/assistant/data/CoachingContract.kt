@@ -27,7 +27,7 @@ val coachTactics = listOf("step", "question", "timing", "rehearse", "encourage")
     val work_revision: Int, val revision: Int, val state: String, val reason: String,
     val settings: CoachSettings? = null, val hold_until: Long? = null, val last_operation: UUID? = null,
     val last_tactic: String? = null, val feedback: String? = null, val feedback_id: UUID? = null,
-    val counts: Map<String, Int> = emptyMap(),
+    val counts: Map<String, Int> = emptyMap(), val feedback_offer_id: UUID? = null,
 ) {
     fun matches(item: UUID, scope: UUID, expectedEpoch: Long?) =
         version == COACH_PROTOCOL && item_id == item && scope_id == scope && epoch >= 0 &&
@@ -66,3 +66,16 @@ val coachTactics = listOf("step", "question", "timing", "rehearse", "encourage")
     val version: String, val request_id: UUID, val suppress_curiosity: Boolean,
     val reservation_id: UUID? = null, val offer: GoalOffer? = null,
 ) { override fun toString() = "CoachCompanion(redacted)" }
+
+val coachRatings = mapOf("helped" to "Helped", "unhelpful" to "Didn't help",
+    "bad_timing" to "Bad timing", "wrong" to "That's wrong", "progress" to "I took a step", "dismiss" to "Dismiss")
+
+@Serializable data class CoachFeedback(
+    val operation_id: UUID, val scope_id: UUID, val expected_epoch: Long, val expected_sequence: Long,
+    val expected_revision: Int, val expected_work_revision: Int, val offer_id: UUID,
+    val feedback: String, val corrects: UUID? = null, val progress: Boolean = false,
+) {
+    fun valid() = expected_epoch >= 0 && expected_sequence >= 0 && expected_revision > 0 &&
+        expected_work_revision > 0 && feedback in coachRatings && operation_id != corrects
+    override fun toString() = "CoachFeedback(redacted)"
+}

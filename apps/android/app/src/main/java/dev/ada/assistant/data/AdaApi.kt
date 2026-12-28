@@ -84,6 +84,7 @@ sealed interface ApiFailure {
 interface AdaApi {
     suspend fun companion(connection: ConnectionCredential, request: UUID, change: CoachTurn): ApiResult<CoachCompanion> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun coaching(connection: ConnectionCredential, item: UUID): ApiResult<CoachDetail> = ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun coachingFeedback(connection: ConnectionCredential, op: WorkPending): ApiResult<CoachDetail> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun coachingChange(connection: ConnectionCredential, op: WorkPending): ApiResult<CoachDetail> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun workItems(connection: ConnectionCredential, scope: UUID, offset: Int = 0): ApiResult<List<WorkItemDto>> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun workHistory(connection: ConnectionCredential, item: UUID, offset: Int = 0): ApiResult<List<WorkRevisionDto>> = ApiResult.Failure(ApiFailure.IncompatibleContract)
@@ -210,6 +211,9 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         call<CoachCompanion>(connection, "requests/$request/coaching", adaJson.encodeToString(change))
     override suspend fun coaching(connection: ConnectionCredential, item: UUID) =
         call<CoachDetail>(connection, "work/$item/coaching")
+    override suspend fun coachingFeedback(connection: ConnectionCredential, op: WorkPending): ApiResult<CoachDetail> =
+        if (op.kind == "coach_feedback" && op.itemId != null) call(connection, "work/${op.itemId}/coaching/events", op.body)
+        else ApiResult.Failure(ApiFailure.Validation)
     override suspend fun coachingChange(connection: ConnectionCredential, op: WorkPending): ApiResult<CoachDetail> =
         if (op.kind == "coach" && op.itemId != null)
             call(connection, "work/${op.itemId}/coaching", op.body, put = true)

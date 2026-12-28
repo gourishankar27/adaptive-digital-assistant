@@ -7,7 +7,8 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy import func, select
 
-from ada.coaching_contracts import VERSION, Agreement, Companion, CompanionInput, Detail
+from ada.coach_feedback import describe, feedback
+from ada.coaching_contracts import VERSION, Agreement, Companion, CompanionInput, Detail, Feedback
 from ada.companion import companion
 from ada.errors import ServiceError
 from ada.history import History
@@ -93,7 +94,7 @@ class Coach:
 
     def _detail(self, db, user, item, row, data):
         state, reason = self._reason(item, row, data, self.clock())
-        return Detail(
+        detail = Detail(
             item_id=item.id,
             scope_id=item.scope_id,
             epoch=user.data_epoch,
@@ -106,6 +107,8 @@ class Coach:
             settings=data["settings"] if row else None,
             hold_until=data["hold_until"] if state == "held" else None,
         )
+
+        return describe(self, db, user, row, item, detail)
 
     def get(self, owner, key, principal):
         with self.sessions.begin() as db:
@@ -241,5 +244,9 @@ def coaching_router(service, current_user, errors):
         return invoke(
             companion, service, owner, str(request_id), body, request.scope["ada.principal"]
         )
+
+    @router.post(path + "/events", response_model=Detail, responses=failures)
+    def report(item_id: UUID, body: Feedback, request: Request, owner: principal):
+        return invoke(feedback, service, owner, str(item_id), body, request.scope["ada.principal"])
 
     return router

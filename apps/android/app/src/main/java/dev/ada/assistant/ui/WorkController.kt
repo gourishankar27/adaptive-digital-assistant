@@ -178,6 +178,50 @@ class WorkController(private val api: AdaApi, private val store: SessionStore, p
         if (body.valid()) queue(WorkPending(body.operation_id, "coach", adaJson.encodeToString(body), row.scope_id, row.id))
     }
 
+    fun feedback(offer: GoalOffer, expectedEpoch: Long, rating: String, corrects: UUID? = null): Boolean {
+        if (!state.value.coachEnabled || !foreground || state.value.busy || owner == null ||
+            System.currentTimeMillis() < cooldown || state.value.pending.any { it.kind == "coach_feedback" && it.itemId == offer.item_id }) return false
+        val input = CoachFeedback(UUID.randomUUID(), offer.scope_id, expectedEpoch, offer.sequence,
+            offer.revision, offer.work_revision, offer.id, rating, corrects, rating == "progress")
+        if (!input.valid()) return false
+        val op = WorkPending(input.operation_id, "coach_feedback", adaJson.encodeToString(input), offer.scope_id, offer.item_id)
+        update { it.copy(busy = true) }
+        launch { c, who, e ->
+            store.saveWorkOperation(who, op)
+            if (current(e)) {
+                pending(who,e)
+                reconcileFeedback(c, who, op, e, true)
+            }
+        }
+        return true
+    }
+
+    private suspend fun reconcileFeedback(c: ConnectionCredential, who: SessionIdentity, op: WorkPending, e: Long, write: Boolean) {
+        if (!current(e) || !state.value.coachEnabled || (write && !foreground)) {
+            if (current(e)) update { it.copy(busy = false) }
+            return
+        }
+        val input = adaJson.decodeFromString<CoachFeedback>(op.body)
+        val item = requireNotNull(op.itemId)
+        require(input.valid() && op.operationId == input.operation_id && op.scopeId == input.scope_id &&
+            (c.dataEpoch == null || c.dataEpoch == input.expected_epoch))
+        val result = if (write) api.coachingFeedback(c, op) else api.coaching(c, item)
+        val confirmed = accept(result, e) ?: return
+        if (!current(e)) return
+        val agrees = confirmed.matches(item, input.scope_id, input.expected_epoch) &&
+            confirmed.feedback_id == input.operation_id && confirmed.feedback_offer_id == input.offer_id &&
+            confirmed.feedback == input.feedback && confirmed.sequence == input.expected_sequence &&
+            confirmed.revision == input.expected_revision && confirmed.work_revision == input.expected_work_revision
+        if (agrees) {
+            store.removeWorkOperation(who, op.operationId)
+            if (!current(e)) return
+            pending(who,e)
+        }
+        if (!current(e)) return
+        update { it.copy(busy = false, coach = if (agrees && visible && foreground && it.scope == input.scope_id) confirmed else null,
+            notice = if (agrees) "Coaching feedback recorded. Your goal is unchanged." else "Feedback unconfirmed. Check the agreement before retrying.") }
+    }
+
     private suspend fun reconcileCoach(c: ConnectionCredential, who: SessionIdentity, op: WorkPending, e: Long, write: Boolean) {
         if (!current(e) || !state.value.coachEnabled || (write && (!foreground || !visible))) {
             if (current(e)) update { it.copy(busy = false) }
@@ -206,11 +250,13 @@ class WorkController(private val api: AdaApi, private val store: SessionStore, p
     }
 
     private suspend fun check(c: ConnectionCredential, who: SessionIdentity, op: WorkPending, e: Long) {
+        if (op.kind == "coach_feedback") { reconcileFeedback(c, who, op, e, false); return }
         if (op.kind == "coach") { reconcileCoach(c, who, op, e, false); return }
         if (op.kind == "brief") { when(val r = api.workBrief(c,op.operationId)) { is ApiResult.Success -> ackBrief(who,op,r.value,e,explicit=true); is ApiResult.Failure -> if (r.reason != ApiFailure.NotFound) accept(r,e) }; return }
         when(val r = api.workReceipt(c,op.operationId)) { is ApiResult.Success -> ack(who,op,r.value,e); is ApiResult.Failure -> if (r.reason != ApiFailure.NotFound) accept(r,e) else if (current(e)) update { it.copy(busy = false, notice = "No saved receipt. Retry explicitly with the original operation or discard only its local recovery record.") } }
     }
     private suspend fun submit(c: ConnectionCredential, who: SessionIdentity, op: WorkPending, e: Long) {
+        if (op.kind == "coach_feedback") { reconcileFeedback(c, who, op, e, true); return }
         if (op.kind == "coach") { reconcileCoach(c, who, op, e, true); return }
         if (op.kind == "brief") { when(val r = api.workCreateBrief(c,op)) { is ApiResult.Success -> ackBrief(who,op,r.value,e); is ApiResult.Failure -> accept(r,e) }; return }
         when(val r = api.workWrite(c,op)) { is ApiResult.Success -> ack(who,op,r.value,e); is ApiResult.Failure -> accept(r,e) }

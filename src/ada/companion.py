@@ -5,6 +5,8 @@ import re
 from sqlalchemy import select
 
 from ada.agent_models import AgentRun
+from ada.coach_feedback import receive_reply
+from ada.coach_feedback import tactic as select_tactic
 from ada.coaching_contracts import Companion, Offer
 from ada.curiosity_models import CuriosityPolicy, CuriosityQuestion
 from ada.errors import ServiceError
@@ -66,7 +68,7 @@ def signal(text, item, at):
     return None
 
 
-def _eligible_turn(db, user, request, conversation, body, at):
+def _trusted_turn(db, user, request, conversation, body, at):
     owner = user.id
     key = owner, request.id
     trace = db.get(RetrievalTrace, key)
@@ -84,7 +86,6 @@ def _eligible_turn(db, user, request, conversation, body, at):
         or body.interrupted
         or body.approval_pending
         or body.quiz_active
-        or any(mark in (request.response or "") for mark in "?？؟")
         or db.get(LongVoiceInput, key)
         or db.get(VoiceInput, key)
     ):
@@ -98,6 +99,12 @@ def _eligible_turn(db, user, request, conversation, body, at):
         )
         .limit(1)
     ):
+        return False
+    return True
+
+
+def _allow_offer(db, owner, request, conversation):
+    if any(mark in (request.response or "") for mark in "?？؟"):
         return False
     if db.scalar(
         select(AgentRun.id)
@@ -138,7 +145,7 @@ def choose(coach, db, user, row, terms, context):
         saved = coach.history.read(db, user, row.scope_id, previous)
         if saved["context"] == context:
             return None
-    return terms["settings"]["tactics"][0]
+    return select_tactic(coach, db, user, row, terms, context)
 
 
 def companion(coach, owner, rid, body, principal):
@@ -158,7 +165,7 @@ def companion(coach, owner, rid, body, principal):
             raise ServiceError(404, "request_not_found")
         owned_scope(db, owner, conv.scope_id, lock=True)
         at = coach.clock()
-        if not _eligible_turn(db, user, request, conv, body, at):
+        if not _trusted_turn(db, user, request, conv, body, at):
             return quiet
         raw = db.scalar(
             select(Event.content).where(
@@ -172,7 +179,9 @@ def companion(coach, owner, rid, body, principal):
         if not raw or raw != request.messages[-1]["content"]:
             return quiet
         text = raw.strip().casefold()
-        if HOLD.search(text):
+        if body.stage == "reserve" and receive_reply(coach, db, user, conv, request, text, at):
+            return quiet
+        if HOLD.search(text) or not _allow_offer(db, owner, request, conv):
             return quiet
         op = str(body.operation_id)
         digest = fingerprint({"request": rid, "body": body.model_dump(mode="json")})

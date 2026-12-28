@@ -37,6 +37,17 @@ class ChatViewModel(
     val scheduling = ScheduleController(api, store, viewModelScope) { expire() }
     private val curiosityTurns = mutableSetOf<UUID>()
     private var coachingGeneration = 0L
+    fun reportCompanion(rating: String) {
+        val offer = state.value.companion?.offer ?: return
+        val epoch = credential?.dataEpoch ?: return
+        if (!foreground || state.value.destination != ChatDestination.Chat ||
+            state.value.conversation?.scope_id != offer.scope_id || !state.value.useMemory) return
+        if (work.feedback(offer, epoch, rating)) {
+            hideCompanion()
+            update { it.copy(notice = "Check the goal in Work for feedback status or corrections.") }
+        }
+    }
+
     fun hideCompanion() {
         coachingGeneration++
         if (state.value.companion != null) update { it.copy(companion = null) }

@@ -79,6 +79,7 @@ class Detail(WorkInput):
     last_tactic: Tactic | None = None
     feedback: str | None = None
     feedback_id: UUID | None = None
+    feedback_offer_id: UUID | None = None
     counts: dict[str, int] = Field(default_factory=dict)
 
 
@@ -116,3 +117,10 @@ class Companion(WorkInput):
     reservation_id: UUID | None = None
     offer: Offer | None = None
     suppress_curiosity: bool = True
+
+
+class Feedback(BoundOperation):
+    offer_id: UUID
+    feedback: Literal["helped", "unhelpful", "bad_timing", "wrong", "dismiss", "progress"]
+    corrects: UUID | None = None
+    progress: StrictBool = False

@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-28 · Phase 35 C · built and checked
+
+Owner ratings, explicit progress and corrections bind to one presented offer. Typed refusals take precedence over a model question. Tactical choices use bounded observations and hold poorly timed contexts.
+26 focused Python passes, 19 gated, 6 refusal and 1 extra correction cases passed on follow-up, 63 JVM passes, Ruff and contract generation. Native concurrency, restore and real use in D/E. Pilot remains disabled.
+
 ## 2026-12-28 · Phase 35 B · built and checked
 
 A two-stage companion uses a recent typed turn in the enrolled scope and checks consent again before rendering. Goal text stays outside the model, chat, receipts and speech. Android renders the optional line in the reply bubble and clears it on context loss. Curiosity observes the same reservation.

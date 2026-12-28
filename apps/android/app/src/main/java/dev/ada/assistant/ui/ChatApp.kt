@@ -1,5 +1,7 @@
 package dev.ada.assistant.ui
 
+import dev.ada.assistant.data.coachRatings
+
 import dev.ada.assistant.data.WORK_PROTOCOL
 import dev.ada.assistant.data.EDGE_PROTOCOL
 import dev.ada.assistant.data.LONG_VOICE_TEXT
@@ -623,6 +625,9 @@ private fun EventCard(event: EventDto, state: ChatState, vm: ChatViewModel) {
                 state.companion?.takeIf { it.request_id == event.request_id }?.offer?.let { offer ->
                     Column(Modifier.testTag("goal-closing-line")) {
                         SafeChatText(offer.line, links = false)
+                        coachRatings.forEach { (key, title) ->
+                            AdaTextButton({ vm.reportCompanion(key) }) { Text(title) }
+                        }
                         AdaTextButton(vm::hideCompanion) { Text("Hide suggestion") }
                     }
                 }

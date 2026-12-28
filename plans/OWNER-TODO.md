@@ -6,6 +6,8 @@ private copy, with no credentials, conversation text or personal identifiers.
 
 ## Phone tests
 
+Phase 35 C — During the Phase 35 trial, correct a rating after pausing and check that the goal stays paused for coaching only.
+
 Phase 35 B — Future test 5 should include turning memory off and backgrounding between reservation and display. Neither should leave a visible suggestion.
 
 Phase 35 A — The pilot stays off. Use only invented goals until the native restore gate and the Phase 35 E device procedure are complete.

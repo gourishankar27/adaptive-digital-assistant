@@ -26,6 +26,13 @@ private class WorkTestStore : SessionStore {
 }
 private fun noWorkApi() = java.lang.reflect.Proxy.newProxyInstance(AdaApi::class.java.classLoader,arrayOf(AdaApi::class.java)) { _,method,_ -> error("Unexpected ${method.name}") } as AdaApi
 private class WorkTestApi(private val store: WorkTestStore) : AdaApi by noWorkApi() {
+    var feedbackWrites=0
+    override suspend fun coachingFeedback(connection:ConnectionCredential,op:WorkPending):ApiResult<CoachDetail> {
+        require(op in store.rows)
+        feedbackWrites++
+        val feedback = adaJson.decodeFromString<CoachFeedback>(op.body)
+        return ApiResult.Success(requireNotNull(policy).copy(feedback_id=op.operationId,feedback_offer_id=feedback.offer_id,feedback=feedback.feedback))
+    }
     var coachReads=0
     var coachWrites=0
     var policy: CoachDetail?=null
@@ -60,6 +67,26 @@ private class WorkTestApi(private val store: WorkTestStore) : AdaApi by noWorkAp
 }
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class WorkControllerTest {
+    @Test fun feedbackIsEncryptedBeforeDispatchAndClearsOnlyOnExactReceipt()=runTest {
+        val(c,api,store)=ready()
+        val caps=adaJson.decodeFromString<CapabilitiesDto>(fixture("capabilities-current.json")).copy(work_protocol=WORK_PROTOCOL,goal_coaching=COACH_PROTOCOL)
+        c.setVerifiedSession(workCredential,workOwner,caps);c.observeVisible(true);c.refresh();runCurrent()
+        c.selectScope(workScopeId);runCurrent()
+        val item=UUID.randomUUID()
+        api.policy=CoachDetail(COACH_PROTOCOL,item,workScopeId,0,0,1,1,"active","waiting_for_opening")
+        val offer=GoalOffer(UUID.randomUUID(),item,workScopeId,1,1,0,"step","Synthetic line")
+        assertFalse(c.feedback(offer,0,"other"));runCurrent()
+        store.fail=true
+        assertTrue(c.feedback(offer,0,"helped"));runCurrent()
+        assertEquals(0,api.feedbackWrites)
+        store.fail=false
+        assertTrue(c.feedback(offer,0,"unhelpful"));runCurrent()
+        assertEquals(1,api.feedbackWrites)
+        assertTrue(store.rows.isEmpty())
+        assertEquals("unhelpful",c.state.value.coach?.feedback)
+        c.reset()
+    }
+
     @Test fun coachWritesAreGatedBoundAndRecoveredByExactReadOnlyAcknowledgment()=runTest {
         val(c,api,store)=ready()
         val item=UUID.randomUUID()

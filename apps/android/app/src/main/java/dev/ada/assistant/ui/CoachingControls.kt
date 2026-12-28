@@ -34,6 +34,22 @@ internal fun CoachingControls(controller: WorkController, goal: WorkItemDto, pol
         policy.hold_until?.let { Text("Held until ${Instant.ofEpochMilli(it)}") }
         policy.last_tactic?.let { Text("Last approach · ${labels[it]}") }
         policy.feedback?.let { Text("Last feedback · ${it.replace('_',' ')}") }
+        policy.counts.toSortedMap().forEach { (label, count) ->
+            Text("${label.replace('_',' ').replace('.', ' ')} · $count")
+        }
+        val feedbackId = policy.feedback_id
+        val offerId = policy.feedback_offer_id
+        if (feedbackId != null && offerId != null && policy.last_tactic != null) {
+            var correcting by remember(feedbackId) { mutableStateOf(false) }
+            AdaTextButton({ correcting = !correcting }) { Text("Correct latest feedback") }
+            if (correcting) coachRatings.forEach { (key, title) ->
+                AdaTextButton({
+                    val reference = GoalOffer(offerId, policy.item_id, policy.scope_id, policy.revision,
+                        policy.work_revision, policy.sequence, policy.last_tactic, "")
+                    controller.feedback(reference, policy.epoch, key, feedbackId)
+                }, enabled = !busy) { Text(title) }
+            }
+        }
         if (policy.revision > 0 && policy.reason != "restored_review") {
             FlowRow {
                 val controls = if (policy.state == "active") listOf("pause", "not_today", "stop")

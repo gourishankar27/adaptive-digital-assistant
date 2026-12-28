@@ -5099,3 +5099,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Reproduced missing endpoint and client support. Tests then covered access, stale revisions and consent, replay, expiry, injection, topic blocks, curiosity in both orders and app backgrounding. Additional tests exposed a contraction parsing error and a stale line after memory was switched off. Both failed opening cases and the specific JVM case passed after fixes.
 - A successful present response means the line was authorized, not proof of an impression. No automatic retry after a lost presentation. The native transaction and visual checks still require an isolated service and emulator.
 - Next checkpoint — 35 C.
+
+### 2026-12-28 — Phase 35 C — Learn from corrections and honor refusals without editing work
+
+- Owner ratings, explicit progress and corrections bind to one presented offer. Typed refusals take precedence over a model question. Tactical choices use bounded observations and hold poorly timed contexts.
+- Added the coaching events POST, feedback references on detail and Android recovery through the existing encrypted work journal. No additional migration.
+- Tests first exposed missing endpoints and Kotlin methods. Fixed an import and two failing hold tests. Both pause and later correction preserve the work revision. Counts distinguish helpfulness from progress.
+- The most recent 256 active observations are samples. The optional pilot supports exact standalone replies in text only. No success inferred from silence.
+- Next checkpoint — 35 D.
