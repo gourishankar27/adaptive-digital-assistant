@@ -120,8 +120,8 @@ not continuous story transcription. It stores no pre-wake audio or transcripts.
 
 The owner selected **persistent listening with shared session renewal**. There
 is no fixed fifteen-minute timeout in the signed-in path. Arming verifies the
-current owner/epoch/conversation. Every thirty seconds the service rechecks owned
-authentication and conversation metadata; password renewal uses the same
+current owner, epoch and conversation. While online, the service rechecks owned
+authentication and conversation metadata every thirty seconds. Password renewal uses the same
 process-wide coordinator and encrypted credential store as the UI. It never
 reads chat journals, fetches private conversation content or submits a turn.
 The local mic grant contains identity/scope/epoch/session-family and expiry,
@@ -136,13 +136,34 @@ The visible UI owns renewal so the service cannot invalidate its active requests
 Successful verified renewal during continuous capture preserves its local mic and
 hold/Stop controls while other private views are hidden; failed verification or
 the old access-expiry deadline stops it. On resume, the UI joins any background rotation and restores verified private
-views. No private POST is automatically retried. Absolute session expiry,
-revocation, unavailable network/authentication, family/epoch/scope change or
-secure-storage failure stops listening. With the switch on, ADA re-arms after a
-fresh owner check the next time it is opened. This
-provides session continuity while authorized, not indefinite authentication.
+views. No private message POST is automatically retried. An expired or revoked
+session, a failed trust check, a changed account, family, epoch or scope, or a
+storage failure stops the listener. The ordinary build stops on network loss.
+The validation build has the optional behavior below.
 The separate public test fixture still has a bounded synthetic grant and no
 account/refresh access; that fixture does not establish renewal correctness.
+
+### Offline cue trial in private speech validation builds
+
+Before arming, select **Keep local wake cues while the server is offline**.
+The switch defaults off. The foreground service can keep detecting the keyword
+after losing connectivity or reaching the access-token deadline. It reports
+**Listening locally · Server offline** and gives only a generic vibration and
+microphone notice. No retained audio, private playback or request queue is
+involved. Remote revocation cannot be detected until the device reconnects.
+
+The server grant is suspended during an outage. The app checks again with
+jittered delays from 30 seconds up to ten minutes. A change of network
+can advance the next attempt. The foreground listener requires the original
+device permission, owner, session family, epoch, conversation, scope and arm
+generation before accepting a new verification. A late response cannot
+re-arm after Stop. The microphone CPU lease expires after ten minutes
+and is renewed after eight while the listener remains eligible. This bounds
+each acquisition. Total battery impact still needs measurement.
+
+Turn off offline cues or press **Stop listening** to end the listener.
+Stop also turns off automatic re-arm. This trial is restricted to separate
+debug validation app IDs pending physical tests.
 
 While armed, background/screen-locked keyword detection can emit a short
 nonprivate vibration and an Open ADA notification. It does not unlock Android,
@@ -157,16 +178,17 @@ them. A microphone route change (for example headphones), a silenced client, mic
 mute or read error closes the wake microphone and retries after 1, 2, 4 and 8
 seconds; five failures in a row stop it with a notification, and 30 seconds of
 clean listening resets the count. Swiping ADA away from recents no longer stops it.
-Logout, owner/server changes, expiry, failed renewal and permission removal still
-stop it. A conversation switch revokes the old grant; with the switch on, ADA
+Ringing, call and communication modes pause capture separately from the five
+fault retries. Logout and permission removal still stop the listener.
+A conversation switch revokes the old grant. With the switch on, ADA
 re-arms for the newly opened conversation after a fresh owner check.
 
 After a reboot or app update a receiver posts **Tap to turn Hello Ada back on**; it
 never starts the microphone itself (Android 14+ forbids microphone services from
 boot, and the grant needs a fresh owner check). Opening ADA re-arms. Force-stop or
-the OS killing the process turns it off until ADA is opened again. On Samsung
-phones set ADA's battery use to **Unrestricted**; Voice controls show a hint when
-the app is battery-optimized. No default-assistant replacement, OEM low-power
+the OS killing the process turns it off until ADA is opened again. Measure
+normal power settings first and record any deliberate battery exception.
+No default-assistant replacement, OEM low-power
 claim, power-policy change or external speech provider is added. Background
 credential renewal uses the existing authenticated ADA password protocol.
 

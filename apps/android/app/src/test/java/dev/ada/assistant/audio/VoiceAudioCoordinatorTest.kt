@@ -5,6 +5,16 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class VoiceAudioCoordinatorTest {
+    @Test fun offlineStopDuringAudioInterruptionPreventsLateResume() {
+        assertTrue(register())
+        val capture = Any()
+        assertTrue(VoiceAudioCoordinator.acquire(capture,VoiceAudioCoordinator.Use.Capture) {})
+        VoiceAudioCoordinator.unregisterWake(wake)
+        VoiceAudioCoordinator.release(capture)
+        assertEquals(listOf("pause"),events)
+        assertFalse(VoiceAudioCoordinator.wakeMayListen(wake))
+    }
+
     private val wake = Any()
     private val events = mutableListOf<String>()
     private fun register() = VoiceAudioCoordinator.registerWake(wake, { events += "pause" }, { events += "resume" })

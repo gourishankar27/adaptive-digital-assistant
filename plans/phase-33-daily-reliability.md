@@ -82,6 +82,22 @@ Today [PasswordRefreshCoordinator.kt](../apps/android/app/src/main/java/dev/ada/
 
 ## C. Separate local wake permission from private server access
 
+**Client contract.** No database or server API changes. A second, default-off
+switch permits local cues on the validation app. Store only a device preference.
+Keep the active lease, identity, session family, scope, epoch, conversation and
+suspension in process memory. Only a fresh signed-in foreground arm may start a
+listener. Read `/health/ready`, `/v1/me` and `/v1/conversations/{conversation_id}`
+through the existing client. Use 33 B rotation only when needed. On 401, 403,
+404, certificate failure, uncertain rotation or mismatch, revoke that lease.
+Offline cues may survive access expiry but no server grant survives an outage.
+Use fresh checks on reconnect. Preserve the 30-second online revocation check
+because the existing remote sign-out test has a 40-second deadline. Back off
+offline checks separately. Stop clears the always-listen switch.
+
+Tests — `WakeSessionMaintainerTest`, `WakeAuthorityTest`, `WakeArmPolicyTest`,
+`WakeRetryPolicyTest`, `VoiceControllerTest`, `VoiceAudioCoordinatorTest` and
+the existing `SharedWakeSessionHttpTest` on a validation emulator.
+
 The [maintainer](../apps/android/app/src/main/java/dev/ada/assistant/audio/WakeSessionMaintainer.kt#L8), [service](../apps/android/app/src/main/java/dev/ada/assistant/audio/HelloAdaService.kt#L94) and [authority](../apps/android/app/src/main/java/dev/ada/assistant/audio/WakeAuthority.kt#L12) currently couple listening to a renewable grant. A null verification can stop listening. Changing the poll interval alone leaves grant expiry and the service's CPU lease unresolved.
 
 | State | Microphone and cue | Private operations |

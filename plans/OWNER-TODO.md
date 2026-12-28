@@ -6,6 +6,8 @@ private copy, with no credentials, conversation text or personal identifiers.
 
 ## Phone tests
 
+Phase 33 C — Test 2 requires the validation-only offline cue switch. Turn it on before arming. Test 3 measures the unchanged detector.
+
 Phase 33 B — Test 1 uses the offline banner and Retry. Wait for the draft write before simulating process death. A lost response after dispatch must prompt for a fresh sign-in.
 
 Phase 33 A — The server and client regression checks cover synthetic threshold crossings. Test 1 below still needs a validation phone and a disposable server.

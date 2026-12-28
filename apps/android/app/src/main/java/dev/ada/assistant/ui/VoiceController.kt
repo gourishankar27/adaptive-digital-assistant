@@ -120,7 +120,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
     }
     fun setVerifiedSession(c: ConnectionCredential, verified: SessionIdentity, features: CapabilitiesDto) {
         val selected=restoreRecordingMode?.takeIf {it.first==verified}?.second ?: (identity==verified && state.value.longFormEnabled)
-        reset(WakeAuthority.current()?.let { it.identity==verified && it.dataEpoch==c.dataEpoch }==true); connection = c; identity = verified
+        reset(WakeAuthority.listener()?.let { it.identity==verified && it.dataEpoch==c.dataEpoch }==true); connection = c; identity = verified
         serverVoiceInput=features.hasVoiceInput()
         val restored=!selected || (features.hasLongVoice() && input?.longFormAvailable==true && input?.selectLongForm(true)==true)
         update { it.copy(enabled = features.hasVoiceInput() && restored, longFormSupported = features.hasLongVoice(), longFormAvailable = input?.longFormAvailable == true, longFormEnabled = input?.longForm == true,
@@ -157,7 +157,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
             if (recoveryNeeded && visible && foreground) restoreDraft()
             return
         }
-        selection++; if(WakeAuthority.current()?.let { it.identity==identity && it.conversation==row?.id && it.scope==row.scope_id }!=true) WakeAuthority.revoke(); interruptCapture(); stopPlayback(); saver?.cancel()
+        selection++; if(WakeAuthority.listener()?.let { it.identity==identity && it.conversation==row?.id && it.scope==row.scope_id }!=true) WakeAuthority.revoke(); interruptCapture(); stopPlayback(); saver?.cancel()
         conversation = row?.id; scopeId = row?.scope_id
         update { it.copy(draft = null, savedDraftConversation = null, savedDraftTranscript = null, phase = VoicePhase.Idle, saving = false, history = emptyList(), historyLoading = false, lineage = null, longLineage = null, lineageRequest = null, fault = null, notice = null) }
         restoreDraft()

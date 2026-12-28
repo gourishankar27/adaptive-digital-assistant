@@ -7,6 +7,37 @@ import org.junit.After
 import org.junit.Test
 
 class WakeAuthorityTest {
+    @Test fun localWakeSurvivesOutageButPrivateGrantDoesNot() {
+        val original = grant().copy(offlineAllowed = true)
+        WakeAuthority.arm(original, 1000)
+        assertTrue(WakeAuthority.offline(original))
+        assertNull(WakeAuthority.current(1100))
+        val local = WakeAuthority.listener(9_000_000)!!
+        assertTrue(local.suspended)
+        assertFalse(WakeAuthority.extend(original, original.copy(expiresAt = 12000), 1100))
+        assertFalse(WakeAuthority.verified(local, local.copy(scope = UUID.randomUUID(), expiresAt = 12000), 3000))
+        assertTrue(WakeAuthority.verified(local, local.copy(suspended = false, expiresAt = 12000), 3000))
+        assertNotNull(WakeAuthority.current(4000))
+        assertFalse(WakeAuthority.offline(local))
+        assertNotNull(WakeAuthority.current(4000))
+        WakeAuthority.revoke()
+        assertNull(WakeAuthority.listener(4001))
+        assertFalse(WakeAuthority.verified(local,original.copy(expiresAt=12000),4001))
+    }
+
+    @Test fun noOfflineListeningByDefaultAndOldStopCannotDisarmReplacement() {
+        val old = grant()
+        WakeAuthority.arm(old,1000)
+        assertFalse(WakeAuthority.offline(old))
+        assertNull(WakeAuthority.listener(1100))
+        val next = grant()
+        WakeAuthority.arm(next,1000)
+        WakeAuthority.revokeLease(old.leaseId)
+        assertEquals(next,WakeAuthority.current(1100))
+        assertFalse(WakeAuthority.extend(next,next.copy(offlineAllowed=true),1100))
+        assertNull(WakeAuthority.listener(2001))
+    }
+
     private fun grant()=WakeAuthority.Grant(SessionIdentity("https://ada.test/",UUID.randomUUID()),UUID.randomUUID(),UUID.randomUUID(),0,2000,true,UUID.randomUUID())
     @After fun clear() { WakeAuthority.stopped=null; WakeAuthority.revoke() }
     @Test fun extensionPreservesLeaseOwnerScopeEpochAndSessionFamily() {

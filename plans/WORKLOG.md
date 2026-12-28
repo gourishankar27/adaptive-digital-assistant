@@ -5043,3 +5043,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - A mock 502 readiness response reproduced a stuck credential with exactly one request on the original transport. A lost reply after dispatch correctly blocked a second rotation. Added recovery, TLS, storage failure, stale callbacks, sign-out, wrong identity, offline capture and process restart coverage. Fixed a nullable epoch and a sealed-result cast during compilation. All 142 targeted Android cases passed, as did lint, app and instrumentation builds, Ruff and 14 server session tests. The server probe test verifies unchanged credentials until the one explicit POST.
 - 16 server tests skipped without the native database fixture. The emulator launch restriction remains. No physical checks. A process killed during the 300 ms editor debounce can lose the last unsaved change. Only one typed buffer persists separately from the existing pending and voice journals.
 - Next checkpoint — 33 C.
+
+### 2026-12-28 — Phase 33 C — Separate local wake cues from server authorization
+
+- The optional offline wake switch is disabled by default and confined to validation builds. The device can give a generic cue while server access is suspended. Returning to verified state requires the same owner, session family, epoch, conversation, scope and arm lease. Stop disables automatic re-arm.
+- No server API, schema or prompt changes. The Android app adds one local preference and keeps the lease in memory. Readiness and session checks reuse 33 B. Bounded network backoff, the microphone failure limit and the CPU lease run separately. The host guide documents locked desktops, AC, lids, sleep, readiness and reversible settings. No host setting was changed.
+- 107 targeted JVM tests passed for wake authority, maintainer, audio coordination, retries, voice sessions, rotation and chat. Nine focused tests passed after adding a call pause separate from route failures. Debug lint, app and test APK assembly passed both times.
+- The existing remote family revocation test requires detection in 40 seconds. Kept the 30-second interval while online. Offline checks back off to ten minutes with network-change recovery. No measured battery or hardware claim. A process death requires a fresh foreground arm. Native speech and instrumented acceptance remain open.
+- Next checkpoint — 33 D.

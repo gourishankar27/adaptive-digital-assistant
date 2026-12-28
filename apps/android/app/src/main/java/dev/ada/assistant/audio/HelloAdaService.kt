@@ -34,6 +34,7 @@ class HelloAdaService : Service() {
         private const val NOTIFICATION=3201
         private const val RESUME_SETTLE_MS=600L
         const val ARMED="Armed · listening locally for Hello Ada"
+        const val LOCAL_ONLY="Listening locally · Server offline"
         const val PAUSED="Paused while ADA uses the microphone"
         const val GAVE_UP="Hello Ada stopped: microphone unavailable. Open ADA to turn it back on."
         private val mutable=MutableStateFlow("Not armed")
@@ -45,7 +46,7 @@ class HelloAdaService : Service() {
             private set
     }
 
-    private enum class MicEnd { Stopped, Paused, Failed }
+    private enum class MicEnd { Stopped, Paused, Call, Failed }
 
     private val handler=Handler(Looper.getMainLooper())
     private val running=AtomicBoolean()
@@ -59,12 +60,21 @@ class HelloAdaService : Service() {
     private var lastStartId=0
     private val auth=CoroutineScope(SupervisorJob()+Dispatchers.IO)
     private var authJob:Job?=null
+    private var guardJob: Job? = null
+    private var network: android.net.ConnectivityManager.NetworkCallback? = null
+    private val reconnect = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
 
     override fun onBind(intent: Intent?) = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         lastStartId=startId
-        if(intent?.action==STOP) { stopListening("Not armed"); return START_NOT_STICKY }
+        if (intent?.action == STOP) {
+            if (lease?.toString() == intent.getStringExtra("lease")) {
+                WakePreference(this).set(false)
+                stopListening("Not armed")
+            } else if (!running.get()) stopSelf(startId)
+            return START_NOT_STICKY
+        }
         val authority=WakeAuthority.current()
         if(intent==null || authority==null || checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED ||
             (Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)) {
@@ -90,27 +100,100 @@ class HelloAdaService : Service() {
             synchronized(lock) { paused=!free }
             // Whoever revoked already cleared the grant; never revoke a newer lease from here.
             WakeAuthority.stopped={ handler.post { stopListening("Not armed",key,revokeGrant=false) } }
-            cpu=getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"ADA:HelloAda").apply { setReferenceCounted(false); acquire((authority.expiresAt-System.currentTimeMillis()).coerceIn(1,900_000)) }
+            cpu = getSystemService(PowerManager::class.java)
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ADA:HelloAda")
+                .apply { setReferenceCounted(false); acquire(WakeNetworkDelay.CPU_MS) }
+            guardJob = auth.launch(Dispatchers.Main) { guardListener(key, authority) }
             Thread({ listen(runtime,authority,key) },"ada-local-wake").start()
-            if(authority.persistent) authJob=auth.launch {
-                val sessions=WakeSessionMaintainer(HttpAdaApi(),AndroidSessionStore(applicationContext),BuildConfig.DEBUG)
-                while(isActive && running.get() && WakeAuthority.sameLease(authority)) {
-                    val current=WakeAuthority.current() ?: break
-                    val renewed=try { sessions.verify(current) } catch (_:Exception) { null }
-                    if(renewed==null || !WakeAuthority.extend(current,renewed)) {
-                        handler.post { stopListening("Not armed · sign in and re-arm",key) }; break
-                    }
-                    handler.post { if(key==generation && running.get()) cpu?.acquire(900000) }
-                    delay(30000)
-                }
+            if (authority.persistent) {
+                if (authority.offlineAllowed) watchConnection(key)
+                authJob = auth.launch { maintain(key,authority) }
             }
         } catch (_: Exception) { stopListening("Wake unavailable; open ADA to retry") }
         return START_NOT_STICKY
     }
 
+    private fun watchConnection(key: Long) {
+        val callback = object : android.net.ConnectivityManager.NetworkCallback() {
+            override fun onLost(value: android.net.Network) {
+                if (key != generation || !running.get()) return
+                WakeAuthority.listener()?.takeIf { it.leaseId == lease && it.offlineAllowed }
+                    ?.let { WakeAuthority.offline(it) }
+            }
+            override fun onAvailable(value: android.net.Network) {
+                if (key == generation && running.get() && WakeAuthority.current() == null)
+                    reconnect.trySend(Unit)
+            }
+        }
+        runCatching { getSystemService(android.net.ConnectivityManager::class.java)
+            .registerDefaultNetworkCallback(callback) }.onSuccess { network = callback }
+    }
+
+    private suspend fun maintain(key: Long, initial: WakeAuthority.Grant) {
+        val sessions = WakeSessionMaintainer(HttpAdaApi(),AndroidSessionStore(applicationContext),BuildConfig.DEBUG)
+        val backoff = WakeNetworkDelay()
+        while (currentCoroutineContext().isActive && armed(key,initial)) {
+            val expected = WakeAuthority.listener() ?: return
+            if (expected.leaseId != initial.leaseId) return
+            val result = try { sessions.verify(expected) }
+                catch (e: CancellationException) { throw e }
+                catch (_: Exception) { WakeCheck.Revoked }
+            if (!armed(key,initial)) return
+            if (WakeAuthority.listener() === expected) {
+                when (result) {
+                    WakeCheck.Revoked -> {
+                        WakeAuthority.revokeLease(expected.leaseId)
+                        return
+                    }
+                    WakeCheck.Offline -> WakeAuthority.offline(expected)
+                    WakeCheck.UiRotating -> if (WakeAuthority.current() == null)
+                        WakeAuthority.offline(expected)
+                    is WakeCheck.Verified -> WakeAuthority.verified(expected,result.grant)
+                }
+            }
+            if (!armed(key,initial)) return
+            val offline = WakeAuthority.current() == null
+            val wait = backoff.next(offline)
+            if (offline) {
+                // Never let a flapping connection trigger a rapid refresh loop.
+                delay(5000)
+                withTimeoutOrNull(wait - 5000) { reconnect.receive() }
+            } else delay(wait)
+        }
+    }
+
+    private suspend fun guardListener(key: Long, initial: WakeAuthority.Grant) {
+        var renewAt = SystemClock.elapsedRealtime() + WakeNetworkDelay.RENEW_MS
+        var online = true
+        while (currentCoroutineContext().isActive && key == generation && running.get()) {
+            delay(1000)
+            if (key != generation || !running.get()) return
+            if (!WakeAuthority.sameLease(initial) ||
+                checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED ||
+                !getSystemService(NotificationManager::class.java).areNotificationsEnabled() ||
+                (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)) {
+                stopListening("Not armed",key)
+                return
+            }
+            val now = SystemClock.elapsedRealtime()
+            if (now >= renewAt) {
+                cpu?.acquire(WakeNetworkDelay.CPU_MS)
+                renewAt = now + WakeNetworkDelay.RENEW_MS
+            }
+            val verified = WakeAuthority.current() != null
+            if (online != verified) {
+                online = verified
+                if (!synchronized(lock) { paused }) show(key, ARMED)
+            }
+        }
+    }
+
     private fun notification(message: String): Notification {
         val open=PendingIntent.getActivity(this,3201,Intent(this,MainActivity::class.java),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val stop=PendingIntent.getService(this,3202,Intent(this,HelloAdaService::class.java).setAction(STOP),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val id = lease ?: WakeAuthority.listener()?.leaseId
+        val stopIntent = Intent(this,HelloAdaService::class.java).setAction(STOP).putExtra("lease", id?.toString())
+        val stop = PendingIntent.getService(this,id?.hashCode() ?: 3202,stopIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this,CHANNEL).setSmallIcon(R.drawable.ic_ada_notification).setContentTitle("Hello Ada")
             .setContentText(message).setContentIntent(open).setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true).setSilent(true).addAction(0,"Stop listening",stop).build()
@@ -119,8 +202,10 @@ class HelloAdaService : Service() {
     private fun show(key: Long, message: String, notificationText: String=message) {
         handler.post {
             if(key!=generation || !running.get()) return@post
-            mutable.value=message
-            getSystemService(NotificationManager::class.java).notify(NOTIFICATION,notification(notificationText))
+            val offline = message == ARMED && WakeAuthority.current() == null
+            mutable.value = if (offline) LOCAL_ONLY else message
+            getSystemService(NotificationManager::class.java).notify(NOTIFICATION,
+                notification(if (offline) LOCAL_ONLY else notificationText))
         }
     }
 
@@ -173,7 +258,15 @@ class HelloAdaService : Service() {
                         waitWhile(key,grant,RESUME_SETTLE_MS) { !paused }
                         continue
                     }
+                    if (pauseForCall(getSystemService(AudioManager::class.java).mode)) {
+                        waitForCallEnd(key, grant)
+                        continue
+                    }
                     when(listenOnce(detector,minimum,grant,key,retry)) {
+                        MicEnd.Call -> {
+                            retry.closed(SystemClock.elapsedRealtime())
+                            waitForCallEnd(key,grant)
+                        }
                         MicEnd.Stopped -> break
                         MicEnd.Paused -> retry.closed(SystemClock.elapsedRealtime())
                         MicEnd.Failed -> {
@@ -190,6 +283,12 @@ class HelloAdaService : Service() {
         finally {
             handler.post { stopListening(ending,key) }
         }
+    }
+
+    private fun waitForCallEnd(key: Long, grant: WakeAuthority.Grant) {
+        val audio = getSystemService(AudioManager::class.java)
+        show(key, "Paused during call")
+        waitWhile(key,grant,null) { pauseForCall(audio.mode) }
     }
 
     private fun listenOnce(detector: WakeWordDecoder, minimum: Int, grant: WakeAuthority.Grant, key: Long, retry: WakeRetryPolicy): MicEnd {
@@ -224,6 +323,7 @@ class HelloAdaService : Service() {
         while(true) {
             if(!armed(key,grant)) return MicEnd.Stopped
             if(synchronized(lock) { paused }) return MicEnd.Paused
+            if (pauseForCall(audio.mode)) return MicEnd.Call
             if(audio.isMicrophoneMute) return MicEnd.Failed
             if(Build.VERSION.SDK_INT>=29 && microphone.activeRecordingConfiguration?.isClientSilenced==true) return MicEnd.Failed
             val id=microphone.routedDevice?.id
@@ -231,6 +331,7 @@ class HelloAdaService : Service() {
             val count=microphone.read(pcm,0,pcm.size,AudioRecord.READ_BLOCKING)
             if(!armed(key,grant)) return MicEnd.Stopped
             if(synchronized(lock) { paused }) return MicEnd.Paused
+            if (pauseForCall(audio.mode)) { pcm.fill(0); return MicEnd.Call }
             if(count<=0) return MicEnd.Failed
             val samples=FloatArray(count) { pcm[it]/32768f }; pcm.fill(0)
             if(BuildConfig.DEBUG && packageName.startsWith("dev.ada.validation.")) {publicFrames+=count; publicPeak=maxOf(publicPeak,samples.maxOf {kotlin.math.abs(it)})}
@@ -247,18 +348,29 @@ class HelloAdaService : Service() {
 
     private fun cue(key: Long) {
         if(key!=generation) return
-        if(!running.get() || WakeAuthority.current()==null || SystemClock.elapsedRealtime()<nextCue) return
+        if (!running.get() || pauseForCall(getSystemService(AudioManager::class.java).mode) ||
+            WakeAuthority.listener()?.leaseId != lease || synchronized(lock) { paused } ||
+            SystemClock.elapsedRealtime() < nextCue) return
         nextCue=SystemClock.elapsedRealtime()+5000
-        mutable.value="Hello Ada detected · unlock and open ADA to record"
-        getSystemService(NotificationManager::class.java).notify(NOTIFICATION,notification("Hello Ada heard · open ADA to continue"))
+        val localOnly = WakeAuthority.current() == null
+        mutable.value = if (localOnly) LOCAL_ONLY else "Hello Ada detected · unlock and open ADA to record"
+        getSystemService(NotificationManager::class.java).notify(NOTIFICATION,
+            notification(if (localOnly) LOCAL_ONLY else "Hello Ada heard · open ADA to continue"))
         @Suppress("DEPRECATION") val vibrator=getSystemService(VIBRATOR_SERVICE) as? Vibrator
         vibrator?.vibrate(VibrationEffect.createOneShot(80,VibrationEffect.DEFAULT_AMPLITUDE))
     }
 
     private fun stopListening(message: String, key: Long?=null, revokeGrant: Boolean=true, stopService: Boolean=true) {
         if(key!=null && key!=generation) return
+        val previousLease = lease
         generation++; running.set(false); lease=null; mutable.value=message
-        if(revokeGrant) WakeAuthority.revoke()
+        if (revokeGrant && previousLease != null) WakeAuthority.revokeLease(previousLease)
+        guardJob?.cancel(); guardJob = null
+        network?.let { callback ->
+            runCatching { getSystemService(android.net.ConnectivityManager::class.java)
+                .unregisterNetworkCallback(callback) }
+            network = null
+        }
         authJob?.cancel(); authJob=null
         synchronized(lock) { paused=false; try { record?.stop() } catch (_: Exception) { }; lock.notifyAll() }
         cpu?.let { if(it.isHeld) it.release() }; cpu=null

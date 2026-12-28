@@ -45,7 +45,7 @@ class ConnectionCredential private constructor(val server: HttpUrl, internal val
 }
 
 /** Local transport evidence only. Never derive NotSent from an HTTP status or response body. */
-enum class RefreshDelivery { Unknown, NotSent, Rejected }
+enum class RefreshDelivery { Unknown, NotSent, Rejected, UiOwnsRotation }
 
 internal fun refreshFailure(error: IOException, headersStarted: Boolean): ApiResult.Failure {
     val unsent = !headersStarted && (error is java.net.ConnectException ||

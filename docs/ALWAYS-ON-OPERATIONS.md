@@ -201,6 +201,21 @@ not survive laptop loss. Choose off-device encrypted copies separately.
 
 ## 5. Review power settings explicitly
 
+For a messaging outage, check the following before changing any settings.
+
+| Observation | Meaning and recovery |
+|---|---|
+| Windows session signed in on AC, desktop locked | The existing user supervisor can remain active while Windows is awake. Leave the lock in place. Check local health when available. |
+| Lid closed, sleep or hibernation | A sleeping laptop cannot answer. Check the active AC lid policy, ventilation and host power. Wake Windows and let the service resume. |
+| **Server offline** on Android | The device cannot reach the verified server. Confirm the private network and laptop availability. Use Retry. A failed preflight leaves the saved sign-in available. |
+| **Server starting** | The endpoint is available but not ready. Check database and schema readiness. Do not reset the account or clear history. |
+| **Connection cannot be verified** or **Sign in again** | Verify the saved origin and certificate or authenticate again. Do not bypass TLS or replay a prior refresh. |
+| API ready but generation unavailable | Check provider availability and capacity separately. Retrieve the original request status before retrying. |
+| Backup attempt failed | Inspect free bytes, the last verified snapshot, archive size and change since the previous pair. Keep the prior pair and rehearse recovery on a disposable target. |
+
+The power controls below remain operator actions. Nothing in the Android
+reconnect or offline listener logic changes Windows power or security policy.
+
 ADA does not silently change sleep, lid, login, firewall or Wake-on-LAN policy.
 For a separately chosen AC-awake setup, capture originals first:
 

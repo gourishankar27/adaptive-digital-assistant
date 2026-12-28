@@ -22,6 +22,17 @@ class WakePreference(context: Context) {
             return shared.asStateFlow()
         }
 
+    val offlineEnabled: Boolean
+        get() = WakeArmPolicy.offlineEnabled(contextPackage, dev.ada.assistant.BuildConfig.DEBUG,
+            prefs.getBoolean(LOCAL_OFFLINE, false))
+    private val contextPackage = context.packageName
+    fun setOffline(on: Boolean) {
+        prefs.edit { putBoolean(LOCAL_OFFLINE, on) }
+        if (!on) WakeAuthority.listener()?.takeIf { it.offlineAllowed }?.let {
+            WakeAuthority.revokeLease(it.leaseId)
+        }
+    }
+
     fun set(on: Boolean) {
         prefs.edit { putBoolean(KEY, on) }
         synchronized(Companion) { shared.value = on; loaded = true }
@@ -30,6 +41,7 @@ class WakePreference(context: Context) {
     companion object {
         private const val FILE = "ada-hello-ada"
         private const val KEY = "always_listen"
+        private const val LOCAL_OFFLINE = "offline_keyword_only"
         private val shared = MutableStateFlow(false)
         private var loaded = false
     }
@@ -52,6 +64,9 @@ data class WakeArmInputs(
  * sign-in check) is retried on the next open rather than in a loop.
  */
 object WakeArmPolicy {
+    fun offlineEnabled(packageName: String, debug: Boolean, optIn: Boolean) =
+        optIn && debug && packageName.startsWith("dev.ada.validation.")
+
     fun shouldAutoArm(i: WakeArmInputs) =
         i.switchOn && i.resumed && i.conversationOpen && i.modelsInstalled && i.permissionsGranted &&
             !i.grantActive && !i.audioOrRequestBusy && !i.attemptedForThisView

@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-28 · Phase 33 C · built, phone test pending
+
+The optional offline wake switch is disabled by default and confined to validation builds. The device can give a generic cue while server access is suspended. Returning to verified state requires the same owner, session family, epoch, conversation, scope and arm lease. Stop disables automatic re-arm.
+107 JVM tests plus 9 focused wake tests including calls, lint and APK builds passed. Emulator unavailable. Physical wake, call and battery checks 2–3 pending.
+
 ## 2026-12-28 · Phase 33 B · built, phone test pending
 
 The Android coordinator clears an unsent rotation marker by comparing the stored credential. An uncertain POST, failed verification or failed marker save blocks reuse. The reconnect banner offers Retry on an outage. Three bounded foreground retries can respond to a network change. The most recent encrypted typed draft is available after account and conversation checks.

@@ -4,6 +4,13 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class WakeArmPolicyTest {
+    @Test fun offlineContinuationNeedsExplicitPermissionAndValidationBuild() {
+        for (debug in listOf(true,false)) for (optIn in listOf(true,false)) {
+            assertFalse(WakeArmPolicy.offlineEnabled("dev.ada.assistant.debug",debug,optIn))
+            assertEquals(debug && optIn,WakeArmPolicy.offlineEnabled("dev.ada.validation.test.debug",debug,optIn))
+        }
+    }
+
     private val ready = WakeArmInputs(
         switchOn = true, resumed = true, conversationOpen = true, modelsInstalled = true,
         permissionsGranted = true, grantActive = false, audioOrRequestBusy = false, attemptedForThisView = false,

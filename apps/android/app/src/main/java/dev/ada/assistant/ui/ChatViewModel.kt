@@ -242,6 +242,10 @@ class ChatViewModel(
             else -> "Connection cannot be verified"
         }
         val retryable = safeToRetry && (banner == "Server starting" || banner == "Server offline")
+        dev.ada.assistant.audio.WakeAuthority.listener()?.let { grant ->
+            if (retryable) dev.ada.assistant.audio.WakeAuthority.offline(grant)
+            else dev.ada.assistant.audio.WakeAuthority.revokeLease(grant.leaseId)
+        }
         update { it.copy(connecting = false, fault = failure, connectionBanner = banner, canRetryConnection = retryable) }
         if (retryable && foreground)
             listOf(2000L, 8000L, 30000L).getOrNull(reconnectAttempts)?.let { scheduleReconnect(epoch, it) }
@@ -323,7 +327,7 @@ class ChatViewModel(
             if (current(epoch) && foreground) renewSession()
         }
     }
-    fun armHelloAda(ready: (Boolean) -> Unit) {
+    fun armHelloAda(offlineAllowed: Boolean = false, ready: (Boolean) -> Unit) {
         val c=credential; val owner=identity; val row=state.value.conversation
         if(c==null || owner==null || row==null || !foreground || voice.captureActive || state.value.pending!=null) { ready(false); return }
         val epoch=generation
@@ -332,7 +336,7 @@ class ChatViewModel(
             if(!current(epoch) || !foreground || state.value.conversation?.id!=row.id || user==null || user.id!=owner.owner || user.data_epoch!=c.dataEpoch) { ready(false); return@launchWork }
             val until=accessExpiresAt ?: (System.currentTimeMillis()+120000)
             if(until<=System.currentTimeMillis()) { ready(false); return@launchWork }
-            dev.ada.assistant.audio.WakeAuthority.arm(dev.ada.assistant.audio.WakeAuthority.Grant(owner,row.id,row.scope_id,user.data_epoch,until,persistent=true,sessionId=store.readCredential()?.loginSessionId))
+            dev.ada.assistant.audio.WakeAuthority.arm(dev.ada.assistant.audio.WakeAuthority.Grant(owner,row.id,row.scope_id,user.data_epoch,until,persistent=true,sessionId=store.readCredential()?.loginSessionId,offlineAllowed=offlineAllowed))
             ready(true)
         }
     }

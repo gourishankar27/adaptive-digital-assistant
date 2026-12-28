@@ -10,8 +10,8 @@ build does not establish a phone result or enable an optional feature.
 | Checkpoint | Scope | Status | Commit | Checks run | Pending |
 |---|---|---|---|---|---|
 | [33 A](phase-33-daily-reliability.md) | Remove the lifetime limits first | built, phone test pending | `dabdcd7` | 77 targeted Python cases passed across focused runs, 97 Android JVM tests, lint and APK, Ruff, contracts and 72 web tests passed | Native PostgreSQL restore and concurrency, emulator and phone test 1 remain unverified. |
-| [33 B](phase-33-daily-reliability.md) | Survive an offline launch without reusing a login secret | built, phone test pending | `Phase 33 B:` | 142 Android JVM tests, lint, debug and test APK builds, 14 password tests and Ruff passed | Emulator, PostgreSQL and phone test 1 remain open. |
-| [33 C](phase-33-daily-reliability.md) | Separate local wake permission from private server access | — | — | — | Awaiting implementation |
+| [33 B](phase-33-daily-reliability.md) | Survive an offline launch without reusing a login secret | built, phone test pending | `40e3133` | 142 Android JVM tests, lint, debug and test APK builds, 14 password tests and Ruff passed | Emulator, PostgreSQL and phone test 1 remain open. |
+| [33 C](phase-33-daily-reliability.md) | Separate local wake permission from private server access | built, phone test pending | `Phase 33 C:` | 107 JVM tests plus 9 focused wake tests including calls, lint and APK builds passed | Emulator unavailable. Physical wake, call and battery checks 2–3 pending. |
 | [33 D](phase-33-daily-reliability.md) | Device acceptance and handoff | — | — | — | Awaiting implementation |
 | [34 A](phase-34-local-model-and-identity.md) | Establish a comparable benchmark | — | — | — | Awaiting implementation |
 | [34 B](phase-34-local-model-and-identity.md) | Align residency and release behavior | — | — | — | Awaiting implementation |

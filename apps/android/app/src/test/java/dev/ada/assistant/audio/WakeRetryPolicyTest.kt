@@ -4,6 +4,29 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class WakeRetryPolicyTest {
+    @Test fun callsPauseBothOfflineAndOnlineWithoutConsumingRouteRetries() {
+        val policy = WakeRetryPolicy()
+        assertTrue(pauseForCall(android.media.AudioManager.MODE_IN_CALL))
+        assertTrue(pauseForCall(android.media.AudioManager.MODE_IN_COMMUNICATION))
+        assertTrue(pauseForCall(android.media.AudioManager.MODE_RINGTONE))
+        assertFalse(pauseForCall(android.media.AudioManager.MODE_NORMAL))
+        repeat(6) {
+            policy.opened(it * 200L)
+            policy.closed(it * 200L + 100)
+        }
+        assertEquals(1000L, policy.failed(1600))
+    }
+
+    @Test fun outagesBackOffIndependentlyFromMicFaultsAndCpuLease() {
+        val network = WakeNetworkDelay { 0L }
+        assertEquals(listOf(30000L,60000L,120000L,240000L,480000L,600000L,600000L),
+            List(7) { network.next(offline = true) })
+        assertEquals(30000L, network.next(offline = false))
+        assertEquals(30000L, network.next(offline = true))
+        assertTrue(WakeNetworkDelay.RENEW_MS < WakeNetworkDelay.CPU_MS)
+        assertTrue(WakeNetworkDelay.CPU_MS <= 900000L)
+    }
+
     @Test fun backsOffThenGivesUpOnTheFifthFailureInARow() {
         val policy = WakeRetryPolicy()
         val delays = (1..4).map { policy.opened(it * 100L); policy.failed(it * 100L + 50) }

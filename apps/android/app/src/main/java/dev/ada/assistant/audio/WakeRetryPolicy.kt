@@ -33,3 +33,26 @@ class WakeRetryPolicy(
         if (now - start >= cleanWindowMs) failures = 0
     }
 }
+
+/** Server checks cannot spend the five microphone retries or determine CPU lease length. */
+class WakeNetworkDelay(private val jitter: () -> Long = { kotlin.random.Random.nextLong(0, 5001) }) {
+    private var waitMs = 30_000L
+
+    fun next(offline: Boolean): Long {
+        if (!offline) {
+            waitMs = 30_000L
+            return waitMs
+        }
+        val next = (waitMs + jitter()).coerceIn(30_000L, 600_000L)
+        waitMs = (waitMs * 2).coerceAtMost(600_000L)
+        return next
+    }
+
+    companion object {
+        const val CPU_MS = 600_000L
+        const val RENEW_MS = 480_000L
+    }
+}
+
+internal fun pauseForCall(mode: Int): Boolean = mode == android.media.AudioManager.MODE_IN_CALL ||
+    mode == android.media.AudioManager.MODE_IN_COMMUNICATION || mode == android.media.AudioManager.MODE_RINGTONE

@@ -57,6 +57,24 @@ private class Player : SpeechPlayback {
 }
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class VoiceControllerTest {
+    @Test fun offlineLeaseIsRevokedOnConversationSwitch() = runTest {
+        val rig = ready()
+        val authority = dev.ada.assistant.audio.WakeAuthority
+        val offline = dev.ada.assistant.audio.WakeAuthority.Grant(voiceOwner,voiceConversation.id,
+            voiceConversation.scope_id,0,System.currentTimeMillis()+60000,true,offlineAllowed=true)
+        try {
+            authority.arm(offline)
+            assertTrue(authority.offline(offline))
+            rig.c.observeForeground(false)
+            assertNotNull(authority.listener())
+            rig.c.context(voiceConversation.copy(id=UUID.randomUUID()),true,false)
+            assertNull(authority.listener())
+        } finally {
+            authority.revoke()
+            rig.c.reset()
+        }
+    }
+
     @Test fun tapStartStopShowsPartialThenEncryptedEditableDraftWithoutApproval() = runTest {
         val (c, _, store, input) = ready()
         assertTrue(c.requestRecording("Typed introduction:"))

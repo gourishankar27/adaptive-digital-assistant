@@ -204,6 +204,16 @@ import dev.ada.assistant.audio.WakePreference
             AdaOutlinedButton(onClick={ vm.voice.installModels(true) },enabled=!state.modelWork && !vm.voice.captureActive,modifier=Modifier.testTag("voice-remove-local")) { Text("Remove local speech files") }
             if(state.longFormSupported) AdaToggle(state.longFormEnabled,"Long-form local recording · silence keeps recording",vm.voice::longForm,Modifier.testTag("voice-long-form"),enabled=!vm.voice.captureActive && state.draft==null)
             Text("Long-form limit: 2 hours or 32,768 characters; up to 512 internal segments. Full reviewed wording is retained. Choose a context excerpt of up to 4,000 characters when needed before Send. The server prompt byte budget can require a shorter excerpt; a rejection keeps the draft editable.",style=MaterialTheme.typography.bodySmall)
+            if (dev.ada.assistant.BuildConfig.DEBUG && context.packageName.startsWith("dev.ada.validation.")) {
+                var offline by remember { mutableStateOf(wakePreference.offlineEnabled) }
+                AdaToggle(offline, "Keep local wake cues while the server is offline", { on ->
+                    if (!on && alwaysListen) wakePreference.set(false)
+                    wakePreference.setOffline(on)
+                    offline = wakePreference.offlineEnabled
+                }, Modifier.testTag("voice-local-offline"), enabled = !alwaysListen || offline, switch = true)
+                Text("Choose before arming. Offline listening allows only a vibration and a generic notice. Remote sign-out is detected after reconnect. Stop listening works immediately.",
+                    style = MaterialTheme.typography.bodySmall)
+            }
             AdaToggle(alwaysListen,"Always listen for Hello Ada",{ on ->
                 if(on) {
                     if(helloAdaPermissionsGranted(context)) turnWakeOn()
@@ -214,9 +224,9 @@ import dev.ada.assistant.audio.WakePreference
                 }
             },Modifier.testTag("voice-always-listen"),enabled=!state.modelWork,switch=true)
             Text(wakeStatus,modifier=Modifier.testTag("voice-wake-status"))
-            Text("Hello Ada listens on this phone with a small local keyword model, including when the screen is off or locked. No audio is saved or sent. When it hears you it vibrates and offers Open ADA; unlock before recording or private access. ADA's own recording and playback pause it, and it resumes afterwards. With this switch on, opening ADA turns it back on, including after a reboot (tap the notification) or a conversation switch. Logout, a failed sign-in check or five microphone failures in a row turn it off until you reopen ADA.",style=MaterialTheme.typography.bodySmall)
+            Text("Hello Ada listens on this phone with a small local keyword model, including when the screen is off or locked. No audio is saved or sent. When it hears you it vibrates and offers Open ADA; unlock before recording or private access. ADA's own recording and playback pause it, and it resumes afterwards. With this switch on, opening ADA turns it back on, including after a reboot (tap the notification) or a conversation switch. Sign-out, a rejected session or five consecutive microphone faults stop listening. The Stop listening action also turns off automatic re-arm.",style=MaterialTheme.typography.bodySmall)
             if(alwaysListen && context.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName)==false) {
-                Text("Samsung and other phones may stop background listening to save battery. In ADA's app settings, set Battery to Unrestricted.",style=MaterialTheme.typography.bodySmall,modifier=Modifier.testTag("voice-battery-hint"))
+                Text("Some phones may stop listening to save battery. Measure with your normal settings before considering any change.",style=MaterialTheme.typography.bodySmall,modifier=Modifier.testTag("voice-battery-hint"))
                 AdaOutlinedButton(onClick={
                     context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,"package:${context.packageName}".toUri()))
                 },modifier=Modifier.heightIn(min=AdaSpacing.touch).testTag("voice-battery-settings")) { Text("Open app settings") }
@@ -263,7 +273,7 @@ private fun Context.cancelHelloAdaRestoreNotice() {
 /** Fresh owner/conversation check, then the visible-start microphone service. */
 private fun startHelloAda(context: Context, vm: ChatViewModel, lifecycle: Lifecycle) {
     if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
-    vm.armHelloAda { allowed ->
+    vm.armHelloAda(WakePreference(context).offlineEnabled) { allowed ->
         if (allowed && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
             try { ContextCompat.startForegroundService(context, Intent(context, HelloAdaService::class.java)) }
             catch (_: Exception) { WakeAuthority.revoke() }
@@ -297,7 +307,7 @@ private fun startHelloAda(context: Context, vm: ChatViewModel, lifecycle: Lifecy
         val inputs = WakeArmInputs(
             switchOn = switchOn, resumed = resumed, conversationOpen = chat.conversation != null,
             modelsInstalled = state.localModelsInstalled, permissionsGranted = helloAdaPermissionsGranted(context),
-            grantActive = WakeAuthority.current() != null, audioOrRequestBusy = busy, attemptedForThisView = attempted == view,
+            grantActive = WakeAuthority.listener() != null, audioOrRequestBusy = busy, attemptedForThisView = attempted == view,
         )
         if (WakeArmPolicy.shouldAutoArm(inputs)) {
             attempted = view

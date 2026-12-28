@@ -56,7 +56,7 @@ class PasswordRefreshCoordinator(private val now:()->Long=System::currentTimeMil
                 if(known!=null && (!force || expected.token==consumed)) return@withContext ApiResult.Success(known)
                 // The visible UI cancels private work before rotating. A background service
                 // must never invalidate the token used by its active controllers/stream.
-                if(background && uiVisible()) return@withContext ApiResult.Failure(ApiFailure.Busy(1))
+                if(background && uiVisible()) return@withContext ApiResult.Failure(ApiFailure.Busy(1), refreshDelivery = RefreshDelivery.UiOwnsRotation)
                 if(!current.sameRefreshCredential(expected)) return@withContext ApiResult.Failure(ApiFailure.Unauthorized)
                 val pending=StoredCredential(current.identity,current.token,current.dataEpoch,true,true,current.loginSessionId)
                 if(!store.replaceCredential(current,pending)) return@withContext ApiResult.Failure(ApiFailure.Unauthorized)
