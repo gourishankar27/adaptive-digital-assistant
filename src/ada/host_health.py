@@ -210,6 +210,10 @@ def backup_state(root, fresh_hours):
         checked = receipt["verified_at"]
         if receipt["state"] != "verified" or type(checked) is not int:
             raise ValueError("invalid_receipt")
+        if receipt.get("format") == "ada-postgres-backup-v10":
+            from ada.managed_backup import MAX_DUMP
+
+            result["payload_limit_bytes"] = MAX_DUMP
         age = max(0, timestamp() - checked) // 1000
         result.update(
             state="current" if age <= fresh_hours * 3600 else "stale",

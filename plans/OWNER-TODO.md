@@ -105,6 +105,20 @@ Expected — one optional line at most, no repeat on replay, no disclosure after
 
 Result and build ____________________
 
+### 6. Phase 36 · journal, private history and a stale phone
+
+Build to install — Phase 36 validation debug APK against the isolated server. Use only a disposable owner and two synthetic entries. Prepare independent protected Windows folders for files, backups and recovery. Keep the original service disconnected.
+
+1. Choose a scope in Journal. Deny the microphone, type and preview a note. Check the exact destination, date and body. Allow local dictation where available, cancel once, then review and save a second entry. Check that no chat turn or retained recording appears. Reopen the files in a Windows text editor.
+2. Edit one file externally while the phone still has a preview. Verify refusal and compare the changed text. Check Unicode rename, rotated layout, large text, app backgrounding, an interrupted save and reconnect. Reopen to check the receipt before proposing another write.
+3. Search by date and text. Review a readable export and a protected transport package. Verify the selected entries on Windows. Check the sync warning with a simulated redirected fixture. Keep exports separate from managed history.
+4. Enable objects, named people and journal summaries separately in Private history. Save a test object and retrieve the dated last observation. Associate one reviewed summary with a test person. Confirm disabling either source or editing the file externally hides the summary. Leave a separate goal and entry unrelated.
+5. Follow the isolated restore drill below. Keep the phone offline with an older view during the deletion. Reconnect and reload. A stale write must fail, and refreshing must not revive erased content. Turn off journal indexing and verify the remaining file is readable.
+
+Expected — no unexpected writes or speech, no overwritten external edits, no duplicate or revived records, an explicit warning for a redirected folder, and an independently readable surviving entry. If any check fails, leave the affected source disabled.
+
+Result and build ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.
@@ -118,6 +132,7 @@ These switches remain off. Permission to test with fixtures does not enable them
 
 - Phase 34 — leave the active model unchanged. There is no certified winner. Choose whether to switch only after a separate [measured comparison](../docs/LOCAL-COMPARISON.md).
 - Phase 35 — after the disposable technical checks pass, run a private two-week trial with one chosen goal and a short initial baseline. Define an outcome first, such as a completed study session. Count real openings, seen offers, helpfulness, bad timing, refusals, tactic changes and directly reported progress separately. Do not manufacture opportunities. Success needs one step you credit to ADA, a changed tactic and a willingness to continue. Too little evidence is inconclusive. If timing or relevance fails, keep other signals off while improving the coach. Trial result ____________________
+- Phase 36 — after the isolated PostgreSQL gate succeeds, use a second Windows test account or clean host for the [managed restore drill](../docs/SECURITY-AND-OPERATIONS.md#managed-archive-version-10). Keep the passphrase and current deletion ledger separately protected. Back up two disposable entries, a named contact, one linked summary, a derived note and a separate goal. Review alias and mixed-person choices. Remove the contact, interrupt cleanup, test a changed file, restore the exact reviewed bytes and retry. Export a current ledger independently. Restore the earlier snapshot into empty destinations. Verify the contact, linked file and derived note are absent and the unrelated goal and entry survive. Repeat with missing or stale ledger, wrong key and damaged chunk. Use fresh targets after each failed restore. Verify a replacement archive before reviewing retirement of any old disposable copy. No live switchover. Result ____________________
 - Phases 37–38 and 45 — supply consented private recordings for device validation.
 - Phases 39–45 — connect real devices and accounts only after reviewing the
   source controls. Use personal Google and GitHub credentials outside the repository.

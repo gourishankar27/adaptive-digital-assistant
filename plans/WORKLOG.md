@@ -5147,3 +5147,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - New red tests caught missing endpoints, a file bypass and a mixed link in a second index on one file. Corrected dependency expansion before validating explicit selections. Existing security tests and the interrupted retry passed.
 - No route feeds private history into durable chat, so unrelated chat and offline displays are excluded explicitly. Archive rotation is a separate operation. Native shared row locks remain unexecuted.
 - Next checkpoint — 36 D.
+
+### 2026-12-28 — Phase 36 D — Stream protected managed archives and rehearse selective file recovery
+
+- Managed v10 encrypts database and reviewed journal file chunks, validates key and file coverage, requires a current independent deletion floor, restores only to fresh isolated targets and supports explicit retirement after replacement. Standalone v1–v9 readers remain.
+- Integrated the local CLI and host receipt verification, streamed pg_dump and pg_restore and added a gated native Windows recovery case. File recovery uses canonical ID names. No new API or database revision. Updated the operations guide.
+- Synthetic SQLite transport recovered an unrelated goal and file after person and dependent removal with a second simulated key vault. Missing ledger, stale deletion sequence, wrong keys, interrupted cleanup, malicious paths, duplicate IDs and corrupt chunks failed safely. Synthetic subprocess tests verified streaming and failures. D8 rejected labeled Compose returns in two screens. Conditional blocks fixed packaging in both variants. No prior identifier matches.
+- The dedicated PostgreSQL and browser gates remain inaccessible after the original launch denial. Other skipped checks cover PDF, native locking, isolated platform variants and optional local agents. Simulated recovery is not a second account or native dump. Independent floor freshness requires operator custody. Offline displays and external copies remain outside deletion until checked.
+- Next checkpoint — 37 A.

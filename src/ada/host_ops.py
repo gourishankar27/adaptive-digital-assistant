@@ -52,6 +52,8 @@ def main():
     parser.add_argument("--database")
     parser.add_argument("--artifact", type=Path)
     parser.add_argument("--deletion-ledger", type=Path)
+    parser.add_argument("--file-target", type=Path)
+    parser.add_argument("--trusted-floor", type=Path)
     args = parser.parse_args()
     try:
         from ada.config import Settings
@@ -139,9 +141,8 @@ def main():
             refresh_ledger(config, root, settings)
             emit({"state": "ledger_verified", "verified_at": timestamp()})
         elif args.action == "verify-backup":
-            import hashlib
-
             from ada.host_backup import key, verify_pair
+            from ada.managed_backup import file_hash
 
             receipt = json.loads((root / "backup-latest.json").read_bytes())
             destination = Path(config.backup_directory)
@@ -151,10 +152,7 @@ def main():
             ):
                 raise HostError("invalid_backup_receipt")
             for name in ("artifact", "ledger"):
-                if (
-                    hashlib.sha256((destination / receipt[name]).read_bytes()).hexdigest()
-                    != receipt[name + "_sha256"]
-                ):
+                if file_hash(destination / receipt[name]) != receipt[name + "_sha256"]:
                     raise HostError("backup_receipt_integrity_mismatch")
             manifest = verify_pair(
                 destination / receipt["artifact"], destination / receipt["ledger"], key(root)
@@ -185,6 +183,8 @@ def main():
                     args.artifact,
                     args.deletion_ledger,
                     phrase,
+                    file_target=args.file_target,
+                    trusted_floor=args.trusted_floor,
                 )
             )
         elif args.action == "supervise":

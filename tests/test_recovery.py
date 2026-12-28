@@ -508,3 +508,50 @@ def test_history_upgrade_retains_v8_archive_reader():
     loaded, payload = unpack(buffer.getvalue())
     validate_inventory(loaded["head"], loaded["tables"])
     assert payload == dump and loaded == manifest
+
+
+def test_native_managed_restore_journal_recovery_and_empty_target(recovery_database, tmp_path):
+    from test_journal import change, grant, save_entry
+    from test_work import setup
+
+    from ada.host_backup import verify_pair
+    from ada.host_security import private_directory
+
+    if os.name != "nt":
+        pytest.skip("Native Windows DPAPI required")
+    url, binary, owned = recovery_database
+    engine, sessions = connect(url)
+    folder = private_directory(tmp_path / "private")
+    settings = Settings(
+        database_url=url,
+        provider="fake",
+        journal_root=str(folder),
+        consolidation_worker_enabled=False,
+    )
+    from ada.providers import FakeProvider
+
+    phrase = "synthetic managed restore passphrase"
+    owner, token = create_user(sessions, "Recovery files fixture")
+    app = create_app(settings, FakeProvider(), sessions)
+    with TestClient(app) as client:
+        h = {"client": client, "a": {"Authorization": "Bearer " + token}, "a_id": owner}
+        _, scope = setup(h)
+        path = f"/v1/scopes/{scope}/journal"
+        assert client.put(path + "/access", headers=h["a"], json=grant()).status_code == 200
+        f, _ = save_entry(h, path, change())
+    try:
+        archive = backup(url, binary, tmp_path / "archives", phrase, settings)["artifact"]
+        with sessions() as db:
+            latest = deletion_ledger(db.connection())
+        ledger = write_artifact(tmp_path / "latest.adaenc", json.dumps(latest).encode(), phrase)
+        assert verify_pair(archive, ledger, phrase)["coverage"]["journal"] == 1
+        name = "ada_restore_" + uuid4().hex[:12]
+        owned.append(name)
+        with pytest.raises(RecoveryError):
+            restore(url, binary, name, archive, ledger, phrase)
+        target = private_directory(tmp_path / "rehearsal")
+        result = restore(url, binary, name, archive, ledger, phrase, file_target=target)
+        assert result["quarantined"]
+        assert next(target.rglob("*.md")).read_bytes() == f.read_bytes()
+    finally:
+        engine.dispose()

@@ -1,6 +1,5 @@
 """Narrow unattended backup/ledger operations with protected keys and honest receipts."""
 
-import hashlib
 import json
 from pathlib import Path
 from uuid import uuid4
@@ -52,7 +51,12 @@ def current_ledger(settings):
 
 
 def verify_pair(artifact, ledger, phrase, max_age_ms=None):
-    manifest, _ = unpack(read_artifact(artifact, phrase))
+    from ada.managed_backup import Bundle, managed
+
+    if managed(artifact):
+        manifest = Bundle(artifact, phrase).manifest
+    else:
+        manifest, _ = unpack(read_artifact(artifact, phrase))
     validate_inventory(manifest["head"], manifest["tables"])
     try:
         value = json.loads(read_artifact(ledger, phrase))
@@ -120,7 +124,10 @@ def run_backup(config, root, settings):
                 phrase,
             )
             manifest = verify_pair(artifact, ledger, phrase, max_age_ms=60000)
+            from ada.managed_backup import file_hash
+
             result = dict(
+                format=manifest["format"],
                 operation=operation,
                 state="verified",
                 verified_at=timestamp(),
@@ -132,8 +139,8 @@ def run_backup(config, root, settings):
                 seconds=receipt["seconds"],
                 bytes=artifact.stat().st_size,
                 previous_bytes=backup_state(root, config.backup_fresh_hours)["artifact_bytes"],
-                artifact_sha256=hashlib.sha256(artifact.read_bytes()).hexdigest(),
-                ledger_sha256=hashlib.sha256(ledger.read_bytes()).hexdigest(),
+                artifact_sha256=file_hash(artifact),
+                ledger_sha256=file_hash(ledger),
             )
             atomic_json(root / "backup-latest.json", result)
             attempt.update(state="verified")

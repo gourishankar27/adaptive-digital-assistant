@@ -36,91 +36,93 @@ internal fun JournalScreen(controller:JournalController, scopes:List<ScopeDto>) 
         }
         if (s.busy) LinearProgressIndicator()
         s.notice?.let { Text(it) }
-        val a=s.access ?: return@Column
-        Text(a.warning)
-        AdaTextButton({controller.access(!a.enabled)},enabled=!s.busy) {
-            Text(if(a.enabled) "Turn off journal access and keep files" else "Allow journal in this scope")
-        }
-        if (!a.enabled) return@Column
-        key(a.scope_id,a.revision) {
-            AdaTextButton(controller::pending, enabled=!s.busy) { Text("Check for interrupted writes") }
-            s.interrupted.forEach { repair ->
-                Text("${repair.action} · ${repair.destination}")
-                Text(repair.description)
-                if (!repair.blocked) AdaButton({ controller.recover(repair) },enabled=!s.busy) { Text("Confirm this recovery") }
+        val a=s.access
+        if(a!=null) {
+            Text(a.warning)
+            AdaTextButton({controller.access(!a.enabled)},enabled=!s.busy) {
+                Text(if(a.enabled) "Turn off journal access and keep files" else "Allow journal in this scope")
             }
-            if (s.uncertain!=null) {
-                Text("Result unconfirmed. Check once or reload this scope to inspect files. ADA will never resend a save.")
-                AdaButton(controller::check,enabled=!s.busy) { Text("Check saved result") }
-                return@key
-            }
-            val active = s.selected
-            AdaSectionHeading(active?.filename ?: "New entry")
-            if (active?.reviewed == false) Text("Unreviewed file. Read it before approving any change.")
-            OutlinedTextField(s.day,{controller.edit(s.text,it)},label={Text("Date · YYYY-MM-DD")},enabled=!s.busy)
-            OutlinedTextField(s.text,{controller.edit(it)},modifier=Modifier.fillMaxWidth().testTag("journal-text"),
-                label={Text("Your entry")},minLines=4,enabled=!s.busy)
-            JournalDictation(controller,s)
-            AdaTextButton(controller::clean,enabled=s.text.isNotBlank() && !s.busy) { Text("Preview cleanup") }
-            s.cleaning?.let { draft ->
-                Text(draft.diff.ifEmpty { "No changes" })
-                Text(draft.text)
-                AdaTextButton({controller.edit(draft.text,label="edited")}) { Text("Use edited text") }
-            }
-            AdaButton({controller.preview(if (active==null) "create" else "edit")},
-                enabled=!s.busy && s.text.isNotBlank()) { Text("Review file") }
-            if (active!=null) AdaTextButton({controller.preview("delete")},enabled=!s.busy) { Text("Review deletion") }
-            AdaTextButton(controller::cancel,enabled=!s.busy) { Text("Clear draft and selection") }
-            s.plan?.let { plan ->
-                val action=s.change?.action.orEmpty()
-                val secure=s.change?.`protected`==true
-                var pass by remember(plan) { mutableStateOf("") }
-                AdaSectionHeading("Review · $action")
-                Text(plan.destination)
-                Text(when {
-                    plan.conflict -> "The file changed. Reload the entry and compare before editing."
-                    action=="delete" -> "Delete this local file. Exported copies remain."
-                    plan.overwrite -> "Replace this version."
-                    else -> "Create a new file."
-                })
-                Text(plan.warning)
-                plan.files.forEach { Text("${it.day} · ${it.filename}") }
-                if (plan.diff.isNotBlank()) Text(plan.diff)
-                if (plan.content.isNotEmpty()) Text(plan.content)
-                if(secure) OutlinedTextField(pass,{pass=it.take(256)},
-                    label={Text("Transport passphrase · at least 16 characters")},
-                    visualTransformation=PasswordVisualTransformation(),
-                    keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password))
-                AdaButton({controller.confirm(plan,pass.takeIf { secure });pass=""},
-                    enabled=!s.busy && !plan.conflict && (!secure || pass.length>=16)) {
-                    Text(when(action) { "delete"->"Delete file"; "export"->"Write export"; else->"Save file" })
+            if (a.enabled) key(a.scope_id,a.revision) {
+                AdaTextButton(controller::pending, enabled=!s.busy) { Text("Check for interrupted writes") }
+                s.interrupted.forEach { repair ->
+                    Text("${repair.action} · ${repair.destination}")
+                    Text(repair.description)
+                    if (!repair.blocked) AdaButton({ controller.recover(repair) },enabled=!s.busy) { Text("Confirm this recovery") }
                 }
-                AdaTextButton({controller.edit(s.text)}) { Text("Cancel review") }
-            }
-            AdaSectionHeading("Local entries")
-            var query by remember { mutableStateOf("") }
-            var from by remember { mutableStateOf("") }
-            var to by remember { mutableStateOf("") }
-            OutlinedTextField(query,{query=it.take(160)},label={Text("Find in files")})
-            OutlinedTextField(from,{from=it.take(10)},label={Text("From · YYYY-MM-DD")})
-            OutlinedTextField(to,{to=it.take(10)},label={Text("Through · YYYY-MM-DD")})
-            AdaTextButton({controller.search(JournalSearch(query,from.ifBlank { null },to.ifBlank { null }))},
-                enabled=!s.busy) { Text("Search") }
-            s.page?.let { page ->
-                if (page.invalid>0) Text("${page.invalid} unreadable or duplicate entries. Resolve them on the laptop.")
-                page.items.forEach { row ->
-                    AdaTextButton({controller.select(row.entry_id)},enabled=!s.busy) {
-                        Text("${row.day} · ${row.filename}" + if(row.reviewed) "" else " · unreviewed")
+                if (s.uncertain!=null) {
+                    Text("Result unconfirmed. Check once or reload this scope to inspect files. ADA will never resend a save.")
+                    AdaButton(controller::check,enabled=!s.busy) { Text("Check saved result") }
+                } else {
+                    val active = s.selected
+                    AdaSectionHeading(active?.filename ?: "New entry")
+                    if (active?.reviewed == false) Text("Unreviewed file. Read it before approving any change.")
+                    OutlinedTextField(s.day,{controller.edit(s.text,it)},label={Text("Date · YYYY-MM-DD")},enabled=!s.busy)
+                    OutlinedTextField(s.text,{controller.edit(it)},modifier=Modifier.fillMaxWidth().testTag("journal-text"),
+                        label={Text("Your entry")},minLines=4,enabled=!s.busy)
+                    JournalDictation(controller,s)
+                    AdaTextButton(controller::clean,enabled=s.text.isNotBlank() && !s.busy) { Text("Preview cleanup") }
+                    s.cleaning?.let { draft ->
+                        Text(draft.diff.ifEmpty { "No changes" })
+                        Text(draft.text)
+                        AdaTextButton({controller.edit(draft.text,label="edited")}) { Text("Use edited text") }
                     }
-                    AdaToggle(row.entry_id in s.export,"Include in export",{controller.toggleExport(row.entry_id)})
+                    AdaButton({controller.preview(if (active==null) "create" else "edit")},
+                        enabled=!s.busy && s.text.isNotBlank()) { Text("Review file") }
+                    if (active!=null) AdaTextButton({controller.preview("delete")},enabled=!s.busy) { Text("Review deletion") }
+                    AdaTextButton(controller::cancel,enabled=!s.busy) { Text("Clear draft and selection") }
+                    s.plan?.let { plan ->
+                        val action=s.change?.action.orEmpty()
+                        val secure=s.change?.`protected`==true
+                        var pass by remember(plan) { mutableStateOf("") }
+                        AdaSectionHeading("Review · $action")
+                        Text(plan.destination)
+                        Text(when {
+                            plan.conflict -> "The file changed. Reload the entry and compare before editing."
+                            action=="delete" -> "Delete this local file. Exported copies remain."
+                            plan.overwrite -> "Replace this version."
+                            else -> "Create a new file."
+                        })
+                        Text(plan.warning)
+                        plan.files.forEach { Text("${it.day} · ${it.filename}") }
+                        if (plan.diff.isNotBlank()) Text(plan.diff)
+                        if (plan.content.isNotEmpty()) Text(plan.content)
+                        if(secure) OutlinedTextField(pass,{pass=it.take(256)},
+                            label={Text("Transport passphrase · at least 16 characters")},
+                            visualTransformation=PasswordVisualTransformation(),
+                            keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password))
+                        AdaButton({controller.confirm(plan,pass.takeIf { secure });pass=""},
+                            enabled=!s.busy && !plan.conflict && (!secure || pass.length>=16)) {
+                            Text(when(action) { "delete"->"Delete file"; "export"->"Write export"; else->"Save file" })
+                        }
+                        AdaTextButton({controller.edit(s.text)}) { Text("Cancel review") }
+                    }
+                    AdaSectionHeading("Local entries")
+                    var query by remember { mutableStateOf("") }
+                    var from by remember { mutableStateOf("") }
+                    var to by remember { mutableStateOf("") }
+                    OutlinedTextField(query,{query=it.take(160)},label={Text("Find in files")})
+                    OutlinedTextField(from,{from=it.take(10)},label={Text("From · YYYY-MM-DD")})
+                    OutlinedTextField(to,{to=it.take(10)},label={Text("Through · YYYY-MM-DD")})
+                    AdaTextButton({controller.search(JournalSearch(query,from.ifBlank { null },to.ifBlank { null }))},
+                        enabled=!s.busy) { Text("Search") }
+                    s.page?.let { page ->
+                        if (page.invalid>0) Text("${page.invalid} unreadable or duplicate entries. Resolve them on the laptop.")
+                        page.items.forEach { row ->
+                            AdaTextButton({controller.select(row.entry_id)},enabled=!s.busy) {
+                                Text("${row.day} · ${row.filename}" + if(row.reviewed) "" else " · unreviewed")
+                            }
+                            AdaToggle(row.entry_id in s.export,"Include in export",{controller.toggleExport(row.entry_id)})
+                        }
+                        if(s.search.offset>0) AdaTextButton({controller.search(s.search.copy(offset=s.search.offset-30))}) { Text("Previous entries") }
+                        if(page.more) AdaTextButton({controller.search(s.search.copy(offset=s.search.offset+30))}) { Text("More entries") }
+                    }
+                    if (s.export.isNotEmpty()) {
+                        Text("Review the selected dates and destination above before writing.")
+                        AdaTextButton({controller.preview("export")}) { Text("Review readable ZIP") }
+                        AdaTextButton({controller.preview("export",true)}) { Text("Review encrypted package") }
+                    }
+
                 }
-                if(s.search.offset>0) AdaTextButton({controller.search(s.search.copy(offset=s.search.offset-30))}) { Text("Previous entries") }
-                if(page.more) AdaTextButton({controller.search(s.search.copy(offset=s.search.offset+30))}) { Text("More entries") }
-            }
-            if (s.export.isNotEmpty()) {
-                Text("Review the selected dates and destination above before writing.")
-                AdaTextButton({controller.preview("export")}) { Text("Review readable ZIP") }
-                AdaTextButton({controller.preview("export",true)}) { Text("Review encrypted package") }
             }
         }
     }

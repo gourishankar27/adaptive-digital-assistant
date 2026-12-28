@@ -239,30 +239,66 @@ Derived search/vector projections are included and may be rebuilt with existing
 commands if a separately verified rebuild is necessary. [PostgreSQL documents
 snapshot-based dumps](https://www.postgresql.org/docs/18/app-pgdump.html).
 
-The encrypted archive has exactly `manifest.json` and `database.dump`; member names
-always use forward slashes. A small fixed configuration allowlist is included.
-Plaintext tokens, database passwords/URLs, `.env`, TLS/signing/private keys and
-Android Keystore/cache are excluded. Keep protected configuration/key material
-separately, with a password manager/restricted ACL and independent recovery access.
-The portable envelope uses AES-256-GCM with authenticated header, random salt/nonce
-and fixed scrypt parameters n32768/r8/p1. The passphrase is read by `getpass`, never
-from command-line arguments or logs. Use a strong random password-manager secret
-of at least 16 characters; protect it separately from the encrypted folder.
+Database-only archive versions 1 through 9 use a ZIP with exactly two members,
+`manifest.json` and `database.dump`, inside the encrypted envelope. The older
+single-artifact size limit is 256 MiB. The command never records passwords, tokens,
+connection URLs or client keys in the configuration manifest. Keep configuration
+and recovery secrets separately. Legacy artifacts and separately encrypted
+deletion ledgers use AES-256-GCM, random salt and nonce and scrypt parameters
+n32768/r8/p1. The hidden prompt requires a passphrase of at least 16 characters.
 
-Only encrypted artifacts reach disk; dump/archive/decryption remain in process
-memory. The tool bounds each artifact to 256 MiB and subprocess time to five minutes.
-For larger installations, this bounded implementation refuses the backup; design
-and rehearse a streaming encrypted alternative before relying on it. Existing files
-are never overwritten. Writes are flushed/fsynced and decrypted for read-back
-verification. Files remain sensitive despite encryption; restrict local directory
-ACLs and prevent unapproved cloud sync. This local folder is not disaster recovery
-against loss of the entire computer. No automatic pruning or backup scheduling exists.
+### Managed archive version 10
+
+At schema 0023 the managed writer is selected when journal or private history
+is enabled, or journal records exist. It refuses to silently omit an unavailable
+managed folder. It streams the custom PostgreSQL dump and approved file revisions
+into authenticated 4 MiB blocks. An independently wrapped random data key,
+authenticated index and member digests bind the order, coverage, names and sizes.
+Bounds are 64 GiB for the dump, 100,000 files, 64 KiB per file and 48 MiB for the
+index. The ledger and wrapped key payload retain the standalone envelope limit.
+PostgreSQL processes still have a five-minute timeout. These are engineering
+bounds. Capacity and runtime on a real database need a separate rehearsal.
+
+The laptop compares every file with its reviewed hash in the database snapshot.
+Finish interrupted writes, resolve duplicate IDs, review external edits and finish
+outstanding cleanup before backup. No export directory is archived. Managed
+names contain only canonical IDs, epochs and forward slashes. The restore window
+may use a different neutral filename from an externally renamed original.
+Publication follows read-back authentication and never replaces an existing archive.
+A local copy alone cannot protect against loss of the laptop.
+
+For a managed restore, supply `--file-target` with an empty, protected, isolated
+directory outside any active journal root. The ordinary fresh database rule also
+applies. With the source online, recovery compares the supplied deletion ledger
+against the source's current state. On a clean host, `--trusted-floor` may point
+to an independently retained current encrypted ledger. Never derive this file
+from the backup or duplicate a stale ledger. The operator must establish currency.
+Authentication cannot reveal a later deletion absent from both inputs. Do not
+proceed if currency is uncertain. V9 requires a reachable independent source.
+
+The restore validates the artifact before database creation. It quarantines
+credentials, applies owner erasures and record tombstones, rewraps retained keys
+for the target Windows account and verifies each surviving file against the
+restored references. Neither target is promoted automatically. An interrupted
+restore may leave a partial isolated target. Keep it inaccessible, investigate,
+and rehearse again with fresh destinations. Review grants, schedules, history
+and remaining files in isolation before even considering a switch.
+
+Archive retirement is a separate operator action. Build and verify a replacement
+from current data in the same protected directory and rehearse its restore first.
+Use `retire --artifact OLD --replacement NEW` with the same global client-tool
+option and hidden passphrase. The preview names the pending archive and verified
+replacement. Only an explicit repeat with `--confirm-hash` and that exact preview
+digest removes the old managed archive. Retirement checks the current deletion
+floor and both complete artifacts. It cannot remove exports, third-party copies,
+unmanaged older formats, caches outside ADA or earlier volume snapshots. Keep
+a separate inventory until those copies and offline clients are accounted for.
 
 ## Windows PostgreSQL backup and isolated restoration
 
 The commands below operate on the protected `ADA_DATABASE_URL`; never print it.
 Use the matching PostgreSQL major version's client binaries. The implementation
-requires the default `public` schema and head0015; query/search-path URLs are refused.
+requires the default `public` schema and reviewed heads 0015 through 0023. URLs with query or search-path overrides are refused.
 
 1. Activate the configured virtual environment. Confirm `ada doctor` and readiness
    using your normal local setup. Keep one application worker.
@@ -278,7 +314,7 @@ requires the default `public` schema and head0015; query/search-path URLs are re
    a new filename exists; require read-back verification and a restore rehearsal.
 3. Maintain a **current** separately encrypted deletion ledger after completed
    deletion and immediately before any recovery. It contains only owner/epoch,
-   request UUID tombstones and minimal completed-job metadata:
+   request UUID tombstones, individual history erasure markers and minimal completed-job metadata.
 
    ```powershell
    $adaBackupFolder = Join-Path $env:LOCALAPPDATA 'ADA/backups'

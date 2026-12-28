@@ -100,6 +100,31 @@ def pg_environment(url, database=None):
     return result
 
 
+def pg_stream(binary, arguments, environment):
+    """Stream custom-format dump directly into authenticated blocks."""
+    process = subprocess.Popen(
+        [str(binary), *arguments],
+        env=environment,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+    )
+    alarm = threading.Timer(300, process.kill)
+    alarm.daemon = True
+    alarm.start()
+    try:
+        while chunk := process.stdout.read(1024 * 1024):
+            yield chunk
+        if process.wait():
+            raise RecoveryError("PostgreSQL streaming backup failed")
+    finally:
+        alarm.cancel()
+        if process.poll() is None:
+            process.kill()
+            process.wait()
+        process.stdout.close()
+
+
 def pg_tool(binary, arguments, environment, input_bytes=None):
     # No URL/password arguments, stderr, SQL parameters or dump bytes enter diagnostics.
     process = subprocess.Popen(
@@ -126,10 +151,16 @@ def pg_tool(binary, arguments, environment, input_bytes=None):
 
     def supply():
         try:
-            process.stdin.write(input_bytes)
-            process.stdin.close()
-        except (BrokenPipeError, OSError):
+            for block in [input_bytes] if isinstance(input_bytes, bytes) else input_bytes:
+                process.stdin.write(block)
+        except (OSError, RecoveryError, ValueError):
             failure.append(True)
+            process.kill()
+        finally:
+            try:
+                process.stdin.close()
+            except OSError:
+                failure.append(True)
 
     reader = threading.Thread(target=collect, daemon=True)
     reader.start()
@@ -245,7 +276,7 @@ def backup(url, pg_bin, destination, password, settings):
                 check_pg_tools(conn, pg_bin, pg_environment(url))
                 snapshot = conn.execute(text("SELECT pg_export_snapshot()")).scalar_one()
                 inventory = database_inventory(conn)
-                dump = pg_tool(
+                dump_args = (
                     Path(pg_bin) / "pg_dump.exe" if os.name == "nt" else Path(pg_bin) / "pg_dump",
                     [
                         "--format=custom",
@@ -256,6 +287,17 @@ def backup(url, pg_bin, destination, password, settings):
                     ],
                     pg_environment(url),
                 )
+                use_files = head == "0023" and (
+                    settings.journal_root
+                    or settings.private_history_enabled
+                    or conn.execute(
+                        text(
+                            "SELECT 1 FROM history_records WHERE kind IN ('journal_file','journal_op','history_cleanup') LIMIT 1"
+                        )
+                    ).first()
+                    is not None
+                )
+                dump = b"" if use_files else pg_tool(*dump_args)
                 manifest = {
                     "format": {
                         "0015": "ada-postgres-backup-v1",
@@ -298,6 +340,30 @@ def backup(url, pg_bin, destination, password, settings):
                     from ada.history import History
 
                     manifest["history_keys"] = History().export_keys(conn, password)
+                    if use_files:
+                        from ada.managed_backup import write_bundle
+
+                        target = Path(destination) / (
+                            datetime.now(UTC).strftime("%Y%m%dT%H%M%S")
+                            + "-"
+                            + secrets.token_hex(8)
+                            + ".adaenc"
+                        )
+                        write_bundle(
+                            target,
+                            password,
+                            manifest,
+                            lambda: pg_stream(*dump_args),
+                            conn,
+                            settings.journal_root,
+                            History(),
+                        )
+                        return {
+                            "artifact": target.as_posix(),
+                            "seconds": round(time.monotonic() - start, 3),
+                            "snapshot_at": snapshot_at,
+                            "tables": len(inventory),
+                        }
         archive = io.BytesIO()
         with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_STORED) as container:
             container.writestr("manifest.json", json.dumps(manifest, sort_keys=True))
@@ -355,9 +421,31 @@ def unpack(payload):
         raise RecoveryError("Invalid backup manifest") from None
 
 
-def restore(url, pg_bin, target_database, artifact, ledger_path, password):
+def restore(
+    url,
+    pg_bin,
+    target_database,
+    artifact,
+    ledger_path,
+    password,
+    *,
+    file_target=None,
+    trusted_floor=None,
+):
+    from ada.managed_backup import Bundle, empty_target, managed
+
     start = time.monotonic()
-    manifest, dump = unpack(read_artifact(artifact, password))
+    bundle = Bundle(artifact, password) if managed(artifact) else None
+    if bundle:
+        manifest, dump = bundle.manifest, bundle.dump()
+        if len(manifest["members"]) > 1 and file_target is None:
+            raise RecoveryError("Separate protected empty restore folder required")
+        if file_target is not None:
+            empty_target(file_target)
+    else:
+        if file_target is not None or trusted_floor is not None:
+            raise RecoveryError("Managed restore options require a managed bundle")
+        manifest, dump = unpack(read_artifact(artifact, password))
     from ada.recovery_policy import validate_inventory
 
     validate_inventory(manifest["head"], manifest["tables"])
@@ -383,14 +471,22 @@ def restore(url, pg_bin, target_database, artifact, ledger_path, password):
     if manifest["head"] == "0023":
         # A post-snapshot timestamp alone cannot prove this is the newest ledger.
         # Refuse recovery if the independent deletion floor cannot be established.
-        floor_engine = create_engine(url, connect_args={"connect_timeout": 5})
-        try:
-            with floor_engine.connect().execution_options(
-                isolation_level="REPEATABLE READ"
-            ) as current:
-                check_ledger(ledger, deletion_ledger(current))
-        finally:
-            floor_engine.dispose()
+        if trusted_floor is not None:
+            if Path(trusted_floor).samefile(ledger_path) or Path(trusted_floor).samefile(artifact):
+                raise RecoveryError("Independent current erasure ledger required")
+            floor = json.loads(read_artifact(trusted_floor, password))
+        else:
+            floor_engine = create_engine(url, connect_args={"connect_timeout": 5})
+            try:
+                with floor_engine.connect().execution_options(
+                    isolation_level="REPEATABLE READ"
+                ) as current:
+                    floor = deletion_ledger(current)
+            finally:
+                floor_engine.dispose()
+        check_ledger(ledger, floor)
+        if bundle:
+            bundle.validate_floor(ledger, floor)
     admin = create_engine(source.set(database="postgres"), isolation_level="AUTOCOMMIT")
     try:
         with admin.connect() as conn:
@@ -539,7 +635,10 @@ def restore(url, pg_bin, target_database, artifact, ledger_path, password):
             if manifest["head"] == "0023":
                 from ada.history import History
 
-                History().recover(conn, manifest.get("history_keys"), password, ledger)
+                store = History()
+                store.recover(conn, manifest.get("history_keys"), password, ledger)
+                if bundle:
+                    bundle.restore_files(conn, file_target, ledger, store)
     finally:
         engine.dispose()
     return {
@@ -559,6 +658,12 @@ def main():
     ledger = sub.add_parser("deletion-ledger")
     ledger.add_argument("--output", type=Path, required=True)
     recover = sub.add_parser("restore")
+    recover.add_argument("--file-target", type=Path)
+    recover.add_argument("--trusted-floor", type=Path)
+    retire = sub.add_parser("retire")
+    retire.add_argument("--artifact", type=Path, required=True)
+    retire.add_argument("--replacement", type=Path, required=True)
+    retire.add_argument("--confirm-hash")
     recover.add_argument("--database", required=True)
     recover.add_argument("--artifact", type=Path, required=True)
     recover.add_argument("--deletion-ledger", type=Path, required=True)
@@ -573,6 +678,16 @@ def main():
                 args.destination or default_destination(),
                 password,
                 settings,
+            )
+        elif args.action == "retire":
+            from ada.host_backup import current_ledger
+            from ada.managed_backup import Bundle, retirement
+
+            result = retirement(
+                Bundle(args.artifact, password),
+                Bundle(args.replacement, password),
+                current_ledger(settings),
+                args.confirm_hash,
             )
         elif args.action == "deletion-ledger":
             engine = create_engine(settings.database_url)
@@ -591,6 +706,8 @@ def main():
                 args.artifact,
                 args.deletion_ledger,
                 password,
+                file_target=args.file_target,
+                trusted_floor=args.trusted_floor,
             )
         print(json.dumps(result, indent=2))
     except Exception:

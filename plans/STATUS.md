@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-28 · Phase 36 D · built, phone test pending
+
+Managed v10 encrypts database and reviewed journal file chunks, validates key and file coverage, requires a current independent deletion floor, restores only to fresh isolated targets and supports explicit retirement after replacement. Standalone v1–v9 readers remain.
+Full Python 872 passed and 698 gated, Ruff clean. 378 JVM tests per variant. Both APKs and lint passed after D8 correction. Web 72 tests plus build, contracts, typecheck and lint passed. Phone test 6, second Windows account, native PostgreSQL database and browser, emulator. Personal use remains off.
+
 ## 2026-12-28 · Phase 36 C · built and checked
 
 Reviewed removal includes linked observations and receipts. Exact name matches are only suggestions. Mixed-person files require extra review. Access stops before physical cleanup, and retry refuses a changed file.
