@@ -434,6 +434,7 @@ def create_app(settings=None, provider=None, sessions=None):
     from ada.journal_api import journal_router
 
     app.state.journal = Journal(app.state.scheduling, settings)
+    app.state.deletion.journal = app.state.journal
     app.include_router(journal_router(app.state.journal, current_user, error_responses))
     from ada.private_history import PrivateHistory, history_router
 

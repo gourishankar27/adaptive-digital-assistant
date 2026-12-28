@@ -45,6 +45,7 @@ abstract class PrivateScreen<S>(
 
 data class PrivateHistoryState(
     val busy:Boolean=false,val notice:String?=null,val access:SourceAccess?=null,val page:HistoryPage?=null,
+    val erase:HistoryErasePlan?=null,val erasing:EraseSelection?=null,val pending:List<HistoryCleanup> = emptyList(),
     val change:NoteChange?=null,val files:List<JournalEntry> = emptyList(),val people:List<HistoryObservation> = emptyList(),
 ) { override fun toString()="PrivateHistoryState(redacted)" }
 
@@ -92,7 +93,41 @@ class PrivateHistoryController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit)
             }
         }
     }
-    fun cancel(){ s=s.copy(change=null) }
+    fun reviewErase(target:String,id:UUID?=null,include:List<UUID> = emptyList()) {
+        val a=s.access ?: return
+        if(s.busy) return
+        val v=EraseSelection(UUID.randomUUID(),a.source,target,id,a.epoch,a.sequence,include)
+        s=s.copy(change=null,erase=null,erasing=null)
+        request { c,n ->
+            val plan=read(n,api.reviewErasure(c,a.scope_id,v))
+            require(plan.operation_id==v.operation_id && plan.affected>0 && plan.preview_hash.matches(Regex("[0-9a-f]{64}")))
+            s=s.copy(erase=plan,erasing=v)
+        }
+    }
+    fun confirmErase(plan:HistoryErasePlan) {
+        val a=s.access ?: return
+        val v=s.erasing ?: return
+        if (s.busy || s.erase!=plan || v.operation_id!=plan.operation_id || plan.review_required.isNotEmpty()) return
+        s=PrivateHistoryState()
+        request { c,n ->
+            val result=read(n,api.eraseHistory(c,a.scope_id,EraseReview(v,plan.issued_at,plan.preview_hash)))
+            require(result.operation_id==v.operation_id && result.sequence>a.sequence)
+            load(c,n,a.scope_id,a.source)
+            s=s.copy(notice=if(result.state=="completed") "Reviewed records removed. Retire older copies separately."
+                else "Access removed. Check pending file cleanup.")
+        }
+    }
+    fun cleanup(retry:HistoryCleanup?=null) {
+        val a=s.access ?: return
+        if(retry!=null && retry !in s.pending) return
+        request { c,n ->
+            if (retry!=null) read(n,api.retryCleanup(c,a.scope_id,retry.operation_id))
+            val left=read(n,api.pendingCleanup(c,a.scope_id))
+            if(retry!=null) load(c,n,a.scope_id,a.source)
+            s=s.copy(pending=left,notice=if(left.isEmpty()) "No pending local file cleanup." else "Changed files need manual review.")
+        }
+    }
+    fun cancel(){ s=s.copy(change=null,erase=null,erasing=null) }
     fun preview(title:String,text:String,aliases:String="",person:HistoryObservation?=null,file:JournalEntry?=null) {
         val a=s.access?.takeIf {it.enabled} ?: return
         if (s.busy || title.isBlank() || text.isBlank() || person!=null && person !in s.people ||

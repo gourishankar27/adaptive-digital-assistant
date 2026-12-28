@@ -5139,3 +5139,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - A failed second-scope setup revealed that the test had replaced its key. Reusing the first owner vault with an independent scope demonstrated the intended refusal. Separate loopback sessions exercised withdrawal. Files edited or missing are excluded.
 - Candidate pages are bounded, sorted locally and use readable creation metadata. Expiry suppresses use before physical cleanup. The pilot remains disabled pending recovery and device drills.
 - Next checkpoint — 36 C.
+
+### 2026-12-28 — Phase 36 C — Fence reviewed history erasures and retry only unchanged managed files
+
+- Reviewed removal includes linked observations and receipts. Exact name matches are only suggestions. Mixed-person files require extra review. Access stops before physical cleanup, and retry refuses a changed file.
+- Added erase-preview, erase, cleanup and scoped retry. Active file dependencies block direct file deletion, and a legacy account erase cannot bypass the file review. No new table or owner epoch change for selective erasure.
+- New red tests caught missing endpoints, a file bypass and a mixed link in a second index on one file. Corrected dependency expansion before validating explicit selections. Existing security tests and the interrupted retry passed.
+- No route feeds private history into durable chat, so unrelated chat and offline displays are excluded explicitly. Archive rotation is a separate operation. Native shared row locks remain unexecuted.
+- Next checkpoint — 36 D.

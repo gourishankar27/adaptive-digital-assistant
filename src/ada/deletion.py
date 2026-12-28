@@ -67,7 +67,28 @@ class DeletionService:
             raise ServiceError(404, "owner_not_found")
         return row
 
+    def _check_journal(self, db, owner):
+        from ada.history_models import HistoryRecord
+
+        journal = getattr(self, "journal", None)
+        for row in db.scalars(
+            select(HistoryRecord).where(
+                HistoryRecord.owner_id == owner,
+                HistoryRecord.kind.in_(("journal_file", "journal_op", "history_cleanup")),
+            )
+        ):
+            if (
+                row.kind != "journal_op"
+                or not journal
+                or journal.history.read(db, db.get(User, owner), row.scope_id, row)["receipt"][
+                    "state"
+                ]
+                == "pending"
+            ):
+                raise ServiceError(409, "journal_files_require_review")
+
     def _quiet(self, db, owner):
+        self._check_journal(db, owner)
         if self.gate.active(owner) > 1:
             raise ServiceError(409, "owner_operation_busy")
         for model, states in (

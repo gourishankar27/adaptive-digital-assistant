@@ -187,6 +187,15 @@ class Journal(PrivateSources):
         )
         if links:
             raise ServiceError(409, "journal_dependencies")
+        for note in db.scalars(
+            select(HistoryRecord).where(
+                HistoryRecord.owner_id == user.id,
+                HistoryRecord.scope_id == scope,
+                HistoryRecord.kind == "history_note",
+            )
+        ):
+            if key in self.history.read(db, user, scope, note)["links"]:
+                raise ServiceError(409, "journal_dependencies")
 
     def prior(self, db, user, scope, key, binding=None):
         row = db.get(HistoryRecord, (user.id, key))
@@ -228,6 +237,19 @@ class Journal(PrivateSources):
             if existing and (existing.kind != "journal_file" or existing.scope_id != scope):
                 conflict()
             if receipt.action == "delete":
+                self.check_links(db, user, scope, key)
+                operations = list(
+                    db.scalars(
+                        select(HistoryRecord).where(
+                            HistoryRecord.owner_id == user.id,
+                            HistoryRecord.scope_id == scope,
+                            HistoryRecord.group_id == key,
+                            HistoryRecord.kind == "journal_op",
+                            HistoryRecord.id != row.id,
+                        )
+                    )
+                )
+                self.history.erase(db, user, operations)
                 if existing:
                     self.history.erase(db, user, [existing])
                 else:

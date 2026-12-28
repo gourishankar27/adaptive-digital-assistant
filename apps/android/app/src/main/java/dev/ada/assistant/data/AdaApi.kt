@@ -90,6 +90,14 @@ interface AdaApi {
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun privateSearch(c:ConnectionCredential,id:UUID, body:HistoryQuery):ApiResult<HistoryPage> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun reviewErasure(c:ConnectionCredential,id:UUID, body:EraseSelection):ApiResult<HistoryErasePlan> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun eraseHistory(c:ConnectionCredential,id:UUID, body:EraseReview):ApiResult<HistoryCleanup> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun pendingCleanup(c:ConnectionCredential,id:UUID):ApiResult<List<HistoryCleanup>> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun retryCleanup(c:ConnectionCredential,id:UUID, op:UUID):ApiResult<HistoryCleanup> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =
@@ -241,6 +249,14 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         call(c,"scopes/$id/history/notes",adaJson.encodeToString(body))
     override suspend fun privateSearch(c:ConnectionCredential,id:UUID, body:HistoryQuery):ApiResult<HistoryPage> =
         call(c,"scopes/$id/history/search",adaJson.encodeToString(body))
+    override suspend fun reviewErasure(c:ConnectionCredential,id:UUID, body:EraseSelection):ApiResult<HistoryErasePlan> =
+        call(c,"scopes/$id/history/erase-preview",adaJson.encodeToString(body))
+    override suspend fun eraseHistory(c:ConnectionCredential,id:UUID, body:EraseReview):ApiResult<HistoryCleanup> =
+        call(c,"scopes/$id/history/erase",adaJson.encodeToString(body))
+    override suspend fun pendingCleanup(c:ConnectionCredential,id:UUID):ApiResult<List<HistoryCleanup>> =
+        call(c,"scopes/$id/history/cleanup")
+    override suspend fun retryCleanup(c:ConnectionCredential,id:UUID, op:UUID):ApiResult<HistoryCleanup> =
+        call(c,"scopes/$id/history/cleanup/$op","{}")
     override suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         call(c, "scopes/$id/journal/access",body?.let { adaJson.encodeToString(it) },put=body!=null)
     override suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =

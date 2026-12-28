@@ -35,6 +35,35 @@ fun PrivateHistoryScreen(controller:PrivateHistoryController,scopes:List<ScopeDt
                 (days.isEmpty() || (days.toIntOrNull() ?: 0) in 1..36500)){
                 Text(if(a.enabled) "Apply retention to new notes" else "Enable this source")
             }
+            AdaTextButton({controller.cleanup()}, enabled=!state.busy) { Text("Check pending file cleanup") }
+            state.pending.forEach { work ->
+                AdaTextButton({ controller.cleanup(work) }, enabled=!state.busy) { Text("Retry verified cleanup · ${work.pending_files} files") }
+            }
+            AdaTextButton({controller.reviewErase("source")},enabled=!state.busy) {Text("Review removal of this source’s records")}
+            AdaTextButton({controller.reviewErase("expired")},enabled=!state.busy) {Text("Review removal of expired records")}
+            val plan=state.erase
+            val selection=state.erasing
+            if(plan!=null && selection!=null) {
+                AdaSectionHeading("Review removal · ${plan.affected} records including receipts")
+                if(plan.aliases.isNotEmpty()) Text(plan.aliases.joinToString())
+                plan.matches.forEach { match -> Text("${match.source} · ${match.title}") }
+                plan.files.forEach { Text("Remove file · $it") }
+                plan.exclusions.forEach { Text("Outside this deletion · $it") }
+                plan.ambiguous.forEach { match ->
+                    Text("Possible match only · ${match.title}")
+                    AdaTextButton({controller.reviewErase(selection.target,selection.target_id,selection.include+match.id)}) {
+                        Text("Include this in a new preview")
+                    }
+                }
+                if(plan.review_required.isNotEmpty()) {
+                    Text("Mixed-person information. Cancel to edit it first, or explicitly review deleting these records too.")
+                    AdaTextButton({controller.reviewErase(selection.target,selection.target_id,selection.include+plan.review_required)}) {
+                        Text("Include mixed records and review again")
+                    }
+                } else AdaButton({controller.confirmErase(plan)},enabled=!state.busy) { Text("Delete reviewed records and listed files") }
+                AdaTextButton(controller::cancel) { Text("Cancel deletion") }
+                return@key
+            }
             if(!a.enabled) return@key
             AdaTextButton({controller.consent(false,a.retention_days)},enabled=!state.busy){Text("Turn off and keep records")}
             var title by remember { mutableStateOf("") }
@@ -81,6 +110,9 @@ fun PrivateHistoryScreen(controller:PrivateHistoryController,scopes:List<ScopeDt
                         Text(item.text)
                         Text("Owner note · ${Instant.ofEpochMilli(item.observed_at)}")
                         item.uncertainty?.let { Text(it) }
+                        AdaTextButton({controller.reviewErase(if(item.source=="people") "person" else "record",item.record_id)},enabled=!state.busy) {
+                            Text("Review deletion and dependencies")
+                        }
                         item.expires_at?.let { Text("Expires ${Instant.ofEpochMilli(it)}") }
                     }
                 }

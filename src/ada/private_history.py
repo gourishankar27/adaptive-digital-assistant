@@ -8,6 +8,7 @@ from pydantic import AfterValidator, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
+from ada import history_erase as removal
 from ada.errors import ServiceError
 from ada.evidence import validate_text
 from ada.history_models import HistoryErasure, HistoryRecord
@@ -273,5 +274,21 @@ def history_router(service, current_user, errors):
     @router.post("/search", response_model=HistoryPage)
     def search_history(body: HistoryQuery, call: run):
         return call(service.search, body)
+
+    @router.post("/erase-preview", response_model=removal.ErasePlan)
+    def preview_history_erase(body: removal.EraseRequest, call: run):
+        return call(lambda *args: removal.preview(service, *args), body)
+
+    @router.post("/erase", response_model=removal.Cleanup)
+    def confirm_history_erase(body: removal.EraseTap, call: run):
+        return call(lambda *args: removal.erase(service, *args), body)
+
+    @router.get("/cleanup", response_model=list[removal.Cleanup])
+    def pending_history_cleanup(call: run):
+        return call(lambda *args: removal.pending(service, *args))
+
+    @router.post("/cleanup/{operation_id}", response_model=removal.Cleanup)
+    def retry_history_cleanup(operation_id: UUID, call: run):
+        return call(lambda *args: removal.cleanup(service, *args), str(operation_id))
 
     return router

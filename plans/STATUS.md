@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-28 · Phase 36 C · built and checked
+
+Reviewed removal includes linked observations and receipts. Exact name matches are only suggestions. Mixed-person files require extra review. Access stops before physical cleanup, and retry refuses a changed file.
+35 focused Python cases passed, 37 gated. 3 mixed-record and interruption checks passed after a new regression. 2 Android controller tests passed. Contract and Ruff passed. Managed archive retirement in D. Native locks and physical handoff still gated. No erasure of unlinked text or exported copies.
+
 ## 2026-12-28 · Phase 36 B · built and checked
 
 Added grants with optional deadlines, encrypted reviewed notes, object observations, named people and journal references. Search rechecks the permitted owner, active grants and source revision chain before projecting records.

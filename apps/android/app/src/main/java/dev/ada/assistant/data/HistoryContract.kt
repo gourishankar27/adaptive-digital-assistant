@@ -25,3 +25,20 @@ val recordSources = mapOf("notes" to "Reviewed notes", "objects" to "Where I lef
 ) { override fun toString()="HistoryObservation(redacted)" }
 
 @Serializable data class HistoryPage(val items:List<HistoryObservation>,val next_offset:Int?=null)
+
+@Serializable data class EraseSelection(
+    val operation_id:UUID,val source:String,val target:String,val target_id:UUID?,val expected_epoch:Long,
+    val expected_sequence:Long,val include:List<UUID> = emptyList(),
+) { override fun toString()="EraseSelection(redacted)" }
+@Serializable data class EraseMatch(val id:UUID,val source:String,val title:String,val explicit:Boolean) {
+    override fun toString()="EraseMatch(redacted)"
+}
+@Serializable data class HistoryErasePlan(
+    val operation_id:UUID,val issued_at:Long,val preview_hash:String,val affected:Int,val aliases:List<String>,
+    val matches:List<EraseMatch>,val ambiguous:List<EraseMatch>,val files:List<String>,
+    val review_required:List<UUID>,val exclusions:List<String>,
+) { override fun toString()="HistoryErasePlan(redacted)" }
+@Serializable data class EraseReview(val change:EraseSelection,val issued_at:Long,val preview_hash:String,val review:String="confirm") {
+    override fun toString()="EraseReview(redacted)"
+}
+@Serializable data class HistoryCleanup(val operation_id:UUID,val sequence:Long,val state:String,val pending_files:Int)
