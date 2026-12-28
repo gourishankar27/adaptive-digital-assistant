@@ -532,6 +532,9 @@ def create_app(settings=None, provider=None, sessions=None):
             "curiosity_notifications": False,
             "scheduling_protocol": "ada-scheduling-v1",
             "reflection_protocol": "ada-reflection-v1",
+            "playback_protocol": "ada-speech-v1"
+            if app.state.speech.available("laptop_playback")
+            else "disabled",
             "speech_protocol": "ada-speech-v1"
             if app.state.speech.available("laptop_speech")
             else "disabled",

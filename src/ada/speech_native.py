@@ -144,6 +144,23 @@ def main():
 
     request = json.loads(sys.stdin.buffer.readline(12000))
     folder = Path(sys.argv[1])
+    if request["task"] == "synthesize":
+        import base64
+
+        import numpy as np
+
+        phrase = request["meta"]
+        if not isinstance(phrase, str) or not 1 <= len(phrase) <= 200:
+            raise ValueError()
+        result = synthesizer(folder).generate(phrase, sid=1, speed=1.0)
+        if result.sample_rate != 24000 or len(result.samples) > 576000:
+            raise ValueError()
+        data = (np.clip(result.samples, -1, 1) * 32767).astype("<i2")
+        try:
+            print(json.dumps(dict(pcm=base64.b64encode(data).decode())))
+        finally:
+            data.fill(0)
+        return
     if request["task"] != "recognize":
         raise ValueError("unknown operation")
     data = bytearray(sys.stdin.buffer.read(9600001))

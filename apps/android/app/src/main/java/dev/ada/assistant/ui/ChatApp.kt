@@ -786,6 +786,7 @@ private fun Composer(state: ChatState, vm: ChatViewModel, maximumHeight: Dp) {
                     vm::stopGeneration, Modifier.testTag("stop-generation"), enabled = !state.stopping && progress?.stream_state == "running")
                 else AdaIconButton(AdaIcon.Send, "Send message", { focus.clearFocus(); vm.send() }, Modifier.testTag("send"), enabled = canSend)
             }
+            if(state.capabilities?.playback_protocol=="ada-speech-v1") LaptopPlaybackPanel(state,vm)
             if (voiceState.enabled || vm.voice.captureActive || voiceState.draft != null) {
                 Text(when {
                     voiceState.fault != null -> "Voice draft needs attention · tap mic for details or retry"

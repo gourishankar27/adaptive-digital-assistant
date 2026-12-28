@@ -56,3 +56,30 @@ internal fun tailAddress(bytes:ByteArray?):Boolean {
         trust=="generated_interpretation" && review=="required" && text.isNotBlank() && text.codePointCount(0,text.length)<=4000
     override fun toString()="LaptopInterpretation(redacted)"
 }
+
+@Serializable data class PlayRequest(
+    val version:String,val device_id:UUID,val stream_id:UUID,val epoch:Long,val request_id:UUID,
+    val attempt:Int,val sentence:Int,val frame:Int,
+){ override fun toString()="PlayRequest(redacted)" }
+
+@Serializable data class PlaybackFrame(val binding:PlayRequest,val voice:String,val rate:Int,val pcm:String,
+    val last:Boolean,val complete:Boolean) { override fun toString()="PlaybackFrame(redacted)" }
+
+class PlaybackCursor(id:UUID,attempt:Int,epoch:Long) {
+    private var coordinate=PlayRequest(LAPTOP_SPEECH,UUID.randomUUID(),UUID.randomUUID(),epoch,id,attempt,0,0)
+    var done=false
+        private set
+    fun next()=coordinate
+    fun consume(frame:PlaybackFrame):ByteArray {
+        require(!done && frame.binding==coordinate && frame.voice=="Bella" && frame.rate==24000 &&
+            frame.pcm.length<=16000 && (!frame.complete || frame.last))
+        val bytes=Base64.getDecoder().decode(frame.pcm)
+        require((bytes.isNotEmpty() || frame.complete) && bytes.size%2==0 && bytes.size<=12000 &&
+            Base64.getEncoder().encodeToString(bytes)==frame.pcm)
+        done=frame.complete
+        coordinate=if(frame.last) coordinate.copy(sentence=coordinate.sentence+1,frame=0)
+            else coordinate.copy(frame=coordinate.frame+1)
+        require(done || coordinate.sentence<=8 && coordinate.frame<96)
+        return bytes
+    }
+}

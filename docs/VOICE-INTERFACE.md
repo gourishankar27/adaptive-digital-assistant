@@ -226,3 +226,7 @@ separately; audible/call focus behavior and root cause remain unresolved.
 hardening and all remaining gates. The behavior described earlier is the intended
 implemented contract; these target failures prevent a readiness claim. No product
 fix, application migration or deployment was performed by this audit.
+
+### Optional laptop path, Phase 37
+
+[Reviewed laptop dictation and public sentence playback](LAPTOP-SPEECH.md) have distinct opt-ins. The speech API accepts temporary audio only through its private ingress, then discards it. Existing Android-only transcript and long-input contracts are unchanged. A laptop interpretation is separate from a chat message until the owner approves text into the composer and sends it.

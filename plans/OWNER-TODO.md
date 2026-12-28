@@ -143,6 +143,18 @@ Expected — no silent uploads over an untrusted route, no saved audio files, no
 
 Result — ____________________
 
+### 9. Phase 37 C · sentence playback
+
+Build to install — private Phase 37 validation APK and the same isolated host with the verified Bella pack. Start with the phone voice preference recorded.
+
+1. Enable laptop Bella in one scope only. In a fresh chat ask a supported public question, request early playback, check the final answer and compare the phone voice. Try a private question, a retrieved answer, code and a URL.
+2. Over 50 end-to-end turns compare mobile data and local Wi-Fi through Tailscale. Include long pauses, concurrent laptop work, a late generation failure, a phone call, route changes, screen lock and Stop. Record component delays, errors, missed or inserted names, audio gaps and false wake events.
+3. Compare sound and delay with the phone-only path for one week. Disable the new path and check that the phone preference returns.
+
+Expected — only safe sentences play, one final answer, no playback of a previous attempt, no self-trigger, clear incomplete status on failure. Target median first safe audio within 3 s, p95 within 5 s and Stop within 0.5 s. Leave it off if accuracy, preference or timing falls short.
+
+Result — ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.

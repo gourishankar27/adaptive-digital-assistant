@@ -154,3 +154,7 @@ stdin storage, never logged. Real TCP tests exercise detach/reconnect/revocation
 native Ollama completion/Stop measurements are recorded separately from fixtures.
 See [STATUS](../plans/STATUS.md) and [WORKLOG](../plans/WORKLOG.md) for actual results,
 skips, compact-screen coverage and remaining physical/HTTPS/load verification.
+
+### Phase 37 playback
+
+The optional [laptop player](LAPTOP-SPEECH.md) consumes bounded audio frames after independent disclosure checks. It does not play token deltas. A failed or superseded attempt stops further audio. Cancelling playback never approves, cancels or retries a chat request.

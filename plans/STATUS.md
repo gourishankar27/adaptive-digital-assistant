@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-28 · Phase 37 C · built, phone test pending
+
+An independent scoped opt-in and per-answer control play validated public sentences. The server rechecks ownership, context, scope and attempt before releasing bounded PCM. The phone rejects stale or duplicate frames and stops when the turn fails or loses focus.
+Full Python 911 passed and 708 skipped. Follow-up playback suite 16 passed and 5 PG skips. Ruff passed. Both Android variants 382 each, lint and both APK builds passed. Web 72 and build, lint, types and contracts passed. Dedicated PostgreSQL and browser gate unavailable, emulator launch denied. Phone test 9, rights review and headroom remain pending.
+
 ## 2026-12-28 · Phase 37 B · built, phone test pending
 
 Optional Tailscale-only Android input plus a scoped Serve ingress gate, bounded worker, explicit approval into a draft and manual phone fallback. Recording data stays out of SQL and diagnostics.

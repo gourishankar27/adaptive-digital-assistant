@@ -108,6 +108,10 @@ interface AdaApi {
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun speechCancel(c:ConnectionCredential,id:UUID, b:SpeechKey):ApiResult<SpeechAck> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun playAccess(c:ConnectionCredential,id:UUID, b:SourceConsent?):ApiResult<SourceAccess> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun speechFrame(c:ConnectionCredential,id:UUID, b:PlayRequest):ApiResult<PlaybackFrame> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =
@@ -277,6 +281,10 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         call(c,"scopes/$id/speech/finish",adaJson.encodeToString(b))
     override suspend fun speechCancel(c:ConnectionCredential,id:UUID, b:SpeechKey):ApiResult<SpeechAck> =
         call(c,"scopes/$id/speech/cancel",adaJson.encodeToString(b))
+    override suspend fun playAccess(c:ConnectionCredential,id:UUID, b:SourceConsent?):ApiResult<SourceAccess> =
+        call(c,"scopes/$id/speech/play-access",b?.let { adaJson.encodeToString(it) },put=b!=null)
+    override suspend fun speechFrame(c:ConnectionCredential,id:UUID, b:PlayRequest):ApiResult<PlaybackFrame> =
+        call(c,"scopes/$id/speech/play",adaJson.encodeToString(b))
     override suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         call(c, "scopes/$id/journal/access",body?.let { adaJson.encodeToString(it) },put=body!=null)
     override suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =
@@ -549,6 +557,7 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         } catch (_: Exception) { null }
     }
     private val safeErrorCodes = setOf(
+        "speech_wait", "speech_changed",
         "attempt_superseded", "stream_cursor_expired", "invalid_stream_cursor", "streaming_unavailable", "stream_history_limit", "stream_observer_capacity_busy", "request_cancelled", "response_too_large",
         "preference_revision_changed", "expression_session_changed", "expression_signal_stale", "expression_requires_prompt_upgrade", "expression_receipt_limit",
         "voice_input_not_found", "voice_history_limit", "long_voice_history_limit", "voice_lineage_unavailable",

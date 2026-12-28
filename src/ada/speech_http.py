@@ -15,6 +15,7 @@ from ada.private_history import vocabulary
 from ada.private_sources import Access, Consent, PrivateSources
 from ada.speech_contracts import AudioAck, AudioChunk, AudioEnd, Binding, Interpretation, OpenAudio
 from ada.speech_native import FAST
+from ada.speech_play import PLAY, Playback, PlaybackFrame, PlayRequest
 from ada.speech_worker import decode
 
 SOURCE = "laptop_speech"
@@ -45,10 +46,24 @@ class Speech(PrivateSources):
         self.closed = deque(maxlen=2048)
         self.timer = None
         self.slot = threading.Lock()
+        self.playback = Playback(self)
         self.decode = lambda audio, terms, stop: decode(self.settings, audio, terms, stop)
+
+    def access(self, owner, scope, principal, source, body=None):
+        state = super().access(owner, scope, principal, source, body)
+        if source == PLAY:
+            state.warning = "Bella reads checked public sentences on request. Speech may begin before the answer is complete. Microphone access is separate."
+        return state
 
     def available(self, source):
         s = self.settings
+        if source == PLAY:
+            return bool(
+                s.laptop_playback_enabled
+                and s.speech_python
+                and s.speech_pack
+                and s.speech_ingress_key
+            )
         return bool(
             s.laptop_speech_enabled and s.speech_ingress_key and s.speech_python and s.speech_models
         )
@@ -66,6 +81,7 @@ class Speech(PrivateSources):
             self.timer = None
 
     def close(self):
+        self.playback.clear()
         with self.guard:
             self.discard()
 
@@ -246,5 +262,19 @@ def speech_router(service, current_user, errors):
     @router.post("/finish", response_model=Interpretation)
     def finish_speech(args: ctx, body: AudioEnd):
         return service.exchange(args, body)
+
+    @router.get("/play-access", response_model=Access)
+    def playback_access(args: ctx):
+        return service.access(*args, PLAY)
+
+    @router.put("/play-access", response_model=Access)
+    def playback_consent(args: ctx, body: Consent):
+        result = service.access(*args, PLAY, body)
+        service.playback.clear()
+        return result
+
+    @router.post("/play", response_model=PlaybackFrame)
+    def voice_frame(args: ctx, body: PlayRequest):
+        return service.playback.frame(args, body)
 
     return router
