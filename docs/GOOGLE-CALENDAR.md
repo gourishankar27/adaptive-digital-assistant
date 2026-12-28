@@ -1,0 +1,83 @@
+# Read-only Google Calendar connection
+
+This first step connects one personal Google account to the laptop that hosts ADA
+and lets the local model answer calendar questions **from the terminal**. It is not
+yet available in Android chat, voice or the agent API. Gmail is not included.
+
+ADA can list calendars, list or search events, and read one event's details. It
+cannot create, change, delete or send anything.
+
+## Connect your account
+
+You need the updated source, its Python environment and Ollama with your model.
+
+1. Open [Google's setup page for a personal desktop app](https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp,tasksmcp&clientType=desktop&isAgent=true)
+   with the Google account whose calendar ADA should read. Only the account that
+   creates this app can sign in to it, and the app type cannot be changed later.
+2. Choose a new project, name the client `ADA`, and keep **Desktop app** and **Use
+   this client for an AI-powered agent** selected. Accept the terms and continue.
+3. Download the client JSON file. Do not put it in the repository or share it.
+4. In PowerShell at the repository root, use the real path of that file:
+
+   ```powershell
+   .\.venv\Scripts\ada.exe google connect "$HOME\Downloads\client_secret.json"
+   ```
+
+5. Approve both read-only calendar permissions in the browser, then check it:
+
+   ```powershell
+   .\.venv\Scripts\ada.exe google check
+   .\.venv\Scripts\ada.exe google ask "What do I have tomorrow?"
+   ```
+
+`check` prints counts only. `ask` prints each calendar request it makes and the
+answer. After connecting, delete the downloaded client file.
+
+To stop access, run `ada.exe google disconnect`. It revokes the sign-in at Google and
+deletes the local copy. If Google cannot be reached, it tells you to remove the app at
+[your Google connections](https://myaccount.google.com/connections).
+
+## Check the model
+
+This uses 28 synthetic questions and never contacts Google:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\evaluate_calendar_tools.py
+```
+
+It tests the model named in `ADA_OLLAMA_MODEL`. A failed case shows what went wrong,
+such as `wrong_period`. A custom model build can behave differently from the standard one.
+
+## How access stays read-only
+
+- **Permission:** sign-in requests only `calendar.calendarlist.readonly` and
+  `calendar.events.readonly`. ADA revokes and refuses any grant that differs.
+- **Tools:** ADA can call four named tools on Google's hosted Calendar MCP server.
+  It stops if Google no longer marks one of them as read-only.
+- **Storage:** the sign-in is encrypted for your Windows user under
+  `%LOCALAPPDATA%\ADA\google`. It is not in the database, `.env`, logs or ADA backups.
+- **Event text:** other people can write it, so the model is told to treat it as
+  information. The model can still misread an event; no write tool exists here.
+- **Privacy:** the question and answer stay on the laptop. Google receives the dates,
+  search words or event ID that ADA looks up. Nothing is saved to ADA memory or history.
+
+## Limits
+
+- `calendar_events` reads up to 25 events per request and `calendar_search` up to 10,
+  in the main calendar. Longer lists are marked incomplete.
+- One question can make at most three calendar reads.
+- Meeting links and attachments are left out of what the model sees.
+
+Google requires AI agents to use its MCP servers or command-line tool instead of its
+REST APIs, with enforcement from 1 February 2027. See
+[Google's MCP setup](https://developers.google.com/workspace/guides/configure-mcp-servers)
+and [usage tiers](https://developers.google.com/workspace/guides/quota-pricing).
+
+## If something fails
+
+| Message | What to do |
+| --- | --- |
+| `google_storage_unavailable` before the browser opens | PowerShell may be blocking ADA's script. Run `Set-ExecutionPolicy -Scope Process RemoteSigned` in the same terminal and retry. |
+| `google_access_rejected` | The client is probably not marked for an AI-powered agent. Create a new one with that box ticked. |
+| `google_permission_missing` | Connect again and leave both permission boxes ticked. |
+| `google_sign_in_expired` | Run `ada.exe google disconnect`, then connect again. |

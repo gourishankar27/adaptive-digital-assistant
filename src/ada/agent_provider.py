@@ -64,8 +64,9 @@ def strict_object(pairs):
 class OllamaAgentProvider:
     id = "ollama"
 
-    def __init__(self, settings, transport=None):
+    def __init__(self, settings, transport=None, keep_alive="0", max_seconds=60):
         self.settings, self.transport, self.model = settings, transport, settings.ollama_model
+        self.keep_alive, self.max_seconds = keep_alive, max_seconds
 
     def complete(self, messages, tools):
         previous = getattr(_agent_logging, "active", False)
@@ -77,7 +78,7 @@ class OllamaAgentProvider:
 
     def _complete(self, messages, tools):
         started = time.monotonic()
-        timeout = min(60, self.settings.timeout_seconds)
+        timeout = min(self.max_seconds, self.settings.timeout_seconds)
         try:
             with httpx.Client(
                 base_url=self.settings.ollama_url,
@@ -95,7 +96,7 @@ class OllamaAgentProvider:
                         "tools": tools,
                         "stream": False,
                         "think": False,
-                        "keep_alive": "0",
+                        "keep_alive": self.keep_alive,
                         "options": {
                             "temperature": 0,
                             "num_ctx": CONTEXT_BYTES,

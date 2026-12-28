@@ -29,6 +29,7 @@ implementation evidence; current setup/version facts come from the first two lin
 | Idle reports/review | [Reflection](IDLE-REFLECTION-AND-DREAM-REVIEW.md) |
 | Explicit preferences and reviewed learning | [Preferences](INTERACTION-PREFERENCES-AND-AFFECT.md), [learning](INTERACTION-LEARNING-AND-CONTINUITY.md) |
 | Read-only tools and approved research | [Tools](TOOLS-AND-AGENT-LOOP.md), [research](SECURE-WEB-RESEARCH.md) |
+| Google Calendar from the terminal, read-only | [Google Calendar](GOOGLE-CALENDAR.md) |
 | Read-only admin monitoring | [Admin](ADMIN-MONITORING.md) |
 
 Optional features remain gated; a guide is not evidence that a feature is enabled.

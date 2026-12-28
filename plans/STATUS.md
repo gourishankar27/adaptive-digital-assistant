@@ -4,6 +4,14 @@ Current overview updated 2026-10-24 America/Phoenix; historical entries retain t
 own dates and verification provenance. Update after implementation and verification.
 “Planned” means a specification exists, not that code or a working UI exists.
 
+**Phase19B calendar checkpoint (2026-12-23):** source adds a terminal-only, read-only
+Google Calendar connection for one personal account: browser sign-in with PKCE,
+DPAPI-protected credential, a closed client for four Google MCP read tools, and
+`ada google connect|check|ask|disconnect`. No schema, OpenAPI, agent-registry, Android
+or admin change. Not yet checked: a real Google account and Windows DPAPI/ACL storage for
+this file. The owner's `qwen3.8-27b-uncensored` passed all 28 synthetic cases twice. Chat, voice and Gmail are not built.
+[Guide](../docs/GOOGLE-CALENDAR.md); checks are in WORKLOG.
+
 **Phase33.1 always-on Hello Ada + tap-to-speak (2026-12-14, implemented locally):**
 the wake now pauses for ADA's own recording/playback and resumes afterwards, retries
 microphone faults (gives up visibly after five in a row), survives swipe-away, and

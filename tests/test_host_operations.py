@@ -44,6 +44,10 @@ def test_windows_dpapi_roundtrip_authentication_and_independent_recovery(tmp_pat
     assert unprotect(protected) == secret
     with pytest.raises(HostError):
         unprotect(protected[:-1] + bytes([protected[-1] ^ 1]))
+    other = protect(secret, b"ADA-synthetic-purpose")
+    assert unprotect(other, b"ADA-synthetic-purpose") == secret
+    with pytest.raises(HostError):
+        unprotect(other)
     portable = seal(secret, "Public independent disaster recovery phrase")
     assert (
         unprotect(protect(unseal(portable, "Public independent disaster recovery phrase")))

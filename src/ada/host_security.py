@@ -8,6 +8,8 @@ import time
 from pathlib import Path
 from uuid import uuid4
 
+BACKUP_PURPOSE = b"ADA-unattended-backup-key-v1"
+
 
 class HostError(Exception):
     """Only fixed codes from this module enter operational receipts."""
@@ -68,7 +70,7 @@ def private_directory(path):
     return path
 
 
-def _crypt(data, decrypt=False):
+def _crypt(data, decrypt=False, purpose=BACKUP_PURPOSE):
     if os.name != "nt":
         raise HostError("windows_required")
     from ctypes import wintypes
@@ -81,7 +83,7 @@ def _crypt(data, decrypt=False):
         return Blob(len(value), buffer), buffer
 
     source, source_buffer = blob(data)
-    entropy, entropy_buffer = blob(b"ADA-unattended-backup-key-v1")
+    entropy, entropy_buffer = blob(purpose)
     output = Blob()
     crypto = ctypes.WinDLL("crypt32", use_last_error=True)
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -115,7 +117,7 @@ def _crypt(data, decrypt=False):
         # UI forbidden; deliberately no CRYPTPROTECT_LOCAL_MACHINE.
         ok = function(
             ctypes.byref(source),
-            "ADA backup key",
+            "ADA backup key" if purpose == BACKUP_PURPOSE else "ADA protected data",
             ctypes.byref(entropy),
             None,
             None,
@@ -130,12 +132,12 @@ def _crypt(data, decrypt=False):
         kernel.LocalFree(output.data)
 
 
-def protect(data):
-    return _crypt(data)
+def protect(data, purpose=BACKUP_PURPOSE):
+    return _crypt(data, purpose=purpose)
 
 
-def unprotect(data):
-    return _crypt(data, decrypt=True)
+def unprotect(data, purpose=BACKUP_PURPOSE):
+    return _crypt(data, decrypt=True, purpose=purpose)
 
 
 class Singleton:

@@ -97,3 +97,18 @@ def test_native_adapter_rejects_ambiguous_unbounded_replies(message):
 
     with pytest.raises((ProviderError, ValueError)):
         validate_message(message)
+
+
+def test_wait_limit_defaults_to_sixty_seconds_and_calendar_can_allow_model_loading():
+    from ada.agent_provider import OllamaAgentProvider
+
+    settings, seen = Settings(provider="ollama", timeout_seconds=180), []
+
+    def handler(request):
+        seen.append(request.extensions["timeout"]["read"])
+        return httpx.Response(404)
+
+    for options in ({}, {"max_seconds": 180}):
+        with pytest.raises(ProviderError):
+            OllamaAgentProvider(settings, httpx.MockTransport(handler), **options).complete([], [])
+    assert seen == [60, 180]

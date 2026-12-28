@@ -1,5 +1,17 @@
 # Architecture decisions and open inputs
 
+## 2026-12-23 — Google Calendar is the first 19B integration
+
+The user selected read-only calendar, then email, for a personal Google account.
+Use Google's hosted MCP servers instead of the REST API because Google requires AI
+agents to use MCP or its CLI, with enforcement from 2027-02-01. ADA exposes four small
+typed tools instead of Google's schemas, which exceed the local model's tool budget.
+The credential is a DPAPI-protected file, not a database row, so ADA backups and
+restores never carry Google access.
+
+The released agent registry, its per-call approval and the API contract are unchanged.
+Whether calendar reads in chat need a tap each time is still open with the user.
+
 ## 2026-10-22 — selected text PDF and rejected local-draft activation
 
 The user selected31 text PDFs and19A offline replies, then approved a larger
