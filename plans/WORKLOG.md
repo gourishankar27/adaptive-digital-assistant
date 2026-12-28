@@ -4941,3 +4941,23 @@ passed 28 twice (median 4.4 s and 4.9 s; first question 22.8 s when unloaded).
 `qwen3.8:27b` passed 27: one `provider_unavailable` when Ollama's model process crashed
 during a model switch with a CUDA initialization error; that case then passed alone.
 Not tested: a cold start after a laptop restart, and any real Google account.
+
+## 2026-12-28 — Merge outstanding work into main
+
+Scope: owner asked for all code to be pushed and merged. Merged Phase33.1 (always-on
+Hello Ada, tap-to-speak) and the Phase19B terminal calendar checkpoint, and added the
+always-on plan document. Conflicts were only in STATUS and WORKLOG; both sides were kept.
+The October `feature-suggestions` branch was not merged: its code already reached main in
+a later form, so only `plans/SUGGESTIONS.md` (a dated 2026-10-10 snapshot) was copied.
+
+Checks actually run on merged main (Windows, laptop):
+
+- Full pytest in six parallel parts: 751 passed, 629 skipped, 2 failed. Both failures were
+  `test_host_operations` cases where Git Bash's `whoami.exe` was used instead of Windows';
+  unmodified 34f3c10 failed the same way. From PowerShell, that file and the calendar
+  tests passed (44 passed, 2 skipped).
+- Ruff lint and format passed. Admin web: 72 unit tests passed.
+- Android core debug: 347 unit tests passed, 0 skipped; `lintDebug` passed.
+
+Skips/limits: no PostgreSQL fixtures (Docker was not running), admin web e2e, emulator,
+physical phone or real Google account. No restart, install or deployment.
