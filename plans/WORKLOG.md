@@ -5435,3 +5435,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Red access and selection tests preceded code. Real NTFS fixture confirmed changed content invalidates the range. Resolved the Kotlin controller name collision and reran the failed JVM task successfully. Verified two isolated sessions, a pinned bug, next question and Stop with withdrawn Tk.
 - Manual snapshots cannot observe external saves. The conservative input filter cannot guarantee pasted text contains no secrets. Real lock, IME and display checks remain pending.
 - Next checkpoint — 46 C.
+
+### 2026-12-29 — Phase 46 C — Challenge one decision with exact dated owner passages
+
+- One-decision structured counterarguments with optional current typed evidence, opposing context, time zone, exact range and disputed-message exclusion. No stored decision or generated quote.
+- ada-debate-v1 validates current scope, event identity, origin, timestamp, hash and span on every open. Encrypted exclusion is separate from immutable chat evidence. Invalid study zones now fail with a public 422.
+- Two red owner-boundary tests preceded code. Six targeted Python passes, six native skips. Study JVM checks and actual two-session HTTP passage, challenge and withdrawal passed. Full run clean where available, identifier scan zero matches.
+- Current typed conversation and bounded excerpts only. No unsupported inference. Skipped dedicated PG, PDF and local real-model probes. Browser requires PG. Emulator permission unavailable.
+- Next checkpoint — 47 A.

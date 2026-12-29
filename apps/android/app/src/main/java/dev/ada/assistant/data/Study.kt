@@ -50,3 +50,23 @@ internal fun selectedCode(text:String,started:Long):SelectedCode?{
     if(sensitive.containsMatchIn(text))return null
     return SelectedCode(text,started)
 }
+
+const val DEBATE="ada-debate-v1"
+@Serializable data class QuoteSpan(val version_id:UUID,val start:Int,val end:Int,val content_hash:String)
+@Serializable data class DatedLine(val version_id:UUID,val start:Int,val end:Int,val content_hash:String,
+    val quote:String,val date:String,val timezone:String,val request_id:UUID,val origin:String){
+    fun span()=QuoteSpan(version_id,start,end,content_hash)
+    fun equivalent(other:DatedLine?)=this==other && origin=="typed_owner" && start>=0 &&
+        end-start in 1..480 && quote.codePointCount(0,quote.length)==end-start
+    override fun toString()="DatedLine(redacted)"
+}
+@Serializable data class OwnerLines(val items:List<DatedLine>)
+@Serializable data class FindEvidence(val conversation_id:UUID,val timezone:String,val query:String){
+    override fun toString()="FindEvidence(redacted)"
+}
+@Serializable data class Decision(val conversation_id:UUID,val timezone:String,val decision:String,val tradeoff:String,
+    val challenge:QuoteSpan?,val support:QuoteSpan?){override fun toString()="Decision(redacted)"}
+@Serializable data class Withdrawal(val conversation_id:UUID,val operation_id:UUID,val version_id:UUID,val expected_epoch:Long,
+    val review:String="confirm")
+@Serializable data class Argument(val objection:String,val uncertainty:String,val counterpoint:String,val challenge:DatedLine?=null,
+    val support:DatedLine?=null){override fun toString()="Argument(redacted)"}

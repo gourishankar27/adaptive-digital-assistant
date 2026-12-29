@@ -274,7 +274,10 @@ class Study(ReviewedSources):
             i = c.quote.index(b.answer)
             if any(d["chunk"] == c.id and d["left"] == i and not d["retired"] for _, d in all_rows):
                 changed()
-            tomorrow(now, b.timezone)
+            try:
+                tomorrow(now, b.timezone)
+            except ValueError:
+                invalid()
             key = str(uuid4())
             data = dict(
                 chunk=c.id,
@@ -474,5 +477,19 @@ def study_router(service, current_user, errors):
     @router.get("/selection", response_model=SelectionAccess)
     def debug_selection(call: run):
         return call(service.selection)
+
+    from ada.argument import Argument, Decision, EvidenceList, FindEvidence, Withdrawal, respond
+
+    @router.post("/evidence", response_model=EvidenceList)
+    def debate_evidence(body: FindEvidence, call: run):
+        return call(respond, service, body)
+
+    @router.post("/argument", response_model=Argument)
+    def debate_argument(body: Decision, call: run):
+        return call(respond, service, body)
+
+    @router.post("/withdraw", response_model=EvidenceList)
+    def debate_withdraw(body: Withdrawal, call: run):
+        return call(respond, service, body)
 
     return router

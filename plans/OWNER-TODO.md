@@ -414,6 +414,18 @@ Expected — sessions expire, stale line references cannot continue, and neither
 
 Result and build ____________________
 
+### 32. Phase 46 C · dated evidence
+
+Build to install — validation Android debug APK and isolated [debate server](../docs/STUDY.md#challenge-one-decision).
+
+1. Type two invented views in one chat on the laptop. Open that conversation on Android, choose one tradeoff and compare each original passage with its displayed date. Repeat in a different time zone.
+2. Exclude a disputed passage and try the old reference from the other session. Check an unrelated conversation and a decision without evidence.
+3. Lock, return and verify the transient argument was cleared. Check that private content never appears in an alert.
+
+Expected — precise dates and text only from authorized typed messages. No altered chat or unverified quotations. The disputed evidence stays out of the next review.
+
+Result and build ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.
