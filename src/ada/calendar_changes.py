@@ -3,6 +3,7 @@
 import json
 import re
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
@@ -12,7 +13,8 @@ import httpx
 from fastapi import APIRouter, Depends, Request
 from pydantic import Field, StrictBool
 
-from ada.connected import CHANGE, Bound, Enroll, Grant, actor, denied, invalid
+from ada.agent_provider import _agent_logging
+from ada.connected import CHANGE, REMOVE, Bound, Enroll, Grant, actor, denied, invalid
 from ada.errors import ServiceError
 from ada.event_creation import Draft, Preview, interactive, schedule
 from ada.google_account import GoogleError
@@ -25,7 +27,7 @@ MOVE = "Move one private event on your primary calendar. You organize it. No gue
 
 
 class ChangeDraft(Draft):
-    action: Literal["move"]
+    action: Literal["move", "delete"]
     new_start_local: str | None = Field(default=None, pattern=r"^\d{4}-\d\d-\d\dT\d\d:\d\d$")
 
 
@@ -66,6 +68,17 @@ class Race(Exception):
     pass
 
 
+@contextmanager
+def private_transport():
+    """httpx logs the entire provider URL by default, including event IDs."""
+    previous = getattr(_agent_logging, "active", False)
+    _agent_logging.active = True
+    try:
+        yield
+    finally:
+        _agent_logging.active = previous
+
+
 def transport(session, method, *, params, row=None, body=None):
     if session.purpose != CHANGE or time.monotonic() >= session.expires:
         denied()
@@ -81,6 +94,7 @@ def transport(session, method, *, params, row=None, body=None):
         url += "/" + row["id"]
     started = time.monotonic()
     with (
+        private_transport(),
         httpx.Client(
             timeout=6, follow_redirects=False, trust_env=False, transport=session.store.transport
         ) as client,
@@ -90,6 +104,10 @@ def transport(session, method, *, params, row=None, body=None):
             raise Race
         if result.status_code == 429 and method == "GET":
             raise ServiceError(429, "connected_quota")
+        if method == "DELETE":
+            if result.status_code != 204:
+                raise ValueError
+            return None
         if result.status_code != 200:
             raise ValueError
         buf = bytearray()
@@ -172,6 +190,33 @@ def select_event(service, b, p, session, target):
     if len(choices) != 1 or not valid(choices[0], b.query, b.start, b.end):
         denied()
     row = choices[0]
+    if b.source == REMOVE:
+        allowed = {
+            "kind",
+            "id",
+            "etag",
+            "status",
+            "htmlLink",
+            "created",
+            "updated",
+            "summary",
+            "creator",
+            "organizer",
+            "start",
+            "end",
+            "visibility",
+            "iCalUID",
+            "sequence",
+            "reminders",
+            "eventType",
+            "transparency",
+        }
+        if (
+            set(row) - allowed
+            or row.get("transparency", "opaque") != "opaque"
+            or set(row["reminders"]) - {"useDefault", "overrides"}
+        ):
+            denied()
     if target:
         times = [datetime.fromisoformat(target[k]["dateTime"]) for k in ("start", "end")]
         if any(r != row for r in window(*times)):
@@ -219,8 +264,11 @@ def preview(manager, owner, scope, p, d):
     if fence(service, owner, scope, p).operation_id:
         denied()
     interactive(p)
-    with service.locked(owner, scope, p, CHANGE) as (db, user, _):
-        key, _, a = service.panel(db, user, scope, CHANGE)
+    source = REMOVE if d.action == "delete" else CHANGE
+    if source == REMOVE and d.new_start_local is not None:
+        invalid()
+    with service.locked(owner, scope, p, source) as (db, user, _):
+        key, _, a = service.panel(db, user, scope, source)
         if user.data_epoch != d.expected_epoch:
             raise ServiceError(410, "connected_erased")
         if not a.enabled or a.account_id != d.account_id or a.revision != d.expected_revision:
@@ -249,7 +297,7 @@ def preview(manager, owner, scope, p, d):
             d.account_id,
             user.data_epoch,
             a.revision,
-            CHANGE,
+            source,
             "preview",
             now,
             min(now + 60000, a.expires_at),
@@ -275,7 +323,9 @@ def preview(manager, owner, scope, p, d):
         new_start_local=d.new_start_local,
         new_end_local=new_end,
         timezone=d.timezone,
-        effects=MOVE,
+        effects=MOVE
+        if source == CHANGE
+        else "Delete this entire private event from your primary calendar. You organize it. No guests, reminders or notifications. You may not be able to recover it.",
         expires_at=b.expires,
     )
     manager.remember(Turn(b, Selection(card, row, target), "inline", state="preview"))
@@ -283,6 +333,11 @@ def preview(manager, owner, scope, p, d):
 
 
 def execute(session, job, b):
+    if b.source == REMOVE and job.preview.action == "delete" and not job.target:
+        transport(session, "DELETE", params={"sendUpdates": "none"}, row=job.original)
+        return "deleted"
+    if b.source != CHANGE or job.preview.action != "move":
+        denied()
     result = transport(
         session, "PATCH", params={"sendUpdates": "none"}, row=job.original, body=job.target
     )
@@ -364,6 +419,16 @@ def change_router(manager, current_user, errors):
         scope_id: UUID, request: Request, body: Enroll, owner: str = Depends(current_user)
     ):
         return s.access(owner, str(scope_id), request.scope["ada.principal"], CHANGE, body)
+
+    @r.get("/delete-access", response_model=Grant)
+    def deletion_access(scope_id: UUID, request: Request, owner: str = Depends(current_user)):
+        return s.access(owner, str(scope_id), request.scope["ada.principal"], REMOVE)
+
+    @r.put("/delete-access", response_model=Grant)
+    def set_deletion_access(
+        scope_id: UUID, request: Request, body: Enroll, owner: str = Depends(current_user)
+    ):
+        return s.access(owner, str(scope_id), request.scope["ada.principal"], REMOVE, body)
 
     @r.get("/interlock", response_model=Interlock)
     def change_status(scope_id: UUID, request: Request, owner: str = Depends(current_user)):

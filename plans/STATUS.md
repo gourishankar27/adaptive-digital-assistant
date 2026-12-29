@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 43 D · built, phone test pending
+
+Deletion stays off without its own deployment switch, fresh grant and successful move evidence. Only a complete private event is eligible. A single tap, fresh ownership check and If-Match are mandatory.
+Full Python 1030 passed, 787 skipped. Later log regression passed. Both Android profiles 414 passed with lint and APKs. Ruff, types, contracts, web lint, 73 tests and build clean. Native PostgreSQL unavailable and browser requires it. Emulator and phone test 23 pending.
+
 ## 2026-12-29 · Phase 43 C · built, phone test pending
 
 Added separately enrolled local and optional public comparison actions using a closed Windows metadata reader. A reviewed aggregate can be saved, searched and erased through Private history.

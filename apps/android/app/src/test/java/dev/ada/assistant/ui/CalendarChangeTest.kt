@@ -20,5 +20,11 @@ class CalendarChangeTest {
         assertNull(v.tap(true,60001))
         assertEquals("tap",v.tap(true,2)?.method)
         assertFalse(v.toString().contains("Private"))
+        val deletion=draft.copy(action="delete",new_start_local=null)
+        assertFalse(v.matches(deletion,scope,2))
+        val review=v.copy(action="delete",new_start_local=null,new_end_local=null)
+        assertTrue(review.matches(deletion,scope,2))
+        assertFalse(review.matches(draft,scope,2))
+        assertFalse(review.copy(new_start_local="2026-09-01T12:00").matches(deletion,scope,2))
     }
 }

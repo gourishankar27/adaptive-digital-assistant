@@ -197,7 +197,7 @@ fun ChatApp(vm: ChatViewModel, openSettings: () -> Unit) {
                     vm.navigate(ChatDestination.Journal)
                     if(vm.state.value.destination==ChatDestination.Journal) vm.journal.fromBedtime(scope,day,text)
                 }
-                ChatDestination.Connected -> ConnectedScreen(vm.connected,state.scopes.items,state.capabilities?.calendar_creation==true,state.capabilities?.calendar_changes==true,state.capabilities?.gmail_read==true)
+                ChatDestination.Connected -> ConnectedScreen(vm.connected,state.scopes.items,state.capabilities?.calendar_creation==true,state.capabilities?.calendar_changes==true,state.capabilities?.gmail_read==true,state.capabilities?.calendar_deletion==true)
                 ChatDestination.Station -> StationScreen(vm.station,state.scopes.items)
                 ChatDestination.Journal -> JournalScreen(vm.journal, state.scopes.items)
                 ChatDestination.Work -> WorkScreen(vm.work, vm::openConversation, { vm.navigate(ChatDestination.Schedules) }, { vm.navigate(ChatDestination.Curiosity) })

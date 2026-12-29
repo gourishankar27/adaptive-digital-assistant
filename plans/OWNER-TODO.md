@@ -306,6 +306,18 @@ Expected — no commit messages, file content, author address or token in the sa
 
 Result and build ____________________
 
+### 23. Phase 43 D · optional deletion
+
+Build to install — validation Android debug APK and isolated test server, only after tests 17 and 20 succeed. Use disposable events only.
+
+1. Check that the [separate deletion grant](../docs/GOOGLE-CALENDAR.md#deletion-after-a-move) is unavailable before a verified move. Enable it for the verified account only.
+2. Review a disposable event. Cancel, edit the event independently and confirm an older preview is refused. Try a spoken yes, lock the screen and let a fresh preview expire.
+3. Review the exact event again and tap once. Inspect the result and provider. Confirm no second dispatch after a repeated tap or restart. Revoke deletion and check that reads still work.
+
+Expected — exactly one event disappears on the confirmed attempt, with no notice, bulk action or spoken confirmation. Stale and unsupported attempts have no effect.
+
+Result and build ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.
@@ -316,6 +328,8 @@ These switches remain off. Permission to test with fixtures does not enable them
 - Phase 45 — allow correctable voice mood estimates. These are non-medical guesses.
 
 ## Setup only I can do
+
+- Phase 43 D — leave deletion off until the separate disposable read, creation and move checks pass. Validate only on an event created for test 23.
 
 - Phase 43 C — only if desired after fixture testing, review the public GitHub network disclosure in [Project samples](../docs/WINDOWS-ACTIONS.md#project-samples). Use a dedicated public example. No personal token is required or accepted.
 

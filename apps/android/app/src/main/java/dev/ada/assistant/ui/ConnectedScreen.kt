@@ -23,7 +23,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.delay
 
-@Composable internal fun ConnectedScreen(ctrl:ConnectedController,scopes:List<ScopeDto>,allowCreate:Boolean,allowChanges:Boolean=false,allowMail:Boolean=false){
+@Composable internal fun ConnectedScreen(ctrl:ConnectedController,scopes:List<ScopeDto>,allowCreate:Boolean,allowChanges:Boolean=false,allowMail:Boolean=false,allowDelete:Boolean=false){
     val s by ctrl.state.collectAsStateWithLifecycle()
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     val lock=LocalContext.current.getSystemService(KeyguardManager::class.java)
@@ -70,14 +70,16 @@ import kotlinx.coroutines.delay
                     else if(s.creation==null){
                         CalendarForm(ctrl,s,a,::safe)
                         if(!mail && allowChanges)AdaTextButton({ctrl.changes()},enabled=!s.busy){Text("Reschedule a private event")}
+                        if(!mail && allowDelete)AdaTextButton({ctrl.changes(deletion=true)},enabled=!s.busy){Text("Review deleting a private event")}
                         if(!mail && allowCreate && a.checked)AdaTextButton({ctrl.creation()},enabled=!s.busy){Text("Create on my calendar")}
                         else if(!mail && allowCreate)Text("Complete a primary calendar read and reopen to check ownership.")
                     }else CreationPanel(ctrl,s,requireNotNull(s.creation),::safe)
                 }
                 else {
                     Text("${card.label} · ${card.timezone} · observed ${Instant.ofEpochMilli(card.observed_at)}")
+                    if(card.state=="deleted")Text("Calendar confirmed deletion.")
                     if(card.state=="moved")Text("New times checked.")
-                    if(card.state=="stale")Text("The event changed. Nothing moved.")
+                    if(card.state=="stale")Text("The event changed. Your requested change was refused.")
                     if(card.state=="created")Text("Event created and checked.")
                     if(card.state=="unknown")Text("Result unknown. Check your calendar. Do not retry.")
                     if(card.partial)Text("Incomplete coverage. Request a narrower range.")
@@ -212,25 +214,26 @@ import kotlinx.coroutines.delay
 
 @Composable private fun ChangePanel(ctrl:ConnectedController,s:ConnectedState,g:ConnectedGrant,safe:()->Boolean){
     Text(g.warning)
+    val deleting=g.source=="calendar_delete"
     fun allow(id:java.util.UUID,on:Boolean){
-        if(safe())ctrl.changes(ConnectedChoice(java.util.UUID.randomUUID(),g.epoch,g.sequence,g.revision,on,id,1,false,System.currentTimeMillis()+30*OBS_DAY))
+        if(safe())ctrl.changes(ConnectedChoice(java.util.UUID.randomUUID(),g.epoch,g.sequence,g.revision,on,id,1,false,System.currentTimeMillis()+30*OBS_DAY),deleting)
     }
     if(s.hold?.operation_id!=null){
         Text("Check this calendar yourself. A past change is uncertain. Wait at least two minutes after the attempt.")
         AdaButton({ctrl.reconcile(safe)},enabled=!s.busy){Text("I checked the result in Calendar")}
     }else if(!g.enabled){
-        Text("Complete a verified creation and enroll a separate change credential first. Otherwise reschedule directly in Calendar.")
-        s.accounts.filter{it.purpose==g.source}.forEach{a->
-            AdaButton({allow(a.account_id,true)},enabled=!s.busy){Text("Allow rescheduling for 30 days · ${a.label}")}
+        Text(if(deleting)"Complete a verified move first. Only that account can enable deletion." else "Complete a verified creation and enroll a separate change credential first. Otherwise reschedule directly in Calendar.")
+        s.accounts.filter{it.purpose=="calendar_change"}.forEach{a->
+            AdaButton({allow(a.account_id,true)},enabled=!s.busy){Text("Allow ${if(deleting)"deletion" else "rescheduling"} for 30 days · ${a.label}")}
         }
     }else {
         val v=s.edit
         if(v!=null){
             Text("${v.label} · ${v.title} · ${v.timezone}")
             Text("Now · ${v.start_local} to ${v.end_local}")
-            Text("Proposed · ${v.new_start_local} to ${v.new_end_local}")
+            if(!deleting)Text("Proposed · ${v.new_start_local} to ${v.new_end_local}")
             Text(v.effects)
-            AdaButton({ctrl.confirmChange(v,safe)},enabled=!s.busy){Text("Move this event once")}
+            AdaButton({ctrl.confirmChange(v,safe)},enabled=!s.busy){Text(if(deleting)"Delete this event once" else "Move this event once")}
         }else{
             var title by remember{mutableStateOf("")}
             var old by remember{mutableStateOf("")}
@@ -242,9 +245,9 @@ import kotlinx.coroutines.delay
             OutlinedTextField(zone,{zone=it.take(80)},enabled=!s.busy,label={Text("Time zone")})
             OutlinedTextField(old,{old=it.take(16)},enabled=!s.busy,label={Text("Current start · YYYY-MM-DDTHH:MM")})
             OutlinedTextField(minutes,{minutes=it.take(3)},enabled=!s.busy,label={Text("Length in minutes")})
-            OutlinedTextField(next,{next=it.take(16)},enabled=!s.busy,label={Text("New start · YYYY-MM-DDTHH:MM")})
-            AdaButton({if(safe())ctrl.previewChange(title,old,zone,minutes.toIntOrNull()?:0,next)},enabled=!s.busy){Text("Review move")}
+            if(!deleting)OutlinedTextField(next,{next=it.take(16)},enabled=!s.busy,label={Text("New start · YYYY-MM-DDTHH:MM")})
+            AdaButton({if(safe())ctrl.previewChange(title,old,zone,minutes.toIntOrNull()?:0,if(deleting)null else next,if(deleting)"delete" else "move")},enabled=!s.busy){Text(if(deleting)"Review deletion" else "Review move")}
         }
     }
-    g.account_id?.let{id->if(g.enabled)AdaTextButton({allow(id,false)},enabled=!s.busy){Text("Turn off rescheduling")}}
+    g.account_id?.let{id->if(g.enabled)AdaTextButton({allow(id,false)},enabled=!s.busy){Text(if(deleting)"Turn off deletion" else "Turn off rescheduling")}}
 }

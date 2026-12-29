@@ -5355,3 +5355,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Absent adapter reproduced first. Then 16 focused passes and 10 skips, extra simulated quota, redirect, delayed and oversized page check passed. A Git-created repository on NTFS passed through two owner sessions on real HTTP. Five JVM passes. Ruff, generated client and privacy scan clean.
 - Supports bounded loose Git objects and partial index status. No private GitHub or sign-in. Rebase matching is approximate, event and page coverage incomplete. Reviewed seven-day samples overlap.
 - Next checkpoint — 43 D.
+
+### 2026-12-29 — Phase 43 D — Require a separate permission and a single conditional delete
+
+- Deletion stays off without its own deployment switch, fresh grant and successful move evidence. Only a complete private event is eligible. A single tap, fresh ownership check and If-Match are mandatory.
+- Added calendar_delete access linked to the move credential. Require 204 for deletion. Reused the interlock for uncertainty and denied unrecognized fields. No extra OAuth scope or migration.
+- Absent access route reproduced first. Three deletion tests passed, three skipped. JVM review test passed. Phase Python 1030 passes, 787 skips. After that snapshot a separate regression reproduced event identifiers in httpx INFO logging. Applied the existing per-thread provider log filter, checked Ruff and reran the failing test successfully. Both Android profiles 414 passes plus lint and APK builds. Web 73 passed with typecheck, build, lint and contract check.
+- Disposable providers only. PostgreSQL validation unavailable, so browser blocked. No actual deletion, phone or emulator checks. See phone test 23.
+- Next checkpoint — 44 A.

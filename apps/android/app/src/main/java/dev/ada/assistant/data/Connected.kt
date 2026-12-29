@@ -69,10 +69,11 @@ fun parseSpokenDate(phrase:String):Int?{
     override fun toString()="CalendarReview(redacted)"
     fun matches(d:CalendarEdit,scope:UUID,now:Long)=runCatching{
         fun end(start:String?)=java.time.LocalDateTime.parse(start).plusMinutes(d.minutes.toLong())
-        action==d.action && action=="move" && d.account_id==account_id && d.operation_id==operation_id &&
+        action==d.action && action in setOf("move","delete") && d.account_id==account_id && d.operation_id==operation_id &&
             scope_id==scope && d.title==title && d.timezone==timezone && effects.isNotBlank() &&
             start_local==d.start_local && new_start_local==d.new_start_local && expires_at-now in 1L..65000L &&
-            end(start_local)==java.time.LocalDateTime.parse(end_local) && end(new_start_local)==java.time.LocalDateTime.parse(new_end_local)
+            end(start_local)==java.time.LocalDateTime.parse(end_local) &&
+            (if(action=="delete")new_start_local==null && new_end_local==null else end(new_start_local)==java.time.LocalDateTime.parse(new_end_local))
     }.getOrDefault(false)
     fun tap(safe:Boolean,now:Long)=if(safe && expires_at>now)ChangeTap(operation_id,preview_id) else null
 }

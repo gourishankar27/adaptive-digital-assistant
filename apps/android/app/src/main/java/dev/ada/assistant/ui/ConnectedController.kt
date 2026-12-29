@@ -46,13 +46,13 @@ class ConnectedController(api:AdaApi,private val tasks:CoroutineScope,expired:()
         clear()
         request{c,n->load(c,n,a.scope_id,body,a.source=="gmail")}
     }
-    fun changes(choice:ConnectedChoice?=null){
+    fun changes(choice:ConnectedChoice?=null,deletion:Boolean=false){
         val a=s.grant ?: return
         if(s.busy || s.card!=null)return
         request{c,n->
-            val g=read(n,api.changeAccess(c,a.scope_id,choice))
-            require(g.version==CONNECTED && g.scope_id==a.scope_id && g.epoch==a.epoch && g.source=="calendar_change" &&
-                (!g.enabled || !g.voice && s.accounts.any{it.account_id==g.account_id && it.purpose==g.source && it.label==g.label}) &&
+            val g=read(n,if(deletion)api.deleteAccess(c,a.scope_id,choice) else api.changeAccess(c,a.scope_id,choice))
+            require(g.version==CONNECTED && g.scope_id==a.scope_id && g.epoch==a.epoch && g.source==(if(deletion)"calendar_delete" else "calendar_change") &&
+                (!g.enabled || !g.voice && s.accounts.any{it.account_id==g.account_id && it.purpose=="calendar_change" && it.label==g.label}) &&
                 (choice==null || g.last_operation==choice.operation_id && g.enabled==choice.enabled))
             val hold=read(n,api.calendarHold(c,a.scope_id))
             require(if(hold.state=="clear")hold.operation_id==null else hold.state=="check_calendar" && hold.operation_id!=null)
@@ -72,7 +72,7 @@ class ConnectedController(api:AdaApi,private val tasks:CoroutineScope,expired:()
     }
     fun previewChange(title:String,start:String,zone:String,minutes:Int,newStart:String?,action:String="move"){
         val a=s.change?:return
-        if(!a.enabled || s.busy || s.hold?.state!="clear" || s.edit!=null || minutes !in 1..720)return
+        if((a.source=="calendar_delete")!=(action=="delete") || !a.enabled || s.busy || s.hold?.state!="clear" || s.edit!=null || minutes !in 1..720)return
         val b=CalendarEdit(UUID.randomUUID(),a.epoch,a.revision,a.account_id?:return,title,start,zone,minutes,action,newStart)
         request{c,n->
             watch(c,a.scope_id,b.operation_id)
@@ -89,7 +89,7 @@ class ConnectedController(api:AdaApi,private val tasks:CoroutineScope,expired:()
             require(safe() && v.expires_at>System.currentTimeMillis())
             val r=read(n,api.changeConfirm(c,a.scope_id,decision))
             require(safe() && r.scope_id==a.scope_id && r.account_id==a.account_id && r.operation_id==v.operation_id &&
-                r.state in setOf("moved","unknown","stale") && r.expires_at>System.currentTimeMillis() && r.challenge==null)
+                r.state in setOf(if(v.action=="delete")"deleted" else "moved","unknown","stale") && r.expires_at>System.currentTimeMillis() && r.challenge==null)
             cancelRemote=null
             s=s.copy(edit=null,card=r)
         }

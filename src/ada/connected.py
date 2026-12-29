@@ -21,6 +21,7 @@ VERSION = "ada-connected-v1"
 READ = "calendar"
 CREATE = "calendar_create"
 CHANGE = "calendar_change"
+REMOVE = "calendar_delete"
 
 
 class Account(WorkInput):
@@ -149,7 +150,13 @@ class Connected(PrivateSources):
             or source == "gmail"
             and self.settings.gmail_enabled
             or self.settings.calendar_creation_enabled
-            and (source == CREATE or source == CHANGE and self.settings.calendar_changes_enabled)
+            and (
+                source == CREATE
+                or (
+                    source == CHANGE or source == REMOVE and self.settings.calendar_deletion_enabled
+                )
+                and self.settings.calendar_changes_enabled
+            )
         )
 
     def list_accounts(self, owner, scope, p):
@@ -157,6 +164,8 @@ class Connected(PrivateSources):
             return [a for a in self.accounts.list(owner) if self.available(a.purpose)]
 
     def account(self, owner, key, source):
+        if source == REMOVE:
+            source = CHANGE
         return next(
             (a for a in self.accounts.list(owner) if a.account_id == key and a.purpose == source),
             None,
@@ -181,6 +190,16 @@ class Connected(PrivateSources):
         enabled = bool(access.enabled and match and self.clock() < until)
         if source == "gmail":
             access.warning = "Read-only Gmail. Send literal subject and time range to Google. Up to three inbox message excerpts, on screen only. Content-free receipts."
+        if source == REMOVE:
+            access.warning = "Delete one reviewed private event per tap. Recovery is not guaranteed. Separate from rescheduling."
+            if enabled:
+                change = self.panel(db, user, scope, CHANGE)[2]
+                enabled = bool(
+                    change.checked
+                    and change.account_id == key_id
+                    and change.revision == data.get("change_revision")
+                )
+                until = min(until, change.expires_at)
         if source == CHANGE:
             access.warning = "Separate primary calendar permission to check times and reschedule one private event per tap. No spoken changes."
             if enabled:
@@ -272,6 +291,11 @@ class Connected(PrivateSources):
                     ):
                         denied()
                     data["creation_revision"] = creation.revision
+                if source == REMOVE:
+                    change = self.panel(db, user, scope, CHANGE)[2]
+                    if body.voice or not change.checked or change.account_id != body.account_id:
+                        denied()
+                    data["change_revision"] = change.revision
             elif access.account_id != body.account_id:
                 denied()
             data.update(operation=op, source=source)
