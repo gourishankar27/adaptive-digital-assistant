@@ -1,5 +1,11 @@
 # Phase status
 
+## 2026-12-29 · Hello Ada opens the app · built, emulator and phone tests pending
+
+A detected phrase opens ADA on an unlocked phone once the owner allows **Display over other apps**. Without that permission it shows a pop-up to tap. A locked phone, or one with its screen off, only vibrates. Before this change nothing in the app opened its own screen, so a heard phrase only vibrated. The microphone notification now records when a phrase was heard and what happened next. Listening re-arms without an open chat, survives a short server outage until the grant's verified expiry, and posts a notice when it ends by itself. The everyday detector moved to four blanks at 0.25. See the [synthetic comparison](../docs/PRIVATE-VOICE-CONVERSATIONS.md#everyday-wake-setting) and the [recording guide](../docs/HELLO-ADA-RECORDING.md).
+
+All 446 Android unit tests passed with and without the speech files. Lint reported no errors on the speech build, and the x86-64 validation APKs assembled. 19 targeted Python tests and Ruff on the new files passed. Not run: any emulator or phone test of this change, and the full Python suite. The owner's voice has not been measured. [Check 39](OWNER-TODO.md#39-hello-ada-opens-the-app) lists what only the phone can show.
+
 ## 2026-12-29 · ASU vision and extraction follow-up
 
 New ASU image requests default to Mistral 5 Nano with high reasoning. Chat and tools retain their Qwen routes. The [comparison](VALIDATION-FOLLOWUP.md#vision-and-memory-quality) recorded 40/44 and 38/44 with the selected settings versus 29/44 for the fresh Qwen vision run. The all-exact image gate remains unmet. All six extra image layouts passed through the authenticated API. New ASU extractions matched all 11 expected attributes across 16 synthetic cases before edits. Existing receipts still replay and pending proposals require review.

@@ -5579,3 +5579,11 @@ The new provider, image protocol and launcher tests first failed before implemen
 Verified ASU native Mistral 5 Nano support and compared the previous Qwen route with three Mistral prompt variants. Kept the original short prompt and selected high reasoning with a separate image budget. The alternatives timed out on at least one case. The final saved-profile run missed six exact answers. The checker still exits with a failure for misses. Added six live authenticated image cases and kept the Qwen override available.
 
 Versioned the ASU extraction instructions for immediate and queued work. Kept the schema, evidence checks, review requirements and old replay intact. Scored each tuple once before simulated edits. The original and additional synthetic sets passed with verified spans. See [the complete comparison](VALIDATION-FOLLOWUP.md#vision-and-memory-quality) for prompt trials, limitations and the 309 passing cases, 21 alternate-backend skips and Ruff checks. No deployment or personal device use.
+
+### 2026-12-29 — Hello Ada opens the app
+
+The owner reported that the phrase neither woke nor opened the app. Reading the wake path showed that a detection only vibrated and edited a low-importance notification. No code started an activity. The ordinary build also had no collector for the cue while ADA was open, and one failed server check ended listening without a visible reason.
+
+Added a launch policy, the owner-granted overlay permission with a button to reach it, a pop-up fallback, a visible detection time and outcome, stop notices and arming without an open chat. Synthetic speech from 11 voices compared five detector settings before the everyday default moved from eight blanks at 0.5 to four at 0.25. The cost is that "Hello Adam" wakes it in 8 of 11 voices, so the native phrase test now reports that case instead of asserting it.
+
+Four Gradle runs were stopped on purpose when another build started on the same computer, and were repeated. A recording guide and an offline scoring script prepare the owner's own measurement. No phone was installed to or changed, and no recording of a person was used.

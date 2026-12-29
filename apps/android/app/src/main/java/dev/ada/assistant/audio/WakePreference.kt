@@ -51,7 +51,7 @@ class WakePreference(context: Context) {
 data class WakeArmInputs(
     val switchOn: Boolean,
     val resumed: Boolean,
-    val conversationOpen: Boolean,
+    val conversationReady: Boolean,
     val modelsInstalled: Boolean,
     val permissionsGranted: Boolean,
     val grantActive: Boolean,
@@ -68,6 +68,6 @@ object WakeArmPolicy {
         optIn && debug && packageName.startsWith("dev.ada.validation.")
 
     fun shouldAutoArm(i: WakeArmInputs) =
-        i.switchOn && i.resumed && i.conversationOpen && i.modelsInstalled && i.permissionsGranted &&
+        i.switchOn && i.resumed && i.conversationReady && i.modelsInstalled && i.permissionsGranted &&
             !i.grantActive && !i.audioOrRequestBusy && !i.attemptedForThisView
 }

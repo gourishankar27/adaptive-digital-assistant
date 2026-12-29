@@ -498,6 +498,22 @@ Expected — visible gaps, raw dates, no causal claim or automatic action, no wr
 
 Result and build ____________________
 
+### 39. Hello Ada opens the app
+
+Build to install — the personal voice APK from the change that adds **Let Hello Ada open ADA**. An emulator can check the launch rules, not the phone's microphone or Samsung's own limits.
+
+1. Sign in, long-press the mic, turn on **Always listen for Hello Ada** and wait for Armed. Press **Let Hello Ada open ADA**, allow **Display over other apps** for ADA and return. If Android greys the switch out, note the message it shows.
+2. Press Home, wait 20 seconds and say "Hello Ada". Pull down the microphone notification and note its line. No detection time means it did not hear you. "ADA opened" or "Android did not open ADA" means it did.
+3. Repeat from another app, then with the permission off. Expect a pop-up to tap.
+4. Lock the phone and repeat. Then try with the screen off, and with sound set to vibrate and to silent. Expect a vibration only.
+5. Leave it armed for a normal day. Note battery use, any time ADA opened by mistake, and whether listening was still on that evening.
+6. While armed, take a call, play music and connect headphones. Say the phrase again after each one.
+7. Swipe ADA away from recent apps, then restart the phone. Expect either continued listening or a notice that Hello Ada is off.
+
+Expected — ADA opens within about two seconds on an unlocked phone, never on a locked one, and always says when listening ends.
+
+Result — ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.

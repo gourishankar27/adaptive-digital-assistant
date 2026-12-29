@@ -40,6 +40,18 @@ object WakeAuthority {
         return true
     }
 
+    /**
+     * The server could not be reached. An ordinary grant stays usable until the expiry the server
+     * already verified, so one dropped connection cannot silently end listening. Nothing is extended.
+     */
+    @Synchronized fun unreachable(expected: Grant, now: Long = System.currentTimeMillis()): Boolean =
+        if (expected.offlineAllowed) offline(expected)
+        else grant === expected && listener(now) === expected
+
+    /** True when this lease ran out while the server was unreachable, rather than being revoked. */
+    @Synchronized fun expired(leaseId: UUID, now: Long = System.currentTimeMillis()) =
+        grant?.let { it.leaseId == leaseId && !it.offlineAllowed && it.expiresAt <= now } == true
+
     @Synchronized fun extend(expected: Grant, replacement: Grant, now: Long = System.currentTimeMillis()): Boolean =
         current(now) === expected && verified(expected, replacement, now)
 

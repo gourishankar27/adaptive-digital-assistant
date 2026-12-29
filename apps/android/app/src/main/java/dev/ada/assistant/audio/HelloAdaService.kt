@@ -8,7 +8,6 @@ import android.content.pm.ServiceInfo
 import android.media.*
 import android.os.*
 import androidx.core.app.NotificationCompat
-import dev.ada.assistant.MainActivity
 import dev.ada.assistant.R
 import dev.ada.assistant.BuildConfig
 import dev.ada.assistant.data.AndroidSessionStore
@@ -20,7 +19,8 @@ import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Explicit visible-start foreground mic. A wake emits only a nonprivate cue/open notification.
+ * Explicit visible-start foreground mic. A wake vibrates and, on an unlocked phone, opens ADA
+ * ([WakeLaunchPolicy]). It never signs in, records, sends or shows anything private by itself.
  *
  * "Armed" (this service running with a live [WakeAuthority] grant) is separate from "mic open".
  * ADA's own recording or playback pauses the wake through [VoiceAudioCoordinator]; releasing
@@ -33,10 +33,16 @@ class HelloAdaService : Service() {
         private const val CHANNEL="ada-hello-ada-v1"
         private const val NOTIFICATION=3201
         private const val RESUME_SETTLE_MS=600L
+        private const val HEARD_CHANNEL="ada-hello-ada-heard-v1"
+        private const val HEARD=3206
+        private const val OPEN_CHECK_MS=2000L
         const val ARMED="Armed · listening locally for Hello Ada"
         const val LOCAL_ONLY="ADA is listening locally · Server offline"
         const val PAUSED="Paused while ADA uses the microphone"
         const val GAVE_UP="Hello Ada stopped: microphone unavailable. Open ADA to turn it back on."
+        const val UNREACHABLE="Hello Ada stopped: ADA's server could not be reached. Open ADA to turn it back on."
+        const val NOT_VERIFIED="Hello Ada stopped: ADA could not confirm your sign-in. Open ADA to turn it back on."
+        private val UNEXPECTED=setOf(GAVE_UP,UNREACHABLE,NOT_VERIFIED)
         private val mutable=MutableStateFlow("Not armed")
         val status=mutable.asStateFlow()
         private val detected=kotlinx.coroutines.flow.MutableSharedFlow<UUID>(extraBufferCapacity=1)
@@ -45,6 +51,9 @@ class HelloAdaService : Service() {
         @Volatile internal var publicFrames=0L
             private set
         @Volatile internal var publicPeak=0f
+            private set
+        // Lets that package rehearse what follows a detection. Never set in the ordinary app.
+        @Volatile internal var publicCue:(() -> Unit)?=null
             private set
     }
 
@@ -77,6 +86,13 @@ class HelloAdaService : Service() {
             } else if (!running.get()) stopSelf(startId)
             return START_NOT_STICKY
         }
+        if(intent==null && !running.get()) {
+            // Android restarted the service after ending the process. The microphone and the grant
+            // both need the visible app again, so say that listening ended instead of failing silently.
+            if(WakePreference(this).enabled.value) HelloAdaOffNotice.post(this)
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         val authority=WakeAuthority.current()
         if(intent==null || authority==null || checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED ||
             (Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)) {
@@ -97,7 +113,7 @@ class HelloAdaService : Service() {
             if(Build.VERSION.SDK_INT>=29) startForeground(NOTIFICATION,notification("Starting local wake microphone…"),ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
             else startForeground(NOTIFICATION,notification("Starting local wake microphone…"))
             running.set(true); lease=authority.leaseId; mutable.value="Starting local wake microphone…"
-            if(BuildConfig.DEBUG && packageName.startsWith("dev.ada.validation.")) {publicFrames=0; publicPeak=0f}
+            if(BuildConfig.DEBUG && packageName.startsWith("dev.ada.validation.")) {publicFrames=0; publicPeak=0f; publicCue={ handler.post { cue(key) } }}
             val free=VoiceAudioCoordinator.registerWake(this,{ pauseMic(key) },{ resumeMic(key) })
             synchronized(lock) { paused=!free }
             // Whoever revoked already cleared the grant; never revoke a newer lease from here.
@@ -108,11 +124,11 @@ class HelloAdaService : Service() {
             guardJob = auth.launch(Dispatchers.Main) { guardListener(key, authority) }
             Thread({ listen(runtime,authority,key) },"ada-local-wake").start()
             if (authority.persistent) {
-                if (authority.offlineAllowed) watchConnection(key)
+                watchConnection(key)
                 authJob = auth.launch { maintain(key,authority) }
             }
-        } catch (_: Exception) { stopListening("Wake unavailable; open ADA to retry") }
-        return START_NOT_STICKY
+        } catch (_: Exception) { stopListening("Wake unavailable; open ADA to retry"); return START_NOT_STICKY }
+        return START_STICKY
     }
 
     private fun watchConnection(key: Long) {
@@ -123,8 +139,7 @@ class HelloAdaService : Service() {
                     ?.let { WakeAuthority.offline(it) }
             }
             override fun onAvailable(value: android.net.Network) {
-                if (key == generation && running.get() && WakeAuthority.current() == null)
-                    reconnect.trySend(Unit)
+                if (key == generation && running.get()) reconnect.trySend(Unit)
             }
         }
         runCatching { getSystemService(android.net.ConnectivityManager::class.java)
@@ -144,17 +159,17 @@ class HelloAdaService : Service() {
             if (WakeAuthority.listener() === expected) {
                 when (result) {
                     WakeCheck.Revoked -> {
-                        WakeAuthority.revokeLease(expected.leaseId)
+                        handler.post { stopListening(NOT_VERIFIED,key) }
                         return
                     }
-                    WakeCheck.Offline -> WakeAuthority.offline(expected)
+                    WakeCheck.Offline -> WakeAuthority.unreachable(expected)
                     WakeCheck.UiRotating -> if (WakeAuthority.current() == null)
                         WakeAuthority.offline(expected)
                     is WakeCheck.Verified -> WakeAuthority.verified(expected,result.grant)
                 }
             }
             if (!armed(key,initial)) return
-            val offline = WakeAuthority.current() == null
+            val offline = result == WakeCheck.Offline || WakeAuthority.current() == null
             val wait = backoff.next(offline)
             if (offline) {
                 // Never let a flapping connection trigger a rapid refresh loop.
@@ -191,7 +206,7 @@ class HelloAdaService : Service() {
     }
 
     private fun notification(message: String): Notification {
-        val open=PendingIntent.getActivity(this,3201,Intent(this,MainActivity::class.java),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val open=PendingIntent.getActivity(this,3201,OpenAda.intent(this),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val id = lease ?: WakeAuthority.listener()?.leaseId
         val stopIntent = Intent(this,HelloAdaService::class.java).setAction(STOP).putExtra("lease", id?.toString())
         val stop = PendingIntent.getService(this,id?.hashCode() ?: 3202,stopIntent,
@@ -355,19 +370,60 @@ class HelloAdaService : Service() {
             SystemClock.elapsedRealtime() < nextCue) return
         nextCue=SystemClock.elapsedRealtime()+5000
         val localOnly = WakeAuthority.current() == null
-        if (!localOnly && !getSystemService(KeyguardManager::class.java).isKeyguardLocked)
-            lease?.let { detected.tryEmit(it) }
-        mutable.value = if (localOnly) LOCAL_ONLY else "Hello Ada detected · unlock and open ADA to record"
-        getSystemService(NotificationManager::class.java).notify(NOTIFICATION,
-            notification(if (localOnly) LOCAL_ONLY else "Hello Ada heard · open ADA to continue"))
-        @Suppress("DEPRECATION") val vibrator=getSystemService(VIBRATOR_SERVICE) as? Vibrator
-        vibrator?.vibrate(VibrationEffect.createOneShot(80,VibrationEffect.DEFAULT_AMPLITUDE))
+        val locked = getSystemService(KeyguardManager::class.java).isKeyguardLocked
+        if (!localOnly && !locked) lease?.let { detected.tryEmit(it) }
+        vibrate()
+        if (localOnly) { report(LOCAL_ONLY); return }
+        // The time and outcome separate "not heard" from "heard, but Android did not open ADA".
+        val heard = "Hello Ada detected at ${java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date())}"
+        when (WakeLaunchPolicy.decide(getSystemService(PowerManager::class.java).isInteractive, locked,
+            verified = true, visible = OpenAda.visible(), mayOpen = OpenAda.allowed(this))) {
+            WakeAction.Cue -> report("$heard · unlock and open ADA to continue")
+            WakeAction.AlreadyOpen -> report("$heard · ADA was open")
+            WakeAction.OfferTap -> { report("$heard · tap to open ADA"); offerTap() }
+            WakeAction.Open -> {
+                report("$heard · opening ADA")
+                val started = runCatching { startActivity(OpenAda.intent(this)) }.isSuccess
+                // Android drops a blocked background launch without an exception, so look at the result.
+                handler.postDelayed({
+                    if (key != generation || !running.get()) return@postDelayed
+                    if (OpenAda.visible()) report("$heard · ADA opened")
+                    else { report("$heard · Android did not open ADA"); offerTap() }
+                }, if (started) OPEN_CHECK_MS else 0)
+            }
+        }
     }
 
-    private fun stopListening(message: String, key: Long?=null, revokeGrant: Boolean=true, stopService: Boolean=true) {
+    private fun report(message: String) {
+        mutable.value = message
+        getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification(message))
+    }
+
+    private fun vibrate() {
+        @Suppress("DEPRECATION") val vibrator=getSystemService(VIBRATOR_SERVICE) as? Vibrator ?: return
+        val effect=VibrationEffect.createWaveform(longArrayOf(0,120,90,120),-1)
+        // Without a usage Android treats this as touch feedback and can drop it with the screen off.
+        if(Build.VERSION.SDK_INT>=33) vibrator.vibrate(effect,VibrationAttributes.createForUsage(VibrationAttributes.USAGE_NOTIFICATION))
+        else vibrator.vibrate(effect)
+    }
+
+    /** A short pop-up on an unlocked phone when Android does not let ADA open itself. */
+    private fun offerTap() {
+        val manager=getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(NotificationChannel(HEARD_CHANNEL,"Hello Ada heard",NotificationManager.IMPORTANCE_HIGH)
+            .apply { setSound(null,null); enableVibration(false) })
+        manager.notify(HEARD,NotificationCompat.Builder(this,HEARD_CHANNEL).setSmallIcon(R.drawable.ic_ada_notification)
+            .setContentTitle("Hello Ada").setContentText("I heard you. Tap to open ADA.").setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC).setAutoCancel(true).setTimeoutAfter(15_000)
+            .setContentIntent(PendingIntent.getActivity(this,HEARD,OpenAda.intent(this),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)).build())
+    }
+
+    private fun stopListening(reason: String, key: Long?=null, revokeGrant: Boolean=true, stopService: Boolean=true) {
         if(key!=null && key!=generation) return
         val previousLease = lease
-        generation++; running.set(false); lease=null; mutable.value=message
+        val message = if(running.get() && reason.startsWith("Not armed") && previousLease?.let { WakeAuthority.expired(it) }==true)
+            UNREACHABLE else reason
+        generation++; running.set(false); lease=null; publicCue=null; mutable.value=message
         if (revokeGrant && previousLease != null) WakeAuthority.revokeLease(previousLease)
         guardJob?.cancel(); guardJob = null
         network?.let { callback ->
@@ -380,10 +436,7 @@ class HelloAdaService : Service() {
         cpu?.let { if(it.isHeld) it.release() }; cpu=null
         VoiceAudioCoordinator.unregisterWake(this)
         if(stopService) {
-            if(message==GAVE_UP) getSystemService(NotificationManager::class.java).notify(NOTIFICATION+1,
-                NotificationCompat.Builder(this,CHANNEL).setSmallIcon(R.drawable.ic_ada_notification).setContentTitle("Hello Ada")
-                    .setContentText(GAVE_UP).setVisibility(NotificationCompat.VISIBILITY_PUBLIC).setAutoCancel(true)
-                    .setContentIntent(PendingIntent.getActivity(this,3203,Intent(this,MainActivity::class.java),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)).build())
+            if(message in UNEXPECTED) HelloAdaOffNotice.post(this,message)
             stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(lastStartId)
         }
     }

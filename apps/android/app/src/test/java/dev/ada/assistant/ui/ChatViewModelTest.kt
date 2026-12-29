@@ -264,6 +264,30 @@ class ChatViewModelTest {
         assertEquals(listOf(fresh.pending().body),api.sent)
     }
 
+    @Test fun openingAdaIsEnoughToReArmHelloAdaAndAnOutageDoesNotEndIt()=runTest {
+        val store=MemorySessionStore(); val api=ChatApiMock(store)
+        val vm=ChatViewModel(api,store,true,pollDelaysMs=listOf(0))
+        val wake=dev.ada.assistant.audio.WakeAuthority
+        try {
+            var allowed:Boolean?=null
+            vm.armHelloAda {allowed=it}; advanceUntilIdle()
+            assertEquals("Signed out cannot arm",false,allowed); assertNull(wake.current())
+            vm.connect("http://localhost:8000","synthetic-test-token"); advanceUntilIdle()
+            assertNull(vm.state.value.conversation)
+            vm.armHelloAda {allowed=it}; advanceUntilIdle()
+            assertEquals(true,allowed)
+            val grant=wake.current()!!
+            assertEquals(conversation.id,grant.conversation); assertEquals(conversation.scope_id,grant.scope)
+            api.meCall={ApiResult.Failure(ApiFailure.Unreachable)}
+            vm.restore(); advanceUntilIdle()
+            assertEquals("Server offline",vm.state.value.connectionBanner)
+            assertEquals("The verified grant lasts until its own expiry",grant.leaseId,wake.current()?.leaseId)
+            api.meCall={ApiResult.Failure(ApiFailure.Unauthorized)}
+            vm.restore(); advanceUntilIdle()
+            assertNull("A rejected session still ends listening",wake.listener())
+        } finally {wake.revoke()}
+    }
+
     @Test fun spokenRecoveryNeverRetriesOrRelabelsWhenMissing()=runTest {
         val (vm,api,store)=ready(streaming=true,spoken=true)
         val wake=dev.ada.assistant.audio.WakeAuthority

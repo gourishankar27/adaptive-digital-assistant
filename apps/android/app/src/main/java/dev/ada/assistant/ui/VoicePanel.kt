@@ -28,16 +28,9 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ada.assistant.data.*
 import java.util.UUID
-import android.os.Build
-import androidx.core.content.ContextCompat
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import android.content.Context
 import android.os.PowerManager
-import androidx.lifecycle.LifecycleEventObserver
 import dev.ada.assistant.audio.HelloAdaService
-import dev.ada.assistant.audio.WakeArmInputs
-import dev.ada.assistant.audio.WakeArmPolicy
 import dev.ada.assistant.audio.WakeAuthority
 import dev.ada.assistant.audio.WakePreference
 import dev.ada.assistant.audio.WakeProfile
@@ -59,7 +52,6 @@ import dev.ada.assistant.audio.WakeProfile
             catch (_: Exception) { vm.voice.discard() }
         }
     }
-    HelloAdaAutoArm(vm, state, chat)
     MicButton(onClick = {
         when {
             state.phase == VoicePhase.Recording -> vm.voice.stopCapture()
@@ -233,7 +225,8 @@ import dev.ada.assistant.audio.WakeProfile
                 }
             },Modifier.testTag("voice-always-listen"),enabled=!state.modelWork,switch=true)
             Text(wakeStatus,modifier=Modifier.testTag("voice-wake-status"))
-            Text("Hello Ada listens on this phone with a small local keyword model, including when the screen is off or locked. No audio is saved or sent. When it hears you it vibrates and offers Open ADA; unlock before recording or private access. ADA's own recording and playback pause it, and it resumes afterwards. With this switch on, opening ADA turns it back on, including after a reboot (tap the notification) or a conversation switch. Sign-out, a rejected session or five consecutive microphone faults stop listening. The Stop listening action also turns off automatic re-arm.",style=MaterialTheme.typography.bodySmall)
+            if(alwaysListen) HelloAdaOpenPermission()
+            Text("Hello Ada listens on this phone with a small local keyword model, including when the screen is off or locked. No audio is saved or sent. When it hears you it vibrates. On an unlocked phone it also opens ADA; on a locked phone it only vibrates. ADA's own recording and playback pause it, and it resumes afterwards. With this switch on, opening ADA turns it back on, including after a reboot (tap the notification) or a conversation switch. Sign-out, a rejected session, a server that stays unreachable or five consecutive microphone faults stop listening, and ADA tells you when that happens. The Stop listening action also turns off automatic re-arm.",style=MaterialTheme.typography.bodySmall)
             if(alwaysListen && context.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName)==false) {
                 Text("Some phones may stop listening to save battery. Measure with your normal settings before considering any change.",style=MaterialTheme.typography.bodySmall,modifier=Modifier.testTag("voice-battery-hint"))
                 AdaOutlinedButton(onClick={
@@ -265,65 +258,6 @@ import dev.ada.assistant.audio.WakeProfile
     }
     if (discardDraft) AdaConfirmation("Discard this voice draft?", "This removes the saved transcript review from this device. It does not cancel a submitted message or delete server history.", "Discard draft", { discardDraft = false }, { discardDraft = false; vm.voice.discard() }, "voice-discard")
 
-}
-
-private fun helloAdaPermissions() = buildList {
-    add(Manifest.permission.RECORD_AUDIO)
-    if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
-}
-
-private fun helloAdaPermissionsGranted(context: Context) =
-    helloAdaPermissions().all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
-
-private fun Context.cancelHelloAdaRestoreNotice() {
-    getSystemService(android.app.NotificationManager::class.java)?.cancel(dev.ada.assistant.audio.BootReceiver.NOTIFICATION)
-}
-
-/** Fresh owner/conversation check, then the visible-start microphone service. */
-private fun startHelloAda(context: Context, vm: ChatViewModel, lifecycle: Lifecycle) {
-    if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
-    vm.armHelloAda(WakePreference(context).offlineEnabled) { allowed ->
-        if (allowed && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-            try { ContextCompat.startForegroundService(context, Intent(context, HelloAdaService::class.java)) }
-            catch (_: Exception) { WakeAuthority.revoke() }
-        } else WakeAuthority.revoke()
-    }
-}
-
-/** With the switch on, re-arms once per app resume and conversation while ADA is open. */
-@Composable private fun HelloAdaAutoArm(vm: ChatViewModel, state: VoiceState, chat: ChatState) {
-    val context = LocalContext.current
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val switchOn by remember { WakePreference(context).enabled }.collectAsStateWithLifecycle()
-    val wakeStatus by HelloAdaService.status.collectAsStateWithLifecycle()
-    var resumes by remember { mutableIntStateOf(0) }
-    var resumed by remember { mutableStateOf(false) }
-    DisposableEffect(lifecycle) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) { resumes++; resumed = true }
-            else if (event == Lifecycle.Event.ON_PAUSE) resumed = false
-        }
-        lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer) }
-    }
-    // Verifying or reinstalling speech files revokes the wake; finishing that is a new view too.
-    var modelRuns by remember { mutableIntStateOf(0) }
-    LaunchedEffect(state.modelWork) { if (!state.modelWork) modelRuns++ }
-    var attempted by remember { mutableStateOf<Triple<Int, Int, UUID?>?>(null) }
-    val view = Triple(resumes, modelRuns, chat.conversation?.id)
-    val busy = chat.pending != null || vm.voice.captureActive || state.modelWork
-    LaunchedEffect(switchOn, resumed, view, wakeStatus, busy, state.localModelsInstalled) {
-        val inputs = WakeArmInputs(
-            switchOn = switchOn, resumed = resumed, conversationOpen = chat.conversation != null,
-            modelsInstalled = state.localModelsInstalled, permissionsGranted = helloAdaPermissionsGranted(context),
-            grantActive = WakeAuthority.listener() != null, audioOrRequestBusy = busy, attemptedForThisView = attempted == view,
-        )
-        if (WakeArmPolicy.shouldAutoArm(inputs)) {
-            attempted = view
-            context.cancelHelloAdaRestoreNotice()
-            startHelloAda(context, vm, lifecycle)
-        }
-    }
 }
 
 private fun speechAvailabilityLabel(value: SpeechAvailability) = when (value) {
