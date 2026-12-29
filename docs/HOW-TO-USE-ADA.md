@@ -1,5 +1,7 @@
 # How to use ADA 1.0 — laptop and Android
 
+> These instructions describe the earlier personal candidate. For the Phases 33–50 branch use the [isolated setup rehearsal](release/SETUP.md) and [current model decision record](release/MODELS.md). Do not apply historical head numbers, installation examples or service checks to a live deployment.
+
 Current private personal baseline,24 October2026: application1.0.0, Android code 28,
 API v1, database 0022, journal 19 and backup-v8. [Old walkthroughs](archive/README.md)
 are historical. This is the current setup guide.

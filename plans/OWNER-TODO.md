@@ -509,6 +509,8 @@ These switches remain off. Permission to test with fixtures does not enable them
 
 ## Setup only I can do
 
+- Phase 49 B — independent rehearsal only. Use the [isolated developer guide](../docs/release/SETUP.md) on a clean Windows account with its own test credentials, a validation emulator, an isolated PostgreSQL instance and matching tools. Keep every live model setting unchanged unless a future [operator review](../docs/release/MODELS.md) qualifies a candidate.
+
 - Phase 49 A — keep distribution on hold. Review historical identifiers and tags privately, including older copies. Before any later public work, verify contributor and asset rights, component notices, biometric and health restrictions, and reporting contacts in the [release inventory](../docs/release/RIGHTS.md). No license, account settings, public history or signing changes were made.
 
 - Phase 47 A — the Phase 34 isolated service gate also blocks image measurements. Keep vision off. In a later authorized validation session only, follow [the synthetic scene protocol](../docs/VISION.md#existing-model-gate) on the verified existing package before enabling any image model. Do not substitute a live endpoint.

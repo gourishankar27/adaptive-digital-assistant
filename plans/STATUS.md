@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 49 B · built and checked
+
+Documented isolated source setup, authentication, origin and validation APK checks, upgrade, recovery and offboarding. Operator-only model worksheet records the no-winner result. Marked the older installation guide as historical.
+Fresh pinned Windows venv, pip check, empty SQLite upgrade and schema check 0024, doctor, CLI help, three release tests, readiness and access smoke passed. Independent Windows account, interactive credentials, native PostgreSQL, emulator, model comparison and actual rollback.
+
 ## 2026-12-29 · Phase 49 A · built and checked
 
 Created a private distribution review and offline lock coverage check. Corrected the Android journal maximum in release inventory from 22 to 23 and made TLS documentation paths portable. No version bump, license choice or publishing.

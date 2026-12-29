@@ -5507,3 +5507,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Pre-correction tracked audit covered 1107 files and 3069 historical blobs. Prior identifiers appear in history and the tag, absent from the current tree. Two documents had profile-path examples. One private key marker was an incomplete refusal fixture. No known provider token pattern found. Inventory drift, release status, license field, missing entries and version metadata checked.
 - Pattern scanning cannot certify a clean release. No real values, account details, private paths or tag rewrites recorded. No distribution decision. Recheck rights against actual packages. No artifacts staged.
 - Next checkpoint — 49 B.
+
+### 2026-12-29 — Phase 49 B — Rehearse clean local setup and document the operator model gate
+
+- Documented isolated source setup, authentication, origin and validation APK checks, upgrade, recovery and offboarding. Operator-only model worksheet records the no-winner result. Marked the older installation guide as historical.
+- Documentation only. No new adapter, selector, model pull, API or database change. Test provider remains explicit. No active service was started or changed.
+- Materialized a fresh tracked checkout, new Python 3.12.10 environment and 43 applicable locked wheels on Windows 10.0.26300. Doctor, migrations and health passed. Unauthenticated access rejected, synthetic bootstrap token stayed in memory, authorized capabilities confirmed. Removed the bootstrap database. Checked 24 local links and 11 config fields. PostgreSQL 18.6 client, Java 21.0.12.1, Node 24.12.0 and npm 11.6.2 identified.
+- The same Windows account ran these checks. Browser integration, interactive password entry, emulator forwarding and physical checks were not run. A shell worksheet cannot qualify an installed model.
+- Next checkpoint — 49 C.
