@@ -2,10 +2,19 @@
 
 [Run instructions](CODEX-RUN.md) · [Owner checklist](OWNER-TODO.md) · [Work log](WORKLOG.md)
 
-Each checkpoint links to its specification. A dash marks outstanding work during
-the run. Only a completed row has a status. Commit subjects are unique local
-references until their hashes can be recorded in the next commit. A passing
-build does not establish a phone result or enable an optional feature.
+All 65 rows link to their specification and identify one local checkpoint commit. Earlier rows describe their own test point. Later integration evidence supersedes intermediate dependencies. A host build cannot establish a device result or turn on an optional feature.
+
+| Disposition | Count |
+|---|---:|
+| built and checked | 17 |
+| built, phone test pending | 40 |
+| built, switched off, needs my decision | 4 |
+| blocked | 3 |
+| not built by design | 1 |
+
+Three pending decisions cover four rows. Automatic storage spans two source types. The other decisions cover notifications and voice mood. The blockers are emulator acceptance in 33 D, model comparison in 34 A and model vision in 47 A. Native PostgreSQL and browser checks are additional gates across affected rows. The automation policy denied the isolated service and emulator launches. No permission bypass or physical substitution was attempted.
+
+The last checkpoint's suite measures the feature tree. The final verification uses the subsequent documentation commit and separate detached checkouts, with a local report keyed to its exact hash. This avoids claiming a final result in the commit that still needs testing.
 
 | Checkpoint | Scope | Status | Commit | Checks run | Pending |
 |---|---|---|---|---|---|
@@ -73,4 +82,4 @@ build does not establish a phone result or enable an optional feature.
 | [49 C](phase-49-release-and-model-choice.md) | Demo and commercial boundary | built and checked | `c07a082` | Clean tour passed ten scenes in 8.76 s. Full pytest 1080 passed and 825 skipped. Two Android profiles 436 JVM tests each plus lint and APKs, 73 web tests, contracts, types, build and Ruff passed | Independent installation, actual pairing, private reporting contact, legal clearance, dedicated PostgreSQL and browser acceptance. |
 | [50 A](phase-50-desk-robot.md) | Simulate the experience | built and checked | `ce1a870` | 23 pytest cases passed after the red run, Ruff clean. Hidden Tk 8.6.15 drawing, control and Escape binding checks passed | Interactive distraction assessment only. No physical activation. |
 | [50 B](phase-50-desk-robot.md) | Prove the safety boundary before movement | built and checked | `3884edb` | 9 fault tests red then 32 combined passes. Hidden Tk controls, deterministic traces, Ruff and fixture collection checked | Every physical hazard remains open and outside scope. |
-| [50 C](phase-50-desk-robot.md) | Add optional expression | built and checked | `Phase 50 C:` | 59 simulator passes and hidden Tk checks. Full Python 1139 passed, 825 skipped. Each Android profile 436 JVM passes plus APKs and lint. Web 73 passed plus contracts, types, lint, build and Ruff | Dedicated PostgreSQL, dependent browser and emulator gates remain unavailable. Physical robot excluded. |
+| [50 C](phase-50-desk-robot.md) | Add optional expression | built and checked | `f097ae7` | 59 simulator passes and hidden Tk checks. Full Python 1139 passed, 825 skipped. Each Android profile 436 JVM passes plus APKs and lint. Web 73 passed plus contracts, types, lint, build and Ruff | Dedicated PostgreSQL, dependent browser and emulator gates remain unavailable. Physical robot excluded. |

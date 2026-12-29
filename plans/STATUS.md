@@ -1,5 +1,11 @@
 # Phase status
 
+## Development run through Phase 50
+
+The [checkpoint ledger](RUN-PROGRESS.md) contains 65 local checkpoint commits in order. See [owner follow-up](OWNER-TODO.md) for physical testing, setup and the three switches needing decisions. The host run is an isolated developer evaluation. No live migration, real account, personal phone, model switch, distribution or deployment. Historical private baseline results below remain dated.
+
+Automatic approval review blocked isolated PostgreSQL setup and startup, emulator startup, an isolated inference service and cleanup of one interrupted synthetic temporary directory. The stated reason was a policy block with no further detail. Native PostgreSQL, dependent browser integration, device interactions, target latency and model selection remain unverified. The SQLite transport drill cannot certify PostgreSQL recovery. The acoustic comparison accepted a replay. Private speech remains withheld. The separate desk simulator does not authorize hardware.
+
 ## 2026-12-29 · Phase 50 C · built and checked
 
 The virtual head stays still without an affirmative synthetic decision and private Home context. Consent permits one of two optional eye shapes. Noise returns neutral. A context change drops the session. Production controls are unaffected.

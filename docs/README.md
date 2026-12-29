@@ -1,7 +1,17 @@
 # ADA documentation
 
-Use this index for the current private1.0 baseline. Feature guides retain dated
-implementation evidence; current setup/version facts come from the first two links.
+## Phases 33–50
+
+Begin with the [isolated setup](release/SETUP.md), [demo](release/DEMO.md), [compatibility matrix](release/REVIEW.md) and [checkpoint evidence](../plans/RUN-PROGRESS.md). The personal candidate guides below retain earlier acceptance results. Keep validation and personal installations separate.
+
+| Area | Development guides |
+|---|---|
+| Local reasoning and speech | [Model evidence](LOCAL-COMPARISON.md), [laptop speech](LAPTOP-SPEECH.md), [Windows client](../apps/desktop-voice/README.md) |
+| Personal history | [Goal coaching](COACHING.md), [journal](JOURNAL.md), [observations](OBSERVATIONS.md), [life search and recaps](LIFE.md) |
+| Connected actions | [Calendar and Gmail](GOOGLE-CALENDAR.md), [Windows and project tools](WINDOWS-ACTIONS.md) |
+| Contact and privacy | [Modes, focus and outreach](OUTREACH.md), [acoustic and watch experiments](PERSONAL.md) |
+| Guided tasks | [Study, code and debate](STUDY.md), [on-demand images](VISION.md) |
+| Distribution and independent simulator | [Rights inventory](release/RIGHTS.md), [virtual desk](../apps/desk-simulator/README.md) |
 
 ## Setup and operation
 

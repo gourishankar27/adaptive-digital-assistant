@@ -5,7 +5,7 @@
 Start with the [consolidated roadmap](ROADMAP.md) for the 35 feature decisions,
 rule changes, architecture and build order. The [source audit](roadmap-evidence.md)
 explains what exists, what the tests cover and which checks remain open.
-All 18 specifications are planning documents. No implementation is implied.
+The 18 specifications describe intent. Use [checkpoint results](RUN-PROGRESS.md), the [owner checklist](OWNER-TODO.md) and the [run instructions](CODEX-RUN.md) to distinguish the local implementation from its remaining acceptance gates.
 
 | Phase | Specification | Required first |
 |---|---|---|
@@ -26,7 +26,7 @@ All 18 specifications are planning documents. No implementation is implied.
 | 47 | [One-shot vision](phase-47-on-demand-vision.md) | 34 and 40, 36 for memory, 42 for desktop capture |
 | 48 | [People, search and recaps](phase-48-people-life-search-and-recaps.md) | 36 and eligible history, 41 for proactive delivery |
 | 49 | [Release and model choice](phase-49-release-and-model-choice.md) | Selected tested subset and license review |
-| 50 | [Desk robot](phase-50-desk-robot.md) | Separate hardware scope after software stabilization |
+| 50 | [Desk robot](phase-50-desk-robot.md) | Separate simulation only. Hardware excluded |
 
 Use [STATUS](STATUS.md) and [WORKLOG](WORKLOG.md) for validation provenance.
 The [version 1 archive](version1_plan/) preserves the earlier phase numbering.

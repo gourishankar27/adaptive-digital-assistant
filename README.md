@@ -1,10 +1,8 @@
-# ADA 1.0 — private personal baseline
+# ADA · private development branch
 
-ADA runs on your Windows laptop with an Android client. Chat and owned memory
-use authenticated ADA APIs; optional speech recognition and playback run locally
-on the phone. This is your private v1.0.0 release candidate, not a public release.
+The Windows host owns the assistant and memory. Android and the Windows client use authenticated ADA APIs. Start with the [isolated setup](docs/release/SETUP.md) and [fictional demo](docs/release/DEMO.md). The [desk simulator](apps/desk-simulator/README.md) runs separately with no device connection.
 
-**Start here: [laptop setup, Android build/install and everyday use](docs/HOW-TO-USE-ADA.md).**
+**Validation only.** Keep this branch away from personal installations and data. The [checkpoint results](plans/RUN-PROGRESS.md) distinguish checked software from unverified device, database and inference behavior. Follow the [owner checklist](plans/OWNER-TODO.md) for the remaining gates. The release label still identifies the private baseline. Publication remains [on hold](docs/release/RIGHTS.md).
 
 - [Documentation index](docs/README.md)
 - [v1.0 release scope and signing](docs/RELEASE-READINESS.md)
@@ -19,14 +17,18 @@ on the phone. This is your private v1.0.0 release candidate, not a public releas
 | Personal release |1.0.0 candidate |
 | Android version code |28 |
 | API protocol |v1 — unchanged |
-| Database migration |0022 —77 tables |
-| Encrypted Android journal |19; older readers retained |
-| Encrypted backup |v8; older supported formats retained |
+| Database migration | 0024 with 80 application tables |
+| Encrypted Android journal | Up to 23, with older readers retained |
+| Encrypted backup | v9 database-only and v10 managed, with [historical compatibility](docs/release/REVIEW.md#compatibility-and-recovery) |
 
 Application version1.0 does not rename the API, migrations or journal versions.
 Existing accounts, source trust, request IDs, snapshots and completed replay remain.
 
-## Choose the right Android build
+## Historical personal installation
+
+The commands below describe the earlier private candidate. For this branch use the separate application IDs and test fixtures in the [developer guide](docs/release/SETUP.md). Never run the personal start or installation commands against validation data or use a personal database for rehearsal.
+
+### Choose the right Android build
 
 ```powershell
 # From the repository root; one-time public model preparation.
@@ -47,7 +49,7 @@ redistribution/device gates are open. Private voice is experimental: enable
 **Long-form local recording** explicitly and inspect the recording-mode label.
 The ordinary Android recognizer can stop on pauses and retains its60s limit.
 
-## Laptop daily start
+### Laptop daily start
 
 With Docker/PostgreSQL and Ollama running, use two PowerShell windows from the
 repository root:
@@ -68,9 +70,9 @@ Android uses `https://ada.your-tailnet.ts.net`; the dashboard is at
 `ada.your-tailnet.ts.net` is a placeholder; run `tailscale serve status` on the laptop
 to see the real address. The [guide](docs/HOW-TO-USE-ADA.md) explains checks and first-time configuration.
 
-## Release boundary
+### Historical release boundary
 
-Host checks pass; remaining S24 FE long-microphone, post-fix locked-wake, lifecycle,
+The earlier candidate passed its host checks. The remaining S24 FE long-microphone, post-fix locked-wake, lifecycle,
 accessibility and extended resource checks were deferred by the owner. Native
 speech distribution review also remains open. Optional research/PDF/automation
 features retain their separate configuration and consent gates. Text-generation
@@ -79,4 +81,4 @@ on the phone remains disabled after quality trials; OCR is off.
 Historical phase summaries and old setup commands moved to
 [the archive](docs/archive/README.md). Historical validation evidence is preserved
 in plans/STATUS.md and plans/WORKLOG.md. No public publication is implied by this
-version label. Future development starts after the private installation review.
+version label.

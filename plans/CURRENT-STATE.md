@@ -1,5 +1,9 @@
 # Current ADA baseline
 
+For the Phases 33–50 development branch use the [checkpoint record](RUN-PROGRESS.md), [owner checklist](OWNER-TODO.md) and [isolated setup](../docs/release/SETUP.md). The schema head is 0024, the managed archive is v10 and the Android session reader supports versions up to 23. These are source facts. No personal installation or data was upgraded.
+
+## Earlier baseline
+
 The [28 December roadmap](ROADMAP.md) and [source audit](roadmap-evidence.md)
 describe proposed work after the current source. Phase 33.1 has local evidence
 and pending device checks. Phase 19B is terminal-only. See [status](STATUS.md)
