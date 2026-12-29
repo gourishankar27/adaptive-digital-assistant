@@ -10339,7 +10339,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Review"
+                  "$ref": "#/components/schemas/Review-Output"
                 }
               }
             }
@@ -10490,7 +10490,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Receipt"
+                  "$ref": "#/components/schemas/ada__journal_contracts__Receipt"
                 }
               }
             }
@@ -10641,7 +10641,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Receipt"
+                  "$ref": "#/components/schemas/ada__journal_contracts__Receipt"
                 }
               }
             }
@@ -10937,7 +10937,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Receipt"
+                  "$ref": "#/components/schemas/ada__journal_contracts__Receipt"
                 }
               }
             }
@@ -11410,7 +11410,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Observation"
+                  "$ref": "#/components/schemas/ada__private_history__Observation"
                 }
               }
             }
@@ -27917,6 +27917,819 @@
         }
       }
     },
+    "/v1/scopes/{scope_id}/observations/{source}/access": {
+      "get": {
+        "tags": [
+          "observations"
+        ],
+        "summary": "Read Observation Access",
+        "operationId": "read_observation_access_v1_scopes__scope_id__observations__source__access_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Scope Id"
+            }
+          },
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "sleep",
+                "steps",
+                "heart"
+              ],
+              "type": "string",
+              "title": "Source"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Panel"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sanitized validation issues or error code; input is omitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorOutput"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "observations"
+        ],
+        "summary": "Set Observation Access",
+        "operationId": "set_observation_access_v1_scopes__scope_id__observations__source__access_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Scope Id"
+            }
+          },
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "sleep",
+                "steps",
+                "heart"
+              ],
+              "type": "string",
+              "title": "Source"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Choice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Panel"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sanitized validation issues or error code; input is omitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorOutput"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/scopes/{scope_id}/observations/{source}/sync": {
+      "post": {
+        "tags": [
+          "observations"
+        ],
+        "summary": "Sync Observations",
+        "operationId": "sync_observations_v1_scopes__scope_id__observations__source__sync_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Scope Id"
+            }
+          },
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "sleep",
+                "steps",
+                "heart"
+              ],
+              "type": "string",
+              "title": "Source"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Batch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ada__observations__Receipt"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sanitized validation issues or error code; input is omitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorOutput"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/scopes/{scope_id}/observations/{source}/review": {
+      "post": {
+        "tags": [
+          "observations"
+        ],
+        "summary": "Review Observation",
+        "operationId": "review_observation_v1_scopes__scope_id__observations__source__review_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Scope Id"
+            }
+          },
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "sleep",
+                "steps",
+                "heart"
+              ],
+              "type": "string",
+              "title": "Source"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Review-Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ada__observations__Receipt"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sanitized validation issues or error code; input is omitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorOutput"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/scopes/{scope_id}/observations/{source}/timeline": {
+      "post": {
+        "tags": [
+          "observations"
+        ],
+        "summary": "Observation Timeline",
+        "operationId": "observation_timeline_v1_scopes__scope_id__observations__source__timeline_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Scope Id"
+            }
+          },
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "sleep",
+                "steps",
+                "heart"
+              ],
+              "type": "string",
+              "title": "Source"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Query"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Timeline"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sanitized validation issues or error code; input is omitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorOutput"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/scopes/{scope_id}/wake-lease": {
       "post": {
         "tags": [
@@ -34213,6 +35026,113 @@
         ],
         "title": "AuthAcknowledgement"
       },
+      "Batch": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          },
+          "expected_epoch": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Epoch"
+          },
+          "expected_sequence": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Sequence"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Revision"
+          },
+          "origin": {
+            "type": "string",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_.]{1,150}$",
+            "title": "Origin"
+          },
+          "start": {
+            "type": "integer",
+            "maximum": 4102444800000.0,
+            "minimum": 0.0,
+            "format": "int64",
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "maximum": 4102444800000.0,
+            "minimum": 0.0,
+            "format": "int64",
+            "title": "End"
+          },
+          "cursor_revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cursor Revision"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 8192,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Reading"
+            },
+            "type": "array",
+            "maxItems": 32,
+            "title": "Items"
+          },
+          "reviewed_ids": {
+            "items": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_.:-]{1,120}$"
+            },
+            "type": "array",
+            "maxItems": 32,
+            "title": "Reviewed Ids"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "reviewed",
+              "automatic"
+            ],
+            "title": "Mode"
+          },
+          "backfill": {
+            "type": "boolean",
+            "title": "Backfill",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "expected_epoch",
+          "expected_sequence",
+          "expected_revision",
+          "origin",
+          "start",
+          "end",
+          "cursor_revision",
+          "items",
+          "reviewed_ids",
+          "mode"
+        ],
+        "title": "Batch"
+      },
       "Binding": {
         "properties": {
           "version": {
@@ -34541,6 +35461,16 @@
             "type": "string",
             "title": "Playback Protocol",
             "default": "disabled"
+          },
+          "observation_protocol": {
+            "type": "string",
+            "title": "Observation Protocol",
+            "default": "disabled"
+          },
+          "automatic_observations": {
+            "type": "boolean",
+            "title": "Automatic Observations",
+            "default": false
           },
           "hands_free_voice": {
             "type": "string",
@@ -35063,6 +35993,74 @@
           "content"
         ],
         "title": "ChatInput"
+      },
+      "Choice": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          },
+          "expected_epoch": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Epoch"
+          },
+          "expected_sequence": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Sequence"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Revision"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "retention_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 36500.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retention Days"
+          },
+          "review": {
+            "type": "string",
+            "const": "confirm",
+            "title": "Review"
+          },
+          "origin": {
+            "type": "string",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_.]{1,150}$",
+            "title": "Origin"
+          },
+          "automatic": {
+            "type": "boolean",
+            "title": "Automatic",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "expected_epoch",
+          "expected_sequence",
+          "expected_revision",
+          "enabled",
+          "review",
+          "origin"
+        ],
+        "title": "Choice"
       },
       "CitationOutput": {
         "properties": {
@@ -36230,6 +37228,55 @@
           "created_at"
         ],
         "title": "ConversationOutput"
+      },
+      "Correction": {
+        "properties": {
+          "wake": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 4102444800000.0,
+                "minimum": 0.0,
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wake"
+          },
+          "out_of_bed": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 4102444800000.0,
+                "minimum": 0.0,
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Out Of Bed"
+          },
+          "alarm": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 4102444800000.0,
+                "minimum": 0.0,
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alarm"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Correction"
       },
       "CredentialInput": {
         "properties": {
@@ -39754,7 +40801,7 @@
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/Observation"
+              "$ref": "#/components/schemas/ada__private_history__Observation"
             },
             "type": "array",
             "title": "Items"
@@ -41016,110 +42063,6 @@
         ],
         "title": "NoteInput"
       },
-      "Observation": {
-        "properties": {
-          "record_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Record Id"
-          },
-          "source": {
-            "type": "string",
-            "enum": [
-              "notes",
-              "objects",
-              "people",
-              "journal_index",
-              "vocabulary"
-            ],
-            "title": "Source"
-          },
-          "observed_at": {
-            "type": "integer",
-            "maximum": 253402300799999.0,
-            "minimum": 0.0,
-            "title": "Observed At"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "text": {
-            "type": "string",
-            "title": "Text"
-          },
-          "aliases": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Aliases"
-          },
-          "subject_ids": {
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "type": "array",
-            "title": "Subject Ids"
-          },
-          "parent_ids": {
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "type": "array",
-            "title": "Parent Ids"
-          },
-          "reviewed": {
-            "type": "boolean",
-            "const": true,
-            "title": "Reviewed",
-            "default": true
-          },
-          "expires_at": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expires At"
-          },
-          "uncertainty": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Uncertainty"
-          },
-          "revision": {
-            "type": "integer",
-            "title": "Revision"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "record_id",
-          "source",
-          "observed_at",
-          "title",
-          "text",
-          "aliases",
-          "subject_ids",
-          "parent_ids",
-          "expires_at",
-          "revision"
-        ],
-        "title": "Observation"
-      },
       "ObservationWrite": {
         "properties": {
           "operation_id": {
@@ -41312,6 +42255,127 @@
           "more"
         ],
         "title": "Page"
+      },
+      "Panel": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "scope_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Scope Id"
+          },
+          "epoch": {
+            "type": "integer",
+            "title": "Epoch"
+          },
+          "sequence": {
+            "type": "integer",
+            "title": "Sequence"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "retention_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retention Days"
+          },
+          "warning": {
+            "type": "string",
+            "title": "Warning"
+          },
+          "last_operation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Operation"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          },
+          "automatic": {
+            "type": "boolean",
+            "title": "Automatic",
+            "default": false
+          },
+          "cursor_revision": {
+            "type": "integer",
+            "title": "Cursor Revision",
+            "default": 0
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 8192,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "last_sync": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 4102444800000.0,
+                "minimum": 0.0,
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sync"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "source",
+          "scope_id",
+          "epoch",
+          "sequence",
+          "revision",
+          "enabled",
+          "warning"
+        ],
+        "title": "Panel"
       },
       "PasswordChangeInput": {
         "properties": {
@@ -42174,6 +43238,160 @@
         ],
         "title": "QualityContextOutput"
       },
+      "Query": {
+        "properties": {
+          "start": {
+            "type": "integer",
+            "maximum": 4102444800000.0,
+            "minimum": 0.0,
+            "format": "int64",
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "maximum": 4102444800000.0,
+            "minimum": 0.0,
+            "format": "int64",
+            "title": "End"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Offset",
+            "default": 0
+          },
+          "manage": {
+            "type": "boolean",
+            "title": "Manage",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "Query"
+      },
+      "Reading": {
+        "properties": {
+          "external_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_.:-]{1,120}$",
+            "title": "External Id"
+          },
+          "source_version": {
+            "type": "integer",
+            "maximum": 4102444800000.0,
+            "minimum": 0.0,
+            "format": "int64",
+            "title": "Source Version"
+          },
+          "deleted": {
+            "type": "boolean",
+            "title": "Deleted",
+            "default": false
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 4102444800000.0,
+                "minimum": 0.0,
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 4102444800000.0,
+                "minimum": 0.0,
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "offset": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1080.0,
+                "minimum": -1080.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offset"
+          },
+          "end_offset": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1080.0,
+                "minimum": -1080.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Offset"
+          },
+          "quality": {
+            "type": "string",
+            "enum": [
+              "observed",
+              "manual",
+              "unknown"
+            ],
+            "title": "Quality",
+            "default": "unknown"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "sample_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "external_id",
+          "source_version"
+        ],
+        "title": "Reading"
+      },
       "ReadyOutput": {
         "properties": {
           "status": {
@@ -42225,71 +43443,6 @@
           "elapsed_ms"
         ],
         "title": "RebuildOutput"
-      },
-      "Receipt": {
-        "properties": {
-          "operation_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Operation Id"
-          },
-          "action": {
-            "type": "string",
-            "enum": [
-              "create",
-              "edit",
-              "delete",
-              "export"
-            ],
-            "title": "Action"
-          },
-          "entry_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entry Id"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "completed",
-              "cancelled"
-            ],
-            "title": "State"
-          },
-          "filename": {
-            "type": "string",
-            "title": "Filename"
-          },
-          "revision": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^[0-9a-f]{64}$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Revision"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "operation_id",
-          "action",
-          "state",
-          "filename"
-        ],
-        "title": "Receipt"
       },
       "RecoverInput": {
         "properties": {
@@ -44318,7 +45471,77 @@
         ],
         "title": "RetrieveInput"
       },
-      "Review": {
+      "Review-Input": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          },
+          "expected_epoch": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Epoch"
+          },
+          "expected_sequence": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Sequence"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Revision"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "delete",
+              "correct"
+            ],
+            "title": "Action"
+          },
+          "record_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Record Id"
+          },
+          "record_revision": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Record Revision"
+          },
+          "correction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Correction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "review": {
+            "type": "string",
+            "const": "confirm",
+            "title": "Review"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "expected_epoch",
+          "expected_sequence",
+          "expected_revision",
+          "action",
+          "record_id",
+          "record_revision",
+          "review"
+        ],
+        "title": "Review"
+      },
+      "Review-Output": {
         "properties": {
           "operation_id": {
             "type": "string",
@@ -46906,6 +48129,86 @@
         ],
         "title": "TimeSelection"
       },
+      "Timeline": {
+        "properties": {
+          "scope_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Scope Id"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "sleep",
+              "steps",
+              "heart"
+            ],
+            "title": "Source"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ada__observations__Observation"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "coverage": {
+            "type": "integer",
+            "title": "Coverage"
+          },
+          "missing_days": {
+            "type": "integer",
+            "title": "Missing Days"
+          },
+          "overlaps": {
+            "type": "integer",
+            "title": "Overlaps"
+          },
+          "sleep_ms": {
+            "type": "integer",
+            "title": "Sleep Ms"
+          },
+          "steps": {
+            "type": "integer",
+            "title": "Steps"
+          },
+          "played_ms": {
+            "type": "integer",
+            "title": "Played Ms"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scope_id",
+          "source",
+          "items",
+          "coverage",
+          "missing_days",
+          "overlaps",
+          "sleep_ms",
+          "steps",
+          "played_ms",
+          "stale",
+          "next_offset"
+        ],
+        "title": "Timeline"
+      },
       "ToolReceiptOutput": {
         "properties": {
           "id": {
@@ -48625,6 +49928,285 @@
           "fields"
         ],
         "title": "WorkWrite"
+      },
+      "ada__journal_contracts__Receipt": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "create",
+              "edit",
+              "delete",
+              "export"
+            ],
+            "title": "Action"
+          },
+          "entry_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Id"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "completed",
+              "cancelled"
+            ],
+            "title": "State"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "action",
+          "state",
+          "filename"
+        ],
+        "title": "Receipt"
+      },
+      "ada__observations__Observation": {
+        "properties": {
+          "record_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Record Id"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "sleep",
+              "steps",
+              "heart"
+            ],
+            "title": "Source"
+          },
+          "origin": {
+            "type": "string",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_.]{1,150}$",
+            "title": "Origin"
+          },
+          "item": {
+            "$ref": "#/components/schemas/Reading"
+          },
+          "correction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Correction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "received_at": {
+            "type": "integer",
+            "maximum": 4102444800000.0,
+            "minimum": 0.0,
+            "format": "int64",
+            "title": "Received At"
+          },
+          "automatic": {
+            "type": "boolean",
+            "title": "Automatic"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "record_id",
+          "revision",
+          "source",
+          "origin",
+          "item",
+          "correction",
+          "received_at",
+          "automatic"
+        ],
+        "title": "Observation"
+      },
+      "ada__observations__Receipt": {
+        "properties": {
+          "scope_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Scope Id"
+          },
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          },
+          "accepted": {
+            "type": "integer",
+            "title": "Accepted"
+          },
+          "unchanged": {
+            "type": "integer",
+            "title": "Unchanged"
+          },
+          "deleted": {
+            "type": "integer",
+            "title": "Deleted"
+          },
+          "sequence": {
+            "type": "integer",
+            "title": "Sequence"
+          },
+          "cursor_revision": {
+            "type": "integer",
+            "title": "Cursor Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scope_id",
+          "operation_id",
+          "accepted",
+          "unchanged",
+          "deleted",
+          "sequence",
+          "cursor_revision"
+        ],
+        "title": "Receipt"
+      },
+      "ada__private_history__Observation": {
+        "properties": {
+          "record_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Record Id"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "notes",
+              "objects",
+              "people",
+              "journal_index",
+              "vocabulary"
+            ],
+            "title": "Source"
+          },
+          "observed_at": {
+            "type": "integer",
+            "maximum": 253402300799999.0,
+            "minimum": 0.0,
+            "title": "Observed At"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Aliases"
+          },
+          "subject_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Subject Ids"
+          },
+          "parent_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Parent Ids"
+          },
+          "reviewed": {
+            "type": "boolean",
+            "const": true,
+            "title": "Reviewed",
+            "default": true
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "uncertainty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uncertainty"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "record_id",
+          "source",
+          "observed_at",
+          "title",
+          "text",
+          "aliases",
+          "subject_ids",
+          "parent_ids",
+          "expires_at",
+          "revision"
+        ],
+        "title": "Observation"
       }
     },
     "securitySchemes": {

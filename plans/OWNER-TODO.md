@@ -203,6 +203,19 @@ Expected — matching conversation and settings, no stale write or background re
 
 Result — ____________________
 
+### 14. Phase 39 A · sleep and activity delay
+
+Build to install — validation Android debug APK on Android 14 or later. Use an isolated account. Enable the observations interface only. Leave automatic intake off.
+
+1. Enable sharing with Health Connect on the phone. Select sleep and the intended source package. Deny permission once, then allow only sleep. Read and review a page. Skip one item.
+2. For seven mornings write down the observed wake time, watch sleep end, time visible in Health Connect and first availability in ADA. Include a nap, an edit, a removal and an overnight offset change where possible.
+3. Grant steps and heart rate separately. Compare a known walk and overlapping phone/watch records. Revoke a permission during review. Turn off a source, review retained copies and delete one.
+4. Compare the same week after reconnection and an explicit restart of the read. Keep erased entries out unless deliberately backfilled.
+
+Expected — no import when denied, separate per-source consent, correct offsets and intervals, no duplicated overlap, no goal judgment from absence, and no recreation after erasure. Record actual delivery delays and coverage.
+
+Result — ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.

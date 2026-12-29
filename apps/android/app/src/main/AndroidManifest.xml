@@ -9,6 +9,9 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.health.READ_SLEEP" />
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <queries>
@@ -29,6 +32,14 @@
             </intent-filter>
         </receiver>
         <service android:name=".edge.NativeDraftService" android:exported="false" android:isolatedProcess="true" android:stopWithTask="true" />
+        <activity android:name=".HealthRationale" android:exported="false" />
+        <activity-alias android:name=".ViewHealthPermissions" android:targetActivity=".HealthRationale"
+            android:exported="true" android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
         <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

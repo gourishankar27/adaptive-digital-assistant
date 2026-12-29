@@ -483,6 +483,10 @@ def create_app(settings=None, provider=None, sessions=None):
     app.include_router(
         stream_router(app.state.streaming, current_user, error_responses, ChatInput, RequestOutput)
     )
+    from ada.observations import Observations, observation_router
+
+    app.state.observations = Observations(app.state.scheduling, settings)
+    app.include_router(observation_router(app.state.observations, current_user, error_responses))
     from ada.spoken import HandsFree, spoken_router
 
     app.state.hands_free = HandsFree(app.state.streaming, app.state.scheduling, settings)
@@ -564,6 +568,11 @@ def create_app(settings=None, provider=None, sessions=None):
             "long_voice_input": "ada-long-reviewed-voice-v1"
             if app.state.streaming.available
             else "unsupported",
+            "observation_protocol": "ada-observations-v1"
+            if settings.observations_enabled
+            else "disabled",
+            "automatic_observations": settings.automatic_observations
+            and settings.observations_enabled,
             "hands_free_voice": "ada-hands-free-v1"
             if settings.hands_free_enabled and app.state.streaming.available
             else "disabled",

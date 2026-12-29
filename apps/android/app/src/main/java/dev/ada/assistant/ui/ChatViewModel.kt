@@ -45,6 +45,7 @@ class ChatViewModel(
         return true
     }
     val privateHistory = PrivateHistoryController(api, viewModelScope) { expire() }
+    val observations = ObservationController(api, viewModelScope) { expire() }
     val journal = JournalController(api, viewModelScope) { expire() }
     val work = WorkController(api, store, viewModelScope) { expire() }
     val edge = EdgeController(api, store, viewModelScope, edgePlatform) { expire() }
@@ -157,6 +158,7 @@ class ChatViewModel(
         val next = mutableState.value
         readAloud.observe(next)
         if (previous == ChatDestination.PrivateHistory && next.destination != previous) privateHistory.clear()
+        if (previous == ChatDestination.Observations && next.destination != previous) observations.clear()
         if (previous == ChatDestination.Journal && next.destination != previous) journal.clear()
         work.observeVisible(next.destination == ChatDestination.Work)
         edge.observeVisible(next.destination == ChatDestination.Edge)
@@ -178,6 +180,7 @@ class ChatViewModel(
         if (!visible) dictation.clear()
         if (!visible) privateHistory.clear()
         if(visible && !foreground) refreshOffline()
+        if (!visible) observations.clear()
         if (!visible) { hideCompanion(); journal.clear() }
         val resumed=visible && !foreground
         sessionRefresh.foreground(this,visible)
@@ -225,7 +228,7 @@ class ChatViewModel(
         proposals.reset()
         agents.reset()
         research.reset()
-        hideCompanion(); curiosity.reset(); curiosityTurns.clear(); scheduling.reset(); reflection.reset(); work.reset(); readAloud.stop(); readAloud.bind(null,false); dictation.bind(null,false); privateHistory.bind(null,false); journal.bind(null, false); edge.reset()
+        hideCompanion(); curiosity.reset(); curiosityTurns.clear(); scheduling.reset(); reflection.reset(); work.reset(); readAloud.stop(); readAloud.bind(null,false); dictation.bind(null,false); privateHistory.bind(null,false); observations.bind(null,false); journal.bind(null, false); edge.reset()
         episodes.reset()
         expression.reset()
         learning.reset()
@@ -514,6 +517,7 @@ class ChatViewModel(
         readAloud.bind(connection,features.playback_protocol==LAPTOP_SPEECH)
         dictation.bind(connection, features.speech_protocol==LAPTOP_SPEECH)
         privateHistory.bind(connection, features.history_protocol == PRIVATE_HISTORY)
+        observations.bind(connection, features.observation_protocol == OBSERVATIONS)
         journal.bind(connection, features.journal_protocol == JOURNAL)
         edge.setVerifiedSession(connection, verified, features)
         episodes.setVerifiedSession(connection, verified, features)
@@ -623,6 +627,7 @@ class ChatViewModel(
         hideCompanion()
         if (destination == ChatDestination.Edge && mutableState.value.capabilities?.device_draft_sync != EDGE_PROTOCOL) return
         if (destination == ChatDestination.PrivateHistory && (!foreground || !(state.value.capabilities?.history_protocol == PRIVATE_HISTORY))) return
+        if (destination == ChatDestination.Observations && (!foreground || !(state.value.capabilities?.observation_protocol == OBSERVATIONS))) return
         if (destination == ChatDestination.Journal && (!foreground || state.value.capabilities?.journal_protocol != JOURNAL)) return
         if (destination == ChatDestination.Work && mutableState.value.capabilities?.work_protocol != WORK_PROTOCOL) return
         if (destination == ChatDestination.Reflection && mutableState.value.capabilities?.reflection_protocol != "ada-reflection-v1") return
@@ -666,7 +671,7 @@ class ChatViewModel(
         ChatDestination.Proposals -> ChatDestination.Memory
         ChatDestination.Research -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
         ChatDestination.Curiosity -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
-        ChatDestination.PrivateHistory, ChatDestination.Journal, ChatDestination.Edge, ChatDestination.Work, ChatDestination.Reflection, ChatDestination.Schedules -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
+        ChatDestination.PrivateHistory, ChatDestination.Observations, ChatDestination.Journal, ChatDestination.Edge, ChatDestination.Work, ChatDestination.Reflection, ChatDestination.Schedules -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
         ChatDestination.Tools -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
         ChatDestination.Episodes -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
         ChatDestination.Sources -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat

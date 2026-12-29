@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 39 A · built, switched off, needs my decision
+
+Separate source/package permissions guard sleep sessions, steps and heart-rate means. Android 14+ pages and per-source change cursors use a seven-day foreground read. Owner-selected readings, corrections and erasure stay separate from automatic collection and from goal claims.
+7 focused Python passed, 9 PostgreSQL skips. Android 3 tests passed, lint and APK passed. Ruff and generated web contract passed. Automatic storage remains off pending decision. Emulator, native PostgreSQL and phone test 14 remain open.
+
 ## 2026-12-28 · Phase 38 D · built, phone test pending
 
 Desktop HTTPS client continues Android chats, reviews work and journal writes, loads scope preferences and recovers replies with the original ID. Native credential storage and lock protection are separate from the server. Optional local dictation and single-wake mode do not record audio to disk.

@@ -4,6 +4,7 @@ import dev.ada.assistant.data.UNREVIEWED
 import dev.ada.assistant.data.HANDS_FREE
 
 import dev.ada.assistant.data.PRIVATE_HISTORY
+import dev.ada.assistant.data.OBSERVATIONS
 import dev.ada.assistant.data.JOURNAL
 import dev.ada.assistant.data.coachRatings
 
@@ -182,6 +183,7 @@ fun ChatApp(vm: ChatViewModel, openSettings: () -> Unit) {
                 ChatDestination.Research -> ResearchScreen(vm.research, state.conversation)
                 ChatDestination.Curiosity -> CuriosityScreen(vm.curiosity, state.conversation, state.profiles.items, vm::openConversation)
                 ChatDestination.PrivateHistory -> PrivateHistoryScreen(vm.privateHistory,state.scopes.items)
+                ChatDestination.Observations -> ObservationScreen(vm.observations,state.scopes.items,state.capabilities?.automatic_observations==true)
                 ChatDestination.Journal -> JournalScreen(vm.journal, state.scopes.items)
                 ChatDestination.Work -> WorkScreen(vm.work, vm::openConversation, { vm.navigate(ChatDestination.Schedules) }, { vm.navigate(ChatDestination.Curiosity) })
                 ChatDestination.Edge -> EdgeScreen(vm.edge)
@@ -948,6 +950,7 @@ private fun AccountSettingsScreen(state: ChatState, vm: ChatViewModel, openSetti
         AdaSettingsGroup("Learning and continuity", "settings-learning") { LearningSettings(vm.learning, state) }
         if (state.capabilities?.curiosity_protocol == "ada-curiosity-v1") AdaTextButton({ vm.navigate(ChatDestination.Curiosity) }, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Questions & curiosity settings") }
         if (state.capabilities?.history_protocol == PRIVATE_HISTORY) AdaTextButton({ vm.navigate(ChatDestination.PrivateHistory) }) { Text("Private history") }
+        if (state.capabilities?.observation_protocol == OBSERVATIONS) AdaTextButton({ vm.navigate(ChatDestination.Observations) }) { Text("Health and listening") }
         if (state.capabilities?.journal_protocol == JOURNAL) AdaTextButton({ vm.navigate(ChatDestination.Journal) }, modifier = Modifier.testTag("settings-journal")) { Text("Journal") }
         if (state.capabilities?.work_protocol == WORK_PROTOCOL) AdaTextButton({ vm.navigate(ChatDestination.Work) }, modifier = Modifier.testTag("settings-work")) { Text("Projects & next actions") }
         if (state.capabilities?.device_draft_sync == EDGE_PROTOCOL) AdaTextButton({ vm.navigate(ChatDestination.Edge) }, modifier = Modifier.testTag("settings-edge")) { Text("Device drafts · study") }

@@ -116,6 +116,14 @@ interface AdaApi {
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun endorseSpeech(c:ConnectionCredential,id:UUID, b:SpokenEndorsement):ApiResult<SourceVersionDto> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun sensorAccess(c:ConnectionCredential,id:UUID, source:String,body:SensorChoice?):ApiResult<SensorAccess> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun sensorTimeline(c:ConnectionCredential,id:UUID, source:String,body:SensorQuery):ApiResult<SensorTimeline> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun sensorSync(c:ConnectionCredential,id:UUID, source:String,body:SensorBatch):ApiResult<SensorReceipt> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun sensorReview(c:ConnectionCredential,id:UUID, source:String,body:SensorReview):ApiResult<SensorReceipt> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =
@@ -294,6 +302,14 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         call(c,"scopes/$id/wake-lease",adaJson.encodeToString(b))
     override suspend fun endorseSpeech(c:ConnectionCredential,id:UUID, b:SpokenEndorsement):ApiResult<SourceVersionDto> =
         call(c,"scopes/$id/spoken-endorsements",adaJson.encodeToString(b))
+    override suspend fun sensorAccess(c:ConnectionCredential,id:UUID, source:String,body:SensorChoice?):ApiResult<SensorAccess> =
+        call(c,"scopes/$id/observations/$source/access",body?.let { adaJson.encodeToString(it) },put=body!=null)
+    override suspend fun sensorTimeline(c:ConnectionCredential,id:UUID, source:String,body:SensorQuery):ApiResult<SensorTimeline> =
+        call(c,"scopes/$id/observations/$source/timeline",adaJson.encodeToString(body))
+    override suspend fun sensorSync(c:ConnectionCredential,id:UUID, source:String,body:SensorBatch):ApiResult<SensorReceipt> =
+        call(c,"scopes/$id/observations/$source/sync",adaJson.encodeToString(body))
+    override suspend fun sensorReview(c:ConnectionCredential,id:UUID, source:String,body:SensorReview):ApiResult<SensorReceipt> =
+        call(c,"scopes/$id/observations/$source/review",adaJson.encodeToString(body))
     override suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         call(c, "scopes/$id/journal/access",body?.let { adaJson.encodeToString(it) },put=body!=null)
     override suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =
