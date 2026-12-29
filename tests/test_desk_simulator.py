@@ -19,7 +19,9 @@ def desk_fixture(monkeypatch):
 
 def start(desk):
     axis = desk.Axis()
+    axis.set_context(desk.Context(mode="home", delivery=True, private_space=True))
     session = axis.arm(0)
+    assert session is not None
     return axis, desk.Frame(session, 1, 0, 2000, 30)
 
 

@@ -2,11 +2,17 @@
 
 import json
 
-from desk_axis import Axis, Frame
+from desk_axis import Axis, Context, Frame
+
+
+def fixture():
+    a = Axis()
+    a.set_context(Context(mode="home", private_space=True, delivery=True))
+    return a
 
 
 def orientation():
-    a = Axis()
+    a = fixture()
     a.tick(0)
     prior = a.starts
     key = a.arm(0)
@@ -58,7 +64,7 @@ def faults():
         "restart",
         "ambiguous",
     ):
-        a = Axis()
+        a = fixture()
         key = a.arm(0)
         message = Frame(key, 1, 0, 2200, 30)
         if not a.receive(message, 0):
@@ -95,5 +101,32 @@ def faults():
     return rows
 
 
+def expressions():
+    a = Axis()
+    seen = []
+    for now, noisy in [(0, False), (100, True)]:
+        a.set_context(
+            Context(mode="home", private_space=True, delivery=True, expressions=True, noisy=noisy)
+        )
+        key = a.arm(now)
+        if not a.receive(Frame(key, 1, now, now + 200, 0, "acknowledge"), now):
+            raise RuntimeError("reaction refused")
+        seen.append(a.cue)
+    a.set_context(Context(mode="work", delivery=True, private_space=True, expressions=True))
+    a.receive(Frame(key, 2, 120, 320, 30, "rest"), 120)
+    a.tick(150)
+    return dict(
+        explicit=seen[0],
+        noisy=seen[1],
+        after_change=a.cue,
+        unauthorized_starts=a.starts,
+        held=not a.armed and a.reason == "policy",
+    )
+
+
 if __name__ == "__main__":
-    print(json.dumps(dict(orientation=orientation(), faults=faults()), indent=2))
+    print(
+        json.dumps(
+            dict(orientation=orientation(), faults=faults(), expressions=expressions()), indent=2
+        )
+    )

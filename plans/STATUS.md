@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 50 C · built and checked
+
+The virtual head stays still without an affirmative synthetic decision and private Home context. Consent permits one of two optional eye shapes. Noise returns neutral. A context change drops the session. Production controls are unaffected.
+59 simulator passes and hidden Tk checks. Full Python 1139 passed, 825 skipped. Each Android profile 436 JVM passes plus APKs and lint. Web 73 passed plus contracts, types, lint, build and Ruff. Dedicated PostgreSQL, dependent browser and emulator gates remain unavailable. Physical robot excluded.
+
 ## 2026-12-29 · Phase 50 B · built and checked
 
 A virtual pulse expires before a late update can restore authority. Disconnect, sensor failure, restart, duplicate and ambiguous directions or local Stop discard pending movement. Recovery never arms.

@@ -1,6 +1,6 @@
 """Pure virtual yaw. Only the local UI may arm an in-memory session."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -14,6 +14,38 @@ class Frame:
     version: int = 1
 
 
+@dataclass(frozen=True, slots=True, repr=False)
+class Context:
+    mode: str = "auto"
+    delivery: bool = False
+    private_space: bool = False
+    focus: bool = False
+    guests: bool = False
+    quiet: bool = False
+    call: bool = False
+    shared: bool = False
+    sensitive: bool = False
+    expressions: bool = False
+    noisy: bool = False
+
+    def permitted(self):
+        return (
+            type(self.mode) is str
+            and self.mode == "home"
+            and all(type(getattr(self, f.name)) is bool for f in fields(self) if f.name != "mode")
+            and self.private_space
+            and self.delivery
+            and not (
+                self.focus
+                or self.guests
+                or self.quiet
+                or self.call
+                or self.shared
+                or self.sensitive
+            )
+        )
+
+
 def counter(value):
     return type(value) is int and 0 <= value < 2**63
 
@@ -23,6 +55,7 @@ class Axis:
 
     def __init__(self):
         self.angle = 0.0
+        self._context = Context()
         self._time = 0
         self.faulted = False
         self.starts = 0
@@ -49,7 +82,19 @@ class Axis:
         self._time = now
         return True
 
+    @property
+    def permitted(self):
+        return self._context.permitted()
+
+    def set_context(self, value):
+        allowed = type(value) is Context and value.permitted()
+        self._context = value if allowed else Context()
+        self._hold("disabled" if allowed else "policy")
+
     def arm(self, now):
+        if not self.permitted:
+            self._hold("policy")
+            return None
         if self.faulted or self.armed or not self._clock(now):
             return None
         self._key = object()
@@ -91,6 +136,8 @@ class Axis:
     def _live(self, now):
         if not self.armed or not self._clock(now):
             return False
+        if not self.permitted:
+            return self._hold("policy")
         if self._until is not None and now >= self._until:
             return self._hold("expired")
         if now - self._pulse >= 300:
@@ -114,7 +161,7 @@ class Axis:
             or type(packet.yaw) is not int
             or abs(packet.yaw) > 35
             or type(packet.cue) is not str
-            or packet.cue != "neutral"
+            or packet.cue not in ("neutral", "acknowledge", "rest")
         ):
             return self._hold("invalid")
         if packet.seq != self.seq + 1:
@@ -127,6 +174,9 @@ class Axis:
             return self._hold("stale")
         if self.moving:
             return self._hold("busy")
+        self.cue = (
+            packet.cue if self._context.expressions and not self._context.noisy else "neutral"
+        )
         self.seq = packet.seq
         self.last_age = now - packet.issued_ms
         self._until = packet.expires_ms

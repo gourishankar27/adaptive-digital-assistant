@@ -1,16 +1,35 @@
 """Offline desktop exercise. No external input, persistence, or device control."""
 
 import tkinter as tk
+from dataclasses import replace
 from math import cos, radians, sin
 from time import monotonic_ns
+from tkinter import ttk
 
-from desk_axis import Axis, Frame
+from desk_axis import Axis, Context, Frame
 
 INK = "#10242b"
 SEA = "#007266"
 PAPER = "#eff4f0"
 MINT = "#70e2ba"
 WHITE = "#ffffff"
+
+
+HOME = Context(mode="home", private_space=True, delivery=True)
+SCENES = {
+    "No decision": Context(),
+    "Home · permitted": HOME,
+    "Home · noisy": replace(HOME, noisy=True),
+    "Work": replace(HOME, mode="work"),
+    "Public": replace(HOME, mode="public"),
+    "Guests": replace(HOME, guests=True),
+    "Focus": replace(HOME, focus=True),
+    "Quiet hours": replace(HOME, quiet=True),
+    "Call": replace(HOME, call=True),
+    "Shared room": replace(HOME, shared=True),
+    "Private hold": replace(HOME, sensitive=True),
+    "Delivery denied": replace(HOME, delivery=False),
+}
 
 
 def clock():
@@ -74,9 +93,15 @@ def draw(c, axis):
     pts = [face(52 * cos(radians(i)), 39 * sin(radians(i))) for i in range(0, 360, 5)]
     c.create_polygon(*pts, fill="#162d35", outline="#59757c", width=3 * k, smooth=True)
     for center in (-20, 20):
+        if axis.cue == "acknowledge":
+            points = [face(center + i, 0.11 * i * i - 5) for i in range(-9, 10)]
+        elif axis.cue == "rest":
+            points = [face(center + i, 5 - 0.03 * i * i) for i in range(-9, 10)]
+        else:
+            points = [face(center, v) for v in range(-10, 11, 2)]
         c.create_line(
-            *[face(center, v) for v in range(-10, 11, 2)],
-            width=max(1, 11 * k),
+            *points,
+            width=max(1, (11 if axis.cue == "neutral" else 6) * k),
             fill=color,
             capstyle=tk.ROUND,
             smooth=True,
@@ -92,7 +117,7 @@ class Panel:
         self.key = None
         root.title("ADA   /   Desk simulator")
         root.configure(bg=PAPER)
-        root.minsize(700, 600)
+        root.minsize(700, 660)
         top = tk.Frame(root, bg=PAPER)
         top.pack(fill="x", padx=20, pady=15)
         tk.Label(top, text="Desk simulator", font=("Segoe UI", 19, "bold"), bg=PAPER, fg=INK).pack(
@@ -104,6 +129,36 @@ class Panel:
         self.canvas.pack(fill="both", expand=True)
         self.readout = tk.Label(root, bg=INK, fg=WHITE, font=("Segoe UI", 12, "bold"), pady=6)
         self.readout.pack(fill="x")
+        choices = tk.Frame(root, bg=PAPER)
+        choices.pack(pady=(12, 0))
+        tk.Label(choices, text="Scenario", bg=PAPER, fg=INK, font=("Segoe UI", 11, "bold")).pack(
+            side="left"
+        )
+        self.scene = tk.StringVar(root, value="No decision")
+        self.selector = ttk.Combobox(
+            choices, state="readonly", values=tuple(SCENES), textvariable=self.scene, width=19
+        )
+        self.selector.pack(side="left", padx=7)
+        self.consent = tk.BooleanVar(root, value=False)
+        self.enable = tk.Checkbutton(
+            choices,
+            text="Allow expression",
+            variable=self.consent,
+            bg=PAPER,
+            fg=INK,
+            activebackground=PAPER,
+            font=("Segoe UI", 11),
+        )
+        self.enable.pack(side="left", padx=5)
+        self.cue = tk.StringVar(root, value="neutral")
+        self.cue_menu = ttk.Combobox(
+            choices,
+            state="disabled",
+            textvariable=self.cue,
+            values=("neutral", "acknowledge", "rest"),
+            width=14,
+        )
+        self.cue_menu.pack(side="left", padx=6)
         self.bar = tk.Frame(root, bg=PAPER)
         self.bar.pack(pady=(15, 5))
         self.arm_button = self.button(self.bar, "Arm", self.arm, SEA)
@@ -139,8 +194,16 @@ class Panel:
             b.pack(side="left", padx=4)
             self.inject[label] = b
         self._painted = None
+        for v in (self.scene, self.consent, self.cue):
+            v.trace_add("write", self.policy)
         self.refresh()
         self.pulse()
+
+    def policy(self, *_):
+        ctx = SCENES.get(self.scene.get(), Context())
+        self.axis.set_context(replace(ctx, expressions=self.consent.get()))
+        self.cue_menu.configure(state="readonly" if self.consent.get() else "disabled")
+        self.paint()
 
     def pulse(self):
         if self.pulses and self.key is not None:
@@ -202,7 +265,9 @@ class Panel:
 
     def point(self, yaw):
         now = self.now()
-        self.axis.receive(Frame(self.key, self.axis.seq + 1, now, now + 2200, yaw), now)
+        self.axis.receive(
+            Frame(self.key, self.axis.seq + 1, now, now + 2200, yaw, self.cue.get()), now
+        )
         self.paint()
 
     def paint(self):
@@ -215,6 +280,7 @@ class Panel:
             a.reason,
             a.cue,
             a.faulted,
+            a.permitted,
             self.pulses,
             self.canvas.winfo_width(),
             self.canvas.winfo_height(),
@@ -225,12 +291,16 @@ class Panel:
         draw(self.canvas, a)
         flag = "Armed" if a.armed else "Disabled"
         self.readout.configure(
-            text=f"{flag}     /     {a.reason.title()}     /     Yaw {a.angle:+05.1f}°"
+            text=f"{flag}     /     {a.reason.title()}     /     {a.cue.title()}     /     Yaw {a.angle:+05.1f}°"
         )
         interlocked = a.faulted or not self.pulses
+        if not a.permitted:
+            self.readout.configure(text="Disabled    /    Select a permitted Home scenario")
         if interlocked:
             self.readout.configure(text=f"{flag}   /   {a.reason.title()}   /   Recover before Arm")
-        self.arm_button.configure(state="disabled" if a.armed or interlocked else "normal")
+        self.arm_button.configure(
+            state="disabled" if a.armed or interlocked or not a.permitted else "normal"
+        )
         for b in self.targets:
             b.configure(state="normal" if a.armed and not a.moving else "disabled")
 

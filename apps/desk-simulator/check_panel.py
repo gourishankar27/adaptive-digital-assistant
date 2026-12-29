@@ -16,6 +16,9 @@ def verify():
         assert root.tk.getboolean(panel.stop_button.cget("takefocus"))
         assert root.bind("<Escape>") and root.bind("<Unmap>")
         panel.arm_button.invoke()
+        assert not panel.axis.armed
+        panel.selector.set("Home · permitted")
+        panel.arm_button.invoke()
         panel.targets[2].invoke()
         now = 160
         panel.axis.tick(now)
@@ -55,6 +58,20 @@ def verify():
         panel.inject["Recover"].invoke()
         assert not panel.axis.armed
         print("Hidden injected fault and recovery controls passed")
+        panel.enable.invoke()
+        panel.cue_menu.set("acknowledge")
+        panel.arm_button.invoke()
+        panel.targets[1].invoke()
+        assert panel.axis.cue == "acknowledge" and "Acknowledge" in panel.readout.cget("text")
+        panel.selector.set("Guests")
+        assert not panel.axis.armed and panel.axis.cue == "neutral" and panel.key is None
+        panel.selector.set("Home · noisy")
+        panel.arm_button.invoke()
+        panel.targets[2].invoke()
+        assert panel.axis.armed and panel.axis.cue == "neutral"
+        panel.selector.set("Work")
+        assert not panel.axis.armed and not panel.axis.permitted
+        print("Home, noise, guest and work controls passed")
     finally:
         root.destroy()
 

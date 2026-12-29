@@ -5539,3 +5539,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - 9 new failures before implementation, then 32 simulator passes. Corrected a duplicate fixture binding flagged by Ruff. Verified collection and exercised the withdrawn control panel. At 20 ms steps one orientation settled in 660 ms with zero overshoot. All seven injected stops held the last rendered angle through recovery and replay.
 - Synthetic time and signals. No mechanical specification, vendor, hardware bill, safety controller, physical disable, power, prototype, purchase or supervised movement.
 - Next checkpoint — 50 C.
+
+### 2026-12-29 — Phase 50 C — Require explicit synthetic delivery and consent before a desk cue
+
+- The virtual head stays still without an affirmative synthetic decision and private Home context. Consent permits one of two optional eye shapes. Noise returns neutral. A context change drops the session. Production controls are unaffected.
+- Typed local Context is deliberately separate from the live server. No API, migration, automatic observation, sensor, message or hardware path. Added a third independent deterministic demonstration and updated usage and owner notes.
+- 27 new failures preceded the implementation. 59 simulator checks passed with the explicit fixture. Tk 8.6.15 hidden controls passed. The third trace gave acknowledge, neutral on noise, neutral after Work, zero unauthorized starts. Full pytest 1139 passed of 1964, 825 gated skips. Ruff checks and format, both sets of 436 JVM cases, Android lint, validation APKs, web contracts, TypeScript, lint, 73 unit tests and production build passed.
+- PostgreSQL could not initialize the test database, so browser preflight could not start. The emulator launch restriction still applies. The mock delivery flag cannot authorize real delivery. No physical demo or release.
+- Next checkpoint — record final hashes and verify the resulting commit.
