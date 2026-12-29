@@ -66,6 +66,7 @@ class VoiceService:
             use_memory=body.use_memory,
             use_documents=body.use_documents,
             input_binding=binding,
+            reviewed_inputs=(body.transcript.original_text,),
             register=register,
         )
 

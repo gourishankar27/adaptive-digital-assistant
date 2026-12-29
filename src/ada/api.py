@@ -495,6 +495,10 @@ def create_app(settings=None, provider=None, sessions=None):
 
     app.state.connected = Connected(app.state.scheduling, settings)
     app.include_router(connected_router(app.state.connected, current_user, error_responses))
+    from ada.temporary import Temporary, temporary_router
+
+    app.state.temporary = Temporary(app.state.connected)
+    app.include_router(temporary_router(app.state.temporary, current_user, error_responses))
     from ada.spoken import HandsFree, spoken_router
 
     app.state.hands_free = HandsFree(app.state.streaming, app.state.scheduling, settings)
@@ -582,6 +586,7 @@ def create_app(settings=None, provider=None, sessions=None):
             "automatic_observations": settings.automatic_observations
             and settings.observations_enabled,
             "bedtime_protocol": "ada-bedtime-v1" if settings.bedtime_enabled else "disabled",
+            "connected_protocol": "ada-connected-v1" if settings.connected_enabled else "disabled",
             "hands_free_voice": "ada-hands-free-v1"
             if settings.hands_free_enabled and app.state.streaming.available
             else "disabled",

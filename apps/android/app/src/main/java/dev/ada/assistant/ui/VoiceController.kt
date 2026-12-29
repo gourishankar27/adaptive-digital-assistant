@@ -87,6 +87,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
     private var sessionRenewing=false
     private var privateReadKey=0L
     private var restoreRecordingMode:Pair<SessionIdentity,Boolean>?=null
+    private var connected=false
     private var serverVoiceInput=false
     fun attachRuntime(value: LocalSpeechRuntime) { runtime=value; update { it.copy(localModelsIncluded=value.available,localModelsInstalled=value.installed,longFormAvailable=value.installed) } }
     fun installModels(remove: Boolean=false) {
@@ -114,6 +115,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
     }
     fun detachAudio() { audioKey++; interruptCapture(); stopPlayback(); input?.close(); output?.close(); input = null; output = null; update { it.copy(voices = emptyList(), voiceId = null, captureAdapter = null, playbackAdapter = null, availability = SpeechAvailability.NoEngine) } }
     fun reset(preserveWake:Boolean=false) {
+        connected=false
         serverVoiceInput=false
         if(preserveWake) identity?.let {restoreRecordingMode=it to state.value.longFormEnabled} else restoreRecordingMode=null
         sessionRenewing=false;privateReadKey++
@@ -128,6 +130,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
     fun setVerifiedSession(c: ConnectionCredential, verified: SessionIdentity, features: CapabilitiesDto) {
         val selected=restoreRecordingMode?.takeIf {it.first==verified}?.second ?: (identity==verified && state.value.longFormEnabled)
         reset(WakeAuthority.listener()?.let { it.identity==verified && it.dataEpoch==c.dataEpoch }==true); connection = c; identity = verified
+        connected=features.connected_protocol==CONNECTED
         serverVoiceInput=features.hasVoiceInput()
         val restored=!selected || (features.hasLongVoice() && input?.longFormAvailable==true && input?.selectLongForm(true)==true)
         update { it.copy(enabled = features.hasVoiceInput() && restored, longFormSupported = features.hasLongVoice(), longFormAvailable = input?.longFormAvailable == true, longFormEnabled = input?.longForm == true,
@@ -137,6 +140,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
     fun renewCaptureSession(c:ConnectionCredential,verified:SessionIdentity,features:CapabilitiesDto,row:ConversationDto):Boolean {
         if(identity!=verified || connection?.dataEpoch!=c.dataEpoch || conversation!=row.id || scopeId!=row.scope_id ||
             !foreground || !visible || !state.value.longFormEnabled || !features.hasLongVoice() || !features.hasVoiceInput()) return false
+        connected=features.connected_protocol==CONNECTED
         connection=c;sessionRenewing=false;serverVoiceInput=features.hasVoiceInput()
         update {it.copy(history=emptyList(),historyLoading=false,lineage=null,longLineage=null,lineageRequest=null)}
         return true
@@ -253,6 +257,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
             override fun checkpoint(segments: List<TranscriptSegmentDto>, duration: Long, saved: (Boolean) -> Unit) {
                 if (!allowed() || !recorder.longForm) { saved(false); return }
                 val text = segments.joinToString(" ") { it.text }
+                if(connected && temporaryIntent(combineVoiceText(prefix,text))) {saved(false);return}
                 val transcript = TranscriptInputDto(transcriptId,LONG_VOICE_ENGINE,recorder.version,language,duration,text,recorder.modelSha256,segments)
                 val draft = VoiceDraft(verified,cid,sid,transcript,combineVoiceText(prefix,text),conversationStyle=state.value.conversationStyle)
                 scope.launch {
@@ -286,6 +291,10 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
             override fun result(text: String) {
                 if (!allowed()) return
                 captureKey++; timer?.cancel(); recorder.cancel()
+                if(connected && temporaryIntent(combineVoiceText(prefix,text))){
+                    update{it.copy(phase=VoicePhase.Error,partialText=null,notice=TEMPORARY_NOTICE)}
+                    return
+                }
                 val elapsedBase = ((if (stoppedAt > 0) stoppedAt else now()) - (if (started > 0) started else checkingStarted)).coerceIn(1,if(recorder.longForm) LONG_VOICE_DURATION else 60_000)
                 val elapsed = recorder.capturedDurationMs() ?: elapsedBase
                 val transcript = TranscriptInputDto(transcriptId,if(recorder.longForm) LONG_VOICE_ENGINE else "android_on_device",recorder.version,language,elapsed,text,
@@ -326,6 +335,11 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
     fun edit(text: String) { val draft = state.value.draft ?: return; val next = draft.copy(reviewedText=text,approved=false,contextStart=null,contextEnd=null); update { it.copy(draft = next) }; if (voiceTextValid(text,if(draft.transcript.isLong()) LONG_VOICE_TEXT else 4000)) persist(next) else update { it.copy(fault = ApiFailure.Validation, notice = "Use 1–4000 valid Unicode characters before approving.") } }
     fun approve(approved: Boolean) { val draft = state.value.draft ?: return; if (draft.contextText() == null) return; val next = draft.copy(approved = approved); update { it.copy(draft = next) }; persist(next) }
     private fun persist(draft: VoiceDraft) {
+        if(connected && (temporaryIntent(draft.reviewedText) || temporaryIntent(draft.transcript.original_text))){
+            saver?.cancel()
+            update {it.copy(saving=false,notice=TEMPORARY_NOTICE)}
+            return
+        }
         saver?.cancel(); val e = epoch; val s = selection
         update { it.copy(saving = true) }
         saver = scope.launch {

@@ -230,6 +230,16 @@ private fun journal(identity: SessionIdentity) = PendingMessage(identity, conver
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatViewModelTest {
+    @Test fun connectedIntentNeverEntersChatDraftOrJournal()=runTest {
+        val (vm,api,store)=ready(connected=true)
+        vm.updateDraft("What’s on my calendar? Sensitive fixture");advanceUntilIdle()
+        vm.send();advanceUntilIdle()
+        assertNull(store.composer)
+        assertNull(store.journal)
+        assertTrue(api.sent.isEmpty())
+        assertTrue(vm.state.value.notice.orEmpty().contains("Temporary"))
+        vm.disconnect();advanceUntilIdle()
+    }
     @Test fun offlineReviewChecksFirstAndRecoversWithoutPosting()=runTest {
         val (vm,api,store)=ready()
         vm.editOffline(null,"Why is the sky blue?");advanceUntilIdle()
@@ -603,8 +613,9 @@ class ChatViewModelTest {
         assertEquals("Original generated cattle", vm.voice.state.value.draft!!.transcript.original_text)
         assertNull(vm.voice.approvedDraft()); vm.observeForeground(false)
     }
-    private suspend fun TestScope.ready(store: MemorySessionStore = MemorySessionStore(), streaming: Boolean = false, coaching: Boolean = false, spoken:Boolean=false): Triple<ChatViewModel, ChatApiMock, MemorySessionStore> {
+    private suspend fun TestScope.ready(store: MemorySessionStore = MemorySessionStore(), streaming: Boolean = false, coaching: Boolean = false, spoken:Boolean=false, connected:Boolean=false): Triple<ChatViewModel, ChatApiMock, MemorySessionStore> {
         val api = ChatApiMock(store)
+        if(connected) api.features=api.features.copy(connected_protocol=CONNECTED)
         if(spoken) api.features=api.features.copy(hands_free_voice=HANDS_FREE)
         if (coaching) api.features = api.features.copy(goal_coaching = COACH_PROTOCOL, work_protocol = WORK_PROTOCOL)
         if (streaming) api.features = api.features.copy(streaming = true, generation_cancellation = true, stream_protocol = "ada-stream-v1", voice_input = VOICE_PROTOCOL)

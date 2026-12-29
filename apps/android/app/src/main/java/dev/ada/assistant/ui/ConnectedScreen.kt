@@ -1,0 +1,136 @@
+package dev.ada.assistant.ui
+
+import android.Manifest
+import android.app.KeyguardManager
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.ada.assistant.audio.AndroidSpeechCapture
+import dev.ada.assistant.data.*
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.delay
+
+@Composable internal fun ConnectedScreen(ctrl:ConnectedController,scopes:List<ScopeDto>){
+    val s by ctrl.state.collectAsStateWithLifecycle()
+    val lifecycle=LocalLifecycleOwner.current.lifecycle
+    val lock=LocalContext.current.getSystemService(KeyguardManager::class.java)
+    fun safe()=lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && !lock.isDeviceLocked && !lock.isKeyguardLocked
+    DisposableEffect(ctrl,lifecycle){
+        val observer=LifecycleEventObserver{_,event->if(event==Lifecycle.Event.ON_PAUSE)ctrl.clear()}
+        lifecycle.addObserver(observer)
+        onDispose{lifecycle.removeObserver(observer);ctrl.clear()}
+    }
+    LaunchedEffect(s.card,s.grant){
+        val end=s.card?.expires_at ?: s.grant?.expires_at?.takeIf{s.grant?.enabled==true} ?: return@LaunchedEffect
+        while(System.currentTimeMillis()<end && !lock.isDeviceLocked && !lock.isKeyguardLocked)delay(250)
+        ctrl.clear()
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.medium),
+        verticalArrangement=Arrangement.spacedBy(AdaSpacing.small)){
+        AdaSectionHeading("Temporary Calendar")
+        Text("Use this screen before entering a private lookup. No chat history or spoken results. Close to clear.")
+        scopes.forEach{area->AdaTextButton({ctrl.open(area.id)},enabled=!s.busy){Text(area.name)}}
+        s.notice?.let{Text(it)}
+        if(s.busy)LinearProgressIndicator()
+        val a=s.grant
+        if(a!=null)key(a.scope_id,a.revision){
+            Text(a.warning)
+            if(!a.enabled){
+                val options=s.accounts.filter{it.purpose=="calendar"}
+                if(options.isEmpty())Text("Enroll an account on the laptop first.")
+                var voice by remember{mutableStateOf(false)}
+                AdaToggle(voice,"Also allow direct voice requests",{voice=it})
+                options.forEach{account->
+                    AdaButton({if(safe())ctrl.consent(account.account_id,true,voice)},enabled=!s.busy){
+                        Text("Allow ${account.label} for 30 days · up to 7 days per read")}
+                }
+            } else {
+                Text("${a.label} · primary calendar · through ${Instant.ofEpochMilli(a.expires_at)}")
+                val card=s.card
+                if(card==null)CalendarForm(ctrl,s,a,::safe)
+                else {
+                    Text("${card.label} · ${card.timezone} · observed ${Instant.ofEpochMilli(card.observed_at)}")
+                    if(card.partial)Text("Incomplete coverage. Request a narrower range.")
+                    if(card.state=="denied")Text("Provider request declined.")
+                    card.lines.forEach{Text(it)}
+                    card.challenge?.let{prompt->
+                        AdaSectionHeading("Google requests approval")
+                        Text(prompt.title)
+                        Text(prompt.message)
+                        Text("Provider text only. This decision applies once to the current request.")
+                        AdaButton({ctrl.answer(card,true,::safe)},enabled=!s.busy){Text("Allow once at Google")}
+                        AdaTextButton({ctrl.answer(card,false,::safe)},enabled=!s.busy){Text("Deny once")}
+                    }
+                }
+                AdaTextButton({ctrl.consent(requireNotNull(a.account_id),false,false)},enabled=!s.busy){Text("Turn off Calendar reads")}
+            }
+        }
+        AdaTextButton(ctrl::clear){Text("Stop and clear")}
+    }
+}
+@Composable private fun CalendarForm(ctrl:ConnectedController,s:ConnectedState,a:ConnectedGrant,safe:()->Boolean){
+    var day by remember{mutableStateOf(LocalDate.now().toString())}
+    var zone by remember{mutableStateOf(ZoneId.systemDefault().id)}
+    var days by remember{mutableStateOf("1")}
+    var words by remember{mutableStateOf("")}
+    OutlinedTextField(day,{day=it.take(10)},label={Text("Starting day · YYYY-MM-DD")},enabled=!s.busy)
+    OutlinedTextField(zone,{zone=it.take(80)},label={Text("Time zone")},enabled=!s.busy)
+    OutlinedTextField(days,{days=it.take(2)},label={Text("Days · 1 to ${a.days}")},enabled=!s.busy)
+    OutlinedTextField(words,{words=it.take(96)},label={Text("Optional search words")},enabled=!s.busy)
+    AdaButton({if(safe())ctrl.readDay(day,zone,days.toIntOrNull()?:0,words,false)},
+        enabled=!s.busy && (days.toIntOrNull() ?: 0) in 1..a.days){Text("Check this calendar")}
+    if(a.voice && !s.busy){
+        Text("Say today or tomorrow for one day without a filter. Your voice request runs immediately.")
+        ShortLocalInput("Ask by voice",safe){phrase->
+            val offset=parseSpokenDate(phrase)
+            if(offset!=null)ctrl.readDay(LocalDate.now().plusDays(offset.toLong()).toString(),ZoneId.systemDefault().id,1,"",true)
+            offset!=null
+        }
+    }
+}
+@Composable internal fun ShortLocalInput(label:String,safe:()->Boolean,submit:(String)->Boolean){
+    val context=LocalContext.current
+    val capture=remember{AndroidSpeechCapture(context)}
+    var recording by remember{mutableStateOf(false)}
+    var notice by remember{mutableStateOf("")}
+    val permission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){
+        notice=if(it)"Permission granted. Start a fresh request." else "Microphone unavailable."
+    }
+    DisposableEffect(capture){onDispose{recording=false;capture.cancel();capture.close()}}
+    LaunchedEffect(recording){if(recording){delay(8000);recording=false;capture.cancel();notice="Timed out."}}
+    AdaTextButton({
+        when {
+            recording->{recording=false;capture.cancel();notice=""}
+            !safe()->notice="Unlock first."
+            context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED->
+                permission.launch(Manifest.permission.RECORD_AUDIO)
+            else->{
+                recording=true;notice="Listening on this device…"
+                capture.start("en-US",object:CaptureListener{
+                    override fun ready()=Unit
+                    override fun ended(){notice="Checking…"}
+                    override fun failed(code:String){recording=false;notice="No local recognition."}
+                    override fun result(text:String){
+                        if(!recording)return
+                        recording=false
+                        notice=if(safe() && submit(text))"" else "Unclear. Nothing sent."
+                    }
+                })
+            }
+        }
+    }){Text(if(recording)"Cancel listening" else label)}
+    if(notice.isNotBlank())Text(notice)
+}

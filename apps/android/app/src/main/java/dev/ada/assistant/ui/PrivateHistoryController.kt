@@ -20,7 +20,7 @@ abstract class PrivateScreen<S>(
     private var ticket=0L
     private var work:Job?=null
     fun bind(c:ConnectionCredential?,enabled:Boolean) { clear(); credential=c?.takeIf {enabled} }
-    fun clear() { ticket++; work?.cancel(); s=initial() }
+    open fun clear() { ticket++; work?.cancel(); s=initial() }
     protected abstract fun busy(value:Boolean)
     protected abstract fun failed()
     protected fun request(action:suspend (ConnectionCredential,Long)->Unit) {

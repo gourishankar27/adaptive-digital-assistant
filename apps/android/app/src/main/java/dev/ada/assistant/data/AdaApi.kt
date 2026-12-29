@@ -126,6 +126,16 @@ interface AdaApi {
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun bedtime(c:ConnectionCredential,id:UUID, body:BedtimeInput):ApiResult<BedtimeReply> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun accounts(c:ConnectionCredential,id:UUID):ApiResult<List<ConnectedAccount>> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun calendarGrant(c:ConnectionCredential,id:UUID, b:ConnectedChoice?):ApiResult<ConnectedGrant> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun calendarRead(c:ConnectionCredential,id:UUID, b:CalendarRead):ApiResult<PrivateCard> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun providerAnswer(c:ConnectionCredential,id:UUID, op:UUID,b:ProviderChoice):ApiResult<PrivateCard> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun dismissCard(c:ConnectionCredential,id:UUID, op:UUID):ApiResult<PrivateCard> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =
@@ -314,6 +324,16 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         call(c,"scopes/$id/observations/$source/review",adaJson.encodeToString(body))
     override suspend fun bedtime(c:ConnectionCredential,id:UUID, body:BedtimeInput):ApiResult<BedtimeReply> =
         call(c,"scopes/$id/bedtime",adaJson.encodeToString(body))
+    override suspend fun accounts(c:ConnectionCredential,id:UUID):ApiResult<List<ConnectedAccount>> =
+        call(c,"scopes/$id/connected/accounts")
+    override suspend fun calendarGrant(c:ConnectionCredential,id:UUID, b:ConnectedChoice?):ApiResult<ConnectedGrant> =
+        call(c,"scopes/$id/connected/calendar/access",b?.let { adaJson.encodeToString(it) },put=b!=null)
+    override suspend fun calendarRead(c:ConnectionCredential,id:UUID, b:CalendarRead):ApiResult<PrivateCard> =
+        call(c,"scopes/$id/connected/calendar/read",adaJson.encodeToString(b))
+    override suspend fun providerAnswer(c:ConnectionCredential,id:UUID, op:UUID,b:ProviderChoice):ApiResult<PrivateCard> =
+        call(c,"scopes/$id/connected/turns/$op/answer",adaJson.encodeToString(b))
+    override suspend fun dismissCard(c:ConnectionCredential,id:UUID, op:UUID):ApiResult<PrivateCard> =
+        call(c,"scopes/$id/connected/turns/$op/dismiss","{}")
     override suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         call(c, "scopes/$id/journal/access",body?.let { adaJson.encodeToString(it) },put=body!=null)
     override suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =

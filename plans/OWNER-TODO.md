@@ -230,6 +230,18 @@ Expected — approximately 23 seconds of foreground playback in the first run. R
 
 Result — ____________________
 
+### 16. Phase 40 C · temporary Calendar
+
+Build to install — validation Android debug APK paired with the isolated Windows owner client. Use an invented account and events on a disposable calendar after enrollment.
+
+1. Enable only typed reads for one scope. Query one date, then try another account or scope. Check an event containing instructions and a link.
+2. Opt into direct voice and ask for tomorrow. Lock during the read, unlock and reopen. Repeat with a provider approval if the test account requires one. Decline it once.
+3. Switch between Wi-Fi and mobile data, dismiss the card and look at chat history and the recent-apps preview. Revoke the source and retry.
+
+Expected — only the requested calendar window, no spoken details, links or instructions executed, no private preview or recovered result. Missing coverage is explicit. Provider decisions respect the current request only.
+
+Result — ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.

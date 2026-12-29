@@ -31,6 +31,7 @@ class CapabilitiesOutput(BaseModel):
     observation_protocol: str = "disabled"
     automatic_observations: bool = False
     bedtime_protocol: str = "disabled"
+    connected_protocol: str = "disabled"
     hands_free_voice: str = "disabled"
     speech_protocol: str = "disabled"
     history_protocol: str = "disabled"

@@ -6,6 +6,7 @@ import dev.ada.assistant.data.HANDS_FREE
 import dev.ada.assistant.data.PRIVATE_HISTORY
 import dev.ada.assistant.data.OBSERVATIONS
 import dev.ada.assistant.data.BEDTIME
+import dev.ada.assistant.data.CONNECTED
 import dev.ada.assistant.data.JOURNAL
 import dev.ada.assistant.data.coachRatings
 
@@ -189,6 +190,7 @@ fun ChatApp(vm: ChatViewModel, openSettings: () -> Unit) {
                     vm.navigate(ChatDestination.Journal)
                     if(vm.state.value.destination==ChatDestination.Journal) vm.journal.fromBedtime(scope,day,text)
                 }
+                ChatDestination.Connected -> ConnectedScreen(vm.connected,state.scopes.items)
                 ChatDestination.Journal -> JournalScreen(vm.journal, state.scopes.items)
                 ChatDestination.Work -> WorkScreen(vm.work, vm::openConversation, { vm.navigate(ChatDestination.Schedules) }, { vm.navigate(ChatDestination.Curiosity) })
                 ChatDestination.Edge -> EdgeScreen(vm.edge)
@@ -782,6 +784,9 @@ private fun Composer(state: ChatState, vm: ChatViewModel, maximumHeight: Dp) {
                 Box {
                     AdaIconButton(AdaIcon.Attach, "Add or message options", { addMenu = true }, Modifier.testTag("composer-menu").semantics { stateDescription = if (addMenu) "Expanded" else "Collapsed" })
                     DropdownMenu(addMenu, { addMenu = false }) {
+                        if(state.capabilities?.connected_protocol==CONNECTED && scope!=null)
+                            DropdownMenuItem(text={Text("Temporary Calendar")},enabled=!reserved && !vm.voice.captureActive,
+                                onClick={addMenu=false;focus.clearFocus();vm.navigate(ChatDestination.Connected);vm.connected.open(scope)})
                         DropdownMenuItem(text={Text("Offline question or timer")},onClick={ addMenu=false; focus.clearFocus(); offline=true })
                         if (state.capabilities?.let { it.document_uploads && it.document_ingestion == "text_markdown_v1" } == true) DropdownMenuItem(
                             text = { Text("Open document imports") }, leadingIcon = { AdaIconGlyph(AdaIcon.Attach) },
@@ -957,6 +962,7 @@ private fun AccountSettingsScreen(state: ChatState, vm: ChatViewModel, openSetti
         if (state.capabilities?.history_protocol == PRIVATE_HISTORY) AdaTextButton({ vm.navigate(ChatDestination.PrivateHistory) }) { Text("Private history") }
         if (state.capabilities?.observation_protocol == OBSERVATIONS) AdaTextButton({ vm.navigate(ChatDestination.Observations) }) { Text("Health and listening") }
         if (state.capabilities?.bedtime_protocol == BEDTIME) AdaTextButton({ vm.navigate(ChatDestination.Bedtime) }) { Text("Bedtime") }
+        if (state.capabilities?.connected_protocol == CONNECTED) AdaTextButton({ vm.navigate(ChatDestination.Connected) }) { Text("Temporary Calendar") }
         if (state.capabilities?.journal_protocol == JOURNAL) AdaTextButton({ vm.navigate(ChatDestination.Journal) }, modifier = Modifier.testTag("settings-journal")) { Text("Journal") }
         if (state.capabilities?.work_protocol == WORK_PROTOCOL) AdaTextButton({ vm.navigate(ChatDestination.Work) }, modifier = Modifier.testTag("settings-work")) { Text("Projects & next actions") }
         if (state.capabilities?.device_draft_sync == EDGE_PROTOCOL) AdaTextButton({ vm.navigate(ChatDestination.Edge) }, modifier = Modifier.testTag("settings-edge")) { Text("Device drafts · study") }

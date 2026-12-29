@@ -364,6 +364,7 @@ class ChatService:
         input_binding=None,
         voice_style=None,
         spoken_input=None,
+        reviewed_inputs=(),
     ):
         """Reserve a frozen attempt under already-acquired process admission."""
         fingerprint = request_fingerprint(content, as_of, use_memory, use_documents, input_binding)
@@ -379,6 +380,11 @@ class ChatService:
             if conversation is None:
                 raise ServiceError(404, "conversation_not_found")
             retry = db.get(Request, (owner, request_id))
+            if retry is None and self.settings.connected_enabled:
+                from ada.temporary import INTENT
+
+                if INTENT.search(content) or any(INTENT.search(part) for part in reviewed_inputs):
+                    raise ServiceError(409, "use_temporary_request")
             plan = plan_query(
                 content,
                 as_of,

@@ -216,6 +216,10 @@ class LongVoiceService:
             input_binding=binding,
             register=register,
             voice_style=body.conversation_style,
+            reviewed_inputs=(
+                body.reviewed_text,
+                " ".join(segment.text for segment in body.transcript.segments),
+            ),
         )
 
     def get(self, owner, rid):

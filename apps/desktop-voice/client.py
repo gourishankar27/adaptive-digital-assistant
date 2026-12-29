@@ -68,7 +68,7 @@ class Https:
 
     def __call__(self, path, data, token):
         if not re.fullmatch(
-            r"(?:me|capabilities|auth/(?:login|refresh|logout)|conversations(?:/[a-f0-9-]{36}(?:/(?:messages|hands-free|events|expression))?)?|requests/[a-f0-9-]{36}|scopes/[a-f0-9-]{36}/(?:wake-lease|work(?:/[a-f0-9-]{36}(?:/preview)?)?|journal/(?:access|search|entries/[a-f0-9-]{36}|preview|confirm)))",
+            r"(?:me|capabilities|auth/(?:login|refresh|logout)|conversations(?:/[a-f0-9-]{36}(?:/(?:messages|hands-free|events|expression))?)?|requests/[a-f0-9-]{36}|scopes/[a-f0-9-]{36}/(?:connected/(?:accounts|calendar/(?:access|read)|turns/[a-f0-9-]{36}/(?:answer|dismiss))|wake-lease|work(?:/[a-f0-9-]{36}(?:/preview)?)?|journal/(?:access|search|entries/[a-f0-9-]{36}|preview|confirm)))",
             path,
         ):
             raise ValueError("Unknown owner route")
@@ -80,7 +80,7 @@ class Https:
             headers["Authorization"] = "Bearer " + token
         try:
             conn.request(
-                "GET" if data is None else "POST",
+                "GET" if data is None else "PUT" if path.endswith("/calendar/access") else "POST",
                 "/v1/" + path,
                 None if data is None else json.dumps(data, ensure_ascii=False).encode(),
                 headers,
@@ -99,6 +99,7 @@ class Owner:
     def __init__(self, transport, vault):
         self.transport = transport
         self.vault = vault
+        self.card_time = lambda: int(time.time() * 1000)
         self.device = uid()
         self.generation = 0
         self.locked = False
@@ -110,6 +111,7 @@ class Owner:
         self.armed = False
         self.preview = None
         self.active_lease = None
+        self.private_card = None
         if lock:
             self.locked = True
             self.token = self.owner = self.chat = self.scope = self.pending = None
@@ -314,6 +316,86 @@ class Owner:
         require(self.call(path + "/preview", change) == offer)
         return self.call(path, change | dict(preview_hash=offer["preview_hash"]))
 
+    def calendar_access(self, body=None):
+        require(self.caps.get("connected_protocol") == "ada-connected-v1")
+        a = self.call(self.path("connected/calendar/access"), body)
+        require(
+            a["scope_id"] == self.scope and a["source"] == "calendar" and a["epoch"] == self.epoch
+        )
+        return a
+
+    def calendar_enable(self, enabled, voice=False, confirmed=None):
+        a = self.calendar_access()
+        accounts = self.call(self.path("connected/accounts"))
+        matches = [r for r in accounts if r["purpose"] == "calendar"]
+        require(not enabled or len(matches) == 1 and matches[0]["account_id"] == confirmed)
+        account = matches[0]["account_id"] if enabled else a["account_id"]
+        return self.calendar_access(
+            dict(
+                operation_id=uid(),
+                expected_epoch=self.epoch,
+                expected_sequence=a["sequence"],
+                expected_revision=a["revision"],
+                enabled=enabled,
+                account_id=key(account),
+                voice=enabled and voice,
+                days=7,
+                expires_at=self.card_time() + 30 * 86400000,
+                review="confirm",
+            )
+        )
+
+    def temporary_result(self, value, op, account):
+        require(
+            value["scope_id"] == self.scope
+            and value["operation_id"] == op
+            and value["account_id"] == account
+            and value["expires_at"] > self.card_time()
+            and 0 < value["expires_at"] - value["observed_at"] <= 120000
+            and len(value["lines"]) <= 20
+        )
+        self.private_card = value
+        return value
+
+    def calendar_read(self, day, zone, query="", voice=False):
+        a = self.calendar_access()
+        require(a["enabled"] and (not voice or a["voice"]) and a["expires_at"] > self.card_time())
+        op = uid()
+        value = self.call(
+            self.path("connected/calendar/read"),
+            dict(
+                operation_id=op,
+                expected_epoch=self.epoch,
+                account_id=a["account_id"],
+                expected_revision=a["revision"],
+                origin="voice" if voice else "typed",
+                day=day,
+                timezone=zone,
+                query=query.strip() or None,
+                days=1,
+            ),
+        )
+        return self.temporary_result(value, op, a["account_id"])
+
+    def provider_answer(self, card, allow):
+        require(
+            card is self.private_card
+            and card.get("challenge")
+            and card["expires_at"] > self.card_time()
+        )
+        op = key(card["operation_id"])
+        self.private_card = None
+        value = self.call(
+            self.path("connected/turns/" + op + "/answer"),
+            dict(
+                challenge_id=card["challenge"]["challenge_id"],
+                choice="allow_once" if allow else "deny_once",
+                foreground=True,
+                unlocked=True,
+            ),
+        )
+        return self.temporary_result(value, op, card["account_id"])
+
     def track(self, pending):
         raw = json.loads(self.vault.get())
         require(raw["owner"] == self.owner and raw["epoch"] == self.epoch)
@@ -322,6 +404,14 @@ class Owner:
 
     def submit(self, part, body):
         require(not self.pending)
+        if self.caps.get("connected_protocol") == "ada-connected-v1":
+            require(
+                not re.search(
+                    r"\b(?:gmail|calendar|google\s+drive|inbox|my\s+(?:e-?mails?|meetings?|appointments?|schedule)|what do i have (?:today|tomorrow))\b",
+                    body["content"],
+                    re.I,
+                )
+            )
         self.track(
             dict(
                 id=body["request_id"], chat=self.chat, scope=self.scope, spoken=part == "hands-free"

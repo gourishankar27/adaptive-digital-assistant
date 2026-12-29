@@ -5251,3 +5251,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - MockTransport and actual loopback PKCE callbacks covered enrollment, changed subject, expired session, malformed or oversized response, quota, approval alterations, duplicate responses, disconnect and failed revocation. Synthetic DPAPI round trip on Windows passed. Reviewed the official configuration, identity, form and pricing references linked in Google Calendar documentation.
 - An actual Google connection cannot be certified in this run. The new transport is off without separate settings and credentials. No live endpoint was called.
 - Next checkpoint — 40 C.
+
+### 2026-12-29 — Phase 40 C — Deliver single-use Calendar cards outside durable chat
+
+- Added the optional connected interface, private typed and local voice date controls on Android and Windows, separate Google decision buttons and pre-reservation routing for recognizable private requests. Inline responses are discarded on delivery.
+- Implemented direct read, volatile status, dismissal, provider challenge and one-use event stream. Clarified inline and streamed delivery and immediate expiry after consumption. No migrations. No credential, query, provider content or prompt saved to recover the result.
+- Synthetic Google and real loopback HTTP checked account, permission, expiry, duplicate, disconnect, challenge, quota, stream and revoke behavior. Scanned an in-memory SQLite backup including trace tables for text and hex canaries. Desktop vault unchanged. Added a short and long voice original-transcript gate.
+- Only specific English cues trigger the ordinary-chat hint. The separate no-save surface is required for arbitrary private text. The Windows UI and real routing are not physically certified.
+- Next checkpoint — 40 D.

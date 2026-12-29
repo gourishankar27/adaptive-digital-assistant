@@ -54,6 +54,8 @@ class Window:
         self.preview = None
         self.data = []
         self.active = True
+        self.private = None
+        self.private_expiry = 0
         self.state = tk.StringVar(value="Sign in to your ADA server. Listening is off.")
         self.status = tk.StringVar(value="Mode unavailable · quiet")
         root.protocol("WM_DELETE_WINDOW", self.hide)
@@ -87,6 +89,7 @@ class Window:
                 ("Style", lambda: self.run(lambda: self.client.preferences())),
                 ("Work", self.work),
                 ("Journal", self.journal),
+                ("Temporary", self.temporary),
             ],
         )
         self.items = ttk.Combobox(root, state="readonly")
@@ -191,6 +194,10 @@ class Window:
         ):
             if self.client and not self.client.locked:
                 self.lock()
+        if self.private and (
+            time.time() * 1000 >= self.private_expiry or not self.client or self.client.locked
+        ):
+            self.close_private()
         while not self.events.empty():
             event = self.events.get()
             if event == "lock":
@@ -319,6 +326,202 @@ class Window:
 
         self.run(lambda: self.client.send(text), sent)
 
+    def close_private(self):
+        if not self.private:
+            return
+        self.private.destroy()
+        self.private = None
+        self.version += 1
+        self.stop.set()
+        if self.client:
+            card = self.client.private_card
+            client = self.client
+            client.private_card = None
+            if card and card.get("challenge") and unlocked() and client.scope and client.token:
+                path = client.path("connected/turns/" + card["operation_id"] + "/dismiss")
+                token = client.token
+
+                def dismiss():
+                    try:
+                        client.transport(path, {}, token)
+                    except Exception:
+                        pass
+
+                threading.Thread(target=dismiss, daemon=True).start()
+        self.state.set("Private view closed. Nothing added to chat.")
+
+    def temporary(self):
+        if self.busy or self.private or not self.selected() or not unlocked():
+            return
+        self.run(self.client.calendar_access, self.private_window)
+
+    def private_window(self, a):
+        import datetime
+
+        if self.private:
+            self.close_private()
+        self.private = box = tk.Toplevel(self.root)
+        self.private_expiry = time.time() * 1000 + 120000
+        box.title("ADA · Temporary Calendar")
+        box.transient(self.root)
+        box.protocol("WM_DELETE_WINDOW", self.close_private)
+        box.grab_set()
+        box.bind("<Escape>", lambda _: self.close_private())
+        box.bind(
+            "<Unmap>",
+            lambda e: self.close_private() if e.widget == box and self.private is box else None,
+        )
+
+        def close():
+            self.close_private()
+
+        def show(text):
+            result.config(state="normal")
+            result.delete("1.0", "end")
+            result.insert("1.0", text)
+            result.config(state="disabled")
+
+        def disclose(card):
+            if self.private is not box or not unlocked():
+                return
+            self.private_expiry = min(card["expires_at"], self.private_expiry)
+            text = f"{card['label']} · {card['timezone']} · {card['state']} · {datetime.datetime.fromtimestamp(card['observed_at'] / 1000)}"
+            text += "\n" + "\n".join(card["lines"])
+            if card.get("partial"):
+                text += "\nIncomplete results."
+            if card.get("challenge"):
+                prompt = card["challenge"]
+                text += "\nGoogle approval\n" + prompt["title"] + "\n" + prompt["message"]
+
+                def answer(choice):
+                    if (
+                        self.private is box
+                        and not self.busy
+                        and unlocked()
+                        and box.focus_displayof() is not None
+                    ):
+                        self.run(lambda: self.client.provider_answer(card, choice), disclose)
+
+                self.bar(
+                    box,
+                    [
+                        ("Allow once at Google", lambda: answer(True)),
+                        ("Deny once", lambda: answer(False)),
+                    ],
+                )
+            show(text)
+
+        ttk.Label(box, text="Primary calendar · screen only · closes within two minutes").pack()
+        result = tk.Text(
+            box, height=12, width=76, state="disabled", wrap="word", exportselection=False
+        )
+        result.pack(fill="both", expand=True)
+        for event in ("<<Copy>>", "<<Cut>>", "<Control-c>"):
+            result.bind(event, lambda _: "break")
+        show(
+            a["warning"] + "\n" + (a.get("label") or "No active grant. Enroll on the laptop first.")
+        )
+        if a["enabled"]:
+            row = ttk.Frame(box)
+            row.pack(fill="x")
+            day = self.field(row, "Date", 12)
+            day.insert(0, datetime.date.today().isoformat())
+            zone = self.field(row, "IANA zone", 18)
+            zone.insert(0, "UTC")
+            terms = self.field(row, "Filter", 16)
+
+            def read():
+                if self.busy:
+                    return
+                args = (day.get(), zone.get(), terms.get())
+                terms.delete(0, "end")
+                self.run(lambda: self.client.calendar_read(*args), disclose)
+
+            def ask():
+                if self.busy or not self.models or not a["voice"]:
+                    return
+                from contextlib import closing
+
+                stamp = self.version
+                stop = self.stop = threading.Event()
+                selected = day.get(), zone.get()
+
+                def active():
+                    return (
+                        not stop.is_set()
+                        and self.version == stamp
+                        and unlocked()
+                        and bool(self.client.token)
+                    )
+
+                def listen():
+                    if not self.engine:
+                        self.engine = Speech(self.models, self.whisper)
+                    with closing(microphone(active)) as frames:
+                        phrase, _ = self.engine.capture(frames, active, manual=True)
+                    if not active() or phrase.lower().strip().rstrip("?.!") not in (
+                        "check calendar",
+                        "check my calendar",
+                    ):
+                        raise Refused()
+                    return self.client.calendar_read(*selected, voice=True)
+
+                show("Say check calendar to read the displayed date without a filter.")
+                self.run(listen, disclose)
+
+            self.bar(
+                box,
+                [
+                    ("Read this date", read),
+                    (
+                        "Turn off",
+                        lambda: self.run(
+                            lambda: self.client.calendar_enable(False), self.private_window
+                        ),
+                    ),
+                ],
+            )
+            if a["voice"] and self.models:
+                self.bar(box, [("Ask by voice for selected day", ask)])
+        else:
+            self.bar(
+                box,
+                [
+                    (
+                        "Review enrollment",
+                        lambda: self.run(
+                            lambda: self.client.call(self.client.path("connected/accounts")), review
+                        ),
+                    )
+                ],
+            )
+
+            def review(accounts):
+                options = [v for v in accounts if v["purpose"] == "calendar"]
+                if len(options) != 1:
+                    show("No eligible enrollment. Connect a Calendar account first.")
+                    return
+                show(
+                    options[0]["label"]
+                    + " · allow seven days per read for 30 days. Date, zone and optional search terms go to Google."
+                )
+
+                def enable(voice):
+                    self.run(
+                        lambda: self.client.calendar_enable(True, voice, options[0]["account_id"]),
+                        self.private_window,
+                    )
+
+                self.bar(
+                    box,
+                    [
+                        ("Allow typed", lambda: enable(False)),
+                        ("Allow typed and voice", lambda: enable(True)),
+                    ],
+                )
+
+        self.bar(box, [("Close and clear", close)])
+
     def work(self):
         self.run(
             lambda: (
@@ -437,6 +640,7 @@ class Window:
         self.state.set("Listening stopped. Check any submitted request separately.")
 
     def lock(self):
+        self.close_private()
         self.cancel()
         if self.client:
             self.client.pause(lock=True)
@@ -445,6 +649,7 @@ class Window:
         self.root.withdraw()
 
     def hide(self):
+        self.close_private()
         self.root.withdraw()
 
     def open(self):

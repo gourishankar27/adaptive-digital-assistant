@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 40 C · built, phone test pending
+
+Added the optional connected interface, private typed and local voice date controls on Android and Windows, separate Google decision buttons and pre-reservation routing for recognizable private requests. Inline responses are discarded on delivery.
+7 server tests passed, 7 PostgreSQL skips. Desktop selection 10 passed, 5 skipped. Voice selection 3 passed, 3 skipped. Android 85 JVM cases, Ruff and generated contract passed. Phone test 16, emulator, PostgreSQL native archive and actual Google permissions remain open.
+
 ## 2026-12-29 · Phase 40 B · built and checked
 
 Added separate Windows enrollment, identity verification on refresh, local disconnect and a stateless Workspace transport. Rejects unsupported versions, overbroad tokens and mismatched continuation state.

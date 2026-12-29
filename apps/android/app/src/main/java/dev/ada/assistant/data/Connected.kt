@@ -1,0 +1,38 @@
+@file:kotlinx.serialization.UseSerializers(UuidSerializer::class)
+package dev.ada.assistant.data
+
+import java.util.UUID
+import kotlinx.serialization.Serializable
+
+const val CONNECTED="ada-connected-v1"
+private val temporaryWords=Regex("""\b(?:gmail|google\s+drive|calendar|inbox|my\s+(?:e-?mails?|meetings?|appointments?|schedule)|what do i have (?:today|tomorrow)|when is my next (?:meeting|appointment))\b""",RegexOption.IGNORE_CASE)
+fun temporaryIntent(text:String)=temporaryWords.containsMatchIn(text)
+const val TEMPORARY_NOTICE="Use Temporary Calendar from the message menu for connected data. This request was not sent."
+fun parseSpokenDate(phrase:String):Int?{
+    val value=phrase.trim().trimEnd('.','?','!').lowercase()
+    val match=Regex("""(?:(?:calendar|what do i have|what is on my calendar|what's on my calendar|show my calendar for) )?(today|tomorrow)""").matchEntire(value)?:return null
+    return if(match.groupValues[1]=="today")0 else 1
+}
+@Serializable data class ConnectedAccount(val account_id:UUID,val purpose:String,val label:String){
+    override fun toString()="ConnectedAccount(redacted)"
+}
+@Serializable data class ConnectedGrant(val version:String,val scope_id:UUID,val source:String,val epoch:Long,
+    val sequence:Long,val revision:Int,val enabled:Boolean,val warning:String,val account_id:UUID?=null,
+    val days:Int=7,val voice:Boolean=false,val expires_at:Long=0,val label:String?=null,val checked:Boolean=false,
+    val last_operation:UUID?=null){override fun toString()="ConnectedGrant(redacted)"}
+@Serializable data class ConnectedChoice(val operation_id:UUID,val expected_epoch:Long,val expected_sequence:Long,
+    val expected_revision:Int,val enabled:Boolean,val account_id:UUID,val days:Int,val voice:Boolean,val expires_at:Long,
+    val review:String="confirm")
+@Serializable data class CalendarRead(val operation_id:UUID,val expected_epoch:Long,val expected_revision:Int,
+    val account_id:UUID,val origin:String,val day:String,val timezone:String,val days:Int,val query:String?=null){
+    override fun toString()="CalendarRead(redacted)"
+}
+@Serializable data class ProviderPrompt(val challenge_id:UUID,val title:String,val message:String){
+    override fun toString()="ProviderPrompt(redacted)"
+}
+@Serializable data class ProviderChoice(val challenge_id:UUID,val choice:String,val unlocked:Boolean,val foreground:Boolean)
+@Serializable data class PrivateCard(val scope_id:UUID,val operation_id:UUID,val account_id:UUID,val state:String,
+    val label:String,val timezone:String,val observed_at:Long,val expires_at:Long,val lines:List<String> = emptyList(),
+    val partial:Boolean=false,val challenge:ProviderPrompt?=null){
+    override fun toString()="PrivateCard(redacted)"
+}
