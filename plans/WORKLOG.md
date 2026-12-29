@@ -5491,3 +5491,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - First two weekly tests failed before implementation then passed. Added a partial leap year and local-player revocation. Corrected the synthetic local player to omit its disallowed cursor. All four passed with the extended periods. Verified two sessions via loopback with an encrypted report. Android build, lint, targeted tests and contract generation passed.
 - Omissions bounded at 64, scope checks per docs/LIFE.md. Readable exports remain independent copies. Changes to a sensor or work source invalidate the saved definition and the owner can erase it. No external provider or physical device used.
 - Next checkpoint — 48 D.
+
+### 2026-12-29 — Phase 48 D — Compare recorded days and keep an owner-controlled experiment log
+
+- Opt-in comparison shows the supplied threshold, day group, raw pairs, holes and uncertainty. Accept, correct, stop and erase individual trials explicitly. No automatic intervention, settings, reminders or goal changes.
+- Added pattern and trials under life. Used encrypted trial_record and existing receipts, reviewed trial erasure and ambiguous person matching. Android supports explicit changes, Windows read-only. No schema upgrade.
+- First two SQLite tests failed before implementation. Six focused passes with six gated skips cover concurrent conflicting edits, replay, adverse and missing outcomes, withdrawal and erasure. Authenticated HTTP over two sessions passed with a synthetic trial. Full checks collected 1901 cases across eight shards. Web lint passed. Known private identifier scan found no matches.
+- The database and browser preflights remain blocked by the denied PostgreSQL launch. No emulator, independent recovery, real calendar, watch data or clinical conclusion. Day grouping is intentionally descriptive.
+- Next checkpoint — 49 A.

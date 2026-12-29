@@ -36106,7 +36106,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Comparison"
+                "$ref": "#/components/schemas/ada__personal__Comparison"
               }
             }
           }
@@ -40371,6 +40371,447 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Export"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sanitized validation issues or error code; input is omitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorOutput"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/scopes/{scope_id}/life/pattern": {
+      "post": {
+        "tags": [
+          "life"
+        ],
+        "summary": "Life Pattern",
+        "operationId": "life_pattern_v1_scopes__scope_id__life_pattern_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Scope Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ada__trials__Comparison"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pattern"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sanitized validation issues or error code; input is omitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorOutput"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/scopes/{scope_id}/life/trials": {
+      "get": {
+        "tags": [
+          "life"
+        ],
+        "summary": "Life Trials",
+        "operationId": "life_trials_v1_scopes__scope_id__life_trials_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Scope Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Trials"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sanitized validation issues or error code; input is omitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorOutput"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "life"
+        ],
+        "summary": "Life Trial",
+        "operationId": "life_trial_v1_scopes__scope_id__life_trials_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Scope Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrialWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Trial"
                 }
               }
             }
@@ -49241,150 +49682,6 @@
         ],
         "title": "CompanionInput"
       },
-      "Comparison": {
-        "properties": {
-          "operation_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Operation Id"
-          },
-          "expected_epoch": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Expected Epoch"
-          },
-          "expected_sequence": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Expected Sequence"
-          },
-          "expected_revision": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Expected Revision"
-          },
-          "review": {
-            "type": "string",
-            "const": "confirm",
-            "title": "Review"
-          },
-          "record_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Record Id"
-          },
-          "revision": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Revision",
-            "default": 0
-          },
-          "action": {
-            "type": "string",
-            "enum": [
-              "enroll",
-              "compare",
-              "erase"
-            ],
-            "title": "Action"
-          },
-          "model": {
-            "type": "string",
-            "const": "bands-v1",
-            "title": "Model",
-            "default": "bands-v1"
-          },
-          "route": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "builtin",
-                  "wired",
-                  "bluetooth"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Route"
-          },
-          "sample": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "integer",
-                  "maximum": 1000.0,
-                  "minimum": 0.0
-                },
-                "type": "array",
-                "maxItems": 16,
-                "minItems": 16
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Sample"
-          },
-          "elapsed_ms": {
-            "type": "integer",
-            "maximum": 4000.0,
-            "minimum": 0.0,
-            "title": "Elapsed Ms",
-            "default": 0
-          },
-          "clean": {
-            "type": "boolean",
-            "title": "Clean",
-            "default": false
-          },
-          "foreground": {
-            "type": "boolean",
-            "title": "Foreground"
-          },
-          "unlocked": {
-            "type": "boolean",
-            "title": "Unlocked"
-          },
-          "private": {
-            "type": "boolean",
-            "title": "Private",
-            "default": false
-          },
-          "live": {
-            "type": "boolean",
-            "title": "Live",
-            "default": false
-          },
-          "os_checked": {
-            "type": "boolean",
-            "title": "Os Checked"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "operation_id",
-          "expected_epoch",
-          "expected_sequence",
-          "expected_revision",
-          "review",
-          "action",
-          "foreground",
-          "unlocked",
-          "os_checked"
-        ],
-        "title": "Comparison"
-      },
       "ComparisonView": {
         "properties": {
           "record_id": {
@@ -53326,7 +53623,8 @@
               "objects",
               "vocabulary",
               "projects",
-              "reports"
+              "reports",
+              "trials"
             ],
             "title": "Source"
           },
@@ -56482,6 +56780,52 @@
         ],
         "title": "Page"
       },
+      "Pair": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "title": "Day"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          },
+          "rating": {
+            "type": "integer",
+            "title": "Rating"
+          },
+          "sleep_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sleep Id"
+          },
+          "sleep_revision": {
+            "type": "integer",
+            "title": "Sleep Revision"
+          },
+          "note_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Note Id"
+          },
+          "note_revision": {
+            "type": "integer",
+            "title": "Note Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "day",
+          "minutes",
+          "rating",
+          "sleep_id",
+          "sleep_revision",
+          "note_id",
+          "note_revision"
+        ],
+        "title": "Pair"
+      },
       "Passage": {
         "properties": {
           "source_id": {
@@ -56560,6 +56904,73 @@
           "new_password"
         ],
         "title": "PasswordChangeInput"
+      },
+      "Pattern": {
+        "properties": {
+          "pairs": {
+            "items": {
+              "$ref": "#/components/schemas/Pair"
+            },
+            "type": "array",
+            "title": "Pairs"
+          },
+          "eligible": {
+            "type": "integer",
+            "title": "Eligible"
+          },
+          "missing_nights": {
+            "type": "integer",
+            "title": "Missing Nights"
+          },
+          "unmatched": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unmatched"
+          },
+          "above": {
+            "type": "integer",
+            "title": "Above"
+          },
+          "below": {
+            "type": "integer",
+            "title": "Below"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposal"
+          },
+          "caution": {
+            "type": "string",
+            "title": "Caution",
+            "default": "A difference cannot establish cause. Workload, time shifts, illness, missed sync or selective reporting may explain it. Do not change medical care."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "pairs",
+          "eligible",
+          "missing_nights",
+          "unmatched",
+          "above",
+          "below",
+          "summary",
+          "proposal"
+        ],
+        "title": "Pattern"
       },
       "PdfExtractionOutput": {
         "properties": {
@@ -64079,6 +64490,255 @@
         ],
         "title": "TranscriptInput"
       },
+      "Trial": {
+        "properties": {
+          "record_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Record Id"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/TrialPlan"
+          },
+          "stopped": {
+            "type": "boolean",
+            "title": "Stopped"
+          },
+          "review_due": {
+            "type": "boolean",
+            "title": "Review Due"
+          },
+          "log": {
+            "patternProperties": {
+              "^\\d{4}-\\d\\d-\\d\\d$": {
+                "type": "string",
+                "enum": [
+                  "met",
+                  "missed",
+                  "unchanged",
+                  "worse"
+                ]
+              }
+            },
+            "type": "object",
+            "title": "Log"
+          },
+          "baseline_count": {
+            "type": "integer",
+            "title": "Baseline Count"
+          },
+          "trial_count": {
+            "type": "integer",
+            "title": "Trial Count"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "record_id",
+          "revision",
+          "plan",
+          "stopped",
+          "review_due",
+          "log",
+          "baseline_count",
+          "trial_count",
+          "summary"
+        ],
+        "title": "Trial"
+      },
+      "TrialPlan": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Question"
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Timezone"
+          },
+          "baseline": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d\\d-\\d\\d$",
+            "title": "Baseline"
+          },
+          "start": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d\\d-\\d\\d$",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d\\d-\\d\\d$",
+            "title": "End"
+          },
+          "change": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Change"
+          },
+          "outcome": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Outcome"
+          },
+          "stop_rule": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Stop Rule"
+          },
+          "review_day": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d\\d-\\d\\d$",
+            "title": "Review Day"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "question",
+          "timezone",
+          "baseline",
+          "start",
+          "end",
+          "change",
+          "outcome",
+          "stop_rule",
+          "review_day"
+        ],
+        "title": "TrialPlan"
+      },
+      "TrialWrite": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          },
+          "expected_epoch": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Epoch"
+          },
+          "expected_sequence": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Sequence"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Revision"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "accept",
+              "record",
+              "stop"
+            ],
+            "title": "Action"
+          },
+          "review": {
+            "type": "string",
+            "const": "confirm",
+            "title": "Review"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision"
+          },
+          "record_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Record Id"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrialPlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d\\d-\\d\\d$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "met",
+                  "missed",
+                  "unchanged",
+                  "worse"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "expected_epoch",
+          "expected_sequence",
+          "expected_revision",
+          "action",
+          "review",
+          "revision",
+          "record_id"
+        ],
+        "title": "TrialWrite"
+      },
+      "Trials": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Trial"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "Trials"
+      },
       "UserOutput": {
         "properties": {
           "id": {
@@ -66770,6 +67430,150 @@
         ],
         "title": "Entry"
       },
+      "ada__personal__Comparison": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          },
+          "expected_epoch": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Epoch"
+          },
+          "expected_sequence": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Sequence"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Revision"
+          },
+          "review": {
+            "type": "string",
+            "const": "confirm",
+            "title": "Review"
+          },
+          "record_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Record Id"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision",
+            "default": 0
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "enroll",
+              "compare",
+              "erase"
+            ],
+            "title": "Action"
+          },
+          "model": {
+            "type": "string",
+            "const": "bands-v1",
+            "title": "Model",
+            "default": "bands-v1"
+          },
+          "route": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "builtin",
+                  "wired",
+                  "bluetooth"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route"
+          },
+          "sample": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer",
+                  "maximum": 1000.0,
+                  "minimum": 0.0
+                },
+                "type": "array",
+                "maxItems": 16,
+                "minItems": 16
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample"
+          },
+          "elapsed_ms": {
+            "type": "integer",
+            "maximum": 4000.0,
+            "minimum": 0.0,
+            "title": "Elapsed Ms",
+            "default": 0
+          },
+          "clean": {
+            "type": "boolean",
+            "title": "Clean",
+            "default": false
+          },
+          "foreground": {
+            "type": "boolean",
+            "title": "Foreground"
+          },
+          "unlocked": {
+            "type": "boolean",
+            "title": "Unlocked"
+          },
+          "private": {
+            "type": "boolean",
+            "title": "Private",
+            "default": false
+          },
+          "live": {
+            "type": "boolean",
+            "title": "Live",
+            "default": false
+          },
+          "os_checked": {
+            "type": "boolean",
+            "title": "Os Checked"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "expected_epoch",
+          "expected_sequence",
+          "expected_revision",
+          "review",
+          "action",
+          "foreground",
+          "unlocked",
+          "os_checked"
+        ],
+        "title": "Comparison"
+      },
       "ada__private_history__Observation": {
         "properties": {
           "feeling": {
@@ -67416,6 +68220,74 @@
           "foreground"
         ],
         "title": "Decision"
+      },
+      "ada__trials__Comparison": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d\\d-\\d\\d$",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d\\d-\\d\\d$",
+            "title": "End"
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Timezone"
+          },
+          "sources": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "notes",
+                "objects",
+                "people",
+                "projects",
+                "journal_index",
+                "energy",
+                "listening",
+                "steps",
+                "heart",
+                "sleep",
+                "work",
+                "schedules"
+              ]
+            },
+            "type": "array",
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Sources"
+          },
+          "group": {
+            "type": "string",
+            "enum": [
+              "weekdays",
+              "weekends"
+            ],
+            "title": "Group"
+          },
+          "minutes": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "minimum": 1.0,
+            "title": "Minutes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "timezone",
+          "sources",
+          "group",
+          "minutes"
+        ],
+        "title": "Comparison"
       }
     },
     "securitySchemes": {

@@ -4078,6 +4078,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/scopes/{scope_id}/life/pattern": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Life Pattern */
+        post: operations["life_pattern_v1_scopes__scope_id__life_pattern_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/scopes/{scope_id}/life/trials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Life Trials */
+        get: operations["life_trials_v1_scopes__scope_id__life_trials_get"];
+        put?: never;
+        /** Life Trial */
+        post: operations["life_trial_v1_scopes__scope_id__life_trials_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/scopes/{scope_id}/wake-lease": {
         parameters: {
             query?: never;
@@ -6540,73 +6575,6 @@ export interface components {
              */
             quiz_active: boolean;
         };
-        /** Comparison */
-        Comparison: {
-            /**
-             * Operation Id
-             * Format: uuid
-             */
-            operation_id: string;
-            /** Expected Epoch */
-            expected_epoch: number;
-            /** Expected Sequence */
-            expected_sequence: number;
-            /** Expected Revision */
-            expected_revision: number;
-            /**
-             * Review
-             * @constant
-             */
-            review: "confirm";
-            /** Record Id */
-            record_id?: string | null;
-            /**
-             * Revision
-             * @default 0
-             */
-            revision: number;
-            /**
-             * Action
-             * @enum {string}
-             */
-            action: "enroll" | "compare" | "erase";
-            /**
-             * Model
-             * @default bands-v1
-             * @constant
-             */
-            model: "bands-v1";
-            /** Route */
-            route?: ("builtin" | "wired" | "bluetooth") | null;
-            /** Sample */
-            sample?: number[] | null;
-            /**
-             * Elapsed Ms
-             * @default 0
-             */
-            elapsed_ms: number;
-            /**
-             * Clean
-             * @default false
-             */
-            clean: boolean;
-            /** Foreground */
-            foreground: boolean;
-            /** Unlocked */
-            unlocked: boolean;
-            /**
-             * Private
-             * @default false
-             */
-            private: boolean;
-            /**
-             * Live
-             * @default false
-             */
-            live: boolean;
-            /** Os Checked */
-            os_checked: boolean;
-        };
         /** ComparisonView */
         ComparisonView: {
             /** Record Id */
@@ -8408,7 +8376,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "notes" | "people" | "journal_index" | "objects" | "vocabulary" | "projects" | "reports";
+            source: "notes" | "people" | "journal_index" | "objects" | "vocabulary" | "projects" | "reports" | "trials";
             /**
              * Target
              * @enum {string}
@@ -9807,6 +9775,29 @@ export interface components {
             /** More */
             more: boolean;
         };
+        /** Pair */
+        Pair: {
+            /** Day */
+            day: string;
+            /** Minutes */
+            minutes: number;
+            /** Rating */
+            rating: number;
+            /**
+             * Sleep Id
+             * Format: uuid
+             */
+            sleep_id: string;
+            /** Sleep Revision */
+            sleep_revision: number;
+            /**
+             * Note Id
+             * Format: uuid
+             */
+            note_id: string;
+            /** Note Revision */
+            note_revision: number;
+        };
         /** Passage */
         Passage: {
             /**
@@ -9840,6 +9831,30 @@ export interface components {
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /** Pattern */
+        Pattern: {
+            /** Pairs */
+            pairs: components["schemas"]["Pair"][];
+            /** Eligible */
+            eligible: number;
+            /** Missing Nights */
+            missing_nights: number;
+            /** Unmatched */
+            unmatched: string[];
+            /** Above */
+            above: number;
+            /** Below */
+            below: number;
+            /** Summary */
+            summary: string;
+            /** Proposal */
+            proposal: string | null;
+            /**
+             * Caution
+             * @default A difference cannot establish cause. Workload, time shifts, illness, missed sync or selective reporting may explain it. Do not change medical care.
+             */
+            caution: string;
         };
         /** PdfExtractionOutput */
         PdfExtractionOutput: {
@@ -13026,6 +13041,93 @@ export interface components {
             /** Original Text */
             original_text: string;
         };
+        /** Trial */
+        Trial: {
+            /**
+             * Record Id
+             * Format: uuid
+             */
+            record_id: string;
+            /** Revision */
+            revision: number;
+            plan: components["schemas"]["TrialPlan"];
+            /** Stopped */
+            stopped: boolean;
+            /** Review Due */
+            review_due: boolean;
+            /** Log */
+            log: {
+                [key: string]: "met" | "missed" | "unchanged" | "worse";
+            };
+            /** Baseline Count */
+            baseline_count: number;
+            /** Trial Count */
+            trial_count: number;
+            /** Summary */
+            summary: string;
+        };
+        /** TrialPlan */
+        TrialPlan: {
+            /** Question */
+            question: string;
+            /** Timezone */
+            timezone: string;
+            /** Baseline */
+            baseline: string;
+            /** Start */
+            start: string;
+            /** End */
+            end: string;
+            /** Change */
+            change: string;
+            /** Outcome */
+            outcome: string;
+            /** Stop Rule */
+            stop_rule: string;
+            /** Review Day */
+            review_day: string;
+        };
+        /** TrialWrite */
+        TrialWrite: {
+            /**
+             * Operation Id
+             * Format: uuid
+             */
+            operation_id: string;
+            /** Expected Epoch */
+            expected_epoch: number;
+            /** Expected Sequence */
+            expected_sequence: number;
+            /** Expected Revision */
+            expected_revision: number;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "accept" | "record" | "stop";
+            /**
+             * Review
+             * @constant
+             */
+            review: "confirm";
+            /** Revision */
+            revision: number;
+            /**
+             * Record Id
+             * Format: uuid
+             */
+            record_id: string;
+            plan?: components["schemas"]["TrialPlan"] | null;
+            /** Day */
+            day?: string | null;
+            /** Result */
+            result?: ("met" | "missed" | "unchanged" | "worse") | null;
+        };
+        /** Trials */
+        Trials: {
+            /** Items */
+            items: components["schemas"]["Trial"][];
+        };
         /** UserOutput */
         UserOutput: {
             /**
@@ -14240,6 +14342,73 @@ export interface components {
             /** Expires At */
             expires_at: number;
         };
+        /** Comparison */
+        ada__personal__Comparison: {
+            /**
+             * Operation Id
+             * Format: uuid
+             */
+            operation_id: string;
+            /** Expected Epoch */
+            expected_epoch: number;
+            /** Expected Sequence */
+            expected_sequence: number;
+            /** Expected Revision */
+            expected_revision: number;
+            /**
+             * Review
+             * @constant
+             */
+            review: "confirm";
+            /** Record Id */
+            record_id?: string | null;
+            /**
+             * Revision
+             * @default 0
+             */
+            revision: number;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "enroll" | "compare" | "erase";
+            /**
+             * Model
+             * @default bands-v1
+             * @constant
+             */
+            model: "bands-v1";
+            /** Route */
+            route?: ("builtin" | "wired" | "bluetooth") | null;
+            /** Sample */
+            sample?: number[] | null;
+            /**
+             * Elapsed Ms
+             * @default 0
+             */
+            elapsed_ms: number;
+            /**
+             * Clean
+             * @default false
+             */
+            clean: boolean;
+            /** Foreground */
+            foreground: boolean;
+            /** Unlocked */
+            unlocked: boolean;
+            /**
+             * Private
+             * @default false
+             */
+            private: boolean;
+            /**
+             * Live
+             * @default false
+             */
+            live: boolean;
+            /** Os Checked */
+            os_checked: boolean;
+        };
         /** Observation */
         ada__private_history__Observation: {
             /** Feeling */
@@ -14513,6 +14682,24 @@ export interface components {
             unlocked: boolean;
             /** Foreground */
             foreground: boolean;
+        };
+        /** Comparison */
+        ada__trials__Comparison: {
+            /** Start */
+            start: string;
+            /** End */
+            end: string;
+            /** Timezone */
+            timezone: string;
+            /** Sources */
+            sources: ("notes" | "objects" | "people" | "projects" | "journal_index" | "energy" | "listening" | "steps" | "heart" | "sleep" | "work" | "schedules")[];
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "weekdays" | "weekends";
+            /** Minutes */
+            minutes: number;
         };
     };
     responses: never;
@@ -42127,7 +42314,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Comparison"];
+                "application/json": components["schemas"]["ada__personal__Comparison"];
             };
         };
         responses: {
@@ -45437,6 +45624,350 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Export"];
+                };
+            };
+            /** @description Sanitized error code */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized validation issues or error code; input is omitted */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+        };
+    };
+    life_pattern_v1_scopes__scope_id__life_pattern_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ada__trials__Comparison"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pattern"];
+                };
+            };
+            /** @description Sanitized error code */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized validation issues or error code; input is omitted */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+        };
+    };
+    life_trials_v1_scopes__scope_id__life_trials_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trials"];
+                };
+            };
+            /** @description Sanitized error code */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized validation issues or error code; input is omitted */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+        };
+    };
+    life_trial_v1_scopes__scope_id__life_trials_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrialWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trial"];
                 };
             };
             /** @description Sanitized error code */

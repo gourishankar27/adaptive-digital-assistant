@@ -486,6 +486,18 @@ Expected — supported claims and current IDs only. A stale report cannot reopen
 
 Result and build ____________________
 
+### 38. Phase 48 D · personal experiment
+
+Build to install — validation Android debug APK, Windows Review and an isolated owner with [private reviews](../docs/LIFE.md#what-works-for-me) enabled.
+
+1. First use synthetic sleep and explicit ratings. Compare dates and sample counts. Reject the suggestion and check that no goal or reminder changed.
+2. Write an invented routine trial, accept the exact plan and log an unchanged outcome. Correct one day to worse. Try simultaneous edits from separate validation sessions.
+3. Stop immediately. Check the read-only Windows log and the original goal, review erasure and verify the next refresh.
+
+Expected — visible gaps, raw dates, no causal claim or automatic action, no write to a stopped log and no change to the original goal.
+
+Result and build ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.

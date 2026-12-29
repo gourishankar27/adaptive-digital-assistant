@@ -61,3 +61,30 @@ val lifeSources=listOf("notes","objects","people","projects","journal_index","en
         warning.isNotBlank() && preview_hash.matches(Regex("[0-9a-f]{64}"))
 }
 @Serializable data class ExportTap(val change:RecapExport,val issued_at:Long,val preview_hash:String,val review:String="confirm")
+
+@Serializable data class DayPattern(val start:String,val end:String,val timezone:String,val group:String,val minutes:Int,
+    val sources:List<String> = listOf("notes","sleep"))
+@Serializable data class DayPair(val day:String,val minutes:Int,val rating:Int,val sleep_id:UUID,val sleep_revision:Int,
+    val note_id:UUID,val note_revision:Int){override fun toString()="DayPair(redacted)"}
+@Serializable data class DayComparison(val pairs:List<DayPair>,val eligible:Int,val missing_nights:Int,val unmatched:List<String>,
+    val above:Int,val below:Int,val summary:String,val proposal:String?=null,val caution:String){
+    override fun toString()="DayComparison(redacted)"
+}
+@Serializable data class Routine(val question:String,val timezone:String,val baseline:String,val start:String,val end:String,
+    val change:String,val outcome:String,val stop_rule:String,val review_day:String){
+    override fun toString()="Routine(redacted)"
+}
+@Serializable data class RoutineWrite(val operation_id:UUID,val expected_epoch:Long,val expected_sequence:Long,val expected_revision:Int,
+    val action:String,val revision:Int,val record_id:UUID,val plan:Routine?=null,val day:String?=null,
+    val result:String?=null,val review:String="confirm"){override fun toString()="RoutineWrite(redacted)"}
+@Serializable data class RoutineItem(val record_id:UUID,val revision:Int,val plan:Routine,val stopped:Boolean,val review_due:Boolean,
+    val log:Map<String,String>,val summary:String){
+    override fun toString()="RoutineItem(redacted)"
+    fun matches(b:RoutineWrite)=b.record_id==record_id && b.revision+1==revision && when(b.action){
+        "accept"->b.plan==plan && !stopped
+        "record"->b.day!=null && log[b.day]==b.result && !stopped
+        "stop"->stopped
+        else->false
+    }
+}
+@Serializable data class RoutineLog(val items:List<RoutineItem>)

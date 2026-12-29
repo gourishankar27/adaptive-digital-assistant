@@ -5,6 +5,17 @@ import org.junit.Test
 import org.junit.Assert.*
 
 class LifeTest {
+    @Test fun trialLogMustMatchReviewedDay(){
+        val plan=Routine("Question","UTC","2026-01-01","2026-01-02","2026-01-03","Step","Count","Stop","2026-01-04")
+        val id=UUID.randomUUID()
+        val change=RoutineWrite(UUID.randomUUID(),0,0,1,"record",1,id,day=plan.start,result="unchanged")
+        val trial=RoutineItem(id,2,plan,false,false,mapOf(plan.start to "unchanged"),"Evidence")
+        assertTrue(trial.matches(change))
+        assertFalse(trial.matches(change.copy(result="met")))
+        assertFalse(trial.matches(change.copy(revision=2)))
+        assertFalse(trial.toString().contains("Question"))
+    }
+
     @Test fun noReportExportForAnotherDraft(){
         val r=Recap("e".repeat(64),"Synthetic",listOf(),listOf())
         val id=UUID.randomUUID()

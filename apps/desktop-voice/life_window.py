@@ -75,6 +75,7 @@ class Review:
                 side="left"
             )
         ttk.Button(nav, text="Saved", command=self.saved).pack(side="left")
+        ttk.Button(nav, text="Experiments", command=self.experiments).pack(side="left")
         self.area = tk.Text(
             box, width=78, height=19, wrap="word", exportselection=False, state="disabled"
         )
@@ -191,6 +192,52 @@ class Review:
                 ttk.Button(self.actions, text=key, command=lambda k=key: show(k)).pack()
 
         self.window.run(lambda: self.window.client.life("reports"), choose)
+
+    def experiments(self):
+        if not self.active() or self.window.busy:
+            return
+        self.display("Checking experiments…")
+
+        def show(data):
+            if not self.active():
+                return
+            lines = []
+            for item in data["items"]:
+                plan = item["plan"]
+                lines.extend([plan["question"], plan["change"], plan["outcome"], item["summary"]])
+                if item["stopped"]:
+                    lines.append("Stopped")
+                if item["review_due"]:
+                    lines.append("Review date reached")
+                lines.extend(d + " · " + result for d, result in sorted(item["log"].items()))
+            lines.append("Use the app to start, correct or stop a trial.")
+            self.display("\n".join(lines))
+
+            def compare():
+                if not self.active() or self.window.busy:
+                    return
+                q = self.period() | dict(sources=["notes", "sleep"], minutes=420, group="weekdays")
+                self.display("Checking the selected dates…")
+                self.window.run(lambda: self.window.client.life("pattern", q), pairs)
+
+            def pairs(data):
+                lines = [
+                    data["summary"],
+                    data["caution"],
+                    f"Missing nights · {data['missing_nights']} of {data['eligible']} eligible days",
+                ]
+                for x in data["pairs"]:
+                    lines.append(
+                        f"{x['day']} · {x['minutes']} min · {x['rating']}/5 · {x['note_id']} v{x['note_revision']} · {x['sleep_id']} v{x['sleep_revision']}"
+                    )
+                lines.append(data["proposal"] or "No new suggestion.")
+                self.display("\n".join(lines))
+
+            ttk.Button(
+                self.actions, text="Compare weekday ratings and sleep · 420 min", command=compare
+            ).pack()
+
+        self.window.run(lambda: self.window.client.life("trials"), show)
 
     def lookup(self):
         q = self.name.get().strip()

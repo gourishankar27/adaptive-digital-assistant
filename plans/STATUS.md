@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 48 D · built, phone test pending
+
+Opt-in comparison shows the supplied threshold, day group, raw pairs, holes and uncertainty. Accept, correct, stop and erase individual trials explicitly. No automatic intervention, settings, reminders or goal changes.
+Full Python 1076 passed, 825 skipped. Both Android builds 436 JVM passed, lint and APKs green. Web 73 passed plus contracts, types, build and Ruff. Test 38, emulator, dedicated PostgreSQL, dependent browser and voluntary real observations.
+
 ## 2026-12-29 · Phase 48 C · built, phone test pending
 
 Weekly, calendar-month and annual drafts derive from scoped records, show gaps and dated source links, and support exclusions, fresh verification, removal and separate reviewed export. Reopening a changed selection fails closed.

@@ -14,6 +14,8 @@ import kotlinx.coroutines.CoroutineScope
 
 data class LifeState(
     val busy:Boolean=false,val notice:String?=null,val access:SourceAccess?=null,
+    val compared:DayComparison?=null,val comparing:DayPattern?=null,val trials:List<RoutineItem> = emptyList(),
+    val reviewing:RoutineWrite?=null,
     val report:Recap?=null,val selection:RecapSelection?=null,val keys:List<UUID> = emptyList(),
     val output:Pair<RecapExport,ExportReview>?=null,val remove:Pair<EraseSelection,HistoryErasePlan>?=null,
     val results:LifePage?=null,val criteria:LifeQuery?=null,
@@ -35,6 +37,43 @@ class LifeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
                 (c.dataEpoch==null || result.epoch==c.dataEpoch) && (change==null ||
                     result.last_operation==change.operation_id && result.enabled==consent))
             s=LifeState(access=result)
+        }
+    }
+    fun compare(b:DayPattern){
+        val a=s.access?.takeIf{it.enabled}?:return
+        if(s.busy)return
+        s=LifeState(access=a,comparing=b)
+        request{c,n->
+            val result=read(n,api.dayPattern(c,a.scope_id,b))
+            require(result.pairs.size+result.unmatched.size==result.eligible &&
+                result.above+result.below==result.pairs.size && result.pairs.all{it.day in b.start..b.end})
+            s=s.copy(compared=result)
+        }
+    }
+    fun trials(){
+        val a=s.access?.takeIf{it.enabled}?:return
+        if(s.busy)return
+        s=LifeState(access=a)
+        request{c,n->
+            val log=read(n,api.routineLog(c,a.scope_id))
+            s=s.copy(trials=log.items,notice=if(log.items.isEmpty())"No trials saved." else null)
+        }
+    }
+    fun prepareTrial(plan:Routine?=null,item:RoutineItem?=null,day:String?=null,outcome:String?=null){
+        val a=s.access?.takeIf{it.enabled}?:return
+        if(s.busy || (plan==null)==(item==null) || item!=null && (item !in s.trials || item.stopped))return
+        val command=if(plan!=null)"accept" else if(day!=null)"record" else "stop"
+        s=s.copy(reviewing=RoutineWrite(UUID.randomUUID(),a.epoch,a.sequence,a.revision,command,item?.revision?:0,
+            item?.record_id?:UUID.randomUUID(),plan,day,outcome),remove=null)
+    }
+    fun saveTrial(b:RoutineWrite){
+        val a=s.access?.takeIf{it.enabled}?:return
+        if(s.busy || b!=s.reviewing)return
+        s=LifeState(access=a)
+        request{c,n->
+            val result=read(n,api.routineChange(c,a.scope_id,b))
+            require(result.matches(b))
+            s=s.copy(trials=listOf(result),notice="Trial updated. Your goals and schedules are unchanged.")
         }
     }
     fun draftReport(q:RecapSelection){
@@ -74,20 +113,20 @@ class LifeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
             }
         }
     }
-    fun eraseReport(id:UUID,confirm:Boolean=false){
+    fun eraseReport(id:UUID,confirm:Boolean=false,source:String="reports"){
         val a=s.access?:return
         val prior=s.remove
-        if(s.busy || id !in s.keys)return
+        if(s.busy || !(source=="reports" && id in s.keys || source=="trials" && s.trials.any{it.record_id==id}))return
         request{c,n->
             if(!confirm){
-                val b=EraseSelection(UUID.randomUUID(),"reports","record",id,a.epoch,a.sequence)
+                val b=EraseSelection(UUID.randomUUID(),source,"record",id,a.epoch,a.sequence)
                 val result=read(n,api.reviewErasure(c,a.scope_id,b))
                 require(result.operation_id==b.operation_id && result.review_required.isEmpty() && result.matches.any{it.id==id})
                 s=s.copy(remove=b to result)
-            }else if(prior!=null && prior.first.target_id==id){
+            }else if(prior!=null && prior.first.target_id==id && prior.first.source==source){
                 val result=read(n,api.eraseHistory(c,a.scope_id,EraseReview(prior.first,prior.second.issued_at,prior.second.preview_hash)))
                 require(result.operation_id==prior.first.operation_id && result.state=="completed")
-                s=LifeState(notice="Removed report. Reopen scope to continue.")
+                s=LifeState(notice="Removed record. Reopen scope to continue.")
             }
         }
     }
@@ -301,6 +340,7 @@ class LifeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
     AdaButton({ctrl.search(request)},enabled=!s.busy && selected.isNotEmpty()){Text("Find days")}
     val page=s.results
     RecapPanel(ctrl,s,request)
+    TrialPanel(ctrl,s,request)
     if(page!=null && s.criteria?.copy(expected_snapshot=null,offset=0)==request){
         page.clarifier?.let{Text(it)}
         Text("Matching days · "+page.matched.size+". Shared dates do not establish a cause.")

@@ -20,7 +20,7 @@ from ada.work_contracts import WorkInput
 class EraseRequest(WorkInput):
     operation_id: UUID
     source: Literal[
-        "notes", "people", "journal_index", "objects", "vocabulary", "projects", "reports"
+        "notes", "people", "journal_index", "objects", "vocabulary", "projects", "reports", "trials"
     ]
     target: Literal["person", "record", "expired", "source"]
     target_id: UUID | None = None
@@ -88,6 +88,7 @@ def rows(db, user, scope):
                 Record.kind.in_(
                     (
                         "history_note",
+                        "trial_record",
                         "history_receipt",
                         "journal_file",
                         "journal_op",
@@ -122,7 +123,9 @@ def inventory(service, db, user, scope, body, issued):
     ordered = rows(db, user, scope)
     catalog = {r.id: r for r in ordered}
     notes = {
-        r.id: service.history.read(db, user, scope, r) for r in ordered if r.kind == "history_note"
+        r.id: service.history.read(db, user, scope, r)
+        for r in ordered
+        if r.kind in ("history_note", "trial_record")
     }
     grants = {
         r.id: service.history.read(db, user, scope, r)["enabled"] and not r.quarantined

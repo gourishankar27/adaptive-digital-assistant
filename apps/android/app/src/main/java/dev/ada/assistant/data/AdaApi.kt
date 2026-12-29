@@ -250,6 +250,12 @@ interface AdaApi {
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun exportReport(c:ConnectionCredential,id:UUID, b:ExportTap):ApiResult<ExportReview> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun dayPattern(c:ConnectionCredential,id:UUID, b:DayPattern):ApiResult<DayComparison> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun routineLog(c:ConnectionCredential,id:UUID):ApiResult<RoutineLog> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun routineChange(c:ConnectionCredential,id:UUID, b:RoutineWrite):ApiResult<RoutineItem> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =
@@ -562,6 +568,12 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         call(c,"scopes/$id/life/export-preview",adaJson.encodeToString(b))
     override suspend fun exportReport(c:ConnectionCredential,id:UUID, b:ExportTap):ApiResult<ExportReview> =
         call(c,"scopes/$id/life/export",adaJson.encodeToString(b))
+    override suspend fun dayPattern(c:ConnectionCredential,id:UUID, b:DayPattern):ApiResult<DayComparison> =
+        call(c,"scopes/$id/life/pattern",adaJson.encodeToString(b))
+    override suspend fun routineLog(c:ConnectionCredential,id:UUID):ApiResult<RoutineLog> =
+        call(c,"scopes/$id/life/trials")
+    override suspend fun routineChange(c:ConnectionCredential,id:UUID, b:RoutineWrite):ApiResult<RoutineItem> =
+        call(c,"scopes/$id/life/trials",adaJson.encodeToString(b))
     override suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         call(c, "scopes/$id/journal/access",body?.let { adaJson.encodeToString(it) },put=body!=null)
     override suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =

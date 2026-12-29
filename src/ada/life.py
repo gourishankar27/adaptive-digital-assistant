@@ -155,4 +155,18 @@ def life_router(service, current_user, errors):
     def confirm_life_export(body: Tap, call: run):
         return call(export, service, body)
 
+    from ada.trials import Comparison, Pattern, Trial, Trials, TrialWrite, compare, trials
+
+    @router.post("/pattern", response_model=Pattern)
+    def life_pattern(body: Comparison, call: run):
+        return call(compare, service, body)
+
+    @router.get("/trials", response_model=Trials)
+    def life_trials(call: run):
+        return call(trials, service)
+
+    @router.post("/trials", response_model=Trial)
+    def life_trial(body: TrialWrite, call: run):
+        return call(trials, service, body)
+
     return router
