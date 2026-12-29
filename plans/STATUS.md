@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 43 C · built, phone test pending
+
+Added separately enrolled local and optional public comparison actions using a closed Windows metadata reader. A reviewed aggregate can be saved, searched and erased through Private history.
+16 Python passes, 10 skips plus 1 bounded transport pass. Five Android JVM passes, actual Git fixture through HTTP, Ruff and contracts clean. Physical review in phone test 22, emulator and PostgreSQL remain pending.
+
 ## 2026-12-29 · Phase 43 B · built, phone test pending
 
 A Gmail-only desktop enrollment and Android temporary screen support typed or opt-in spoken subject queries. A fixed local sentence ranker produces attributed extracts. No new model or durable mail.

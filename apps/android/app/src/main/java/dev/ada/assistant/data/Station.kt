@@ -5,7 +5,7 @@ import java.util.UUID
 import kotlinx.serialization.Serializable
 
 const val STATION="ada-station-v1"
-val stationActions=listOf("find","search","summary","view","workspace","calculator","measure")
+val stationActions=listOf("find","search","summary","view","workspace","calculator","measure","project","project_public")
 
 @Serializable data class StationGrant(val scope_id:UUID,val epoch:Long,val grant_id:UUID?=null,
     val actions:List<String>,val private_display:Boolean,val expires_at:Long,val online:Boolean){
@@ -46,3 +46,18 @@ val stationActions=listOf("find","search","summary","view","workspace","calculat
 }
 @Serializable data class StationDecision(val operation_id:UUID,val grant_id:UUID,val preview_id:UUID,val decision:String,
     val method:String,val foreground:Boolean,val unlocked:Boolean)
+
+fun StationResult.projectSample(b:StationRequest,g:StationGrant,a:SourceAccess,now:Long):NoteChange?{
+    if(!valid(b,g,now) || state!="completed" || !partial || lines.size<2 || b.action !in listOf("project","project_public") ||
+        !a.enabled || a.source!="projects" || a.version!=PRIVATE_HISTORY || a.scope_id!=scope_id || a.epoch!=g.epoch)return null
+    val alias=lines[0]
+    val sample=lines[1]
+    if(!alias.matches(Regex("[A-Za-z0-9][A-Za-z0-9_-]{0,31}")) ||
+        !sample.matches(Regex("""[0-9-]{10} UTC / 7 days / Local( \+ GitHub)? / [0-9]{1,3} commits / [0-9]{1,2} pulls / [0-9]{1,2} pushes / partial""")) ||
+        b.action=="project" && "GitHub" in sample)return null
+    val day=runCatching{java.time.LocalDate.parse(sample.take(10))}.getOrNull()?:return null
+    val digest=java.security.MessageDigest.getInstance("SHA-256").digest("ada-project-v1/$scope_id/${alias.lowercase()}/$day".toByteArray())
+    val bytes=java.nio.ByteBuffer.wrap(digest)
+    return NoteChange(UUID.randomUUID(),a.epoch,a.sequence,a.revision,UUID(bytes.long,bytes.long),"projects",
+        day.atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli(),alias,sample)
+}

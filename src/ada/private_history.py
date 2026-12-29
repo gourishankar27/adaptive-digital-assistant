@@ -1,5 +1,8 @@
 """Reviewable records. Data never enters the ordinary prompt, transcript or retrieval store."""
 
+import re
+from datetime import datetime, timezone
+from hashlib import sha256
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -17,7 +20,7 @@ from ada.private_sources import Access, Consent, PrivateSources, SourceWrite, ch
 from ada.proposals import fingerprint
 from ada.work_contracts import WorkInput
 
-Source = Literal["notes", "objects", "people", "journal_index", "vocabulary"]
+Source = Literal["notes", "objects", "people", "journal_index", "vocabulary", "projects"]
 Title = Annotated[str, Field(min_length=1, max_length=120), AfterValidator(validate_text)]
 Moment = Annotated[int, Field(ge=0, le=253402300799999, strict=True)]
 
@@ -38,6 +41,19 @@ class ReviewedNote(SourceWrite):
     def explicit(self):
         validate_text(self.text)
         links = self.subject_ids + self.parent_ids
+        if self.source == "projects":
+            day = datetime.fromtimestamp(self.observed_at // 1000, timezone.utc).date().isoformat()
+            if (
+                links
+                or self.observed_at % 86400000
+                or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,31}", self.title)
+                or not re.fullmatch(
+                    day
+                    + r" UTC / 7 days / Local(?: \+ GitHub)? / [0-9]{1,3} commits / [0-9]{1,2} pulls / [0-9]{1,2} pushes / partial",
+                    self.text,
+                )
+            ):
+                raise ValueError("Check project aggregate")
         if (
             not self.text.strip()
             or not self.title.strip()
@@ -164,6 +180,15 @@ class PrivateHistory(PrivateSources):
         with self.locked(owner, scope, principal, body.source) as (db, user, access):
             check_revision(access, body)
             key, op = str(body.record_id), str(body.operation_id)
+            if body.source == "projects":
+                day = body.text.split()[0]
+                stable = UUID(
+                    bytes=sha256(
+                        f"ada-project-v1/{scope}/{body.title.lower()}/{day}".encode()
+                    ).digest()[:16]
+                )
+                if stable != body.record_id:
+                    raise ServiceError(409, "history_operation_reused")
             if body.observed_at > self.clock():
                 raise ServiceError(422, "history_future_observation")
             digest = fingerprint([owner, scope, body.model_dump(mode="json")])

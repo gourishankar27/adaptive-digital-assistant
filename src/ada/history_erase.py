@@ -19,7 +19,7 @@ from ada.work_contracts import WorkInput
 
 class EraseRequest(WorkInput):
     operation_id: UUID
-    source: Literal["notes", "people", "journal_index", "objects", "vocabulary"]
+    source: Literal["notes", "people", "journal_index", "objects", "vocabulary", "projects"]
     target: Literal["person", "record", "expired", "source"]
     target_id: UUID | None = None
     expected_epoch: int = Field(ge=0, strict=True)

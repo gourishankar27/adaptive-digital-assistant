@@ -5077,6 +5077,16 @@ export interface components {
              */
             gmail_read: boolean;
             /**
+             * Station Projects
+             * @default false
+             */
+            station_projects: boolean;
+            /**
+             * Station Github
+             * @default false
+             */
+            station_github: boolean;
+            /**
              * Hands Free Voice
              * @default disabled
              */
@@ -6625,7 +6635,7 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "find" | "search" | "summary" | "view" | "calculator" | "workspace" | "measure";
+            action: "find" | "search" | "summary" | "view" | "calculator" | "workspace" | "measure" | "project" | "project_public";
             /** Path */
             path?: string | null;
             /** Query */
@@ -7436,7 +7446,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "notes" | "people" | "journal_index" | "objects" | "vocabulary";
+            source: "notes" | "people" | "journal_index" | "objects" | "vocabulary" | "projects";
             /**
              * Target
              * @enum {string}
@@ -7727,7 +7737,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "notes" | "objects" | "people" | "journal_index" | "vocabulary";
+            source: "notes" | "objects" | "people" | "journal_index" | "vocabulary" | "projects";
             /**
              * Start
              * @default 0
@@ -10162,7 +10172,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "notes" | "objects" | "people" | "journal_index" | "vocabulary";
+            source: "notes" | "objects" | "people" | "journal_index" | "vocabulary" | "projects";
             /** Observed At */
             observed_at: number;
             /** Title */
@@ -11173,7 +11183,7 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "find" | "search" | "summary" | "view" | "calculator" | "workspace" | "measure";
+            action: "find" | "search" | "summary" | "view" | "calculator" | "workspace" | "measure" | "project" | "project_public";
             /**
              * Stage
              * @enum {string}
@@ -12604,7 +12614,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "notes" | "objects" | "people" | "journal_index" | "vocabulary";
+            source: "notes" | "objects" | "people" | "journal_index" | "vocabulary" | "projects";
             /** Observed At */
             observed_at: number;
             /** Title */
@@ -12682,7 +12692,7 @@ export interface components {
              */
             helper_id: string;
             /** Actions */
-            actions: ("find" | "search" | "summary" | "view" | "calculator" | "workspace" | "measure")[];
+            actions: ("find" | "search" | "summary" | "view" | "calculator" | "workspace" | "measure" | "project" | "project_public")[];
             /** Private Display */
             private_display: boolean;
             /**
@@ -12706,7 +12716,7 @@ export interface components {
              * Actions
              * @default []
              */
-            actions: ("find" | "search" | "summary" | "view" | "calculator" | "workspace" | "measure")[];
+            actions: ("find" | "search" | "summary" | "view" | "calculator" | "workspace" | "measure" | "project" | "project_public")[];
             /**
              * Private Display
              * @default false
@@ -12739,7 +12749,7 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "find" | "search" | "summary" | "view" | "calculator" | "workspace" | "measure";
+            action: "find" | "search" | "summary" | "view" | "calculator" | "workspace" | "measure" | "project" | "project_public";
             /** Target */
             target: string;
             /** Version */
@@ -21307,7 +21317,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                source: "notes" | "objects" | "people" | "journal_index" | "vocabulary";
+                source: "notes" | "objects" | "people" | "journal_index" | "vocabulary" | "projects";
                 scope_id: string;
             };
             cookie?: never;
@@ -21420,7 +21430,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                source: "notes" | "objects" | "people" | "journal_index" | "vocabulary";
+                source: "notes" | "objects" | "people" | "journal_index" | "vocabulary" | "projects";
                 scope_id: string;
             };
             cookie?: never;

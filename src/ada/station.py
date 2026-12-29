@@ -21,7 +21,17 @@ from ada.station_policy import classify, valid_request
 from ada.station_policy import valid_path as valid_path
 from ada.work_contracts import WorkInput
 
-Action = Literal["find", "search", "summary", "view", "calculator", "workspace", "measure"]
+Action = Literal[
+    "find",
+    "search",
+    "summary",
+    "view",
+    "calculator",
+    "workspace",
+    "measure",
+    "project",
+    "project_public",
+]
 TERM = {"completed", "declined", "failed", "unknown"}
 
 
@@ -37,7 +47,7 @@ class Enroll(Operation):
         repr=False,
     )
     helper_id: UUID = Field(repr=False)
-    actions: list[Action] = Field(min_length=1, max_length=7)
+    actions: list[Action] = Field(min_length=1, max_length=9)
     private_display: StrictBool
     review: Literal["confirm"]
 
@@ -204,8 +214,15 @@ class Broker(PrivateSources):
         self.live = {}
 
     def enabled(self):
-        return {"find", "search", "summary", "view", "calculator", "workspace"} | (
-            {"measure"} if self.settings.station_measure else set()
+        return (
+            {"find", "search", "summary", "view", "calculator", "workspace"}
+            | ({"measure"} if self.settings.station_measure else set())
+            | ({"project"} if self.settings.station_projects else set())
+            | (
+                {"project_public"}
+                if self.settings.station_projects and self.settings.station_github
+                else set()
+            )
         )
 
     def sweep(self):

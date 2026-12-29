@@ -73,7 +73,8 @@ fun PrivateHistoryScreen(controller:PrivateHistoryController,scopes:List<ScopeDt
                     val objects=a.source=="objects"
                     val term=a.source=="vocabulary"
                     val pending=state.change
-                    if(pending==null) {
+                    if(a.source=="projects") Text("Review and save project samples from Windows actions. Seven-day windows overlap. Avoid adding them together.")
+                    else if(pending==null) {
                         if(term) Text("Only the latest 32 terms guide laptop recognition. Remove a term to correct it, then add its replacement.")
                         OutlinedTextField(title,{title=it.take(if(term) 48 else 120)},label={Text(if(term) "Term or name" else if(objects) "What did you put away?" else "Name or title")})
                         OutlinedTextField(note,{note=it.take(4000)},label={Text(if(term) "Meaning for your reference only" else if(objects) "Where did you see it?" else "Your note")})

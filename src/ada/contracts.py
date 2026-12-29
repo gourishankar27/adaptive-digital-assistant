@@ -39,6 +39,8 @@ class CapabilitiesOutput(BaseModel):
     station_measure: bool = False
     calendar_changes: bool = False
     gmail_read: bool = False
+    station_projects: bool = False
+    station_github: bool = False
     hands_free_voice: str = "disabled"
     speech_protocol: str = "disabled"
     history_protocol: str = "disabled"

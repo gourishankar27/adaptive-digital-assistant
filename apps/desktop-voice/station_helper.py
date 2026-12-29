@@ -141,10 +141,13 @@ def default_stream(path):
         close_find(h)
 
 
-def info(handle, directory):
+def info(handle, directory, git_directory=False):
     value = Info()
     ensure(file_info(handle, ct.byref(value)))
-    ensure(bool(value.attrs & 16) == directory and not value.attrs & 0x445406)
+    ensure(
+        bool(value.attrs & 16) == directory
+        and not value.attrs & (0x445404 if directory and git_directory else 0x445406)
+    )
     if not directory:
         ensure(value.links == 1 and not value.high and 0 < value.size <= LIMIT)
     return (
@@ -157,7 +160,7 @@ def info(handle, directory):
 
 
 @contextmanager
-def checked(path, directory):
+def checked(path, directory, git_directory=False):
     ensure(len(path) < 248)
     # No following redirects. Deny rename while walking and deny writers during reads.
     h = open_handle(
@@ -165,7 +168,7 @@ def checked(path, directory):
     )
     ensure(h and h != INVALID)
     try:
-        identity, size = info(h, directory)
+        identity, size = info(h, directory, git_directory)
         name = ct.create_unicode_buffer(1024)
         ensure(0 < final(h, name, len(name), 0) < len(name) and name.value == "\\\\?\\" + path)
         if not directory:
@@ -214,6 +217,46 @@ class Folder:
                 yield handle, chain, size
         except (OSError, ValueError):
             raise Denied() from None
+
+    def project_status(self, index):
+        matched = changed = 0
+        with self.walk(), os.scandir(str(self.root)) as entries:
+            for i, entry in enumerate(entries):
+                if i >= 256:
+                    break
+                if policy.valid_path(entry.name) and entry.name.encode() in index:
+                    with self.walk(entry.name, False) as (_, _, size):
+                        changed += int(size != index[entry.name.encode()])
+                        matched += 1
+        return changed, matched
+
+    def git_meta(self, relative):
+        # The sole exception for the hidden .git directory. No arbitrary paths,
+        # config, remotes, hooks, credential helpers or object alternates.
+        ensure(
+            re.fullmatch(
+                r"(?:HEAD|index|refs/heads/[a-zA-Z0-9_][a-zA-Z0-9_-]{0,62}|objects/[a-f0-9]{2}/[a-f0-9]{38})",
+                relative,
+            )
+        )
+        with self.walk(), ExitStack() as stack:
+            root = self.root / ".git"
+            _, ident, _ = stack.enter_context(checked(str(root), True, True))
+            if not hasattr(self, "git_id"):
+                self.git_id = ident
+            ensure(self.git_id == ident)
+            parts = relative.split("/")
+            for i, part in enumerate(parts):
+                root = root / part
+                handle, identity, size = stack.enter_context(
+                    checked(str(root), i != len(parts) - 1)
+                )
+            buffer = ct.create_string_buffer(size)
+            count = w.DWORD()
+            ensure(read_file(handle, buffer, size, ct.byref(count), None) and count.value == size)
+            ensure(info(handle, False) == (identity, size))
+            default_stream(str(root))
+            return buffer.raw
 
     def read(self, relative):
         ensure(policy.valid_path(relative))
@@ -342,6 +385,11 @@ def process(folder, job, live):
     action = job["action"]
     if action in {"find", "search"}:
         lines, partial = folder.search(job["query"], action == "search")
+    elif action in {"project", "project_public"}:
+        from project_activity import activity
+
+        lines = activity(folder, folder.mapping, action == "project_public", live)
+        partial = True
     elif action == "measure":
         from station_mcp import run
 

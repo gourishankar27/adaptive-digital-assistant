@@ -294,6 +294,18 @@ Expected — screen only, no stored query or excerpts, no link or attachment act
 
 Result and build ____________________
 
+### 22. Phase 43 C · project sample
+
+Build to install — validation Android debug APK and the matching standard-user desktop client with [project samples](../docs/WINDOWS-ACTIONS.md#project-samples) enabled in isolation.
+
+1. Enroll a small disposable local repository and a synthetic author on Windows. Request Project from Android with a blank target. Check counts. Switch off sharing and try again.
+2. With a synthetic GitHub fixture, repeat using the separately enabled public action. Compare one shared commit and simulate quota loss. Inspect the partial notice.
+3. Separately enable project history. Review the alias and aggregate, tap once, check search and delete it. Reopen and verify removal.
+
+Expected — no commit messages, file content, author address or token in the sample. No silent storage or automatic follow-up. Local results remain usable without the remote provider.
+
+Result and build ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.
@@ -304,6 +316,8 @@ These switches remain off. Permission to test with fixtures does not enable them
 - Phase 45 — allow correctable voice mood estimates. These are non-medical guesses.
 
 ## Setup only I can do
+
+- Phase 43 C — only if desired after fixture testing, review the public GitHub network disclosure in [Project samples](../docs/WINDOWS-ACTIONS.md#project-samples). Use a dedicated public example. No personal token is required or accepted.
 
 - Phase 43 B — review the restricted mail permission with a separate project before making any real connection. Check test 21 using only invented messages. Leave this off for ordinary accounts until provider behavior is verified.
 

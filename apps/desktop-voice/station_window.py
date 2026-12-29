@@ -6,7 +6,7 @@ import threading
 import time
 import tkinter as tk
 from pathlib import Path
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, messagebox, simpledialog, ttk
 
 from native import unlocked
 from station_helper import Local, ensure, start_calculator
@@ -28,6 +28,10 @@ class StationPanel:
         self.actions = ["find", "search", "summary", "view", "workspace", "calculator"]
         if self.client.caps.get("station_measure"):
             self.actions.append("measure")
+        if self.client.caps.get("station_projects"):
+            self.actions.append("project")
+        if self.client.caps.get("station_github"):
+            self.actions.append("project_public")
         self.pending = None
         self.effects = queue.SimpleQueue()
         window.private = self.box = tk.Toplevel(window.root)
@@ -108,11 +112,39 @@ class StationPanel:
         if not folder or not standard():
             return
         folder = str(Path(folder))
+        mapping = None
+        if set(selected) & {"project", "project_public"}:
+            from project_activity import Mapping
+
+            def ask(prompt):
+                return (
+                    simpledialog.askstring("Project sample", prompt, parent=self.box) or ""
+                ).strip()
+
+            alias = ask("Short alias for the root (letters, numbers, _ or -)")
+            author = ask("Exact local Git author email. Used on this device only.")
+            repo = login = None
+            if "project_public" in selected:
+                repo = ask(
+                    "Public GitHub owner/repository. Sends three public lookups on each request."
+                )
+                login = ask("GitHub author login to match locally")
+            try:
+                mapping = Mapping(alias, author, repo, login)
+            except ValueError:
+                self.note.set("Invalid project selection.")
+                return
         if not messagebox.askokcancel(
             "Authorize one folder",
             folder
             + "\nAllow "
             + ", ".join(selected)
+            + (f" for {mapping.alias}, local author {mapping.email}" if mapping else "")
+            + (
+                f" plus public GitHub lookup of {mapping.repo} for {mapping.login}"
+                if mapping and mapping.repo
+                else ""
+            )
             + " in this scope for up to 30 minutes. File text can reach your signed-in devices. Never share secrets. Closing stops the helper.",
             parent=self.box,
         ):
@@ -130,6 +162,9 @@ class StationPanel:
         def open_local():
             ensure(standard() and not self.stop.is_set())
             local = Local(self.client, folder, selected, private)
+            if mapping:
+                local.area.mapping = mapping
+                local.area.git_meta("HEAD")
             local.render = self.queue_effect
             local.open()
             if self.stop.is_set():

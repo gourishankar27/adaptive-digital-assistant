@@ -11071,7 +11071,8 @@
                 "objects",
                 "people",
                 "journal_index",
-                "vocabulary"
+                "vocabulary",
+                "projects"
               ],
               "type": "string",
               "title": "Source"
@@ -11226,7 +11227,8 @@
                 "objects",
                 "people",
                 "journal_index",
-                "vocabulary"
+                "vocabulary",
+                "projects"
               ],
               "type": "string",
               "title": "Source"
@@ -41711,6 +41713,16 @@
             "title": "Gmail Read",
             "default": false
           },
+          "station_projects": {
+            "type": "boolean",
+            "title": "Station Projects",
+            "default": false
+          },
+          "station_github": {
+            "type": "boolean",
+            "title": "Station Github",
+            "default": false
+          },
           "hands_free_voice": {
             "type": "string",
             "title": "Hands Free Voice",
@@ -44952,7 +44964,9 @@
               "view",
               "calculator",
               "workspace",
-              "measure"
+              "measure",
+              "project",
+              "project_public"
             ],
             "title": "Action"
           },
@@ -46628,7 +46642,8 @@
               "people",
               "journal_index",
               "objects",
-              "vocabulary"
+              "vocabulary",
+              "projects"
             ],
             "title": "Source"
           },
@@ -47332,7 +47347,8 @@
               "objects",
               "people",
               "journal_index",
-              "vocabulary"
+              "vocabulary",
+              "projects"
             ],
             "title": "Source"
           },
@@ -52846,7 +52862,8 @@
               "objects",
               "people",
               "journal_index",
-              "vocabulary"
+              "vocabulary",
+              "projects"
             ],
             "title": "Source"
           },
@@ -55073,7 +55090,9 @@
               "view",
               "calculator",
               "workspace",
-              "measure"
+              "measure",
+              "project",
+              "project_public"
             ],
             "title": "Action"
           },
@@ -58338,7 +58357,8 @@
               "objects",
               "people",
               "journal_index",
-              "vocabulary"
+              "vocabulary",
+              "projects"
             ],
             "title": "Source"
           },
@@ -58513,11 +58533,13 @@
                 "view",
                 "calculator",
                 "workspace",
-                "measure"
+                "measure",
+                "project",
+                "project_public"
               ]
             },
             "type": "array",
-            "maxItems": 7,
+            "maxItems": 9,
             "minItems": 1,
             "title": "Actions"
           },
@@ -58576,7 +58598,9 @@
                 "view",
                 "calculator",
                 "workspace",
-                "measure"
+                "measure",
+                "project",
+                "project_public"
               ]
             },
             "type": "array",
@@ -58628,7 +58652,9 @@
               "view",
               "calculator",
               "workspace",
-              "measure"
+              "measure",
+              "project",
+              "project_public"
             ],
             "title": "Action"
           },

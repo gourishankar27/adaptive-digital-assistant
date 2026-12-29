@@ -2,7 +2,7 @@
 
 import re
 
-READ = {"find", "search", "summary", "measure"}
+READ = {"find", "search", "summary", "measure", "project", "project_public"}
 VISIBLE = {"calculator", "view"}
 EFFECTS = {"workspace"}
 BLOCK = re.compile(
@@ -55,4 +55,8 @@ def valid_request(action, path, query):
         return path is None and valid_query(query)
     if action in {"view", "summary", "measure"}:
         return query is None and valid_path(path)
-    return action in {"calculator", "workspace"} and path is None and query is None
+    return (
+        action in {"calculator", "workspace", "project", "project_public"}
+        and path is None
+        and query is None
+    )

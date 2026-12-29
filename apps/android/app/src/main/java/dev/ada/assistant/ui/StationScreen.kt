@@ -62,6 +62,25 @@ class StationController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
             follow(c,n,g,b,r)
         }
     }
+    fun keep(r:StationResult,safe:()->Boolean){
+        val g=s.g?:return
+        val b=s.input?:return
+        if(s.busy || s.result!==r || !safe())return
+        request{c,n->
+            val a=read(n,api.sourceAccess(c,g.scope_id,"projects",null))
+            val note=r.projectSample(b,g,a,System.currentTimeMillis())
+            if(note==null){
+                s=s.copy(notice="Enable Reviewed project activity in Private history, then request a fresh sample.")
+            }else{
+                val active=read(n,api.stationGrant(c,g.scope_id))
+                require(active.grant_id==g.grant_id && active.online && b.action in active.actions &&
+                    safe() && s.result===r && r.expires_at>System.currentTimeMillis())
+                val saved=read(n,api.privateSave(c,g.scope_id,note))
+                require(saved.record_id==note.record_id && saved.text==note.text && saved.source=="projects")
+                s=StationState(g=g,notice="Saved the reviewed aggregate only.")
+            }
+        }
+    }
     fun decide(approve:Boolean,safe:()->Boolean){
         val g=s.g?:return
         val b=s.input?:return
@@ -140,6 +159,10 @@ class StationController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
                 AdaTextButton({ctrl.decide(false,::safe)},enabled=!s.busy){Text("Decline")}
             }
             r.lines.forEach{Text(it)}
+            if(s.input?.action in listOf("project","project_public") && r.state=="completed" && r.lines.size>=2){
+                Text("The first two lines are the alias and seven-day snapshot. Keep at most one per alias each UTC day.")
+                AdaButton({ctrl.keep(r,::safe)},enabled=!s.busy){Text("Save these two lines in project history")}
+            }
         }
     }
 }

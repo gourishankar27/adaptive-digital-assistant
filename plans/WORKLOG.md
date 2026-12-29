@@ -5347,3 +5347,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Reproduced absent gmail permission. Ten focused tests passed and three PostgreSQL variants skipped. Real loopback and synthetic provider. Rechecked immediate challenge erasure after revocation, one pass and one skip. Three Android JVM passes, contract generation and Ruff clean.
 - No real OAuth. Epoch query syntax, returned fields and account restrictions require validation. Shared upstream consent may fail on later refresh. Excerpts can omit context.
 - Next checkpoint — 43 C.
+
+### 2026-12-29 — Phase 43 C — Compare local project samples with optional public GitHub activity
+
+- Added separately enrolled local and optional public comparison actions using a closed Windows metadata reader. A reviewed aggregate can be saved, searched and erased through Private history.
+- Expanded the station action set and history source/erase enums on 0024. The desktop holds the selected author mapping. Read only one public repository without credentials. No inference from inactivity.
+- Absent adapter reproduced first. Then 16 focused passes and 10 skips, extra simulated quota, redirect, delayed and oversized page check passed. A Git-created repository on NTFS passed through two owner sessions on real HTTP. Five JVM passes. Ruff, generated client and privacy scan clean.
+- Supports bounded loose Git objects and partial index status. No private GitHub or sign-in. Rebase matching is approximate, event and page coverage incomplete. Reviewed seven-day samples overlap.
+- Next checkpoint — 43 D.

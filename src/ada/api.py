@@ -618,6 +618,10 @@ def create_app(settings=None, provider=None, sessions=None):
             and settings.calendar_creation_enabled
             and settings.calendar_changes_enabled,
             "gmail_read": settings.connected_enabled and settings.gmail_enabled,
+            "station_projects": settings.station_enabled and settings.station_projects,
+            "station_github": settings.station_enabled
+            and settings.station_projects
+            and settings.station_github,
             "hands_free_voice": "ada-hands-free-v1"
             if settings.hands_free_enabled and app.state.streaming.available
             else "disabled",
