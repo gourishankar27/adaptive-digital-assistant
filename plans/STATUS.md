@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 42 D · built, phone test pending
+
+Added a separately disabled MCP extension measuring an approved text buffer inside the desktop helper. The server rechecks the enrollment and live switch before disclosure.
+Full Python 1013 passed, 774 skipped. Ruff and format clean. Android 411 tests each with lint and APK builds. Web 73 passed, types lint build contracts clean. Dedicated PostgreSQL and browser unavailable. Emulator and phone test 19 pending.
+
 ## 2026-12-29 · Phase 42 C · built, phone test pending
 
 Added a fixed calculator launcher, inert viewer and scratch workspace with no code execution or save. Workspace needs a fresh tap. The desktop checks the version twice and spends an authenticated one-time permit before display. Uncertain outcomes cannot be replayed.

@@ -342,6 +342,13 @@ def process(folder, job, live):
     action = job["action"]
     if action in {"find", "search"}:
         lines, partial = folder.search(job["query"], action == "search")
+    elif action == "measure":
+        from station_mcp import run
+
+        text, _ = folder.read(job["path"])
+        result = run(text, live)
+        lines = [f"Words · {result['words']}", f"Characters · {result['characters']}"]
+        partial = False
     elif action == "summary":
         text, _ = folder.read(job["path"])
         lines = excerpt(text)

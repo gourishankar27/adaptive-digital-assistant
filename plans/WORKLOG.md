@@ -5323,3 +5323,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - A failing preview test preceded approval. Simultaneous decisions led to one approval. Tested foreground loss, another session, spoken input rejection, changed file and grant, expiry, restart, lock and one-use final dispatch. A two-login HTTP fixture declined one workspace and accepted another with a simulated renderer. A substituted view failed. Built and cleared two withdrawn Tk views with no real application launch.
 - The fixed application is checked against its enrolled system executable. This cannot attest installation integrity or prove the OS displayed the application. Only a scratch workspace is supported. Check the selected folder and the real display with the isolated build.
 - Next checkpoint — 42 D.
+
+### 2026-12-29 — Phase 42 D — Register a pinned local MCP text measurement tool
+
+- Added a separately disabled MCP extension measuring an approved text buffer inside the desktop helper. The server rechecks the enrollment and live switch before disclosure.
+- Pinned protocol, tool and exact schemas. Only two locally verified integer counts can return. No change to the database. See docs/WINDOWS-ACTIONS.md.
+- Missing extension reproduced first. Then 13 synthetic checks passed and one PostgreSQL case skipped. Real Windows loopback with the enrolled helper and emergency disable passed. Full Python 1013 passed and 774 skipped across eight shards balanced using Phase 40 timings. Both Android profiles 411 passes with lint and APKs. Web 73 passed plus build, types, contracts and lint. Ruff clean. No identifier hits.
+- Trusted in-process extension only. Deadline checks surround calls and cannot preempt untrusted binaries. Native database gate unavailable, browser requires it and emulator launch remains denied.
+- Next checkpoint — 43 A.

@@ -204,7 +204,9 @@ class Broker(PrivateSources):
         self.live = {}
 
     def enabled(self):
-        return {"find", "search", "summary", "view", "calculator", "workspace"}
+        return {"find", "search", "summary", "view", "calculator", "workspace"} | (
+            {"measure"} if self.settings.station_measure else set()
+        )
 
     def sweep(self):
         now = self.clock()

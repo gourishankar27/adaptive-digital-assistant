@@ -36,6 +36,7 @@ class CapabilitiesOutput(BaseModel):
     outreach_protocol: str = "disabled"
     outreach_notifications: bool = False
     station_protocol: str = "disabled"
+    station_measure: bool = False
     hands_free_voice: str = "disabled"
     speech_protocol: str = "disabled"
     history_protocol: str = "disabled"

@@ -4941,6 +4941,11 @@ export interface components {
              */
             station_protocol: string;
             /**
+             * Station Measure
+             * @default false
+             */
+            station_measure: boolean;
+            /**
              * Hands Free Voice
              * @default disabled
              */

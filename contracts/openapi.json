@@ -40371,6 +40371,11 @@
             "title": "Station Protocol",
             "default": "disabled"
           },
+          "station_measure": {
+            "type": "boolean",
+            "title": "Station Measure",
+            "default": false
+          },
           "hands_free_voice": {
             "type": "string",
             "title": "Hands Free Voice",

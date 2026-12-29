@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     outreach_enabled: bool = False
     outreach_notifications: bool = False
     station_enabled: bool = False
+    station_measure: bool = False
     hands_free_enabled: bool = False
     laptop_playback_enabled: bool = False
     speech_pack: str | None = Field(default=None, repr=False)

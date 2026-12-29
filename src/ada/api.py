@@ -607,6 +607,7 @@ def create_app(settings=None, provider=None, sessions=None):
             "outreach_protocol": "ada-outreach-v1" if settings.outreach_enabled else "disabled",
             "outreach_notifications": settings.outreach_enabled and settings.outreach_notifications,
             "station_protocol": "ada-station-v1" if settings.station_enabled else "disabled",
+            "station_measure": settings.station_enabled and settings.station_measure,
             "hands_free_voice": "ada-hands-free-v1"
             if settings.hands_free_enabled and app.state.streaming.available
             else "disabled",

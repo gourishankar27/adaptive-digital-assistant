@@ -26,6 +26,8 @@ class StationPanel:
         self.signals = queue.SimpleQueue()
         self.clear_at = 0
         self.actions = ["find", "search", "summary", "view", "workspace", "calculator"]
+        if self.client.caps.get("station_measure"):
+            self.actions.append("measure")
         self.pending = None
         self.effects = queue.SimpleQueue()
         window.private = self.box = tk.Toplevel(window.root)

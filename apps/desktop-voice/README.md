@@ -33,3 +33,7 @@ Select a chat and open Temporary. Use the [separate scoped setup](../../docs/GOO
 ### Synthetic preview check
 
 The disposable CPU test fed an in-memory local synthesizer through the Windows capture path. Manual Whisper accepted one short affirmative and none of seven alternatives. The streaming decoder accepted neither the affirmative nor any alternative, and five samples were unavailable. This tiny test measures the gate only. It cannot establish consent, speaker identity or a false acceptance rate. Keep voice creation disabled until a disposable test passes with your device, route and microphone. The tap control works independently.
+
+## Desktop actions
+
+Use the [Windows action guide](../../docs/WINDOWS-ACTIONS.md) for an optional one-scope folder session and the reviewed local counting tool. The panel runs only in an unlocked standard-user session. Closing the panel ends local access. The approved editor is a temporary scratch space with no disk writes.
