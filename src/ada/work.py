@@ -287,6 +287,10 @@ class WorkService:
     def write(self, owner, scope, key, body, principal):
         payload = {"scope": scope, "item": key, **body.model_dump(mode="json")}
         with self.sessions.begin() as db:
+            # SQLite ignores FOR UPDATE. Reserve its writer before checking the
+            # preview so a second device cannot insert between the two reads.
+            if db.bind.dialect.name == "sqlite":
+                db.connection().exec_driver_sql("BEGIN IMMEDIATE")
             user = self.scheduler._owner(db, owner, principal)
             old = self._old(db, owner, body.operation_id, payload)
             if old:

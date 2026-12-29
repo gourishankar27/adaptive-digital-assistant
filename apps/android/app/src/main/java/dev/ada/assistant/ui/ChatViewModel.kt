@@ -629,6 +629,13 @@ class ChatViewModel(
         val epoch = generation
         launchWork { if (current(epoch)) block(connection, epoch) }
     }
+    fun reviewPromise(event:EventDto,kind:String){
+        val selected=mutableState.value.conversation?.scope_id?:return
+        if(!foreground || mutableState.value.capabilities?.outreach_protocol!=OUTREACH ||
+            event !in mutableState.value.events.items)return
+        navigate(ChatDestination.Work)
+        work.fromPromise(event,selected,kind)
+    }
     fun saveNextAction(event: EventDto) {
         val selected = mutableState.value.conversation?.scope_id ?: return
         navigate(ChatDestination.Work)

@@ -72,7 +72,7 @@ class Https:
 
     def __call__(self, path, data, token):
         if not re.fullmatch(
-            r"(?:me|capabilities|auth/(?:login|refresh|logout)|conversations(?:/[a-f0-9-]{36}(?:/(?:messages|hands-free|events|expression))?)?|requests/[a-f0-9-]{36}|scopes/[a-f0-9-]{36}/(?:outreach/(?:mode|inbox|topic)|connected/(?:accounts|calendar/(?:access|read|create-access|preview|confirm)|turns/[a-f0-9-]{36}/(?:answer|dismiss))|wake-lease|work(?:/[a-f0-9-]{36}(?:/preview)?)?|journal/(?:access|search|entries/[a-f0-9-]{36}|preview|confirm)))",
+            r"(?:me|capabilities|auth/(?:login|refresh|logout)|conversations(?:/[a-f0-9-]{36}(?:/(?:messages|hands-free|events|expression))?)?|requests/[a-f0-9-]{36}|scopes/[a-f0-9-]{36}/(?:outreach/(?:mode|inbox|topic|promises/[a-f0-9-]{36})|connected/(?:accounts|calendar/(?:access|read|create-access|preview|confirm)|turns/[a-f0-9-]{36}/(?:answer|dismiss))|wake-lease|work(?:/[a-f0-9-]{36}(?:/preview)?)?|journal/(?:access|search|entries/[a-f0-9-]{36}|preview|confirm)))",
             path,
         ):
             raise ValueError("Unknown owner route")
@@ -316,6 +316,42 @@ class Owner:
         text = self.call(self.path("journal/entries/" + key(eid)))
         require(text["entry_id"] == eid)
         return text
+
+    def promise(self):
+        self.check()
+        require(self.caps.get("outreach_protocol") == "ada-outreach-v1")
+        last = max(
+            (e for e in self.events() if e["role"] == "user"),
+            key=lambda e: e["created_at"],
+            default=None,
+        )
+        require(
+            last
+            and last["request_status"] == "completed"
+            and last["trust_class"] == "user_explicit"
+        )
+        card = self.call(self.path("outreach/promises/" + key(last["source_version_id"])))
+        require(
+            card["scope_id"] == self.scope
+            and card["event_id"] == last["id"]
+            and card["request_id"] == last["request_id"]
+            and card["pin"]["source_version_id"] == last["source_version_id"]
+        )
+        return card
+
+    def review_promise(self, card, kind, description):
+        require(kind in ("task", "goal") and card == self.promise())
+        return self.plan(
+            self.path("work/" + key(card["item_id"])),
+            dict(
+                operation_id=uid(),
+                expected_revision=0,
+                review="confirm",
+                fields=dict(
+                    kind=kind, status="planned", description=description, pins=[card["pin"]]
+                ),
+            ),
+        )
 
     def task(self, description):
         self.check()

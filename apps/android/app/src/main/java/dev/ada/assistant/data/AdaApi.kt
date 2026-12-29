@@ -154,6 +154,8 @@ interface AdaApi {
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun authorizeDelivery(c:ConnectionCredential,id:UUID, b:DispatchPermit):ApiResult<DispatchResult> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun reviewPromise(c:ConnectionCredential,id:UUID, source:UUID):ApiResult<PromiseCard> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =
@@ -370,6 +372,8 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         call(c,"scopes/$id/outreach/claim",adaJson.encodeToString(b))
     override suspend fun authorizeDelivery(c:ConnectionCredential,id:UUID, b:DispatchPermit):ApiResult<DispatchResult> =
         call(c,"scopes/$id/outreach/deliver",adaJson.encodeToString(b))
+    override suspend fun reviewPromise(c:ConnectionCredential,id:UUID, source:UUID):ApiResult<PromiseCard> =
+        call(c,"scopes/$id/outreach/promises/$source")
     override suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         call(c, "scopes/$id/journal/access",body?.let { adaJson.encodeToString(it) },put=body!=null)
     override suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =

@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 41 D · built, phone test pending
+
+Added an English explicit-commitment review for completed owner messages. The phone offers an editable task or goal, Windows can review the latest message and neither creates anything before the exact work confirmation. Reminder scheduling remains independent.
+Full Python 987 passed, 765 skipped, one SQLite race fixed and the failing case passed. Twelve synchronized HTTP pairs passed. Ruff, contracts, web 73, Android 409 per variant, lint and both APK builds passed. Phone test 18, interactive Windows, emulator, dedicated PostgreSQL and browser gate pending.
+
 ## 2026-12-29 · Phase 41 C · built, switched off, needs my decision
 
 Added generic, local-only expiring notices and a separately approved neutral opener. Android notification deployment, owner and device settings all default off. No microphone starts. Sensitive details remain in the authenticated app.

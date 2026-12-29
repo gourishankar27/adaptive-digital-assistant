@@ -110,6 +110,7 @@ class Window:
                 ("Inbox", self.outreach_inbox),
             ],
         )
+        self.promise_card = None
         self.topic_mode = None
         self.bar(
             root,
@@ -143,6 +144,10 @@ class Window:
         self.bar(
             root,
             [
+                ("Review promise", self.check_promise),
+                ("As task", lambda: self.preview_promise("task")),
+                ("As goal", lambda: self.preview_promise("goal")),
+                ("Dismiss", self.dismiss_promise),
                 ("Talk", lambda: self.listen(False)),
                 ("Arm Hello Ada", lambda: self.listen(True)),
                 ("Stop listening", self.cancel),
@@ -187,6 +192,8 @@ class Window:
         return self.input.get("1.0", "end-1c")
 
     def clear(self):
+        self.promise_card = None
+        self.preview = None
         self.input.delete("1.0", "end")
         self.password.delete(0, "end")
         self.name.delete(0, "end")
@@ -429,6 +436,8 @@ class Window:
         self.items["values"] = ()
         self.input.delete("1.0", "end")
         self.show("")
+        self.promise_card = None
+        self.preview = None
         self.run(lambda: show_events(self.client.select(cid)))
 
     def selected(self):
@@ -817,6 +826,56 @@ class Window:
             eid = self.data[i]["entry_id"]
             self.run(lambda: self.client.read_entry(eid)["text"])
 
+    def check_promise(self):
+        if not self.selected() or self.text().strip():
+            self.state.set("Select a conversation and clear the draft before reviewing.")
+            return
+
+        def show(card):
+            if self.text().strip():
+                return
+            self.promise_card = card
+            self.preview = None
+            self.input.insert("1.0", card["action"])
+            self.show(
+                "\n".join(
+                    filter(
+                        None,
+                        [
+                            card["prompt"],
+                            card.get("person"),
+                            card.get("when_text"),
+                            "Edit below, then choose As task or As goal. No time is scheduled.",
+                        ],
+                    )
+                )
+            )
+
+        self.run(self.client.promise, show)
+
+    def dismiss_promise(self):
+        if not self.promise_card:
+            return
+        self.promise_card = None
+        self.preview = None
+        self.input.delete("1.0", "end")
+        self.show("Dismissed. No task or reminder was created.")
+
+    def preview_promise(self, kind):
+        card = self.promise_card
+        if not self.selected() or not card:
+            return
+        text = self.text()
+
+        def show(review):
+            if self.promise_card is not card:
+                return
+            self.show(review)
+            self.preview = (text, review)
+            self.state.set("Check the exact change. Use Confirm shown preview to save.")
+
+        self.run(lambda: self.client.review_promise(card, kind, text), show)
+
     def plan(self, journal):
         if not self.selected():
             return
@@ -837,6 +896,7 @@ class Window:
         if text != self.text() or review != self.viewer.get("1.0", "end-1c"):
             self.state.set("The draft changed. Preview again.")
             return
+        self.promise_card = None
         self.run(lambda: self.client.confirm(review))
 
     def listen(self, wake):

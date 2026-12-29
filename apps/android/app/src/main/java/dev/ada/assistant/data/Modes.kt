@@ -11,7 +11,7 @@ val knownModes=listOf("home","work","public","auto")
     val scope_id:UUID,val selected:String,val effective:String,val reason:String,val epoch:Long,
     val revision:Long,val enabled:Boolean,val paused:Boolean,val speech:Boolean,val notices:Boolean,
     val zone:String,val quiet_start:Int,val quiet_end:Int,val cause:String?=null,val speech_allowed:Boolean,
-    val expires_at:Long
+    val expires_at:Long,val promise_offer:Boolean=false
 ) {
     override fun toString()="ModeChoice(redacted)"
     fun valid(area:UUID,was:ModeChoice?)=scope_id==area && selected in knownModes &&

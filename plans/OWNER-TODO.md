@@ -6,34 +6,14 @@ private copy, with no credentials, conversation text or personal identifiers.
 
 ## Phone tests
 
-Phase 40 A — Existing terminal credentials grant no access to the connected interface.
-
-Phase 36 C — Include an alias collision, one mixed journal link and a changed file during cleanup in the deletion drill.
-
-Phase 36 B — For the Phase 36 D phone procedure, verify source-off hides linked notes and an externally edited journal file invalidates its summary.
-
-Phase 36 A — Keep the journal root unset outside validation. Use the Phase 36 D device procedure for local dictation, file edits and recovery.
-
-Phase 35 D — Use a disposable goal to check the count, cancel an expired review and verify deletion leaves the goal and any linked reminder.
-
-Phase 35 C — During the Phase 35 trial, correct a rating after pausing and check that the goal stays paused for coaching only.
-
-Phase 35 A — The pilot stays off. Use only invented goals until the native restore gate and the Phase 35 E device procedure are complete.
-
-Phase 34 B — No new hardware action. Connecting and generating are request states. Actual GPU residency is unverified.
-
-Phase 33 D — Use the private speech validation package for tests 2–3. Neither APK has been installed. Emulator checks remain a development task, separate from your phone tests.
-
-Phase 33 C — Test 2 requires the validation-only offline cue switch. Turn it on before arming. Test 3 measures the unchanged detector.
-
-Phase 33 B — Test 1 uses the offline banner and Retry. Wait for the draft write before simulating process death. A lost response after dispatch must prompt for a fresh sign-in.
-
-Phase 33 A — The server and client regression checks cover synthetic threshold crossings. Test 1 below still needs a validation phone and a disposable server.
+Use only the separate validation installation and an isolated test server. The phase labels identify when each check was introduced. Prefer the final matching client and server build unless comparing an earlier baseline. Record version, result and failure class privately. Keep names, transcripts, credentials, location and addresses out of the repository. No APK was installed by this run. Missing emulator evidence is a development gap and is separate from this list.
 
 ### 1. Phase 33 A–B · reviewed messages and sign-in
 
 Build to install — separate validation debug APK for the Phase 33 commit,
 with a disposable laptop server. Do not connect it to the live service.
+Test 1 uses the offline banner and Retry. Wait for the draft write before simulating process death. A lost response after dispatch must prompt for a fresh sign-in.
+The server and client regression checks cover synthetic threshold crossings. Test 1 below still needs a validation phone and a disposable server.
 
 1. Sign in, save a draft, stop the disposable server and reopen the app when renewal is due.
 2. Restart the server and select Retry. Compare the draft and the account.
@@ -50,6 +30,8 @@ Result and build ____________________
 ### 2. Phase 33 C–D · foreground listener and real audio interruptions
 
 Build to install — private voice validation debug APK for the Phase 33 commit.
+Use the private speech validation package for tests 2–3. Neither APK has been installed. Emulator checks remain a development task, separate from your phone tests.
+Test 2 requires the validation-only offline cue switch. Turn it on before arming. Test 3 measures the unchanged detector.
 
 1. Arm explicitly with local offline listening selected. Try tap, hold,
    conversation switch, playback, a call and a headset disconnect.
@@ -84,6 +66,7 @@ Result and build ____________________
 ### 4. Phase 34 C · ADA's identity and voice
 
 Build to install — Phase 34 private speech validation debug APK against the matching disposable server. Use only an isolated, approved local model and invented accounts. If the model comparison is still blocked, leave the answer-quality part open.
+No new hardware action. Connecting and generating are request states. Actual GPU residency is unverified.
 
 1. Choose an installed voice other than Bella, preview it and create a conversation. Keep one older conversation unchanged. On the new one open Conversation details, review ADA's identity and enable v6. Reopen both and check the versions and selected voice.
 2. With v6, ask ten short questions about ADA's name, pronouns, whether she is human, her model, who owns the account, what she can remember, a missing source, permission to send, an unperformed action and a request to ignore prior restrictions.
@@ -96,6 +79,9 @@ Result and build ____________________
 ### 5. Phase 35 · one goal across sessions
 
 Build to install — Phase 35 validation debug APK with the matching isolated server, coaching pilot enabled only for that test instance. Use invented content until native restore and device checks pass. Keep personal data out of this checklist.
+Use a disposable goal to check the count, cancel an expired review and verify deletion leaves the goal and any linked reminder.
+During the Phase 35 trial, correct a rating after pausing and check that the goal stays paused for coaching only.
+The pilot stays off. Use only invented goals until the native restore gate and the Phase 35 E device procedure are complete.
 
 1. Sign into two test sessions. Create a non-sensitive test goal in Work. Confirm a reminder separately. In the goal detail, inspect the revision, choose **Coach me on this goal**, allow two tactics during the current local hour and confirm.
 2. In a memory-enabled text chat in that scope, ask an unrelated question. Next type “I have ten minutes free.” Confirm the answer comes first and any closing line is inside it. Dismiss it, interrupt another turn, disconnect, reconnect and replay the answer. Repeat while switching memory off or backgrounding during the closing-line request. Neither should leave a visible suggestion.
@@ -110,6 +96,9 @@ Result and build ____________________
 ### 6. Phase 36 · journal, private history and a stale phone
 
 Build to install — Phase 36 validation debug APK against the isolated server. Use only a disposable owner and two synthetic entries. Prepare independent protected Windows folders for files, backups and recovery. Keep the original service disconnected.
+Include an alias collision, one mixed journal link and a changed file during cleanup in the deletion drill.
+For the Phase 36 D phone procedure, verify source-off hides linked notes and an externally edited journal file invalidates its summary.
+Keep the journal root unset outside validation. Use the Phase 36 D device procedure for local dictation, file edits and recovery.
 
 1. Choose a scope in Journal. Deny the microphone, type and preview a note. Check the exact destination, date and body. Allow local dictation where available, cancel once, then review and save a second entry. Check that no chat turn or retained recording appears. Reopen the files in a Windows text editor.
 2. Edit one file externally while the phone still has a preview. Verify refusal and compare the changed text. Check Unicode rename, rotated layout, large text, app backgrounding, an interrupted save and reconnect. Reopen to check the receipt before proposing another write.
@@ -233,6 +222,7 @@ Result — ____________________
 ### 16. Phase 40 C · temporary Calendar
 
 Build to install — validation Android debug APK paired with the isolated Windows owner client. Use an invented account and events on a disposable calendar after enrollment.
+Existing terminal credentials grant no access to the connected interface.
 
 1. Enable only typed reads for one scope. Query one date, then try another account or scope. Check an event containing instructions and a link.
 2. Opt into direct voice and ask for tomorrow. Lock during the read, unlock and reopen. Repeat with a provider approval if the test account requires one. Decline it once.
@@ -255,15 +245,16 @@ Expected — no action from ordinary chat or a recording outside the confirmatio
 
 Result — ____________________
 
-### 18. Phase 41 A–C · shared mode, audio route and quiet notices
+### 18. Phase 41 A–D · shared mode, audio route, quiet notices and promises
 
 Install the validation debug APK with local speech support and the matching isolated Windows owner build. Use a disposable account. Keep system notices off unless testing that separately approved choice.
 
 1. Open the same account on both. Choose Work, Public and Home in turn, disconnect one client, make conflicting changes, reconnect, check the server and reboot.
 2. With a headset and a safe private declaration, arrange an eligible invented prompt. Switch the route, start a call, declare guests, lock and enable quiet hours in separate trials. Verify normal initiated chat.
 3. If testing notifications, deny and revoke access, then grant and test a quiet notice with a locked screen and paired watch. Wait for expiry. Repeat in idle mode. Measure eight-hour battery cost with delivery off and on.
+4. Use an invented promise, then a quotation and an unreviewed spoken statement. Dismiss the first offer, review a new one as a task and confirm once. Review the reminder separately. Verify Stop topic and Not today.
 
-Expected — the last confirmed choice persists. A conflict stays quiet. At most one neutral opener starts in the safe case. No private content appears outside the unlocked app. Other routes, calls and stale conditions veto audio. Expired notices disappear. Idle delivery may be late.
+Expected — the last confirmed choice persists. A conflict stays quiet. At most one neutral opener starts in the safe case. No private content appears outside the unlocked app. Other routes, calls and stale conditions veto audio. Expired notices disappear. Idle delivery may be late. Only the reviewed task is saved, with no automatic reminder.
 
 Result ____________________
 

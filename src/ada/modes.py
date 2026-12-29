@@ -71,6 +71,7 @@ class Panel(Preferences):
     revision: int
     cause: str | None
     speech_allowed: bool
+    promise_offer: bool
     expires_at: int
 
 
@@ -178,6 +179,9 @@ class Modes(PrivateSources):
             reason=reason,
             cause=cfg.get("cause"),
             speech_allowed=allowed,
+            promise_offer=cfg["enabled"]
+            and not cfg["paused"]
+            and 0 <= cfg.get("holds", {}).get("promise", 0) <= now,
             expires_at=lease[0] + 15000 if allowed else 0,
         )
 

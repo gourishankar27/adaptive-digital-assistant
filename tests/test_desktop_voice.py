@@ -337,3 +337,26 @@ def test_quiet_inbox_in_current_scope_only(harness):
     assert app.topic(m, "quiz", "today")["revision"] == 2
     with pytest.raises(c.Refused):
         app.inbox(m)
+
+
+def test_review_promise_only_on_explicit_owner_input(harness):
+    from test_modes import ready
+
+    from ada.models import now_ms
+
+    h = harness
+    _, s = ready(h)
+    s.clock = now_ms
+    cid, _ = phone(h)
+    c, app, _, _ = create(h)
+    app.select(cid)
+    app.mode(app.mode(), enabled=True, paused=False)
+    app.send("I'll call Lee tomorrow.")
+    card = app.promise()
+    assert card["person"] == "Lee" and not app.items()
+    review = app.review_promise(card, "task", "Call Lee in the morning")
+    assert not app.items()
+    app.confirm(review)
+    assert len(app.items()) == 1
+    with pytest.raises(c.Refused):
+        app.promise()

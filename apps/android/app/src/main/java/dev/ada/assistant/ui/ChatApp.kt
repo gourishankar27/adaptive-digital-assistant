@@ -670,6 +670,19 @@ private fun EventCard(event: EventDto, state: ChatState, vm: ChatViewModel) {
                 }
             }
             if (event.role == "assistant" && event.request_status == "completed" && !spoken && state.capabilities?.work_protocol == WORK_PROTOCOL) AdaTextButton({ vm.saveNextAction(event) }, modifier = Modifier.testTag("save-next-action-${event.request_id}")) { Text("Save next action") }
+            if(user && !spoken && state.capabilities?.outreach_protocol==dev.ada.assistant.data.OUTREACH &&
+                state.capabilities.work_protocol==WORK_PROTOCOL && dev.ada.assistant.data.possiblePromise(event,System.currentTimeMillis())){
+                val panel by vm.modes.state.collectAsStateWithLifecycle()
+                var hide by remember(event.id){mutableStateOf(false)}
+                val m=panel.mode
+                if(!hide && m!=null && m.enabled && !m.paused && !panel.conflict && panel.pending==null &&
+                    m.promise_offer){
+                    Text("Possible commitment · review before saving")
+                    AdaTextButton({ hide=true;vm.reviewPromise(event,"task") }){Text("Review as task")}
+                    AdaTextButton({ hide=true;vm.reviewPromise(event,"goal") }){Text("Review as goal")}
+                    AdaTextButton({ hide=true }){Text("Dismiss")}
+                }
+            }
             if (event.role == "assistant" && !spoken && event.request_status == "completed") ReadReplyButton(vm, event.request_id)
             if (event.role == "assistant") {
                 val labels = remember(event.content) { Regex("\\[([MDC][1-9][0-9]*)]").findAll(event.content).map { it.groupValues[1] }.distinct().toList() }

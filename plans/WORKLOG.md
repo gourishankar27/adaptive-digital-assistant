@@ -5291,3 +5291,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - DeliveryTest covers refused or expired opportunities, permission or route loss at each dispatch boundary, wrong response ID, delay, fixed payload and no cross-channel fallback. After a Kotlin delegated-property compilation failure, used stable local values. Two delivery and two mode cases, lint and debug assembly passed.
 - No live notice, physical speech, Doze, call, idle battery or emulator certification. Android 13 or newer and a single verified headset are required for the opener. Job checks can be delayed and must be enabled again after reboot.
 - Next checkpoint — 41 D.
+
+### 2026-12-29 — Phase 41 D — Review explicit promises through a source-bound work preview
+
+- Added an English explicit-commitment review for completed owner messages. The phone offers an editable task or goal, Windows can review the latest message and neither creates anything before the exact work confirmation. Reminder scheduling remains independent.
+- The phase now names the scoped lookup and immutable source pin. Existing origin_request_id means an assistant reply, so the owner promise uses its original pin and a stable, per-source work item key. No separate stored proposal. Updated the owner checklist and architecture.
+- Began with a failing detector test. Three focused server cases and PromiseTest passed. A real loopback confirmed a promise without a reminder. A probe with a candidate older than consent held as designed. After aligning its clock, two real sessions rejected a stolen delivery and permitted one use. Both Android variants and web passed. Full Python found two simultaneous SQLite writes both succeeding despite the earlier focused pass. SQLite ignores FOR UPDATE, so begin the existing work save with an immediate transaction on SQLite only. Rerunning the sole failure passed. Twelve additional synchronized two-login trials each produced one 200 and one 409 at revision one.
+- This recognizer misses indirect commitments. Device behavior, native PostgreSQL locking, isolated PDF and optional real-model tests remain unverified. Browser integration requires dedicated PostgreSQL.
+- Next checkpoint — 42 A.

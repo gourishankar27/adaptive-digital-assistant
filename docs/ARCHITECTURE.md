@@ -920,3 +920,9 @@ The initial event, source version, request output and trace carry `spoken_unrevi
 ## Windows owner interface
 
 The separate [interactive desktop client](../apps/desktop-voice/README.md) uses authenticated owner HTTPS and negotiated capabilities. Only the local speech pack is shared with the standalone speech runtime. The isolated administrator interface remains independent. Native token renewal, chat requests, protected review and the one-turn wake lease use the same server protocols as Android.
+
+## Modes and contact
+
+The [outreach service](OUTREACH.md) authorizes one optional delivery for a verified session and scope. Encrypted mode settings, topic choices and burst checks apply across scopes for the same owner. Private records stay within each scope. Presence is short-lived and never recovered from a backup. The service sees a constrained reminder reference, then rechecks the underlying schedule before spending the delivery. Android system content is a fixed generic string. A foreground opener is a separate offline question. Neither channel can initiate capture, authorize a task, transmit arbitrary content or start an external action.
+
+An existing explicit user event can produce a temporary review card. It carries its source version into the existing work preview with no replacement of source text. The original assistant-reply workflow remains distinct. An actual reminder requires its own confirmation and remains subject to the schedule's policy.

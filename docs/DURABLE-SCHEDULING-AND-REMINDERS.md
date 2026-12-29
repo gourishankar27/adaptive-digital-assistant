@@ -277,3 +277,7 @@ sleep timing, representative owner usefulness, large-data recovery/RPO/RTO,
 off-device recovery and a separately authorized 24-hour trial remain target gates.
 Push/doze/provider/permission/lock-screen tests are unrun because that channel
 is unavailable. No Phase 28 reflection, later integrations or deployment is included.
+
+## Optional contact adapter
+
+The original inbox contract stays in place. The separate [Phase 41 adapter](OUTREACH.md) checks fresh reminder occurrences, current permissions and schedule generation before offering a generic alert. No copy of the text travels through a notification. Disabled capabilities or offline checks leave the ordinary inbox usable.
