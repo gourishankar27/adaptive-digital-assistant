@@ -5523,3 +5523,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - The initial test failed before implementation. Windows socket-pair creation and later a mock browser callback exposed two isolation issues. The guarded clean retest passed and removed its temporary state. Checked 1225 local links and 11 documented setting names. Full pytest 1080 passed, 825 gated skips. Ruff, format, 436 JVM cases in each variant, APKs, lint, web contracts, types, lint, 73 tests and build passed.
 - Automatic approval review denied cleanup of one interrupted synthetic folder under a policy block. No retry. PostgreSQL and browser preflight unavailable. No independent account, hardware, real provider or publication claim.
 - Next checkpoint — 50 A.
+
+### 2026-12-29 — Phase 50 A — Simulate one local swivel with expiring operator commands
+
+- Standalone Tk simulator starts disabled. Arm creates an ephemeral process capability. Integer direction, deadlines and sequential packets bound a single axis. Stop, ambiguity and hiding the window hold position.
+- Phase file specified the local v1 fields before tests. No production API or schema. In-memory identity and fake yaw only. Replaced physical acceptance with simulated faults as instructed.
+- 23 initial errors for the absent module became 23 passes. Tested another session, expired and malformed input, duplicates, preemption, deadband and settling. Hidden UI test corrected its comparison to use Tcl boolean decoding. Button activation, drawing, Escape registration and Stop callback passed. Ruff clean.
+- No native device, network or audio. A withdrawn window does not establish physical keyboard or display usability. A real controller would require independent authentication and safety measures.
+- Next checkpoint — 50 B.

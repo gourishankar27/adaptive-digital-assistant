@@ -509,6 +509,8 @@ These switches remain off. Permission to test with fixtures does not enable them
 
 ## Setup only I can do
 
+- Phase 50 A — No phone, account or hardware setup. To assess distraction optionally try the [offline desk simulation](../apps/desk-simulator/README.md) and record any unexpected movement privately. A virtual Stop provides no physical safety evidence.
+
 - Phase 49 C — Before any distribution, establish a verified private security contact and obtain an independent clean-account rehearsal, component and notice clearance, and a historical privacy review. The passing fictional tour uses simulated authorization and SQLite. A previously interrupted tour left synthetic temporary state. Automatic approval review denied that cleanup. No publication is authorized.
 
 - Phase 49 B — independent rehearsal only. Use the [isolated developer guide](../docs/release/SETUP.md) on a clean Windows account with its own test credentials, a validation emulator, an isolated PostgreSQL instance and matching tools. Keep every live model setting unchanged unless a future [operator review](../docs/release/MODELS.md) qualifies a candidate.

@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 50 A · built and checked
+
+Standalone Tk simulator starts disabled. Arm creates an ephemeral process capability. Integer direction, deadlines and sequential packets bound a single axis. Stop, ambiguity and hiding the window hold position.
+23 pytest cases passed after the red run, Ruff clean. Hidden Tk 8.6.15 drawing, control and Escape binding checks passed. Interactive distraction assessment only. No physical activation.
+
 ## 2026-12-29 · Phase 49 C · built and checked
 
 Added a fixture-only tour with guarded egress, two throwaway databases, goal feedback, refusal, exact evidence, mock Calendar, timeout recovery, Public mode, off switch and ledger-based removal. Linked compatibility, contribution, security, opt-in and commercial review. Fixed the Android guide's archived phase link.
