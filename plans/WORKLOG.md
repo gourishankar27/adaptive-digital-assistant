@@ -5499,3 +5499,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - First two SQLite tests failed before implementation. Six focused passes with six gated skips cover concurrent conflicting edits, replay, adverse and missing outcomes, withdrawal and erasure. Authenticated HTTP over two sessions passed with a synthetic trial. Full checks collected 1901 cases across eight shards. Web lint passed. Known private identifier scan found no matches.
 - The database and browser preflights remain blocked by the denied PostgreSQL launch. No emulator, independent recovery, real calendar, watch data or clinical conclusion. Day grouping is intentionally descriptive.
 - Next checkpoint — 49 A.
+
+### 2026-12-29 — Phase 49 A — Inventory locked components and record distribution holds
+
+- Created a private distribution review and offline lock coverage check. Corrected the Android journal maximum in release inventory from 22 to 23 and made TLS documentation paths portable. No version bump, license choice or publishing.
+- No route or migration. Each exact lock coordinate has a claimed license with unresolved binary review held. 76 Maven claims come from parent POMs. The isolated validation AAR and APK carry four speech libraries that remain restricted.
+- Pre-correction tracked audit covered 1107 files and 3069 historical blobs. Prior identifiers appear in history and the tag, absent from the current tree. Two documents had profile-path examples. One private key marker was an incomplete refusal fixture. No known provider token pattern found. Inventory drift, release status, license field, missing entries and version metadata checked.
+- Pattern scanning cannot certify a clean release. No real values, account details, private paths or tag rewrites recorded. No distribution decision. Recheck rights against actual packages. No artifacts staged.
+- Next checkpoint — 49 B.

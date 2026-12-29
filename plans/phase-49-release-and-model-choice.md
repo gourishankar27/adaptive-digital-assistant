@@ -32,3 +32,11 @@ A commercial release needs its own supported platforms, responsibilities, isolat
 ## Tests and exit
 
 An independent tester should install the selected build on a clean Windows account, connect an emulator or separate phone, switch between tested local models, reject a cloud request, exercise a missing provider, restore an encrypted fixture and remove all demo state. Validate zero unexpected inference egress, excluded secrets and private assets, documented rollback, correct notices and help for permission denial. Withhold any component with open rights, hardware, privacy or restore issues. Final publication remains a separate explicit action.
+
+## Run contract
+
+Only internal documents, inventory and the synthetic demo under CODEX-RUN. No production endpoint, table, protocol field, cloud connection, live model change, publishing, signing or license decision.
+
+- A. Inventory each exact locked coordinate by ecosystem, upstream and source file, claimed license or unresolved status and disposition. docs/release/COMPONENTS.json with version and distribution=hold. Include private release metadata correction. SecureSessionStore currently writes encrypted versions 19–23 conditionally. The inventory still says 22. test_release_inventory.py must reject a missing coordinate, drift, unsupported metadata and accidental clearance. Test script uses only public lock metadata. Review tracked tree and historical objects by category without exposing matches.
+- B. docs/release/SETUP.md and an operator model decision template. Use executable and lock evidence, compatibility and rollback. Check CLI help and documented configuration names, links and private defaults against fixtures. No signing, installation on a device, active service change or automatic model selector.
+- C. A local synthetic demonstration in tests using throwaway fixtures with scoped assertions and an outbound guard. Document clean rerun, opt-ins, compatibility, changes, security reporting, commercial exclusions and independent acceptance gaps. Report failed preconditions explicitly. The clean account, target testing, publication, model selection and legal clearance are separate from these deliverables.

@@ -34,7 +34,7 @@ network reachability; ADA still authenticates accounts and enforces admin grants
 TLS for its tailnet hostname. You do **not** need to create `fullchain.pem` or
 `private-key.pem`, run `tailscale cert`, install a custom root certificate, or use
 a certificate exception for this route. Your existing
-`C:/Users/gouri/AppData/Local/ADA/tls` folder can remain empty. Certificates obtained
+`%LOCALAPPDATA%/ADA/tls` folder can remain empty. Certificates obtained
 manually with `tailscale cert` would be a different operator-managed arrangement.
 
 Use **Serve**, which is private to the tailnet. **Funnel** publishes services to

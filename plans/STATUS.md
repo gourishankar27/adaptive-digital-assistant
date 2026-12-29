@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 49 A · built and checked
+
+Created a private distribution review and offline lock coverage check. Corrected the Android journal maximum in release inventory from 22 to 23 and made TLS documentation paths portable. No version bump, license choice or publishing.
+3 Python checks passed after two initial failures. Offline inventory matched 834 entries. Inspected historical blobs, tag, tracked paths, AAR and validation APK metadata. Ruff passed. Historical identifier review, notices, legal review, binary provenance and target acceptance before any public release.
+
 ## 2026-12-29 · Phase 48 D · built, phone test pending
 
 Opt-in comparison shows the supplied threshold, day group, raw pairs, holes and uncertainty. Accept, correct, stop and erase individual trials explicitly. No automatic intervention, settings, reminders or goal changes.

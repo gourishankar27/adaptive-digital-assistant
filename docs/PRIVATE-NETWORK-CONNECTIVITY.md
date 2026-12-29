@@ -211,8 +211,8 @@ changes require reviewing the new full origin and signing in again.
    ```powershell
    $env:ADA_PRIVATE_HOST = 'ada.example.net'
    $env:ADA_PRIVATE_BIND = '192.168.12.61'
-   $env:ADA_TLS_CERT = 'C:/Users/YOUR_USER/AppData/Local/ADA/tls/fullchain.pem'
-   $env:ADA_TLS_KEY = 'C:/Users/YOUR_USER/AppData/Local/ADA/tls/private-key.pem'
+   $env:ADA_TLS_CERT = Join-Path $env:LOCALAPPDATA 'ADA/tls/fullchain.pem'
+   $env:ADA_TLS_KEY = Join-Path $env:LOCALAPPDATA 'ADA/tls/private-key.pem'
    $env:ADA_ADMIN_DIST = (Resolve-Path apps/admin-web/dist).Path.Replace('\', '/')
    & $adaCaddy validate --config ops/Caddyfile.private.example --adapter caddyfile
    if ($LASTEXITCODE -ne 0) { throw 'LAN TLS template failed validation.' }
