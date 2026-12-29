@@ -83,12 +83,12 @@ private fun MemoryBrowse(state: MemoryState, controller: MemoryController) {
         contentPadding = androidx.compose.foundation.layout.PaddingValues(AdaSpacing.medium),
         verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium),
     ) {
-        item {
+        adaItem {
             MemoryHeading("Your memory", "Inspect statements you explicitly saved, together with their evidence and recorded validity.")
             MemoryFeedback(state)
             MemoryPending(state, controller)
         }
-        item {
+        adaItem {
             AdaCard("Knowledge scope", "A scope controls which knowledge belongs together. Chat style does not change access.", AdaIcon.Layers, highlighted = scope == null) {
             Text(scope?.name ?: "Choose a private scope", style = MaterialTheme.typography.titleLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
@@ -103,15 +103,15 @@ private fun MemoryBrowse(state: MemoryState, controller: MemoryController) {
                     focus.clearFocus(); controller.selectScope(item.id); chooseScope = false
                 }
             }
-            if (state.scopes.items.isEmpty() && !state.scopes.loading) item { Text("No owned scopes are available. Creating a conversation can create a private personal scope.") }
-            if (state.scopes.hasMore && !state.scopes.loading) item {
+            if (state.scopes.items.isEmpty() && !state.scopes.loading) adaItem { Text("No owned scopes are available. Creating a conversation can create a private personal scope.") }
+            if (state.scopes.hasMore && !state.scopes.loading) adaItem {
                 AdaOutlinedButton(onClick = controller::loadMoreScopes, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Load more scopes") }
             }
         }
-        if (state.scopes.loading) item { MemoryProgress("Loading owned scopes") }
+        if (state.scopes.loading) adaItem { MemoryProgress("Loading owned scopes") }
         if (state.scopeId != null) {
-            if (state.windowsEnabled) item { MemoryWindowPanel(state, controller) }
-            item { AdaCard("What to show", icon = AdaIcon.Memory) {
+            if (state.windowsEnabled) adaItem { MemoryWindowPanel(state, controller) }
+            adaItem { AdaCard("What to show", icon = AdaIcon.Memory) {
                 Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
                     MemoryChoice(state.mode == MemoryMode.Current, "Current", Modifier.testTag("memory-mode-current")) { focus.clearFocus(); controller.setMode(MemoryMode.Current) }
                     if (state.historicalEnabled) {
@@ -133,7 +133,7 @@ private fun MemoryBrowse(state: MemoryState, controller: MemoryController) {
                 }
                 if (!state.writesEnabled) Text("This server offers memory inspection without explicit writes.", style = MaterialTheme.typography.bodySmall)
             } }
-            if (competing.isNotEmpty()) item { MemoryInfo("Competing assertions", "Some loaded statements have different values in overlapping validity intervals. Review their evidence; this view does not rank truth.") }
+            if (competing.isNotEmpty()) adaItem { MemoryInfo("Competing assertions", "Some loaded statements have different values in overlapping validity intervals. Review their evidence; this view does not rank truth.") }
             items(state.claims.items, key = { it.id }) { claim ->
                 AdaPanel(Modifier.fillMaxWidth().testTag("memory-claim-${claim.id}").semantics { role = Role.Button }, onClick = { controller.openClaim(claim.id) }, highlighted = claim.id in competing) {
                     Column(Modifier.padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
@@ -145,9 +145,9 @@ private fun MemoryBrowse(state: MemoryState, controller: MemoryController) {
                     }
                 }
             }
-            if (state.claims.items.isEmpty() && !state.claims.loading && state.fault == null) item { MemoryInfo("No statements in this view", "Choose another date or explicitly Remember a statement supported by your words.") }
-            if (state.claims.loading) item { MemoryProgress("Loading recorded memory") }
-            if (state.claims.hasMore && !state.claims.loading) item {
+            if (state.claims.items.isEmpty() && !state.claims.loading && state.fault == null) adaItem { MemoryInfo("No statements in this view", "Choose another date or explicitly Remember a statement supported by your words.") }
+            if (state.claims.loading) adaItem { MemoryProgress("Loading recorded memory") }
+            if (state.claims.hasMore && !state.claims.loading) adaItem {
                 AdaOutlinedButton(onClick = controller::loadMoreClaims, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("memory-more-claims")) { Text("Load more memory") }
             }
         }

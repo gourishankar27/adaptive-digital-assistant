@@ -14,7 +14,7 @@ import java.time.Instant
 fun PrivateHistoryScreen(controller:PrivateHistoryController,scopes:List<ScopeDto>) {
     val state by controller.state.collectAsStateWithLifecycle()
     AdaFeaturePage("Private history","Notes you review and save. Sharing a note here never sends it to chat.",AdaIcon.Lock) {
-        AdaSourcePicker(scopes,recordSources.toList(),state.access?.scope_id,state.access?.source,!state.busy,{controller.clear()},"Choose a source"){area,source->controller.open(area,source)}
+        AdaSourcePicker(scopes,recordSources.toList(),state.access?.scope_id,state.access?.source,!state.busy,{controller.clear()},"Choose a source",preview = listOf(AdaIcon.Lock to "Turn each source on or off on its own.", AdaIcon.Journal to "Review each note before you save it.", AdaIcon.Search to "Search your notes, or review a deletion first.")){area,source->controller.open(area,source)}
         state.notice?.let { AdaNotice(it) }
         if(state.busy) AdaBusy("Opening private history")
         val a=state.access

@@ -26,7 +26,7 @@ import java.util.UUID
     var selectedProfile by remember(profiles) { mutableStateOf(profiles.firstOrNull()?.id) }
     deletion?.let { row -> AdaConfirmation("Delete this schedule?", "Further occurrences will be suppressed. Existing inbox items and receipts follow your saved-content retention policy.", "Delete schedule", { deletion = null }, { controller.action(row, "delete"); deletion = null }, "schedule-delete") }
     LazyColumn(Modifier.fillMaxSize().testTag("schedule-screen"), contentPadding = PaddingValues(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium)) {
-        item {
+        adaItem {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             AdaFeatureHeader("Reminders & inbox", "Scope: ${scopes.firstOrNull { it.id == s.scopeId }?.name ?: "Choose an owned scope"}", AdaIcon.Bell)
             AdaCallout("In-app notices refresh while ADA is open. Background push and lock-screen messages are off; delivery can wait while the server or device is offline.", icon = AdaIcon.Bell)
@@ -41,7 +41,7 @@ import java.util.UUID
             AdaTextButton(controller::refresh, Modifier.testTag("schedule-refresh")) { AdaIconGlyph(AdaIcon.Refresh, Modifier.size(18.dp)); Text("Refresh", Modifier.padding(start = AdaSpacing.small)) }
             }
         }
-        item {
+        adaItem {
             AdaSettingsGroup("Scope and conversation profile", "schedule-context") {
                 scopes.forEach { row -> AdaChoice(s.scopeId == row.id, row.name, { editing = null; controller.activate(row.id) }) }
                 Text("Profile for explicitly opened conversations")
@@ -51,7 +51,7 @@ import java.util.UUID
             if (s.scopeId == null) AdaHint("Choose an owned scope to create or inspect a schedule.")
             if (showForm) ScheduleEditor(controller, editing, s.busy)
         }
-        s.preview?.let { preview -> item {
+        s.preview?.let { preview -> adaItem {
             AdaPanel {
                 Column(Modifier.padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
                     AdaSectionHeading("Review next occurrences")
@@ -67,7 +67,7 @@ import java.util.UUID
                 }
             }
         } }
-        if (s.pending.isNotEmpty()) item {
+        if (s.pending.isNotEmpty()) adaItem {
             AdaSettingsGroup("Unconfirmed changes (${s.pending.size})", "schedule-pending") {
                 s.pending.forEach { op ->
                     Text("Saved ${if (op.kind == "preview") "preview" else "change"} awaiting confirmation")
@@ -79,7 +79,7 @@ import java.util.UUID
                 }
             }
         }
-        item { AdaSectionHeading("Inbox · page ${s.inboxOffset / 100 + 1}"); if (s.inbox.isEmpty()) AdaHint(if (s.inboxOffset == 0) "No deliveries yet. Refresh after an eligible run." else "No items on this page.") }
+        adaItem { AdaSectionHeading("Inbox · page ${s.inboxOffset / 100 + 1}"); if (s.inbox.isEmpty()) AdaHint(if (s.inboxOffset == 0) "No deliveries yet. Refresh after an eligible run." else "No items on this page.") }
         items(s.inbox, key = { "inbox-${it.id}" }) { row ->
             AdaPanel {
                 Column(Modifier.fillMaxWidth().padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
@@ -102,7 +102,7 @@ import java.util.UUID
                 }
             }
         }
-        item {
+        adaItem {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
                 AdaTextButton({ controller.inboxPage(false) }, enabled = s.inboxOffset > 0 && !s.busy) { Text("Newer inbox items") }
                 AdaTextButton({ controller.inboxPage(true) }, enabled = s.inbox.size == 100 && s.inboxOffset < 900 && !s.busy) { Text("Older inbox items") }
@@ -130,7 +130,7 @@ import java.util.UUID
                 }
             }
         }
-        if (s.occurrences.isNotEmpty()) item {
+        if (s.occurrences.isNotEmpty()) adaItem {
             AdaSettingsGroup("Delivery receipts", "schedule-receipts") {
                 s.occurrences.forEach { row -> Text("${Instant.ofEpochMilli(row.scheduled_for)} · ${statusLabel(row.state)}${row.reason?.let { " · ${statusLabel(it)}" } ?: ""}") }
                 FlowRow {

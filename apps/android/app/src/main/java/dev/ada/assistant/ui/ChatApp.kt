@@ -716,7 +716,6 @@ private fun EventCard(event: EventDto, state: ChatState, vm: ChatViewModel) {
                     }
                 }
             }
-            if (event.role == "assistant" && event.request_status == "completed" && !spoken && state.capabilities?.work_protocol == WORK_PROTOCOL) AdaTextButton({ vm.saveNextAction(event) }, modifier = Modifier.testTag("save-next-action-${event.request_id}")) { Text("Save next action") }
             if(user && !spoken && state.capabilities?.outreach_protocol==dev.ada.assistant.data.OUTREACH &&
                 state.capabilities.work_protocol==WORK_PROTOCOL && dev.ada.assistant.data.possiblePromise(event,System.currentTimeMillis())){
                 val panel by vm.modes.state.collectAsStateWithLifecycle()
@@ -740,6 +739,7 @@ private fun EventCard(event: EventDto, state: ChatState, vm: ChatViewModel) {
                     ) { Text("Source [$label]") }
                 }
                 if (labels.isEmpty()) AdaTextButton(onClick = { vm.openSources(event.request_id) }, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Sources for this reply") }
+                if (event.request_status == "completed" && !spoken && state.capabilities?.work_protocol == WORK_PROTOCOL) AdaTextButton({ vm.saveNextAction(event) }, modifier = Modifier.testTag("save-next-action-${event.request_id}")) { Text("Save next action") }
                 val known = state.sources[event.request_id]
                 if (known?.request_id == event.request_id && labels.any { label -> known.citations.none { it.label == label } && known.document_citations.none { it.label == label } && known.continuity_citations.none { it.label == label } }) Text("Some source labels are unavailable for this saved reply.", style = MaterialTheme.typography.bodyMedium)
             }
@@ -909,7 +909,7 @@ private fun Composer(state: ChatState, vm: ChatViewModel, maximumHeight: Dp) {
                     else -> "Tap mic for controls · hold to talk"
                 }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = AdaSpacing.small).testTag("voice-composer-status"))
+                    modifier = Modifier.padding(start = AdaSpacing.medium, end = AdaSpacing.medium, bottom = AdaSpacing.small).testTag("voice-composer-status"))
             }
             if (count >= 3600 && !vm.voice.captureActive) Text(if(voiceState.draft?.transcript?.isLong()==true) "$count / 32,768 · select reply context in voice controls" else if (count > 4000) "Shorten this draft to 4,000 Unicode characters. Emoji count once." else "$count / 4,000 characters",
                 modifier = Modifier.padding(horizontal = AdaSpacing.medium).testTag("composer-count"),

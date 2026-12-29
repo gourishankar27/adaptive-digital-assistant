@@ -124,7 +124,7 @@ class StationController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
         ctrl.clear()
     }
     AdaFeaturePage("Windows actions","Ask the laptop to do one reviewed thing.",AdaIcon.Monitor){
-        AdaScopePicker(scopes,s.g?.scope_id,!s.busy,explanation="Choose Desktop in the signed-in Windows app first, then check its scope here."){ctrl.open(it)}
+        AdaScopePicker(scopes,s.g?.scope_id,!s.busy,explanation="Choose Desktop in the signed-in Windows app first, then check its scope here.",preview = listOf(AdaIcon.Monitor to "See if the laptop is online.", AdaIcon.Wrench to "Choose one action, such as Workspace or Calculator.", AdaIcon.Shield to "Approve actions that need review before they run.")){ctrl.open(it)}
         s.notice?.let{AdaNotice(it)}
         if(s.busy)AdaBusy("Waiting for the desktop")
         s.g?.let {g->

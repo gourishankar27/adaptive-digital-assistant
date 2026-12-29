@@ -113,7 +113,7 @@ class PersonalController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
             if(cap.future_clips)add("clips" to "Future message")
             if(cap.speaker_check)add("speaker" to "Voice comparison")
         }
-        AdaSourcePicker(scopes,kinds,s.access?.scope_id,s.access?.source,!s.busy,{ctrl.clear()}){area,kind->if(safe())ctrl.open(area,kind)}
+        AdaSourcePicker(scopes,kinds,s.access?.scope_id,s.access?.source,!s.busy,{ctrl.clear()},preview = listOf(AdaIcon.Shield to "Each tool has its own access switch. Turning it off keeps its records.", AdaIcon.Review to "Check measurements before anything is saved.", AdaIcon.Close to "Correct or erase saved records.")){area,kind->if(safe())ctrl.open(area,kind)}
         if(s.failed)AdaNotice("Unconfirmed. Reopen to check your access and records.",error=true)
         if(s.busy)AdaBusy("Checking your records")
         s.access?.let{a->key(a.scope_id,a.source,a.revision){

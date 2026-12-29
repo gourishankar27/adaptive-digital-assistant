@@ -91,7 +91,7 @@ fun ThemePalette.colorScheme(dark: Boolean): ColorScheme {
         surfaceContainer = tones.darkSurface, surfaceContainerHigh = tones.darkVariant,
         surfaceContainerHighest = tones.darkVariant,
         error = Color(0xFFFFB4AB), onError = Color(0xFF690005),
-        errorContainer = Color(0xFF93000A), onErrorContainer = Color(0xFFFFDAD6), scrim = Color.Black,
+        errorContainer = Color(0xFF4A1026), onErrorContainer = Color(0xFFFFD9DF), scrim = Color.Black,
     ) else lightColorScheme(
         primary = lightPrimary, onPrimary = Color.White,
         primaryContainer = tones.lightContainer, onPrimaryContainer = lightPrimary,

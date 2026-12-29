@@ -26,7 +26,8 @@ import kotlinx.coroutines.delay
 internal fun JournalScreen(controller:JournalController, scopes:List<ScopeDto>) {
     val s by controller.state.collectAsStateWithLifecycle()
     AdaFeaturePage("Journal", "Files on your laptop only. Leave this view to clear unsaved text.", AdaIcon.Journal) {
-        AdaScopePicker(scopes, s.access?.scope_id, !s.busy, explanation = "Choose a scope to open its files. Tap it again to reload.") { controller.open(it) }
+        AdaScopePicker(scopes, s.access?.scope_id, !s.busy, explanation = "Choose a scope to open its files. Tap it again to reload.",
+            preview = listOf(AdaIcon.Shield to "Turn journal access on or off for that scope.", AdaIcon.Journal to "Write an entry, then review the file before it is saved.", AdaIcon.Search to "Find, edit or delete earlier entries.")) { controller.open(it) }
         if (s.busy) AdaBusy("Opening your journal")
         s.notice?.let { AdaNotice(it) }
         val a=s.access

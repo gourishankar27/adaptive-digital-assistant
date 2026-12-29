@@ -42,7 +42,7 @@ import kotlinx.coroutines.delay
     }
     AdaFeaturePage(if(allowMail)"Temporary Calendar and Gmail" else "Temporary Calendar","A private lookup. No chat history or spoken results. Close to clear.",AdaIcon.Calendar){
         val kinds=buildList{add(false to "Calendar");if(allowMail)add(true to "Gmail")}
-        AdaSourcePicker(scopes,kinds,s.grant?.scope_id,s.grant?.let{it.source=="gmail"},!s.busy,{ctrl.clear()}){area,mail->if(mail)ctrl.open(area,true) else ctrl.open(area)}
+        AdaSourcePicker(scopes,kinds,s.grant?.scope_id,s.grant?.let{it.source=="gmail"},!s.busy,{ctrl.clear()},preview = listOf(AdaIcon.Shield to "Allow one account at a time, for 30 days. You can turn it off sooner.", AdaIcon.Calendar to "Read up to 7 days in one request.", AdaIcon.Review to "See the result here only. Leaving this screen clears it.")){area,mail->if(mail)ctrl.open(area,true) else ctrl.open(area)}
         s.notice?.let{AdaNotice(it)}
         if(s.busy)AdaBusy("Checking with Google")
         val a=s.grant

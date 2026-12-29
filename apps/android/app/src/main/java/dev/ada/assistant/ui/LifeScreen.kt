@@ -282,7 +282,7 @@ class LifeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
 @Composable fun LifeScreen(ctrl:LifeController,scopes:List<ScopeDto>){
     val s by ctrl.state.collectAsStateWithLifecycle()
     AdaFeaturePage("My history and people","Look back at records you already reviewed. Recaps list those records, they are not written by the AI model.",AdaIcon.Timeline){
-        AdaScopePicker(scopes,s.access?.scope_id,!s.busy){ctrl.open(it)}
+        AdaScopePicker(scopes,s.access?.scope_id,!s.busy,preview = listOf(AdaIcon.Shield to "Turn private reviews on or off for that scope.", AdaIcon.Timeline to "Look back over the days you choose, or draft a recap.", AdaIcon.People to "Prepare before meeting someone.")){ctrl.open(it)}
         s.notice?.let{AdaNotice(it)}
         if(s.busy)AdaBusy("Looking through your records")
         s.access?.let{a->

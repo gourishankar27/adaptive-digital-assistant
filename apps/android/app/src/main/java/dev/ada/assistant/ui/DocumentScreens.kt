@@ -79,22 +79,22 @@ fun DocumentScreens(controller: DocumentController) {
     LazyColumn(Modifier.fillMaxSize().testTag("documents-list"),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(AdaSpacing.medium),
         verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium)) {
-        item {
+        adaItem {
             if (state.screen != DocumentScreen.Browse) AdaTextButton(onClick = { focus.clearFocus(); controller.back() }, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Back to documents") }
             AdaFeatureHeader(when (state.screen) {
                 DocumentScreen.Browse -> "Documents"; DocumentScreen.Edit -> "Import a document"; DocumentScreen.Preview -> "Review document upload"
                 DocumentScreen.Detail -> "Document version"; DocumentScreen.Versions -> "Immutable versions"
             }, "Imported text and Markdown are untrusted evidence. Uploading creates no explicit user assertion.", AdaIcon.Sources)
         }
-        item {
+        adaItem {
             state.validation?.let { AdaNotice(it, Modifier.testTag("document-validation"), error = true) }
             state.fault?.let { failure -> AdaNotice(if (failure == ApiFailure.TooLarge) "The server rejected a document size or retained-data limit. Review the upload details below." else failure.message(), error = true) }
             state.notice?.let { AdaNotice(it, Modifier.testTag("document-notice")) }
         }
-        if (state.pending != null) item { DocumentPending(state, controller) }
+        if (state.pending != null) adaItem { DocumentPending(state, controller) }
         when (state.screen) {
             DocumentScreen.Browse -> {
-                item {
+                adaItem {
                     Column(verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
                     AdaSettingsHeading("Owned scope")
                     state.scopes.items.forEach { scope ->
@@ -106,12 +106,12 @@ fun DocumentScreens(controller: DocumentController) {
                     AdaTextButton(onClick = controller::refreshUploads, enabled = !state.uploads.loading, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Refresh upload status") }
                     }
                 }
-                if (state.scopes.loading || state.uploads.loading) item { AdaLoading("Checking document status") }
+                if (state.scopes.loading || state.uploads.loading) adaItem { AdaLoading("Checking document status") }
                 items(state.uploads.items, key = { it.id }) { receipt -> DocumentReceiptCard(receipt) { controller.openUpload(receipt) } }
-                if (state.uploads.hasMore && !state.uploads.loading) item { AdaTextButton(onClick = controller::loadMoreUploads) { Text("More uploads") } }
-                if (!state.uploads.loading && state.scopeId != null && state.uploads.items.isEmpty()) item { AdaCard("No documents yet", "No uploads in this scope.", AdaIcon.Sources) }
+                if (state.uploads.hasMore && !state.uploads.loading) adaItem { AdaTextButton(onClick = controller::loadMoreUploads) { Text("More uploads") } }
+                if (!state.uploads.loading && state.scopeId != null && state.uploads.items.isEmpty()) adaItem { AdaCard("No documents yet", "No uploads in this scope.", AdaIcon.Sources) }
             }
-            DocumentScreen.Edit -> item {
+            DocumentScreen.Edit -> adaItem {
                 val draft = state.draft
                 Column(verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium)) {
                     draft.sourceId?.let { Text("New immutable version of the selected document. Previous versions remain available.") }
@@ -135,7 +135,7 @@ fun DocumentScreens(controller: DocumentController) {
                         modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).testTag("document-preview")) { Text("Review upload") }
                 }
             }
-            DocumentScreen.Preview -> state.preview?.let { pending -> item {
+            DocumentScreen.Preview -> state.preview?.let { pending -> adaItem {
                 Column(verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium)) {
                     SafeChatText(pending.filename, links = false)
                     Text("Scope: ${state.scopes.items.firstOrNull { it.id == pending.scopeId }?.name ?: "Selected owned scope"}")
@@ -152,7 +152,7 @@ fun DocumentScreens(controller: DocumentController) {
                 }
             } }
             DocumentScreen.Detail -> {
-                state.detail?.let { receipt -> item {
+                state.detail?.let { receipt -> adaItem {
                     Column(verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
                         DocumentReceiptCard(receipt)
                         AdaTextButton(onClick = controller::refreshDetail, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Check this version’s status") }
@@ -176,12 +176,12 @@ fun DocumentScreens(controller: DocumentController) {
                         DocumentTechnicalDetails("Chunk: ${chunk.id}\nExact code-point span ${chunk.span_start}–${chunk.span_end} (end exclusive)\nQuote SHA-256: ${chunk.quote_hash}", chunk.id, "document-chunk-details-${chunk.id}")
                     } }
                 }
-                if (state.chunks.hasMore) item { AdaTextButton(onClick = controller::loadMoreChunks, enabled = !state.chunks.loading) { Text("More exact chunks") } }
+                if (state.chunks.hasMore) adaItem { AdaTextButton(onClick = controller::loadMoreChunks, enabled = !state.chunks.loading) { Text("More exact chunks") } }
             }
             DocumentScreen.Versions -> {
-                if (state.versions.loading) item { AdaLoading("Checking document status") }
+                if (state.versions.loading) adaItem { AdaLoading("Checking document status") }
                 items(state.versions.items, key = { it.id }) { receipt -> DocumentReceiptCard(receipt) { controller.openUpload(receipt) } }
-                if (state.versions.hasMore) item { AdaTextButton(onClick = controller::loadMoreVersions, enabled = !state.versions.loading) { Text("More versions") } }
+                if (state.versions.hasMore) adaItem { AdaTextButton(onClick = controller::loadMoreVersions, enabled = !state.versions.loading) { Text("More versions") } }
             }
         }
     }

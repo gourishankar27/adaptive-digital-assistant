@@ -37,7 +37,7 @@ private fun describeReading(source:String,r:SensorReading):String {
 @Composable fun ObservationScreen(ctrl:ObservationController,scopes:List<ScopeDto>,allowAuto:Boolean) {
     val s by ctrl.state.collectAsStateWithLifecycle()
     AdaFeaturePage("Health and listening","Optional sources, each reviewed by you. This view stays out of chat.",AdaIcon.Pulse) {
-        AdaSourcePicker(scopes,sensorSources.toList(),s.access?.scope_id,s.access?.source,!s.busy,{ctrl.clear()},"Choose a source"){area,source->ctrl.open(area,source)}
+        AdaSourcePicker(scopes,sensorSources.toList(),s.access?.scope_id,s.access?.source,!s.busy,{ctrl.clear()},"Choose a source",preview = listOf(AdaIcon.Pulse to "Pick sleep, steps, heart rate or local listening.", AdaIcon.Shield to "Allow each source on its own.", AdaIcon.Review to "See, correct or delete what ADA keeps.")){area,source->ctrl.open(area,source)}
         s.notice?.let{AdaNotice(it)}
         if(s.busy)AdaBusy("Checking this source")
         val a=s.access

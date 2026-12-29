@@ -25,14 +25,14 @@ fun EntityScreens(controller: EntityController, back: () -> Unit) {
     var discard by remember { mutableStateOf(false) }
     val editable = s.enabled && !s.busy && s.pending == null
     LazyColumn(Modifier.fillMaxSize().testTag("entities-list"), contentPadding = PaddingValues(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium)) {
-        item {
+        adaItem {
             AdaTextButton(onClick = back, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Back to memory") }
             AdaFeatureHeader("Entities", "Explicit names for people, projects and objects in this scope. Similar names stay separate until you confirm a link or merge.", AdaIcon.People)
             s.fault?.let { AdaFailureNotice(it) }
             s.notice?.let { AdaNotice(it, Modifier.testTag("entity-notice")) }
             if (s.busy || s.entities.loading || s.scopes.loading) AdaLoading("Checking scoped entities")
         }
-        if (s.pending != null) item {
+        if (s.pending != null) adaItem {
             AdaPanel { Column(Modifier.fillMaxWidth().padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Saved entity change: ${s.pending!!.action.replace('_', ' ')}", style = MaterialTheme.typography.titleMedium)
                 Text("This keeps the original account, scope and exact input. Restoring does not submit it again.")
@@ -41,14 +41,14 @@ fun EntityScreens(controller: EntityController, back: () -> Unit) {
                 AdaTextButton({ discard = true }, enabled = !s.busy, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Discard local recovery") }
             } }
         }
-        item {
+        adaItem {
             AdaScopePicker(s.scopes.items, s.scopeId, !s.busy) { controller.selectScope(it) }
             if (s.scopes.hasMore) AdaTextButton(controller::moreScopes, enabled = !s.scopes.loading) { Text("More scopes") }
             AdaTextButton(controller::refresh, enabled = s.scopeId != null && !s.busy, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Refresh") }
         }
-        item { AdaCard("Find or add a name", icon = AdaIcon.Add) {
+        adaItem { AdaCard("Find or add a name", icon = AdaIcon.Add) {
             AdaField(s.label, controller::label, label = { Text("Name or alias") }, enabled = editable, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("entity-label"))
-            FlowRow { listOf("person", "project", "object", "other").forEach { kind -> AdaChoiceChip(s.kind == kind, kind.replaceFirstChar(Char::titlecase), { controller.kind(kind) }, enabled = editable) } }
+            AdaActions { listOf("person", "project", "object", "other").forEach { kind -> AdaChoiceChip(s.kind == kind, kind.replaceFirstChar(Char::titlecase), { controller.kind(kind) }, enabled = editable) } }
             AdaOutlinedButton({ focus.clearFocus(); controller.resolve() }, enabled = editable && s.label.isNotBlank(), modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).testTag("entity-resolve")) { Text("Check this name") }
             s.resolution?.let { resolution ->
                 Text(when (resolution.state) { "absent" -> "No explicit match. Creation will make a separate identity."; "resolved" -> "An explicit match exists. Review it before creating another identity."; "ambiguous" -> "Ambiguous name. Select a person or project explicitly; these identities are separate."; else -> "Unrecognized resolution; review before continuing." }, modifier = Modifier.testTag("entity-resolution"))
@@ -57,7 +57,7 @@ fun EntityScreens(controller: EntityController, back: () -> Unit) {
             }
             AdaButton({ focus.clearFocus(); controller.reviewCreate() }, enabled = editable && s.label.isNotBlank() && s.resolution != null, modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).testTag("entity-create")) { Text("Review new entity") }
         } }
-        if (s.entities.items.isEmpty() && !s.entities.loading) item { AdaHint("No entities loaded in this scope.") }
+        if (s.entities.items.isEmpty() && !s.entities.loading) adaItem { AdaHint("No entities loaded in this scope.") }
         items(s.entities.items, key = { it.id }) { entity ->
             AdaPanel { Column(Modifier.fillMaxWidth().padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 AdaTextButton({ controller.selectEntity(entity.id) }, enabled = !s.busy, modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).testTag("entity-select-${entity.id}")) { Text("${entity.label} · ${entity.kind}${if (entity.redirect_id != null) " · merged" else ""}${if (entity.is_self) " · represents me" else ""}") }
@@ -67,9 +67,9 @@ fun EntityScreens(controller: EntityController, back: () -> Unit) {
                 if (details) SafeChatText("Entity: ${entity.id}\nScope: ${entity.scope_id}\nRedirect: ${entity.redirect_id ?: "none"}\nRevision: ${entity.revision}", links = false)
             } }
         }
-        if (s.entities.hasMore) item { AdaTextButton(controller::moreEntities, enabled = !s.entities.loading) { Text("More entities") } }
+        if (s.entities.hasMore) adaItem { AdaTextButton(controller::moreEntities, enabled = !s.entities.loading) { Text("More entities") } }
         s.selected?.let { entity ->
-            item {
+            adaItem {
                 Text("Selected: ${entity.label}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                 if (entity.redirect_id == null) {
                     AdaOutlinedButton(controller::reviewAlias, enabled = editable && s.label.isNotBlank(), modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch)) { Text("Review added alias") }
@@ -81,10 +81,10 @@ fun EntityScreens(controller: EntityController, back: () -> Unit) {
                 SafeChatText("${alias.label} · ${if (alias.canonical) "canonical name" else "alias"} · ${if (alias.valid_to == null) "current" else "retired"}", links = false)
                 if (!alias.canonical && alias.valid_to == null) AdaTextButton({ controller.reviewRetire(alias.id) }, enabled = editable, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Review retiring alias") }
             } }
-            item { Text("Choose an existing assertion to link its original subject", style = MaterialTheme.typography.titleMedium) }
+            adaItem { Text("Choose an existing assertion to link its original subject", style = MaterialTheme.typography.titleMedium) }
             items(s.claims.items, key = { it.id }) { claim -> AdaChoice(s.selectedClaim == claim.id, "${claim.subject} · ${claim.predicate}: ${claim.value}", { controller.selectClaim(claim.id) }, enabled = !s.busy) }
-            if (s.claims.hasMore) item { AdaTextButton(controller::moreClaims, enabled = !s.claims.loading) { Text("More assertions") } }
-            item {
+            if (s.claims.hasMore) adaItem { AdaTextButton(controller::moreClaims, enabled = !s.claims.loading) { Text("More assertions") } }
+            adaItem {
                 AdaOutlinedButton({ controller.reviewLink() }, enabled = editable && s.selectedClaim != null && entity.redirect_id == null, modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch)) { Text("Review subject link") }
                 AdaTextButton({ controller.reviewLink(clear = true) }, enabled = editable && s.claims.items.any { it.id == s.selectedClaim && it.subject_entity_id != null }, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Review clearing subject link") }
                 Text("Merge with another explicitly selected entity", style = MaterialTheme.typography.titleMedium)

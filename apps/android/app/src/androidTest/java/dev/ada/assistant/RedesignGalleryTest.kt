@@ -56,7 +56,7 @@ private fun sampleApi(offered: () -> CapabilitiesDto): AdaApi {
             claim(32, "Seedlings", "supplier", "Order from the local nursery", "decision")) else emptyList<ClaimDto>() },
         "workItems" to { args -> if (args[2] == 0) listOf(task(40, "goal", "Have the raised bed planted by spring", "planned", null), task(41, "task", "Order seedlings", "planned", NOW + 30 * HOUR),
             task(42, "task", "Measure the raised bed", "done", null)) else emptyList<WorkItemDto>() },
-        "schedulePolicy" to { SchedulePolicyDto("ada-scheduling-v1", 1, true, true, "inbox", false) },
+        "schedulePolicy" to { SchedulePolicyDto("ada-scheduling-v1", 1, true, true, "foreground_in_app", false) },
         "schedules" to { listOf(ScheduleDto("ada-scheduling-v1", id(50), area, 1, "active", definition = ScheduleDefinitionDto(text = "Water the seedlings", timezone = "UTC",
             start_local = "2026-12-30T09:00:00", frequency = "daily", count = 5, expires_at = "2027-01-10T09:00:00Z"), next_at = NOW + 20 * HOUR, delivered = 1, missed = 0,
             consent_revision = 1, origin_kind = "owner", created_at = NOW - 24 * HOUR, updated_at = NOW - HOUR)) },
@@ -80,9 +80,16 @@ private fun sampleApi(offered: () -> CapabilitiesDto): AdaApi {
         "selectionAccess" to { SelectionAccess(SELECTION, area, 0, 15000L) },
         "voiceInputs" to { emptyList<VoiceLineageDto>() },
         "documentUploads" to { emptyList<DocumentUploadDto>() },
+        "reflectionPolicy" to { ReflectionPolicyDto("ada-reflection-v1", 1, ReflectionSettingsDto(), globally_enabled = false, scheduling_consent = false, summary_generation = false, foreground_idle_seconds = 0) },
+        "curiosityPolicy" to { CuriosityPolicyDto("ada-curiosity-v1", 1, CuriositySettingsDto(), "UTC", 2, 1, 30, 0) },
+        "entities" to { listOf(EntityDto(id(95), area, "Robin", "person", "robin", 1, created_at = NOW - 40 * HOUR, is_self = false), EntityDto(id(96), area, "Raised bed", "project", "raised bed", 1, created_at = NOW - 30 * HOUR, is_self = false)) },
+        "sensorAccess" to { args -> SensorAccess(OBSERVATIONS, args[2] as String, area, 0, 1, 1, true, "Only the records you confirm are kept, encrypted, on your laptop.", origin = "dev.ada.sample") },
+        "sensorTimeline" to { args -> SensorTimeline(area, args[2] as String, emptyList(), 0, 7, 0, 0, 0, 0, false) },
     )
     return java.lang.reflect.Proxy.newProxyInstance(AdaApi::class.java.classLoader, arrayOf(AdaApi::class.java)) { _, method, args ->
-        answers[method.name]?.let { ApiResult.Success(it((args ?: emptyArray<Any?>()) as Array<Any?>)) } ?: ApiResult.Failure(ApiFailure.NotFound)
+        val list = method.genericParameterTypes.lastOrNull().toString().contains(Regex("ApiResult<(\\? extends )?java\\.util\\.List<"))
+        answers[method.name]?.let { ApiResult.Success(it((args ?: emptyArray<Any?>()) as Array<Any?>)) }
+            ?: if (list) ApiResult.Success(emptyList<Any>()) else ApiResult.Failure(ApiFailure.NotFound)
     } as AdaApi
 }
 
@@ -167,6 +174,24 @@ class RedesignGalleryTest {
             shot("feature-${feature.key}")
             compose.runOnIdle { vm.back() }; compose.waitForIdle()
             if (vm.state.value.destination != ChatDestination.Explore && feature.destination !in setOf(ChatDestination.Memory, ChatDestination.Documents)) problems += "${feature.key} did not return to Explore"
+        }
+        assertTrue(problems.joinToString("; "), problems.isEmpty())
+    }
+
+    /** Past the first card: picks a scope and shows what each private feature then offers. */
+    @Test fun openedFeaturesShowTheirContent() {
+        signIn(); openChat()
+        val problems = mutableListOf<String>()
+        listOf("journal" to null, "life" to null, "study" to null, "station" to null, "selection" to null, "bedtime" to null,
+            "private-history" to "Where I left it", "personal" to "My energy", "observations" to "Steps").forEach { (key, source) ->
+            compose.runOnIdle { vm.navigate(ChatDestination.Explore) }
+            compose.onNodeWithTag("explore-list").performScrollToNode(hasTestTag("feature-$key"))
+            compose.onNodeWithTag("feature-$key").performClick(); compose.waitForIdle()
+            if (compose.onAllNodesWithTag("scope-preview").fetchSemanticsNodes().isEmpty()) problems += "$key has a blank first screen"
+            compose.onNode(hasText("Garden project") and hasClickAction()).performClick(); compose.waitForIdle()
+            source?.let { compose.onNode(hasText(it) and hasClickAction()).performClick(); compose.waitForIdle() }
+            if (compose.onAllNodesWithTag("scope-preview").fetchSemanticsNodes().isNotEmpty()) problems += "$key kept its first screen after a scope was chosen"
+            shot("open-$key")
         }
         assertTrue(problems.joinToString("; "), problems.isEmpty())
     }

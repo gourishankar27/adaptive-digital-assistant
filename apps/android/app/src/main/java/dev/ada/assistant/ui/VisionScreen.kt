@@ -217,7 +217,7 @@ private fun reduceImage(input:ImageProxy):PreviewRGB{
         LaunchedEffect(id,review){if(id==null || review!=null){image?.clear();image=null;text=""}}
         if(s.busy)AdaBusy("Checking…")
         else if(id==null){
-            AdaScopePicker(scopes,null,true,explanation="Choosing a scope opens the camera."){area->
+            AdaScopePicker(scopes,null,true,explanation="Choosing a scope opens the camera.",preview = listOf(AdaIcon.Camera to "Take one photo. It is not copied to your gallery.", AdaIcon.Review to "Crop it or black out anything you do not want to send.", AdaIcon.Chat to "Ask one question about it.")){area->
                 if(safe()){
                     clear()
                     if(context.checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)

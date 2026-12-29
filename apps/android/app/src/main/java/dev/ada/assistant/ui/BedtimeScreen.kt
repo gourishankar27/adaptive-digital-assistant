@@ -55,7 +55,7 @@ class BedtimeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
         s.notice?.let{AdaNotice(it)}
         val id=s.area
         val out=s.reply
-        AdaScopePicker(scopes,id,id==null,explanation="Private screen only. One exchange, no chat history or scheduled follow-up."){ctrl.open(it)}
+        AdaScopePicker(scopes,id,id==null,explanation="Private screen only. One exchange, no chat history or scheduled follow-up.",preview = listOf(AdaIcon.Moon to "Choose Reflect, Just listen or Good night only.", AdaIcon.Journal to "Add a few words about today if you want to.", AdaIcon.Heart to "Finish with a set closing line.")){ctrl.open(it)}
         if(s.busy)AdaBusy("One moment")
         if(id==null)Unit
         else if(out!=null)AdaCard("Good night",icon=AdaIcon.Moon,highlighted=true){

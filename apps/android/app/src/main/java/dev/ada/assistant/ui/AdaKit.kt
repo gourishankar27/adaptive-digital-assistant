@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -182,7 +183,8 @@ enum class AdaTone { Accent, Success, Caution, Error, Quiet }
 }
 
 /** Every private feature works inside one knowledge scope; this is the single way to pick it. */
-@Composable fun AdaScopePicker(scopes: List<ScopeDto>, selected: UUID?, enabled: Boolean, modifier: Modifier = Modifier, explanation: String = "Choose where this belongs. Scopes stay separate.", choose: (UUID) -> Unit) {
+@Composable fun AdaScopePicker(scopes: List<ScopeDto>, selected: UUID?, enabled: Boolean, modifier: Modifier = Modifier, explanation: String = "Choose where this belongs. Scopes stay separate.",
+                                preview: List<Pair<AdaIcon, String>> = emptyList(), choose: (UUID) -> Unit) {
     AdaCard("Knowledge scope", explanation, AdaIcon.Layers, modifier.testTag("scope-picker"), highlighted = selected == null) {
         if (scopes.isEmpty()) AdaHint("Open a conversation or create a project to get a scope.")
         else AdaActions { scopes.forEach { scope ->
@@ -190,13 +192,31 @@ enum class AdaTone { Accent, Success, Caution, Error, Quiet }
                 modifier = Modifier.semantics { stateDescription = if (scope.id == selected) "Selected scope" else "Not selected" })
         } }
     }
+    if (selected == null && scopes.isNotEmpty() && preview.isNotEmpty()) AdaPreviewList(preview)
 }
+
+/** Says what a feature offers before a scope is chosen, so its first screen is never blank. Plain text, nothing to tap. */
+@Composable private fun AdaPreviewList(points: List<Pair<AdaIcon, String>>) {
+    Column(Modifier.fillMaxWidth().padding(top = AdaSpacing.small).testTag("scope-preview"), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        AdaSectionHeading("After you choose a scope")
+        points.forEach { (icon, text) ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                AdaIconTile(icon, size = 40.dp)
+                Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** One list entry holding several parts, spaced like the parts of a feature page. */
+internal fun LazyListScope.adaItem(content: @Composable ColumnScope.() -> Unit) =
+    item { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp), content = content) }
 
 /** Chooses a scope, then one source inside it. Nothing is requested until a source is tapped. */
 @Composable fun <T> AdaSourcePicker(scopes: List<ScopeDto>, kinds: List<Pair<T, String>>, scope: UUID?, kind: T?, enabled: Boolean,
-                                    reset: () -> Unit, label: String = "What would you like to open?", open: (UUID, T) -> Unit) {
+                                    reset: () -> Unit, label: String = "What would you like to open?", preview: List<Pair<AdaIcon, String>> = emptyList(), open: (UUID, T) -> Unit) {
     var area by remember { mutableStateOf(scope ?: scopes.singleOrNull()?.id) }
-    AdaScopePicker(scopes, area, enabled) { if (it != area) { area = it; if (scope != null) reset() } }
+    AdaScopePicker(scopes, area, enabled, preview = preview) { if (it != area) { area = it; if (scope != null) reset() } }
     area?.let { id -> AdaOptions(kinds, kind.takeIf { scope == id }, enabled, label) { open(id, it) } }
 }
 

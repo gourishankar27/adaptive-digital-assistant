@@ -81,7 +81,7 @@ class StudyController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
 @Composable internal fun StudyScreen(ctrl:StudyController,scopes:List<ScopeDto>){
     val s by ctrl.state.collectAsStateWithLifecycle()
     AdaFeaturePage("Study and practice","Cards you make from your own documents.",AdaIcon.Study){
-        AdaScopePicker(scopes,s.a?.scope_id,!s.busy){ctrl.open(it)}
+        AdaScopePicker(scopes,s.a?.scope_id,!s.busy,preview = listOf(AdaIcon.Shield to "Turn study on or off for that scope.", AdaIcon.Add to "Make a card from a document you uploaded.", AdaIcon.Study to "Practise a card and see when it is due next.")){ctrl.open(it)}
         if(s.failed)AdaNotice("Unconfirmed. Reopen and check for a changed source or access.",error=true)
         if(s.busy)AdaBusy("Opening study")
         s.a?.let{a->

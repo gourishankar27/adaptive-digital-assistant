@@ -21,7 +21,7 @@ import java.util.UUID
     var profile by remember(profiles) { mutableStateOf(profiles.firstOrNull()?.id) }
     discard?.let { row -> AdaConfirmation("Discard this draft?", "The original sources remain saved. Use explicit content deletion to erase evidence.", "Discard", { discard = null }, { controller.action(row, "dismiss"); discard = null }, "reflection-discard") }
     LazyColumn(Modifier.fillMaxSize().testTag("reflection-screen"), contentPadding = PaddingValues(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium)) {
-        item {
+        adaItem {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             AdaFeatureHeader("While you were away", "Optional drafts from material you select.", AdaIcon.Spark)
             AdaCallout("Review sources and uncertainty before relying on a draft. These jobs do not learn model weights or accept facts.")
@@ -37,13 +37,13 @@ import java.util.UUID
             }
             }
         }
-        if (s.pending.isNotEmpty()) item { AdaSettingsGroup("Unconfirmed changes", "reflection-pending") { s.pending.forEach { op ->
+        if (s.pending.isNotEmpty()) adaItem { AdaSettingsGroup("Unconfirmed changes", "reflection-pending") { s.pending.forEach { op ->
             Text("Saved change awaiting confirmation")
             AdaTextButton({ controller.check(op) }) { Text("Check saved result") }
             AdaTextButton({ controller.retry(op) }, enabled = !s.busy) { Text("Retry original change") }
         } } }
-        item { AdaSettingsGroup("Profile for opening a question", "reflection-profile") { profiles.forEach { row -> AdaChoice(profile == row.id, row.name, { profile = row.id }) } } }
-        if (s.artifacts.isEmpty()) item { AdaCard("Nothing to review", "No review drafts on this page. An empty queue can be a useful result.", AdaIcon.Review) }
+        adaItem { AdaSettingsGroup("Profile for opening a question", "reflection-profile") { profiles.forEach { row -> AdaChoice(profile == row.id, row.name, { profile = row.id }) } } }
+        if (s.artifacts.isEmpty()) adaItem { AdaCard("Nothing to review", "No review drafts on this page. An empty queue can be a useful result.", AdaIcon.Review) }
         items(s.artifacts, key = { it.id }) { row ->
             AdaPanel {
                 Column(Modifier.fillMaxWidth().padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
@@ -79,7 +79,7 @@ import java.util.UUID
                 }
             }
         }
-        item {
+        adaItem {
             AdaSettingsGroup("Skipped, cancelled and completed jobs", "reflection-runs") { s.runs.forEach { row -> Text("${row.kind}: ${row.state} · ${row.reason?.replace('_', ' ') ?: "Completed"} · attempt ${row.attempt} · reserved ${row.charged_ms} ms") } }
             FlowRow { AdaTextButton({ controller.page(false) }, enabled = s.offset > 0 && !s.busy) { Text("Previous page") }; AdaTextButton({ controller.page(true) }, enabled = (s.artifacts.size == 100 || s.runs.size == 100) && !s.busy) { Text("Next page") } }
         }

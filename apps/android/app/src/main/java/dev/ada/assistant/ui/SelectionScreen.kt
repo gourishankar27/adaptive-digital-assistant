@@ -51,7 +51,7 @@ class SelectionController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
     AdaFeaturePage("Talk through code","Set questions that help you explain a piece of code.",AdaIcon.Code){
         AdaCallout("Local only, for five minutes. No editor access, microphone or execution. Share only reviewed, non-sensitive code.",icon=AdaIcon.Shield)
         if(s.failed)AdaNotice("Session unavailable. Your selection was cleared.",error=true)
-        AdaScopePicker(scopes,s.area,s.area==null,explanation="Choosing a scope starts a five-minute session."){ctrl.start(it)}
+        AdaScopePicker(scopes,s.area,s.area==null,explanation="Choosing a scope starts a five-minute session.",preview = listOf(AdaIcon.Code to "Paste up to 120 lines of code.", AdaIcon.Spark to "Go through set questions one at a time, or only listen.", AdaIcon.Shield to "Stop and clear at any time.")){ctrl.start(it)}
         if(s.area!=null)key(s.area,s.start){
             var draft by remember{mutableStateOf("")}
             var code by remember{mutableStateOf<SelectedCode?>(null)}
