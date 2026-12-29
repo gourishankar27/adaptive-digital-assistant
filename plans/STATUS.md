@@ -1,5 +1,9 @@
 # Phase status
 
+## 2026-12-29 · Independent review of phases 33 to 50
+
+The [review](REVIEW-2026-12-29.md) compares the recorded checkpoints with the code, repeats the Python, PostgreSQL and web checks and lists suggestions. It found one daily-use defect. A long answer left the next prompt because its whole question and answer pair did not fit `ADA_PROMPT_BYTES`. This branch keeps the start and end of the newest answer instead. Stored answers, the limit, older turns and completed replay are unchanged. No checkpoint status changes. No phone, emulator, Google account, live ASU call, migration or running service was used.
+
 ## 2026-12-29 · Android and Windows interface preview
 
 The [interface preview](../docs/INTERFACE-PREVIEW.md) adds a searchable directory of 27 Android destinations, shared purple light and dark surfaces, direct Voice controls and a Windows notification area client. Installed speech files and server support select continuous English dictation by default. A pause ends a transcript segment. The owner stops recording and reviews the draft before sending. A foreground wake can open controls or start a draft with explicit opt-in. The separate ADA Preview debug package trials shorter wake timing. Windows starts without listening or signing in.

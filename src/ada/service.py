@@ -100,6 +100,21 @@ def request_fingerprint(content, as_of, use_memory, use_documents=False, input_b
     return hashlib.sha256(b"\0ada-chat-options-v1\0" + canonical.encode()).hexdigest()
 
 
+SHORTENED = "\n[The middle of this earlier answer was left out to fit.]\n"
+
+
+def shorten_pair(pair, budget):
+    """Fit a question and its long answer by dropping the middle of the answer."""
+    question, answer = pair
+    room = budget - message_cost(question) - message_cost({"content": SHORTENED})
+    if room < 600:
+        return None
+    raw = answer["content"].encode()
+    head, tail = raw[: room * 2 // 3], raw[-(room // 3) :]
+    text = head.decode(errors="ignore") + SHORTENED + tail.decode(errors="ignore")
+    return [question, {"role": "assistant", "content": text}]
+
+
 class ChatService:
     def __init__(self, sessions, provider, settings):
         self.sessions, self.provider, self.settings = sessions, provider, settings
@@ -234,6 +249,10 @@ class ChatService:
         for row in rows:
             pair = [row.messages[-1], {"role": "assistant", "content": row.response}]
             needed = sum(message_cost(m) for m in pair)
+            if needed > remaining and row is rows[0]:
+                # A follow-up is usually about the last answer, so keep both ends of it.
+                pair = shorten_pair(pair, remaining) or pair
+                needed = sum(message_cost(m) for m in pair)
             if needed > remaining:
                 continue
             pairs.append((row.base_revision, pair))
