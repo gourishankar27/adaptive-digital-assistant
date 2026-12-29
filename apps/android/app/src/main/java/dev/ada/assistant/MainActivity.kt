@@ -17,6 +17,7 @@ import dev.ada.assistant.data.HttpAdaApi
 import dev.ada.assistant.data.AndroidSessionStore
 import dev.ada.assistant.ui.ChatViewModel
 import dev.ada.assistant.ui.ChatApp
+import dev.ada.assistant.ui.HelloAdaAutoArm
 import dev.ada.assistant.ui.AdaTheme
 import dev.ada.assistant.ui.AdaAppFrame
 import dev.ada.assistant.ui.AppearancePreferences
@@ -85,6 +86,7 @@ class MainActivity : ComponentActivity() {
                     else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
                 enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
             }
+            HelloAdaAutoArm(viewModel)
             AdaTheme(palette = appearance.palette, dark = dark, reduceMotion = appearance.reduceMotion) {
                 AdaAppFrame {
                         ChatApp(viewModel) {

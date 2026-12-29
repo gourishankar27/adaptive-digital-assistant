@@ -263,9 +263,10 @@ failure or leaving ADA can interrupt it; committed checkpoints survive ordinary
 interruptions when secure storage succeeds.
 
 **Hello Ada is experimental and separately opt-in.** In Voice controls turn on
-**Always listen for Hello Ada** with a conversation open; allow mic/notifications
-and wait for Armed. Background/locked wake only gives a nonprivate cue/Open ADA
-notification. Unlock for private interaction. ADA's own recording/playback pause
+**Always listen for Hello Ada**; allow mic/notifications and wait for Armed. Then
+press **Let Hello Ada open ADA**, choose ADA in the list and allow **Display over other apps**. On an unlocked
+phone the phrase opens ADA; on a locked phone it only vibrates. Without that permission
+you get a pop-up to tap. Unlock for private interaction. ADA's own recording/playback pause
 it and it resumes afterwards; with the switch on, opening ADA re-arms it (after a
 reboot, tap the notification). Set ADA's battery use to Unrestricted on Samsung.
 Turn the switch off to stop. Human locked-wake/long-mic/battery acceptance is pending. [Detailed voice guide](PRIVATE-VOICE-CONVERSATIONS.md).

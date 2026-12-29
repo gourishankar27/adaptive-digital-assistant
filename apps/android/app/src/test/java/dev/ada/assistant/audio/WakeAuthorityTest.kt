@@ -38,6 +38,30 @@ class WakeAuthorityTest {
         assertNull(WakeAuthority.listener(2001))
     }
 
+    @Test fun aDroppedConnectionKeepsAnOrdinaryGrantOnlyUntilItsVerifiedExpiry() {
+        val value = grant()
+        WakeAuthority.arm(value,1000)
+        assertTrue(WakeAuthority.unreachable(value,1100))
+        assertEquals(value,WakeAuthority.current(1999))
+        assertFalse(WakeAuthority.expired(value.leaseId,1999))
+        assertNull(WakeAuthority.listener(2000))
+        assertFalse(WakeAuthority.unreachable(value,2000))
+        assertTrue(WakeAuthority.expired(value.leaseId,2000))
+        assertFalse(WakeAuthority.expired(UUID.randomUUID(),2000))
+        assertFalse(WakeAuthority.verified(value,value.copy(expiresAt=9000),2001))
+        WakeAuthority.revoke()
+        assertFalse("Signing out is not an outage",WakeAuthority.expired(value.leaseId,2000))
+    }
+
+    @Test fun offlineTrialStillSuspendsPrivateUseWhenUnreachable() {
+        val value = grant().copy(offlineAllowed = true)
+        WakeAuthority.arm(value,1000)
+        assertTrue(WakeAuthority.unreachable(value,1100))
+        assertNull(WakeAuthority.current(1100))
+        assertTrue(WakeAuthority.listener(1100)!!.suspended)
+        assertFalse(WakeAuthority.expired(value.leaseId,9000))
+    }
+
     private fun grant()=WakeAuthority.Grant(SessionIdentity("https://ada.test/",UUID.randomUUID()),UUID.randomUUID(),UUID.randomUUID(),0,2000,true,UUID.randomUUID())
     @After fun clear() { WakeAuthority.stopped=null; WakeAuthority.revoke() }
     @Test fun extensionPreservesLeaseOwnerScopeEpochAndSessionFamily() {

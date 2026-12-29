@@ -5587,3 +5587,13 @@ Added a shared component kit, 28 icons, new colors and an Explore tab, then move
 Builds shared the laptop with other work. One lint run stopped itself when free memory fell to 1.4 GB, and the repeat passed. No normal app install, server, database or phone was touched.
 
 Emulator follow-up, same night. The first gallery run stopped itself at 1.4 GB free before any picture. The second passed three tests and stopped at 1.1 GB during the fourth. After fixes the next run passed all five, and a last run passed all six, including the six features that open inside a chat. Its pictures of those chat panels showed the screen behind them, so the test now photographs the whole emulator screen for a panel. That one test was run again and passed, and the panel pictures were looked at.
+
+### 2026-12-29 — Hello Ada opens the app
+
+The owner reported that the phrase neither woke nor opened the app. Reading the wake path showed that a detection only vibrated and edited a low-importance notification. No code started an activity. The ordinary build also had no collector for the cue while ADA was open, and one failed server check ended listening without a visible reason.
+
+Added a launch policy, the owner-granted overlay permission with a button to reach it, a pop-up fallback, a visible detection time and outcome, stop notices and arming without an open chat. Synthetic speech from 11 voices compared five detector settings before the everyday default moved from eight blanks at 0.5 to four at 0.25. The cost is that "Hello Adam" wakes it in 8 of 11 voices, so the native phrase test now reports that case instead of asserting it.
+
+Four Gradle runs were stopped on purpose when another build started on the same computer, and were repeated. A recording guide and an offline scoring script prepare the owner's own measurement. No phone was installed to or changed, and no recording of a person was used.
+
+The emulator check found that Android 17 opens the overlay permission as a list of apps, so the button text now says to choose ADA. Writing the outage test showed that the stop reason was replaced by "Not armed" as the service closed. The reason now stays. An ordinary grant also retries at least once a minute while the server is away, so a short outage near expiry can still recover.

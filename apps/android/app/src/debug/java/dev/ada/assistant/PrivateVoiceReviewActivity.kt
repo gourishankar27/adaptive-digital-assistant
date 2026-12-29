@@ -74,6 +74,12 @@ class PrivateVoiceReviewActivity : Activity() {
             ContextCompat.startForegroundService(this@PrivateVoiceReviewActivity,Intent(this@PrivateVoiceReviewActivity,HelloAdaService::class.java))
             status.text="Wait for Armed below before saying Hello Ada · Home/lock allowed · Stop ends it · no private access"
         } })
+        // Long enough that Android no longer treats ADA as recently used when the cue arrives.
+        layout.addView(Button(this).apply { text="Rehearse a detection in 20 seconds"; setOnClickListener {
+            if(HelloAdaService.publicCue==null) { status.text="Arm the wake test first"; return@setOnClickListener }
+            android.os.Handler(mainLooper).postDelayed({ HelloAdaService.publicCue?.invoke() },20_000)
+            status.text="Press Home, or lock the phone, and wait 20 seconds"
+        } })
         layout.addView(Button(this).apply { text="Stop wake listening"; setOnClickListener { WakeAuthority.revoke(); stopService(Intent(this@PrivateVoiceReviewActivity,HelloAdaService::class.java)); status.text="Wake listening stopped" } })
         layout.addView(Button(this).apply { text="Finish review"; setOnClickListener { player?.stop(); capture?.cancel(); WakeAuthority.revoke(); finish() } })
         setContentView(ScrollView(this).apply { addView(layout) })
