@@ -5579,3 +5579,15 @@ The new provider, image protocol and launcher tests first failed before implemen
 Verified ASU native Mistral 5 Nano support and compared the previous Qwen route with three Mistral prompt variants. Kept the original short prompt and selected high reasoning with a separate image budget. The alternatives timed out on at least one case. The final saved-profile run missed six exact answers. The checker still exits with a failure for misses. Added six live authenticated image cases and kept the Qwen override available.
 
 Versioned the ASU extraction instructions for immediate and queued work. Kept the schema, evidence checks, review requirements and old replay intact. Scored each tuple once before simulated edits. The original and additional synthetic sets passed with verified spans. See [the complete comparison](VALIDATION-FOLLOWUP.md#vision-and-memory-quality) for prompt trials, limitations and the 309 passing cases, 21 alternate-backend skips and Ruff checks. No deployment or personal device use.
+
+### 2026-12-29 — Independent review of phases 33 to 50
+
+Scope: compare the checkpoint ledger with the code, repeat the available checks and record suggestions on `feature/suggestions`. The [review](REVIEW-2026-12-29.md) holds the findings by phase. No checkpoint status changed.
+
+Changed behavior: when the newest completed question and answer pair exceeds the remaining prompt budget, the answer is shortened in the middle instead of dropping the pair. The stored answer, the prompt limit, older turns, retrieval and completed replay are unchanged. Reproduced first with answers of 3,000, 5,000 and 7,000 characters at the 6,000-byte limit. New cases are in [test_long_answers.py](../tests/test_long_answers.py).
+
+Checks: SQLite collected 2,039 cases at `66f99c8` with 1,168 passes, 861 skips and 10 failures. The review copy sat below a dot-named folder and had no virtual environment, which the helper path policy and launcher tests reject. All 10 passed from a normally named clone with its own environment. PostgreSQL 18 ran 507 of 774 shared cases with 470 passes, 37 skips and no failures before it was stopped to free memory. 267 remain. The 23 native recovery cases gave 22 passes and one PDF parser skip. The fix passed 5 new cases and 41 foundation, retrieval and quality cases on SQLite. The wider chat suite is still to run on it. Web types, lint, contracts and 73 unit tests passed. Ruff lint and format passed. All 305 routes refused missing and false credentials apart from the two health checks, and the eight admin routes refused an ordinary owner. The 439 Android JVM passes at the same commit come from a separate session.
+
+A first PostgreSQL attempt was discarded. Its disposable container had a 1 GB limit and disappeared during the run, so the cause was not recorded. The repeat used a 3 GB limit with `fsync` off. No native crash durability claim follows from it.
+
+Not run: browser tests, emulator, phone, live ASU, live Google, the PDF parser and local models. The running service, its databases, the installed APK, `main` and the stored settings were not changed.

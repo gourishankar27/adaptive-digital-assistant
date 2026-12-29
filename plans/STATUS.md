@@ -1,5 +1,9 @@
 # Phase status
 
+## 2026-12-29 · Independent review of phases 33 to 50
+
+The [review](REVIEW-2026-12-29.md) compares the recorded checkpoints with the code, repeats the Python, PostgreSQL and web checks and lists suggestions. It found one daily-use defect. A long answer left the next prompt because its whole question and answer pair did not fit `ADA_PROMPT_BYTES`. This branch keeps the start and end of the newest answer instead. Stored answers, the limit, older turns and completed replay are unchanged. No checkpoint status changes. No phone, emulator, Google account, live ASU call, migration or running service was used.
+
 ## 2026-12-29 · ASU vision and extraction follow-up
 
 New ASU image requests default to Mistral 5 Nano with high reasoning. Chat and tools retain their Qwen routes. The [comparison](VALIDATION-FOLLOWUP.md#vision-and-memory-quality) recorded 40/44 and 38/44 with the selected settings versus 29/44 for the fresh Qwen vision run. The all-exact image gate remains unmet. All six extra image layouts passed through the authenticated API. New ASU extractions matched all 11 expected attributes across 16 synthetic cases before edits. Existing receipts still replay and pending proposals require review.
