@@ -5553,3 +5553,9 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Linked all 65 local checkpoint commits in order. Checked the three owner sections, 38 numbered device procedures and three pending operating decisions. Kept each earlier checkpoint's validation evidence.
 - Corrected the branch introduction and documentation index. The older personal guide retains its historical context. Source head 0024 has 80 application tables, conditional Android journal versions through 23 and managed archive v10. Released migrations through 0022 remain unchanged.
 - This documentation commit fixes the final hash reference. The final full suite targets this commit in separate detached checkouts. Record results and exclusions in a separate local evidence file tied to the commit hash. No live installation, deployment, public action or physical hardware step.
+
+### 2026-12-29 — Validation follow-up · PostgreSQL and browser
+
+- At 0addefa, replayed all 789 original PostgreSQL-related omissions in six groups. Observed 740 passes, 48 gated skips and one failed assertion. Playwright 1.64.0 ran all eight browser cases successfully using a separate synthetic schema.
+- Confirmed the unknown index enforces the declared unique key. Replaced the engine-specific name count with an exact comparison of indexed columns, uniqueness and backing constraint identity. Both upgrade variants and Ruff checks passed. All 28 native counterparts for SQLite locking skips passed.
+- Built only the isolated three-file parser context using pinned dependencies. The no-network boundary passed. All 46 formerly gated PDF checks passed, including 17 delayed by the PostgreSQL gate. The single live metadata probe moves to the separate model run. No production database, credentials, migrations or active feature settings changed. Both validation server sessions shut down. Cross-account Windows restore remains a separate check.

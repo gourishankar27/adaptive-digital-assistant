@@ -4,7 +4,7 @@
 
 The [current API](../contracts/openapi.json) extends v1 through negotiated capabilities. The Windows host remains the authority for private data, approval and revocation. [Windows](../apps/desktop-voice/README.md) and Android clients authenticate to the same host. The [virtual desk](../apps/desk-simulator/README.md) is a separate in-process simulation with no ADA or hardware connection.
 
-Revision 0023 adds history keys, sealed records and erasure receipts. Revision 0024 distinguishes unreviewed speech. Managed journal files are readable and require their own protected folder. See [recovery](SECURITY-AND-OPERATIONS.md#managed-archive-version-10), [temporary provider results](GOOGLE-CALENDAR.md) and [the feature index](README.md). Dedicated PostgreSQL and device verification remain open. Treat the versioned sections below as historical unless confirmed by current code and [evidence](../plans/RUN-PROGRESS.md).
+Revision 0023 adds history keys, sealed records and erasure receipts. Revision 0024 distinguishes unreviewed speech. Managed journal files are readable and require their own protected folder. See [recovery](SECURITY-AND-OPERATIONS.md#managed-archive-version-10), [temporary provider results](GOOGLE-CALENDAR.md) and [the feature index](README.md). The [isolated database and browser follow-up](../plans/VALIDATION-FOLLOWUP.md) covers native recovery. Physical verification remains open. Treat the versioned sections below as historical unless confirmed by current code and [evidence](../plans/RUN-PROGRESS.md).
 
 **Private1.0 baseline prepared (2026-10-24):** application1.0.0, Android code28;
 APIv1/schema0022/journal19/backup-v8 unchanged. PersonalVoice stages a debug-signed

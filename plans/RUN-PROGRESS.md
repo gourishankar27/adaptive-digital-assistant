@@ -12,7 +12,7 @@ All 65 rows link to their specification and identify one local checkpoint commit
 | blocked | 3 |
 | not built by design | 1 |
 
-Three pending decisions cover four rows. Automatic storage spans two source types. The other decisions cover notifications and voice mood. The blockers are emulator acceptance in 33 D, model comparison in 34 A and model vision in 47 A. Native PostgreSQL and browser checks are additional gates across affected rows. The automation policy denied the isolated service and emulator launches. No permission bypass or physical substitution was attempted.
+Three pending decisions cover four rows. Automatic storage spans two source types. The other decisions cover notifications and voice mood. The blockers are emulator acceptance in 33 D, model comparison in 34 A and model vision in 47 A. See the [validation follow-up](VALIDATION-FOLLOWUP.md) for the later PostgreSQL and browser runs. The individual rows preserve the original checkpoint results.
 
 The last checkpoint's suite measures the feature tree. The final verification uses the subsequent documentation commit and separate detached checkouts, with a local report keyed to its exact hash. This avoids claiming a final result in the commit that still needs testing.
 

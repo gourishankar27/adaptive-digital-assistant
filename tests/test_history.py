@@ -49,10 +49,27 @@ def test_upgrade_from_populated_0022_and_guarded_downgrade(harness, store):
     command.check(h["config"])
     with h["sessions"].begin() as db:
         assert db.scalar(text("select version_num from alembic_version")) == "0024"
-        assert {i["name"] for i in inspect(db.connection()).get_indexes("history_records")} == {
-            "ix_history_group",
-            "ix_history_scope_kind_time",
+        schema = inspect(db.connection())
+        (constraint,) = schema.get_unique_constraints("history_records")
+        key = ["owner_id", "kind", "anchor"]
+        assert constraint["column_names"] == key
+        expected = {
+            "ix_history_group": (["owner_id", "group_id"], False, None),
+            "ix_history_scope_kind_time": (
+                ["owner_id", "scope_id", "kind", "created_at"],
+                False,
+                None,
+            ),
         }
+        # PostgreSQL also reflects the backing index for the unique constraint.
+        if h["backend"] == "postgres":
+            name = constraint["name"]
+            assert name and name not in expected
+            expected[name] = (key, True, name)
+        assert {
+            i["name"]: (i["column_names"], bool(i["unique"]), i.get("duplicates_constraint"))
+            for i in schema.get_indexes("history_records")
+        } == expected
         put(db, store, h["a_id"], scope, str(uuid4()))
     with pytest.raises(RuntimeError, match="Private history"):
         command.downgrade(h["config"], "0022")

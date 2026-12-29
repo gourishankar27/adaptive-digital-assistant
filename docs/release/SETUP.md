@@ -7,9 +7,9 @@ This guide is for an isolated developer rehearsal. Read the [distribution hold](
 | Layer | Evidence from this run | Still required |
 |---|---|---|
 | Windows x64 and Python | Windows build 10.0.26300, Python 3.12.10. A new virtual environment installed the applicable 43 pinned Windows packages from [requirements.lock](../../requirements.lock) without extra dependency resolution. | Another tester and a separate clean Windows account. The server lock pins versions without wheel hashes. Archive verified packages separately for offline reproduction. |
-| Database | SQLite fresh upgrade and schema check passed. [Schema head](../../src/ada/schema.py) 0024. PostgreSQL 18.6 client tools found. | Matching PostgreSQL major on server and client. Dedicated database tests, parallel writers, populated migration and native encrypted restore are unverified. |
+| Database | SQLite and isolated PostgreSQL 18 checks, populated upgrades, concurrency and native encrypted restore passed after a [test correction](../../plans/VALIDATION-FOLLOWUP.md). [Schema head](../../src/ada/schema.py) 0024. | Check matching server and client majors. Recovery on a second Windows account or host remains open. |
 | Android | JDK 21.0.12.1, wrapper 8.13, AGP 8.11.1, Kotlin 2.2.21, SDK 36, build tools 35.0.0, min 26, target 36. | Emulator UI, physical usability, power and permission checks. Current APK is a validation build. |
-| Web | Node 24.12.0, npm 11.6.2, [web lock](../../apps/admin-web/package-lock.json). | Browser end-to-end tests require the dedicated PostgreSQL server. |
+| Web | Node 24.12.0, npm 11.6.2, [web lock](../../apps/admin-web/package-lock.json). | Eight Playwright checks passed with dedicated PostgreSQL. Rehearse independently before distribution. |
 | Local inference | Default validation uses the deterministic fake provider. No network model credential. | [Model qualification](MODELS.md), real timing and hardware limits. Never advertise a fake response as an assistant benchmark. |
 
 ## Fresh loopback rehearsal

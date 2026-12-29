@@ -1,5 +1,9 @@
 # Phase status
 
+## 2026-12-29 · Validation follow-up · PostgreSQL and browser
+
+PostgreSQL 18 and Chromium ran on isolated fixtures. Native upgrade, locking, encrypted restore and browser integration passed. One history upgrade test now verifies both explicit indexes and PostgreSQL's constraint-backed index. No released migration or application behavior changed. See [counts and remaining gates](VALIDATION-FOLLOWUP.md#postgresql-and-browser). The original run below is historical.
+
 ## Development run through Phase 50
 
 The [checkpoint ledger](RUN-PROGRESS.md) contains 65 local checkpoint commits in order. See [owner follow-up](OWNER-TODO.md) for physical testing, setup and the three switches needing decisions. The host run is an isolated developer evaluation. No live migration, real account, personal phone, model switch, distribution or deployment. Historical private baseline results below remain dated.
