@@ -1,5 +1,6 @@
 """Reviewable records. Data never enters the ordinary prompt, transcript or retrieval store."""
 
+import base64
 import re
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -25,7 +26,18 @@ Title = Annotated[str, Field(min_length=1, max_length=120), AfterValidator(valid
 Moment = Annotated[int, Field(ge=0, le=253402300799999, strict=True)]
 
 
+ObjectEvent = Literal["seen", "corrected", "found", "camera_review"]
+Sample = Annotated[str, Field(min_length=4096, max_length=4096, pattern="^[A-Za-z0-9+/]+$")]
+
+
+class ObjectCrop(WorkInput):
+    crop_rgb: Sample
+
+
 class ReviewedNote(SourceWrite):
+    object_event: ObjectEvent | None = None
+    crop_rgb: Sample | None = None
+    crop_consent: Literal["retain_encrypted"] | None = None
     record_id: UUID
     source: Source
     observed_at: Moment
@@ -40,6 +52,16 @@ class ReviewedNote(SourceWrite):
     @model_validator(mode="after")
     def explicit(self):
         validate_text(self.text)
+        if self.object_event is not None and self.source != "objects":
+            raise ValueError("Only for object observations")
+        if self.crop_rgb is not None or self.crop_consent is not None:
+            if (
+                self.object_event != "camera_review"
+                or not self.crop_consent
+                or not self.crop_rgb
+                or len(base64.b64decode(self.crop_rgb, validate=True)) != 3072
+            ):
+                raise ValueError("Explicit crop approval required")
         links = self.subject_ids + self.parent_ids
         if self.source == "projects":
             day = datetime.fromtimestamp(self.observed_at // 1000, timezone.utc).date().isoformat()
@@ -81,6 +103,8 @@ class ReviewedNote(SourceWrite):
 
 
 class Observation(WorkInput):
+    object_event: ObjectEvent | None = None
+    has_crop: bool = False
     record_id: UUID
     source: Source
     observed_at: Moment
@@ -93,6 +117,27 @@ class Observation(WorkInput):
     expires_at: int | None
     uncertainty: str | None = None
     revision: int
+
+
+class ObjectLookup(WorkInput):
+    query: Title
+
+    @model_validator(mode="after")
+    def has_term(self):
+        if not self.query.strip():
+            raise ValueError("Enter an object label")
+        return self
+
+
+class LabelChoice(WorkInput):
+    record_id: UUID
+    title: str
+    observed_at: int
+
+
+class LastSeen(WorkInput):
+    choices: list[LabelChoice] = []
+    latest: Observation | None = None
 
 
 class HistoryQuery(WorkInput):
@@ -191,7 +236,13 @@ class PrivateHistory(PrivateSources):
                     raise ServiceError(409, "history_operation_reused")
             if body.observed_at > self.clock():
                 raise ServiceError(422, "history_future_observation")
-            digest = fingerprint([owner, scope, body.model_dump(mode="json")])
+            if body.crop_rgb:
+                self.crop_access(principal)
+            payload = body.model_dump(mode="json")
+            for k in ("object_event", "crop_rgb", "crop_consent"):
+                if payload[k] is None:
+                    del payload[k]
+            digest = fingerprint([owner, scope, payload])
             old = db.get(HistoryRecord, (owner, op))
             if old:
                 if (
@@ -221,6 +272,8 @@ class PrivateHistory(PrivateSources):
                 self.clock() + 86400000 * access.retention_days if access.retention_days else None
             )
             data = body.model_dump(mode="json", include=set(Observation.model_fields))
+            if body.crop_rgb:
+                data.update(has_crop=True, crop_rgb=body.crop_rgb, crop_consent=body.crop_consent)
             data.update(
                 expires_at=until,
                 links=links,
@@ -232,6 +285,76 @@ class PrivateHistory(PrivateSources):
             self.history.add(db, user, scope, key, "history_note", data, group=group)
             self.history.add(db, user, scope, op, "history_receipt", {"binding": digest}, group=key)
             return self.resolve(db, user, scope, key, {})[0]
+
+    def crop_access(self, principal):
+        if not self.settings.one_shot:
+            raise ServiceError(409, "source_disabled")
+        if not (principal.session_id or principal.credential_id):
+            raise ServiceError(403, "frame_device")
+
+    def crop(self, owner, scope, principal, key):
+        with self.locked(owner, scope, principal, "objects") as (db, user, _):
+            self.crop_access(principal)
+            obj, _ = self.resolve(db, user, scope, key, {})
+            if obj.source != "objects" or not obj.has_crop:
+                raise ServiceError(404, "history_not_found")
+            data = self.history.read(db, user, scope, db.get(HistoryRecord, (user.id, key)))
+            return ObjectCrop(crop_rgb=data["crop_rgb"])
+
+    def records(self, db, user, scope, source, limit):
+        group = self.grant(db, user, scope, source)[0]
+        ids = list(
+            db.scalars(
+                select(HistoryRecord.id)
+                .where(
+                    HistoryRecord.owner_id == user.id,
+                    HistoryRecord.scope_id == scope,
+                    HistoryRecord.kind == "history_note",
+                    HistoryRecord.group_id == group,
+                    HistoryRecord.quarantined.is_(False),
+                )
+                .limit(limit + 1)
+            )
+        )
+        if len(ids) > limit:
+            raise ServiceError(409, "object_limit" if source == "objects" else "history_limit")
+        for key in ids:
+            try:
+                item, _ = self.resolve(db, user, scope, key, {})
+            except ServiceError as error:
+                if error.code in (
+                    "history_dependency_changed",
+                    "history_not_found",
+                    "history_erased",
+                ):
+                    continue
+                raise
+            if item.source == source and item.observed_at <= self.clock():
+                yield item
+
+    def find(self, owner, scope, principal, body):
+        with self.locked(owner, scope, principal, "objects") as (db, user, _):
+            recent = {}
+            for item in self.records(db, user, scope, "objects", 512):
+                title = " ".join(item.title.casefold().split())
+                if " ".join(body.query.casefold().split()) not in title:
+                    continue
+                if title not in recent or item.observed_at > recent[title][0].observed_at:
+                    recent[title] = [item]
+                elif item.observed_at == recent[title][0].observed_at:
+                    recent[title].append(item)
+            matching = sorted(
+                (x for values in recent.values() for x in values),
+                key=lambda x: (-x.observed_at, x.record_id),
+            )
+            if len(matching) == 1:
+                return LastSeen(latest=matching[0])
+            return LastSeen(
+                choices=[
+                    LabelChoice(record_id=x.record_id, title=x.title, observed_at=x.observed_at)
+                    for x in matching
+                ]
+            )
 
     def search(self, owner, scope, principal, body):
         with self.locked(owner, scope, principal, body.source) as (db, user, access):
@@ -305,6 +428,14 @@ def history_router(service, current_user, errors):
     @router.post("/notes", response_model=Observation)
     def save_note(body: ReviewedNote, call: run):
         return call(service.save, body)
+
+    @router.post("/objects/find", response_model=LastSeen)
+    def find_object(body: ObjectLookup, call: run):
+        return call(service.find, body)
+
+    @router.get("/objects/{record_id}/crop", response_model=ObjectCrop)
+    def object_crop(record_id: UUID, call: run):
+        return call(service.crop, str(record_id))
 
     @router.post("/search", response_model=HistoryPage)
     def search_history(body: HistoryQuery, call: run):

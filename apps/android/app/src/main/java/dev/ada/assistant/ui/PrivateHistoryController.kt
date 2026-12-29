@@ -44,6 +44,7 @@ abstract class PrivateScreen<S>(
 }
 
 data class PrivateHistoryState(
+    val choices:List<LabelChoice> = emptyList(),val crop:Pair<UUID,ObjectCrop>?=null,
     val busy:Boolean=false,val notice:String?=null,val access:SourceAccess?=null,val page:HistoryPage?=null,
     val erase:HistoryErasePlan?=null,val erasing:EraseSelection?=null,val pending:List<HistoryCleanup> = emptyList(),
     val change:NoteChange?=null,val files:List<JournalEntry> = emptyList(),val people:List<HistoryObservation> = emptyList(),
@@ -75,7 +76,31 @@ class PrivateHistoryController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit)
     private suspend fun find(c:ConnectionCredential,n:Long,a:SourceAccess,q:HistoryQuery) {
         val found=read(n,api.privateSearch(c,a.scope_id,q))
         require(found.items.size<=64 && found.items.all { it.source==a.source && it.reviewed && it.revision>0 })
-        s=s.copy(page=found)
+        s=s.copy(page=found,choices=emptyList(),crop=null,notice=null)
+    }
+    fun latest(q:String) {
+        val a=s.access?.takeIf {it.enabled && it.source=="objects"} ?: return
+        if(s.busy || q.isBlank())return
+        s=s.copy(page=null,crop=null,choices=emptyList(),change=null)
+        request {c,n->
+            val result=read(n,api.findLastSeen(c,a.scope_id,ObjectLookup(q.trim())))
+            val item=result.latest
+            require(item==null || item.source=="objects" && item.reviewed && item.revision>0 && result.choices.isEmpty())
+            s=s.copy(page=HistoryPage(listOfNotNull(item)),choices=result.choices,notice=when{
+                item!=null->"Last confirmed report"
+                result.choices.isEmpty()->"No matching report."
+                else->"Which item? Enter a more specific label, or browse the notes when times match."
+            })
+        }
+    }
+    fun showCrop(item:HistoryObservation){
+        val a=s.access?.takeIf {it.enabled && it.source=="objects"} ?: return
+        if(s.page?.items?.contains(item)!=true || !item.has_crop)return
+        request {c,n->
+            val crop=read(n,api.privateCrop(c,a.scope_id,item.record_id))
+            require(crop.crop_rgb.length==4096)
+            s=s.copy(crop=item.record_id to crop)
+        }
     }
     fun search(query:String,offset:Int=0) {
         val a=s.access?.takeIf {it.enabled} ?: return
@@ -128,13 +153,15 @@ class PrivateHistoryController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit)
         }
     }
     fun cancel(){ s=s.copy(change=null,erase=null,erasing=null) }
-    fun preview(title:String,text:String,aliases:String="",person:HistoryObservation?=null,file:JournalEntry?=null) {
+    fun preview(title:String,text:String,aliases:String="",person:HistoryObservation?=null,file:JournalEntry?=null,event:String?=null) {
         val a=s.access?.takeIf {it.enabled} ?: return
         if (s.busy || title.isBlank() || text.isBlank() || person!=null && person !in s.people ||
             file!=null && file !in s.files || (a.source=="journal_index")!=(file!=null)) return
         val v=NoteChange(UUID.randomUUID(),a.epoch,a.sequence,a.revision,UUID.randomUUID(),a.source,
             System.currentTimeMillis(),title,text,aliases.split(',').map {it.trim()}.filter {it.isNotEmpty()},
-            listOfNotNull(person?.record_id),listOfNotNull(file?.entry_id),file?.revision)
+            if(event=="corrected" || event=="found") (s.page?.items.orEmpty()
+                .filter{it.title.equals(title,true)}.flatMap{it.subject_ids}+listOfNotNull(person?.record_id)).distinct()
+            else listOfNotNull(person?.record_id),listOfNotNull(file?.entry_id),file?.revision,object_event=event)
         s=s.copy(change=v)
     }
     fun save(value:NoteChange) {

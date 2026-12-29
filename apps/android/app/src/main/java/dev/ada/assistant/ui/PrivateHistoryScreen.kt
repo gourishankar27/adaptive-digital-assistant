@@ -71,6 +71,7 @@ fun PrivateHistoryScreen(controller:PrivateHistoryController,scopes:List<ScopeDt
                     var file by remember { mutableStateOf<JournalEntry?>(null) }
                     var person by remember { mutableStateOf<HistoryObservation?>(null) }
                     val objects=a.source=="objects"
+                    var event by remember { mutableStateOf("seen") }
                     val term=a.source=="vocabulary"
                     val pending=state.change
                     if(a.source=="projects") Text("Review and save project samples from Windows actions. Seven-day windows overlap. Avoid adding them together.")
@@ -78,6 +79,10 @@ fun PrivateHistoryScreen(controller:PrivateHistoryController,scopes:List<ScopeDt
                         if(term) Text("Only the latest 32 terms guide laptop recognition. Remove a term to correct it, then add its replacement.")
                         OutlinedTextField(title,{title=it.take(if(term) 48 else 120)},label={Text(if(term) "Term or name" else if(objects) "What did you put away?" else "Name or title")})
                         OutlinedTextField(note,{note=it.take(4000)},label={Text(if(term) "Meaning for your reference only" else if(objects) "Where did you see it?" else "Your note")})
+                        if(objects) {
+                            Text("Record · $event. Use the same label for the same object. A newer report takes precedence.")
+                            AdaTextButton({event="seen"}){Text("New sighting")}
+                        }
                         if(a.source=="people") OutlinedTextField(aliases,{aliases=it},label={Text("Aliases separated by commas")})
                         else if(!term) {
                             AdaTextButton({controller.references(false)}) { Text("Choose a person from enabled people memory") }
@@ -91,26 +96,45 @@ fun PrivateHistoryScreen(controller:PrivateHistoryController,scopes:List<ScopeDt
                                 AdaToggle(file==entry,entry.filename,{file=if(it) entry else null})
                             }
                         }
-                        AdaButton({controller.preview(title,note,aliases,person,file)},enabled=!state.busy && title.isNotBlank() &&
+                        AdaButton({controller.preview(title,note,aliases,person,file,if(objects)event else null)},enabled=!state.busy && title.isNotBlank() &&
                             note.isNotBlank() && (a.source!="journal_index" || file!=null)) { Text("Review note") }
                     } else {
                         Text("${pending.title} · ${Instant.ofEpochMilli(pending.observed_at)}")
+                        pending.object_event?.let{Text("Owner report · $it")}
                         Text(pending.text)
                         if(pending.aliases.isNotEmpty()) Text(pending.aliases.joinToString())
                         person?.let { Text("Linked to ${it.title}") }
                         file?.let { Text(it.filename) }
-                        AdaButton({controller.save(pending);title="";note="";aliases="";file=null;person=null}) { Text("Save this note") }
+                        AdaButton({controller.save(pending);event="seen";title="";note="";aliases="";file=null;person=null}) { Text("Save this note") }
                         AdaTextButton(controller::cancel) { Text("Back to edit") }
                     }
                     var query by remember { mutableStateOf("") }
                     OutlinedTextField(query,{query=it.take(160)},label={Text(if(objects) "Find an object" else "Search this source")})
                     AdaTextButton({controller.search(query)}) { Text("Search") }
+                    if(objects) {
+                        AdaButton({controller.latest(query)},enabled=query.trim().length in 1..120 && !state.busy){Text("Where was it last seen?")}
+                        state.choices.forEach { candidate->
+                            AdaTextButton({query=candidate.title}){Text(candidate.title+" · "+Instant.ofEpochMilli(candidate.observed_at))}
+                        }
+                    }
                     state.page?.items?.forEach { item ->
                         Card(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(AdaSpacing.small)) {
                                 Text(item.title,style=MaterialTheme.typography.titleMedium)
                                 Text(item.text)
                                 Text("Owner note · ${Instant.ofEpochMilli(item.observed_at)}")
+                                if(objects) {
+                                    Text(item.object_event?:"seen")
+                                    if(item.has_crop) {
+                                        AdaTextButton({controller.showCrop(item)}){Text("View encrypted crop")}
+                                        state.crop?.takeIf{it.first==item.record_id}?.let{SmallCrop(it.second.crop_rgb)}
+                                    }
+                                    if(pending==null){
+                                        AdaTextButton({title=item.title;note=item.text;event="corrected";person=null}){Text("Edit a correction above")}
+                                        AdaTextButton({title=item.title;note="Found it";event="found";person=null
+                                            controller.preview(title,note,event=event)}){Text("Found it · review")}
+                                    }
+                                }
                                 item.uncertainty?.let { Text(it) }
                                 AdaTextButton({controller.reviewErase(if(item.source=="people") "person" else "record",item.record_id)},enabled=!state.busy) {
                                     Text("Review deletion and dependencies")

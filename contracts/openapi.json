@@ -11520,6 +11520,308 @@
         }
       }
     },
+    "/v1/scopes/{scope_id}/history/objects/find": {
+      "post": {
+        "tags": [
+          "private-history"
+        ],
+        "summary": "Find Object",
+        "operationId": "find_object_v1_scopes__scope_id__history_objects_find_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Scope Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ObjectLookup"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LastSeen"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sanitized validation issues or error code; input is omitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorOutput"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/scopes/{scope_id}/history/objects/{record_id}/crop": {
+      "get": {
+        "tags": [
+          "private-history"
+        ],
+        "summary": "Object Crop",
+        "operationId": "object_crop_v1_scopes__scope_id__history_objects__record_id__crop_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Record Id"
+            }
+          },
+          {
+            "name": "scope_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Scope Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObjectCrop"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sanitized validation issues or error code; input is omitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorOutput"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/scopes/{scope_id}/history/search": {
       "post": {
         "tags": [
@@ -52791,6 +53093,56 @@
         ],
         "title": "Interrupted"
       },
+      "LabelChoice": {
+        "properties": {
+          "record_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Record Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "observed_at": {
+            "type": "integer",
+            "title": "Observed At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "record_id",
+          "title",
+          "observed_at"
+        ],
+        "title": "LabelChoice"
+      },
+      "LastSeen": {
+        "properties": {
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/LabelChoice"
+            },
+            "type": "array",
+            "title": "Choices",
+            "default": []
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ada__private_history__Observation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "LastSeen"
+      },
       "LearnedPreferenceOutput": {
         "properties": {
           "id": {
@@ -53844,6 +54196,39 @@
           "content"
         ],
         "title": "NoteInput"
+      },
+      "ObjectCrop": {
+        "properties": {
+          "crop_rgb": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 4096,
+            "pattern": "^[A-Za-z0-9+/]+$",
+            "title": "Crop Rgb"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "crop_rgb"
+        ],
+        "title": "ObjectCrop"
+      },
+      "ObjectLookup": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Query"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "ObjectLookup"
       },
       "ObservationWrite": {
         "properties": {
@@ -58255,6 +58640,49 @@
             "type": "integer",
             "minimum": 0.0,
             "title": "Expected Revision"
+          },
+          "object_event": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "seen",
+                  "corrected",
+                  "found",
+                  "camera_review"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Object Event"
+          },
+          "crop_rgb": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4096,
+                "minLength": 4096,
+                "pattern": "^[A-Za-z0-9+/]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crop Rgb"
+          },
+          "crop_consent": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "retain_encrypted"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crop Consent"
           },
           "record_id": {
             "type": "string",
@@ -64203,6 +64631,28 @@
       },
       "ada__private_history__Observation": {
         "properties": {
+          "object_event": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "seen",
+                  "corrected",
+                  "found",
+                  "camera_review"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Object Event"
+          },
+          "has_crop": {
+            "type": "boolean",
+            "title": "Has Crop",
+            "default": false
+          },
           "record_id": {
             "type": "string",
             "format": "uuid",

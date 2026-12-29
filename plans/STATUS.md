@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 47 C · built, phone test pending
+
+Private history returns a qualified last observation, asks which label or time and supports new corrections and Found it. Camera notes have an independent opt-in encrypted center sample. No inference or automatic storage.
+Full Python 1066 passed, 815 gated skips. Both Android profiles 432 passed, lint and APKs clean. Web 73 passed plus contracts, types, lint, build and Ruff. Test 34, emulator, isolated PostgreSQL restore and browser integration. Model suggestions blocked by 47 A.
+
 ## 2026-12-29 · Phase 47 B · built, phone test pending
 
 CameraX preview, crop, mask, retake and deliberate submission. Windows accepts a selected small PNG. Both send a metadata-free reviewed frame to a single-use checker. No object model active.

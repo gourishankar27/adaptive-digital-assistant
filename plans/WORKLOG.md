@@ -5459,3 +5459,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Failed before server and desktop implementation. Tested hostile PNG chunks, changed digest, second device, replay, cancellation during processing, malformed results and fixture database absence. Real HTTP passed with a synthetic injected label and a withdrawn Tk preview. Camera build and lint passed.
 - No live capture, optional projection or inference. The local feature reports only color and contrast and explicitly qualifies its limits. Native device verification remains outstanding.
 - Next checkpoint — 47 C.
+
+### 2026-12-29 — Phase 47 C — Remember reviewed sightings and distinguish ambiguous labels
+
+- Private history returns a qualified last observation, asks which label or time and supports new corrections and Found it. Camera notes have an independent opt-in encrypted center sample. No inference or automatic storage.
+- Extended history v1 additively with /objects/find and /objects/{record_id}/crop, separate session and crop consent, preserved old receipt bindings. Reused linked erasure and archive ledger. The model cannot reliably propose a landmark until 47 A passes.
+- Two new SQLite tests failed first. Ten focused passes and ten gated skips. Final phase checks covered 1881 collected Python tests, 432 JVM cases in each configuration and 73 web tests. Ruff, OpenAPI, TypeScript, web build, Android lint, app and test APKs passed. No known prior private identifier in the tracked scan.
+- Search requires a unique latest match in at most 512 observations. Replace with text and review removal to discard an attached sample. PostgreSQL preflight and browser dependency blocked by the denied dedicated service. Physical controls and emulator unverified.
+- Next checkpoint — 48 A.

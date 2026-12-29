@@ -32,7 +32,7 @@ import dev.ada.assistant.data.*
 import java.util.*
 import kotlinx.coroutines.*
 
-data class VisionState(val id:UUID?=null,val busy:Boolean=false,val notice:String?=null,val answer:FrameAnswer?=null)
+data class VisionState(val id:UUID?=null,val busy:Boolean=false,val notice:String?=null,val answer:FrameAnswer?=null,val review:NoteChange?=null)
 class VisionController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
     PrivateScreen<VisionState>(api,tasks,expired,{VisionState()}) {
     private val device=UUID.randomUUID()
@@ -46,6 +46,27 @@ class VisionController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
             require(c.server.isHttps)
             read(n,api.me(c))
             s=VisionState(id=id)
+        }
+    }
+    internal fun previewNote(id:UUID,title:String,where:String,sample:String?,safe:()->Boolean){
+        if(!safe() || s.id!=id || s.busy)return
+        request{c,n->
+            val a=read(n,api.sourceAccess(c,id,"objects",null))
+            require(a.enabled && a.scope_id==id && a.source=="objects" && a.epoch==c.dataEpoch && safe())
+            val note=NoteChange(UUID.randomUUID(),a.epoch,a.sequence,a.revision,UUID.randomUUID(),
+                "objects",System.currentTimeMillis(),title,where,object_event="camera_review",
+                crop_rgb=sample,crop_consent=sample?.let{"retain_encrypted"})
+            s=VisionState(id=id,review=note)
+        }
+    }
+    internal fun saveNote(id:UUID,note:NoteChange,safe:()->Boolean){
+        if(!safe() || s.id!=id || s.busy || note!=s.review)return
+        request{c,n->
+            check(safe())
+            val saved=read(n,api.privateSave(c,id,note))
+            require(saved.record_id==note.record_id && saved.source=="objects" && saved.reviewed &&
+                saved.has_crop==(note.crop_rgb!=null) && saved.text==note.text && saved.title==note.title && safe())
+            s=VisionState(notice="Reviewed observation saved in Where I left it.")
         }
     }
     internal fun submit(id:UUID,img:PreviewRGB,text:String,safe:()->Boolean){
@@ -190,6 +211,8 @@ private fun reduceImage(input:ImageProxy):PreviewRGB{
         AdaButton({clear()}){Text("Cancel and clear")}
         val id=s.id
         val frame=image
+        val review=s.review
+        LaunchedEffect(id,review){if(id==null || review!=null){image?.clear();image=null;text=""}}
         if(s.busy)Text("Checking…")
         else if(id==null){
             scopes.forEach{area->AdaTextButton({
@@ -200,6 +223,15 @@ private fun reduceImage(input:ImageProxy):PreviewRGB{
                     else permission.launch(Manifest.permission.CAMERA)
                 }
             }){Text("Open camera · "+area.name)}}
+        }else if(review!=null){
+            Text(review.title+" · "+java.time.Instant.ofEpochMilli(review.observed_at))
+            Text(review.text)
+            val crop=review.crop_rgb
+            if(crop!=null){
+                Text("Include this encrypted crop in local history and managed backups")
+                SmallCrop(crop)
+            }else Text("Text only")
+            AdaButton({ctrl.saveNote(id,review,::safe)}){Text("Save this observation")}
         }else if(frame==null){
             OneShutter(::safe){img->
                 if(img==null){clear();notice="Camera could not capture."}
@@ -209,7 +241,35 @@ private fun reduceImage(input:ImageProxy):PreviewRGB{
             FramePreview(frame){image=it}
             OutlinedTextField(text,{text=it.take(300)},label={Text("One question")})
             AdaButton({if(safe()){ctrl.submit(id,frame,text,::safe);image=null;text=""}},enabled=text.isNotBlank()){Text("Send reviewed frame once")}
+            key(frame){
+                var name by remember{mutableStateOf("")}
+                var place by remember{mutableStateOf("")}
+                var crop by remember{mutableStateOf(false)}
+                Text("Or write a separate observation. Enable Where I left it in Private history first.")
+                OutlinedTextField(name,{name=it.take(120)},label={Text("Object label")})
+                OutlinedTextField(place,{place=it.take(500)},label={Text("Where you saw it")})
+                if(frame.width>=32 && frame.height>=32)
+                    AdaToggle(crop,"Keep an encrypted 32 × 32 center crop with this note",{crop=it})
+                AdaTextButton({if(safe()){
+                    val sample=if(crop)frame.centerSample() else null
+                    frame.clear();image=null
+                    ctrl.previewNote(id,name,place,sample,::safe)
+                }},enabled=name.isNotBlank() && place.isNotBlank()){Text("Review observation and discard full frame")}
+            }
             AdaTextButton({frame.clear();image=null;text=""}){Text("Discard and retake")}
         }
     }
+}
+
+@Composable internal fun SmallCrop(crop:String){
+    val image=remember(crop){
+        val bytes=Base64.getDecoder().decode(crop)
+        try{
+            val pixels=IntArray(1024){i->android.graphics.Color.rgb(bytes[3*i].toInt() and 255,
+                bytes[3*i+1].toInt() and 255,bytes[3*i+2].toInt() and 255)}
+            Bitmap.createBitmap(pixels,32,32,Bitmap.Config.ARGB_8888).also{pixels.fill(0)}
+        }finally{bytes.fill(0)}
+    }
+    DisposableEffect(image){onDispose{image.recycle()}}
+    Image(image.asImageBitmap(),"Reviewed center crop",Modifier.size(128.dp))
 }

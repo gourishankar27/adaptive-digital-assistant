@@ -438,6 +438,18 @@ Expected — one action per reviewed frame. Only basic measurements, no recognit
 
 Result and build ____________________
 
+### 34. Phase 47 C · last seen
+
+Build to install — validation Android debug APK with an isolated owner, one-shot and private history enabled. Use a test shape on a blank page.
+
+1. Save a typed observation and a correction. Add a similarly named object. Check for clarification and the dates, then review Found it and cancel once.
+2. With the camera, try a mask, review a note with the sample switch off, then save a second note with the separate crop switch on. Verify the center sample and the exact final preview. Lock during preview and test discarding.
+3. From Where I left it request the saved sample and erase its observation. Use the managed restore drill with the current ledger. Repeat the search and inspect the restored history.
+
+Expected — no automatic image saving or current-location claim. Masked pixels remain masked. No sample in search, chat or gallery. No erased record or sample comes back.
+
+Result and build ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.
