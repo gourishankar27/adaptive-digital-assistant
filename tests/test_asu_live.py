@@ -1,5 +1,7 @@
 """Opt in explicitly to run through real ASU models with invented data only."""
 
+import base64
+import hashlib
 import os
 import time
 from uuid import uuid4
@@ -86,6 +88,7 @@ def test_live_extraction_remains_a_proposal(remote):
     request = {"extraction_id": str(uuid4()), "sources": [pin(item)]}
     r = extract(remote, area, request)
     assert r.status_code == 201
+    assert r.json()["extractor_version"] == "selected-sources-v2"
     ids = r.json()["proposal_ids"]
     assert ids and all(detail(remote, p).json()["status"] == "pending" for p in ids)
 
@@ -110,3 +113,40 @@ def test_live_native_vision_in_authenticated_flow(remote):
     assert r.json()["basis"] == "asu" and r.json()["uncertain"]
     assert "blue" in r.json()["answer"].lower()
     assert send("frame", payload).status_code in (404, 410)
+
+
+@pytest.mark.parametrize(
+    "tiles, question, expected",
+    [
+        ("R...B.", "Which color is in the top left? One color word.", "red"),
+        (".Y.B..", "Which color square is lower down? One color word.", "blue"),
+        ("B.R.RB", "How many red squares? One digit only.", "2"),
+        (".Y..B.", "Is the blue square above or below the yellow square? One word.", "below"),
+        (
+            "Y....Y",
+            "Where is the yellow square? Say left, right or ambiguous if multiple.",
+            "ambiguous",
+        ),
+        ("......", "Read the number. Say absent if there is no number.", "absent"),
+    ],
+)
+def test_live_reviewed_frame_transfer(remote, tiles, question, expected):
+    """Additional layouts through the authenticated frame size and question bounds."""
+    colors = {"R": (220, 16, 16), "B": (20, 50, 240), "Y": (255, 220, 0)}
+    pixels = bytearray([255]) * (216 * 144 * 3)
+    for i, mark in enumerate(tiles):
+        if mark in colors:
+            x, y = 12 + i % 3 * 72, 12 + i // 3 * 72
+            for row in range(y, y + 48):
+                start = (row * 216 + x) * 3
+                pixels[start : start + 144] = bytes(colors[mark]) * 48
+    send, opening, frames = prepare(remote)
+    opening.update(
+        processor="asu", width=216, height=144, sha256=hashlib.sha256(pixels).hexdigest()
+    )
+    payload = data(opening, send("open", opening))
+    payload.update(question=question, rgb=base64.b64encode(pixels).decode())
+    result = send("frame", payload)
+    assert result.status_code == 200 and frames.current is None
+    assert result.json()["basis"] == "asu" and result.json()["uncertain"]
+    assert result.json()["answer"].strip().rstrip(".").lower() == expected

@@ -2,7 +2,9 @@
 
 ## ASU native vision
 
-With [ASU](ASU.md) selected and `ADA_ONE_SHOT=true`, Android and Windows can inspect one reviewed picture using `qwen38-27b`. The client displays ASU as the destination. The server advertises `ada-frame-asu-v1` and requires `processor=asu` on the opening request. A client using the older pixel-only protocol cannot open an ASU capture. The host encodes only the reviewed RGB buffer as a metadata-free PNG and sends it with the question. The reply has `basis=asu` and `uncertain=true`. No model answer can save an observation or trigger a tool. [Synthetic evaluation](../plans/VALIDATION-FOLLOWUP.md#asu-inference) found errors in small labels and spatial descriptions. Check the source yourself.
+With [ASU](ASU.md) selected and `ADA_ONE_SHOT=true`, Android and Windows can inspect one reviewed picture. The default is `mistral-5-nano` with high reasoning. The optional `ADA_ASU_VISION_MODEL=qwen38-27b` setting restores the previous route. Model discovery checks the selected ID for native vision when enabled. Gateway helpers stay off. A missing model, failed call or expired ticket cannot trigger another upload.
+
+The client displays ASU as the destination. The server advertises `ada-frame-asu-v1` and requires `processor=asu` on the opening request. A client using the older pixel-only protocol cannot open an ASU capture. The host encodes only the reviewed RGB buffer as a metadata-free PNG and sends it with the question. The reply has `basis=asu` and `uncertain=true`. No model answer can save an observation or trigger a tool. The [synthetic results](../plans/VALIDATION-FOLLOWUP.md#vision-and-memory-quality) include errors on lookalikes and ambiguous scenes. Check consequential details against the original picture.
 
 ## Local model gate
 

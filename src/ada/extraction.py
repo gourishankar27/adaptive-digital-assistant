@@ -2,6 +2,7 @@
 
 import json
 import time
+from dataclasses import dataclass
 
 import httpx
 
@@ -23,9 +24,49 @@ POLICY = (
 )
 
 
-def extraction_messages(sources):
+@dataclass(frozen=True)
+class ExtractionPrompt:
+    version: str
+    guidance: str = ""
+
+    @property
+    def policy(self):
+        return self.guidance + POLICY
+
+    @property
+    def context_limit(self):
+        # Allow room for the fixed ASU instructions without changing the excerpt budget.
+        return 8192 + len(self.guidance.encode("utf-8"))
+
+
+LEGACY_PROMPT = ExtractionPrompt(EXTRACTOR_VERSION)
+ATTRIBUTE_PROMPT = ExtractionPrompt(
+    "selected-sources-v2",
+    "Create searchable attributes for human review. Keep only the proper name as subject. "
+    "Strip generic prefixes including Team, Project and Group. The predicate is a short "
+    "lowercase category noun, never a verb phrase. Prefer specific attributes such as drink, "
+    "food, color, city, language, editor, database, framework, transport, sport or "
+    "instrument. Preserve the exact value spelling and accents. Kind is decision only for an "
+    "explicit act of choosing or agreeing, preference for a stated taste and fact for other "
+    "assertions including current use or properties. Extract a specific reported assertion "
+    "even in generated text as a tentative proposal with low confidence. Skip advice, "
+    "guesses without an assertion and requests. Format examples only, never evidence: Team "
+    "Birch chose Ruby for programming yields (Birch, language, Ruby, decision). A draft "
+    "suggests that Leo plays violin yields (Leo, instrument, violin, fact) with low "
+    "confidence. ",
+)
+
+
+def extraction_prompt(provider):
+    return getattr(provider, "extraction_prompt", LEGACY_PROMPT)
+
+
+def extraction_messages(sources, prompt=LEGACY_PROMPT):
     return [
-        {"role": "system", "content": POLICY + json.dumps(ExtractionResult.model_json_schema())},
+        {
+            "role": "system",
+            "content": prompt.policy + json.dumps(ExtractionResult.model_json_schema()),
+        },
         {"role": "user", "content": json.dumps({"selected_sources": sources}, ensure_ascii=False)},
     ]
 

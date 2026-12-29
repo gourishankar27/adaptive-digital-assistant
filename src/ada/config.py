@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     )
     asu_model: Literal["qwen4-35b-a3b", "qwen38-27b"] = "qwen4-35b-a3b"
     asu_tool_model: Literal["qwen4-35b-a3b", "qwen38-27b"] = "qwen38-27b"
+    asu_vision_model: Literal["mistral-5-nano", "qwen38-27b"] = "mistral-5-nano"
     asu_reasoning_effort: Literal["none", "low", "medium", "high"] = "high"
     asu_max_tokens: int = Field(default=8192, ge=512, le=32768)
     ollama_url: str = "http://127.0.0.1:11434"

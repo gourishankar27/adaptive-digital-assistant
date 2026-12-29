@@ -2,7 +2,9 @@
 
 import argparse
 import sys
+from statistics import median
 from threading import Event
+from time import monotonic
 
 from ada.asu import AsuAgent, AsuExtractor, AsuProvider, AsuVision
 from ada.config import Settings
@@ -12,10 +14,13 @@ from ada.providers import Completion, ProviderError
 
 def check(settings, live=False, vision_cases=False, transport=None):
     chat = AsuProvider(settings, transport)
-    if not chat.available():
+    if not chat.available(check_vision=vision_cases):
         print("A required ASU model or capability was missing.")
         return 1
     print(f"ASU available. Chat {chat.model}, tools {settings.asu_tool_model}.")
+    viewer = AsuVision(settings, transport)
+    if settings.one_shot or vision_cases:
+        print(f"Vision {viewer.model}, reasoning {viewer.effort}.")
     if live:
         messages = [
             {"role": "system", "content": "The invented count is 32."},
@@ -51,7 +56,8 @@ def check(settings, live=False, vision_cases=False, transport=None):
         if fn["name"] != "calculator" or fn["arguments"]["expression"].replace(" ", "") != "4+5":
             raise ValueError("tool")
         print("Native tool proposal passed. No tool executed.")
-        result = AsuExtractor(settings, transport).complete(extraction_messages([]))
+        extractor = AsuExtractor(settings, transport)
+        result = extractor.complete(extraction_messages([], extractor.extraction_prompt))
         if ExtractionResult.model_validate_json(result.text).candidates:
             raise ValueError("extraction")
         print("Structured extraction passed.")
@@ -59,7 +65,7 @@ def check(settings, live=False, vision_cases=False, transport=None):
             from ada.asu import encode_rgb
 
             picture = encode_rgb(64, 64, bytes((0, 0, 255)) * 4096)
-            reply = AsuVision(settings, transport).describe(
+            reply = viewer.describe(
                 picture, "Which single color fills this square? Answer in one word.", Event()
             )
             if reply.strip(". ").lower() != "blue":
@@ -69,17 +75,27 @@ def check(settings, live=False, vision_cases=False, transport=None):
         from scripts.compare_local import vision
         from scripts.vision_cases import cases
 
-        viewer = AsuVision(settings, transport)
         all_correct = True
         for label, samples in (("Digit cards", vision({"vision"})), ("Scenes", cases())):
-            passed = total = 0
+            passed = incomplete = 0
+            times = []
             for case in samples:
                 row = case.messages[0]
-                answer = viewer.describe(row["images"][0], row["content"], Event())
-                passed += int(case.matches(answer))
-                total += 1
-            print(f"{label} exact matches {passed}/{total}.")
-            all_correct &= passed == total
+                started = monotonic()
+                try:
+                    answer = viewer.describe(row["images"][0], row["content"], Event())
+                except ProviderError as exc:
+                    if exc.code not in ("provider_timeout", "response_truncated"):
+                        raise
+                    incomplete += 1
+                else:
+                    passed += int(case.matches(answer))
+                times.append(monotonic() - started)
+            print(
+                f"{label} exact matches {passed}/{len(times)}, {incomplete} incomplete. "
+                f"Median {median(times):.2f}s, max {max(times):.2f}s."
+            )
+            all_correct &= passed == len(times)
         return 0 if all_correct else 1
     return 0
 

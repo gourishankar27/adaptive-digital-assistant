@@ -2,11 +2,15 @@
 
 Phase 11 adds user-initiated suggestions and a private Android review inbox.
 Unreviewed proposals never enter claim search, semantic ranking or chat context.
-Automatic extraction and automatic approval remain disabled. Clients call ADA
-HTTP; only the server calls Ollama, outside database transactions and under the
-same process-local admission limit as chat. Use one Uvicorn worker.
+Automatic approval remains disabled. Clients call ADA over authenticated HTTP.
+The server calls the configured provider outside database transactions and under
+the same process-local admission limit as chat. Use one Uvicorn worker.
 
 ## Extraction and integrity
+
+New [ASU](ASU.md) proposal requests use `selected-sources-v2` in both direct and queued extraction. It asks for the subject's name, a stable attribute noun, the value with its original spelling and a distinction between an existing fact, a preference and an explicit decision. A generated assertion can appear as a tentative proposal. The cited source retains its original trust. Check the name, wording and evidence before accepting. The model may remove a meaningful prefix or misread uncertainty.
+
+The proposal and extraction receipts record the extractor version. The JSON schema and the Ollama prompt remain at v1. Completed IDs retain their previous result. A queued proposal job whose pinned policy changed becomes stale before generation. Start a new job after reviewing the selection. Episode and conversation prompts are unchanged.
 
 The owner explicitly selects one to four immutable source-version/hash/code-point
 spans in one owned scope. Notes, model events and ready imported document versions
@@ -22,12 +26,14 @@ numbers, invented source references, invalid spans and model-selected canonical
 entity IDs fail validation. A user can explicitly select an owned canonical entity
 while editing. Source instructions cannot authorize actions or grant permissions.
 
-Selected quotes total at most 6,000 UTF-8 bytes. The complete serialized prompt,
+Selected quotes total at most 6,000 UTF-8 bytes. The v1 serialized prompt,
 message framing, 2,048 output allowance and conservative overhead fit an 8,192
-context bound. The adapter limits content to 16 KiB, HTTP response to 64 KiB and
-inference to the smaller of configured timeout and 60 seconds. It requests strict
-JSON schema, temperature zero, no tools, no thinking output and no streaming to
-clients. There is one extraction attempt per key; no autonomous iteration or retry.
+context bound. ASU reserves additional space only for the fixed v2 guidance,
+keeping the same excerpt budget. Both adapters limit content to 16 KiB and
+inference to the smaller of the configured timeout and 60 seconds. The HTTP
+response limit is 64 KiB on Ollama and 512 KiB on ASU. They request a JSON
+schema, temperature zero, no tools and no streaming to clients. There is one
+extraction attempt per key.
 Ollama request options follow its [chat API](https://docs.ollama.com/api/chat) and
 [structured output documentation](https://docs.ollama.com/capabilities/structured-outputs).
 

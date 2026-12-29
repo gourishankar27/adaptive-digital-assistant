@@ -14,7 +14,12 @@ from sqlalchemy.exc import IntegrityError
 from ada.entities import IdentityView, link_claim, owned_entity
 from ada.errors import ServiceError
 from ada.evidence import content_hash, record_source
-from ada.extraction import EXTRACTOR_VERSION, MAX_OUTPUT_BYTES, extraction_messages
+from ada.extraction import (
+    EXTRACTOR_VERSION,
+    MAX_OUTPUT_BYTES,
+    extraction_messages,
+    extraction_prompt,
+)
 from ada.memory import MemoryService, owned_scope, time_ms
 from ada.models import Claim, DocumentUpload, Event, Source, SourceVersion, now_ms
 from ada.proposal_contracts import Candidate, ExtractionResult, SourcePin
@@ -216,11 +221,12 @@ class ProposalService:
                     }
                     for pin, item in zip(payload["sources"], support)
                 ]
-                messages = extraction_messages(selected)
+                prompt = extraction_prompt(self.provider)
+                messages = extraction_messages(selected, prompt)
                 # Conservative bytes plus framing/output reserve; never truncate excerpts.
                 if (
                     sum(len(m["content"].encode("utf-8")) + 64 for m in messages) + 2048 + 512
-                    > 8192
+                    > prompt.context_limit
                 ):
                     raise ServiceError(413, "proposal_context_bound")
                 job = MemoryExtraction(
@@ -231,7 +237,7 @@ class ProposalService:
                     sources=payload["sources"],
                     state="processing",
                     model=self.provider.model,
-                    extractor_version=EXTRACTOR_VERSION,
+                    extractor_version=prompt.version,
                     validation={"valid": False, "errors": []},
                     error_code=None,
                     created_at=now_ms(),
@@ -332,7 +338,7 @@ class ProposalService:
                                     edits=[],
                                     support=evidence,
                                     model=job.model,
-                                    extractor_version=EXTRACTOR_VERSION,
+                                    extractor_version=job.extractor_version,
                                     validation=validation,
                                     rejection_reason=None,
                                     created_at=now_ms(),

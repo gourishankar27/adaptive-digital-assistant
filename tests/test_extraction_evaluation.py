@@ -18,3 +18,16 @@ def test_synthetic_extraction_evidence_and_explicit_endorsement_corpus(harness):
     assert report["extraction_failures"] == 0
     output = path.parents[1] / ".pytest_cache" / f"extraction-{harness['backend']}.json"
     output.write_text(__import__("json").dumps(report, indent=2), encoding="utf-8")
+
+
+def test_transfer_corpus_counts_each_expected_attribute_once(harness):
+    from scripts.evaluate_extraction import match_attribute, run_benchmark
+
+    report = run_benchmark(harness["sessions"], transfer=True)
+    assert report["corpus"] == "synthetic-attribute-transfer-v1"
+    assert len(report["cases"]) == report["exact_cases"] == 8
+    assert report["proposals"] == report["explicitly_reviewed_claims"] == 6
+    item = ["Sample", "language", "Lua", "fact"]
+    expected = [item.copy()]
+    assert match_attribute(expected, item)
+    assert not match_attribute(expected, item)

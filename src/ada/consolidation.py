@@ -17,8 +17,7 @@ from ada.consolidation_contracts import EpisodeContextOutput, EpisodeOutput, Sum
 from ada.consolidation_models import ConsolidationJob, ConsolidationSource, Episode, EpisodeContext
 from ada.errors import ServiceError
 from ada.evidence import content_hash
-from ada.extraction import EXTRACTOR_VERSION, extraction_messages
-from ada.extraction import POLICY as EXTRACTION_POLICY
+from ada.extraction import EXTRACTOR_VERSION, extraction_messages, extraction_prompt
 from ada.memory import owned_scope
 from ada.models import (
     Claim,
@@ -92,17 +91,18 @@ class ConsolidationService:
 
     def _policy(self, kind):
         schema = SummaryResult if kind == "episode" else ExtractionResult
+        prompt = extraction_prompt(self.provider)
         return {
             "worker_version": VERSION,
             "content_version": SUMMARY_VERSION
             if kind == "episode"
-            else EXTRACTOR_VERSION
+            else prompt.version
             if kind == "proposals"
             else SEARCH_VERSION,
             "provider": self.provider.id if kind != "lexical_rebuild" else "none",
             "definition_hash": fingerprint(
                 {
-                    "policy": POLICY if kind == "episode" else EXTRACTION_POLICY,
+                    "policy": POLICY if kind == "episode" else prompt.policy,
                     "schema": schema.model_json_schema(),
                 }
             )
@@ -487,10 +487,12 @@ class ConsolidationService:
             }
             for pin, s in zip(job.input["sources"], job.snapshot)
         ]
-        messages = (
-            summary_messages(selected) if job.kind == "episode" else extraction_messages(selected)
-        )
-        if sum(len(m["content"].encode("utf-8")) + 64 for m in messages) + 2048 + 512 > 8192:
+        if job.kind == "episode":
+            messages, limit = summary_messages(selected), 8192
+        else:
+            prompt = extraction_prompt(self.provider)
+            messages, limit = extraction_messages(selected, prompt), prompt.context_limit
+        if sum(len(m["content"].encode("utf-8")) + 64 for m in messages) + 2048 + 512 > limit:
             raise ServiceError(413, "consolidation_context_bound")
         completion = (completion_fn or self.provider.complete)(messages, schema.model_json_schema())
         if completion.model != job.model or len(completion.text.encode("utf-8")) > MAX_OUTPUT_BYTES:
@@ -553,7 +555,7 @@ class ConsolidationService:
                     edits=[],
                     support=support,
                     model=job.model,
-                    extractor_version=EXTRACTOR_VERSION,
+                    extractor_version=job.input["policy"]["content_version"],
                     validation=validation,
                     rejection_reason=None,
                     created_at=self.clock(),
@@ -569,7 +571,7 @@ class ConsolidationService:
                 sources=job.input["sources"],
                 state="completed",
                 model=job.model,
-                extractor_version=EXTRACTOR_VERSION,
+                extractor_version=job.input["policy"]["content_version"],
                 validation=validation,
                 error_code=None,
                 created_at=self.clock(),

@@ -1,5 +1,11 @@
 # Phase status
 
+## 2026-12-29 · ASU vision and extraction follow-up
+
+New ASU image requests default to Mistral 5 Nano with high reasoning. Chat and tools retain their Qwen routes. The [comparison](VALIDATION-FOLLOWUP.md#vision-and-memory-quality) recorded 40/44 and 38/44 with the selected settings versus 29/44 for the fresh Qwen vision run. The all-exact image gate remains unmet. All six extra image layouts passed through the authenticated API. New ASU extractions matched all 11 expected attributes across 16 synthetic cases before edits. Existing receipts still replay and pending proposals require review.
+
+Targeted tests yielded 309 passes and 21 explained skips across SQLite and PostgreSQL, including 15 live ASU tests. Ruff passed. No physical image validation, service restart, migration or client build in this follow-up.
+
 ## 2026-12-29 · ASU Research Computing provider
 
 The [ASU host option](../docs/ASU.md) routes ordinary generation with its existing context, streaming, voice text, tool calls, proposal extraction, summaries and one reviewed image through the configured gateway. The provider choice applies across the server without extra prompts. It preserves account authorization, action approvals and completed replay. The standard template still selects Ollama. No migration or dependency change.

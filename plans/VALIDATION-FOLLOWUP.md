@@ -103,6 +103,8 @@ Local evidence includes the O1 health XML, O2 per-candidate resource and timing 
 
 ## ASU inference
 
+These are the initial provider results. See [vision and memory quality](#vision-and-memory-quality) for the follow-up comparison and current routing.
+
 On 2026-12-29 the operator selected a remote provider for ordinary ADA model calls, including the same personal context used with local inference. [Configuration and rollback](../docs/ASU.md) cover host setup, data paths and reproducible checks. The following runs used invented inputs, temporary stores and the real ASU API. They did not use Google accounts, a personal ADA database, private messages or photographs.
 
 | Check | Measured behavior |
@@ -126,3 +128,40 @@ The remote tests do not certify the local Ollama packages, a physical device, sp
 - Android debug validation passed 439 JVM tests. Lint reported 41 warnings and zero errors. The app and instrumentation APKs assembled. No ASU run on a physical phone or emulator. Earlier emulator evidence applies to its original build.
 - Web contracts, type checking, lint and build passed along with 73 unit tests and eight Chromium tests on the isolated PostgreSQL server. Ruff checks and formatting passed across 439 Python files.
 - After adding the live HTTP tests and updating the launcher and evaluation scripts, the current collection contained 2,015 IDs. The final targeted run had 59 passes and 24 skips across 83 cases, including a second pass of the SQLite cancellation case. Matching IDs across the original run, retries, new tests and the nine live ASU cases gives **1,968 passing and 47 skipped**. These are combined results. The skips are 28 SQLite variants requiring native database behavior, two PostgreSQL variants of SQLite byte tests, eight separate Ollama opt-ins and nine alternate database variants of the ASU tests. The local records are `asu-final-0` through `asu-final-11`, `asu-retry-stream`, `asu-verified`, `asu-tool-trial` and `asu-live-http`.
+
+## Vision and memory quality
+
+On 2026-12-29 the [ASU host](../docs/ASU.md) gained independent vision selection and versioned field guidance for new proposals. All live requests used synthetic examples. Nothing was captured from a user device. The account catalog listed native vision for `mistral-5-nano` and high reasoning. ADA requested high reasoning, a 4,096-token completion budget, no tools and [no gateway add-ons](https://docs.rc.asu.edu/ai/api/chat/). The 24-second image request limit, 30-second ticket and reviewed image dimensions are unchanged.
+
+### Image comparison
+
+The [same digit cards](../scripts/compare_local.py) and [same illustrated scenes](../scripts/vision_cases.py) were scored using their original exact comparisons. The two routes have different reasoning budgets. This compares complete configurations. It cannot isolate the contribution of model weights alone.
+
+| Configuration | Digits | Scenes | Total | Median seconds for digits / scenes | Incomplete |
+|---|---:|---:|---:|---:|---:|
+| Previous Qwen route, fresh run | 18/20 | 11/24 | 29/44 | 0.90 / 1.57 | 0 |
+| Mistral high, original prompt | 19/20 | 21/24 | 40/44 | 3.02 / 2.99 | 0 |
+| Mistral high, longer inspection instructions | 18/20 | 17/24 | 35/44 | 2.51 / 4.59 | 2 |
+| Mistral high, alternate short instructions | 20/20 | 20/24 | 40/44 | 2.44 / 3.40 | 1 |
+| Mistral high, selected original prompt, saved host configuration | 18/20 | 20/24 | 38/44 | 3.16 / 2.91 | 0 |
+
+The original prompt produced the best scene score without timeouts. The first Mistral run missed a blank card, abstained on two lookalikes and selected one object in an ambiguous scene. It read all scene labels correctly. The repeat had maximum times of 16.69 and 15.67 seconds. Its initial live smoke checks passed. The `--vision-cases` command returned **exit 1** for the six misses. No retries or adjusted scoring. The old Qwen measurement of 31/44 above remains historical. Results vary between requests.
+
+The original 44 cases call the model adapter directly. Six additional layouts tested color, position, counting, multiple targets and absence through the authenticated frame API with its actual question limit. All six passed. These simple graphics cannot establish accuracy on a photograph, handwriting or a crowded display. Each returned answer is still explicitly uncertain.
+
+### Memory comparison
+
+The same Qwen 4 structured adapter ran all cases against a temporary database. The initial model achieved zero exact tuples. Two intermediate prompts matched three and four of the five expected tuples. The selected `selected-sources-v2` prompt separates current properties, preferences and explicit decisions, uses attribute nouns, and asks for low confidence on reported assertions. The original cases informed the revision. The additional cases were authored separately after the prompt was fixed.
+
+| Suite | Exact cases | Matching / proposed / expected tuples | Verified support spans | Simulated edits |
+|---|---:|---:|---:|---:|
+| [Original](../evaluations/memory-extraction-v1.json) | 8/8 | 5 / 5 / 5 | 5 | 0 |
+| [Additional](../evaluations/memory-extraction-transfer-v1.json) | 8/8 | 6 / 6 / 6 | 6 | 0 |
+
+Scoring occurs before simulated review. Each expected tuple can match once. The model abstained on all five negative cases. Exact spans and tuple matches do not establish truth or confidence calibration. A generated statement retains model provenance and requires explicit owner review. Tests also check the same version in direct and queued extraction, old receipt replay, rejection of stale jobs, no automatic claims and an unchanged episode policy.
+
+### Targeted regression checks
+
+The affected regression suite ran 22 modules on isolated SQLite and PostgreSQL 18. Before the changes, four new route and extraction checks failed, and a separate test reproduced a diagnostic missing its vision capability check. The final four groups yielded 294 passes and 36 skips. An opt-in run passed 12 live HTTP cases on SQLite and three live agent flows on PostgreSQL. Matching case IDs gives **309 passes and 21 alternate-backend skips across 330 cases**. Every skip had a passing counterpart. Ruff lint and format passed on 440 files. These are focused checks. The unrelated full suite, client builds, emulator and physical-device checks were not repeated. The disposable PostgreSQL server stopped. No live ADA database, installed service, phone, migration, authentication settings or dependencies changed.
+
+The local validation files include `quality-qwen-previous.json`, `quality-mistral-a.json` through `quality-mistral-c.json`, `quality-v2-original.json`, `quality-v2-transfer.json`, `quality-regr-0.xml` through `quality-regr-3.xml`, `quality-confirm-live.xml` and `quality-confirm-agents.xml`. The final saved-profile diagnostic printed aggregate scores to the terminal.

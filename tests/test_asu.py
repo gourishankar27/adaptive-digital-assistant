@@ -345,7 +345,9 @@ def test_derived_vision_can_never_replace_native_input():
         return httpx.Response(200, headers={"x-obleth-boons": "vision"}, json=response(VISION))
 
     with pytest.raises(ProviderError):
-        AsuVision(config(), httpx.MockTransport(helper)).describe("AA==", "Fixture", Event())
+        AsuVision(config(asu_vision_model=VISION), httpx.MockTransport(helper)).describe(
+            "AA==", "Fixture", Event()
+        )
 
 
 def test_idle_summary_has_separate_readiness_and_cancellation():
@@ -399,7 +401,10 @@ def test_application_provider_selection_and_completed_replay(harness):
     assert len(seen) == 1 and "Synthetic ASU replay" in json.dumps(seen)
 
 
-def test_native_vision_is_one_reviewed_frame_and_an_untrusted_answer(harness, monkeypatch):
+@pytest.mark.parametrize("image_model", [VISION, "mistral-5-nano"])
+def test_native_vision_is_one_reviewed_frame_and_an_untrusted_answer(
+    harness, monkeypatch, image_model
+):
     import base64
 
     from fastapi.testclient import TestClient
@@ -412,14 +417,17 @@ def test_native_vision_is_one_reviewed_frame_and_an_untrusted_answer(harness, mo
 
     h = harness
     cfg = config(
-        database_url=h["settings"].database_url, consolidation_worker_enabled=False, one_shot=True
+        database_url=h["settings"].database_url,
+        consolidation_worker_enabled=False,
+        one_shot=True,
+        asu_vision_model=image_model,
     )
     app = create_app(cfg, sessions=h["sessions"])
     seen = []
 
     def reply(r):
         req = json.loads(r.content)
-        assert req["model"] == VISION and not req.get("tools")
+        assert req["model"] == image_model and not req.get("tools")
         text, pic = req["messages"][-1]["content"]
         assert text["type"] == "text" and pic["type"] == "image_url"
         url = pic["image_url"]["url"]
@@ -427,7 +435,7 @@ def test_native_vision_is_one_reviewed_frame_and_an_untrusted_answer(harness, mo
         width, height, rgb = picture(monkeypatch).decode(base64.b64decode(url.split(",")[1]))
         assert (width, height) == (40, 30) and bytes(rgb) == PIXELS
         seen.append(text["text"])
-        return httpx.Response(200, json=response(VISION, "A blue rectangle"))
+        return httpx.Response(200, json=response(image_model, "A blue rectangle"))
 
     app.state.frames.vision.transport = httpx.MockTransport(reply)
     with TestClient(app) as client:

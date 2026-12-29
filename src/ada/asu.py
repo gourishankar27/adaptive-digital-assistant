@@ -13,20 +13,32 @@ import httpx
 
 from ada.agent_provider import _agent_logging, strict_object, validate_message
 from ada.consolidation import MAX_OUTPUT_BYTES
-from ada.extraction import ExtractionResult
+from ada.extraction import ATTRIBUTE_PROMPT, ExtractionResult
 from ada.proposals import fingerprint
 from ada.providers import Completion, ProviderError
 from ada.stream_provider import MAX_TEXT_BYTES, bounded_frames
 
 BASE = "https://openai.rc.asu.edu/v1/"
 STRUCTURED = "qwen4-35b-a3b"
-VISION = "qwen38-27b"
 MAX_WIRE = 524288
 
 
 def require(ok):
     if not ok:
         raise ProviderError("invalid_response")
+
+
+def native_vision(row):
+    if row.get("supports_vision") is not True:
+        return False
+    boons = row.get("boons", [])
+    details = row.get("boon_details", {})
+    if not isinstance(boons, list) or "vision" in boons or not isinstance(details, dict):
+        return False
+    vision = details.get("vision", {})
+    return (
+        isinstance(vision, dict) and not vision.get("active") and vision.get("native", True) is True
+    )
 
 
 def reject_number(_):
@@ -153,7 +165,7 @@ class AsuProvider:
             check()
             return parse(raw)
 
-    def available(self):
+    def available(self, *, check_vision=False):
         rows = self.request(None, timeout=5, limit=4194304).get("data")
         require(isinstance(rows, list))
         by_id = {r["id"]: r for r in rows if isinstance(r, dict) and r.get("model_type") == "chat"}
@@ -161,7 +173,10 @@ class AsuProvider:
             self.model in by_id
             and by_id.get(self.settings.asu_tool_model, {}).get("supports_function_calling") is True
             and by_id.get(STRUCTURED, {}).get("supports_response_schema") is True
-            and (not self.settings.one_shot or by_id.get(VISION, {}).get("supports_vision") is True)
+            and (
+                not (self.settings.one_shot or check_vision)
+                or native_vision(by_id.get(self.settings.asu_vision_model, {}))
+            )
         )
 
     def body(self, messages):
@@ -355,6 +370,8 @@ class AsuAgent(AsuProvider):
 
 
 class AsuConsolidator(AsuProvider):
+    extraction_prompt = ATTRIBUTE_PROMPT
+
     def __init__(self, settings, transport=None):
         super().__init__(settings, transport)
         self.model = STRUCTURED
@@ -425,7 +442,8 @@ def encode_rgb(width, height, pixels):
 class AsuVision(AsuProvider):
     def __init__(self, settings, transport=None):
         super().__init__(settings, transport)
-        self.model = VISION
+        self.model = settings.asu_vision_model
+        self.effort = "high" if self.model == "mistral-5-nano" else "none"
 
     def describe(self, png, question, stop):
         messages = [
@@ -448,8 +466,9 @@ class AsuVision(AsuProvider):
         data = dict(
             model=self.model,
             messages=messages,
-            reasoning_effort="none",
-            max_tokens=384,
+            reasoning_effort=self.effort,
+            # The gateway counts private reasoning against the completion budget.
+            max_tokens=4096 if self.effort == "high" else 384,
             temperature=0,
         )
         return self.answer(data, timeout=24, cancel=stop, limit=4800).text

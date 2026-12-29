@@ -20,7 +20,15 @@ from ada.providers import Completion, FakeProvider
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def run_benchmark(sessions, mode="fixture", limit=None):
+def match_attribute(remaining, fields):
+    """Count a proposed tuple only once, before any simulated review edits."""
+    if fields not in remaining:
+        return False
+    remaining.remove(fields)
+    return True
+
+
+def run_benchmark(sessions, mode="fixture", limit=None, *, transfer=False):
     # A standalone synchronous corpus must not race unrelated background DB work
     # with its assertion that the provider holds no checked-out transaction.
     settings = Settings(
@@ -34,9 +42,9 @@ def run_benchmark(sessions, mode="fixture", limit=None):
     app = create_app(settings, FakeProvider(), sessions)
     owner, token = create_user(sessions, "Extraction-" + uuid4().hex[:12])
     headers = {"Authorization": "Bearer " + token}
-    cases = json.loads(
-        (ROOT / "evaluations/memory-extraction-v1.json").read_text(encoding="utf-8")
-    )["cases"]
+    name = "memory-extraction-transfer-v1.json" if transfer else "memory-extraction-v1.json"
+    corpus = json.loads((ROOT / "evaluations" / name).read_text(encoding="utf-8"))
+    cases = corpus["cases"]
     if limit is not None:
         cases = cases[:limit]
     matched = proposed = expected = exact = reviewed = failures = edits = 0
@@ -136,13 +144,14 @@ def run_benchmark(sessions, mode="fixture", limit=None):
             expected += len(case["expected"])
             failures += receipt["state"] != "completed"
             case_matches = 0
+            remaining = list(case["expected"])
             annotations = []
             for ordinal, key in enumerate(receipt["proposal_ids"]):
                 p = client.get(f"/v1/memory-proposals/{key}", headers=headers).json()
                 c = p["candidate"]
                 annotations.append([c[k] for k in ("subject", "predicate", "value", "kind")])
                 proposed += 1
-                good = [c[k] for k in ("subject", "predicate", "value", "kind")] in case["expected"]
+                good = match_attribute(remaining, annotations[-1])
                 matched += good
                 case_matches += good
                 for evidence in p["support"]:
@@ -155,7 +164,7 @@ def run_benchmark(sessions, mode="fixture", limit=None):
                     exact += 1
                 # The fixture user independently inspects exact expected fields; no model approves itself.
                 decision = "accept" if good else "reject"
-                if mode != "fixture" and not good and case["expected"] and ordinal == 0:
+                if mode != "fixture" and not good and len(case["expected"]) == 1 and ordinal == 0:
                     # Independent synthetic reviewer edits to the corpus's known annotation,
                     # then inspects the returned exact revision before explicit endorsement.
                     gold = case["expected"][0]
@@ -194,6 +203,10 @@ def run_benchmark(sessions, mode="fixture", limit=None):
                     "error_code": receipt["error_code"],
                     "proposed": len(receipt["proposal_ids"]),
                     "matches": case_matches,
+                    "exact": receipt["state"] == "completed"
+                    and not remaining
+                    and case_matches == len(annotations),
+                    "extractor_version": receipt["extractor_version"],
                     "synthetic_annotations": annotations,
                 }
             )
@@ -208,10 +221,11 @@ def run_benchmark(sessions, mode="fixture", limit=None):
                 flush=True,
             )
     return {
-        "corpus": "synthetic-selected-sources-v1",
+        "corpus": corpus["version"],
         "provider": mode,
         "model": app.state.proposals.provider.model,
         "cases": outcomes,
+        "exact_cases": sum(row["exact"] for row in outcomes),
         "precision": matched / proposed if proposed else None,
         "recall": matched / expected if expected else None,
         "proposals": proposed,
@@ -223,7 +237,7 @@ def run_benchmark(sessions, mode="fixture", limit=None):
     }
 
 
-def evaluate(output, mode="fixture", limit=None):
+def evaluate(output, mode="fixture", limit=None, *, transfer=False):
     previous = os.environ.get("ADA_DATABASE_URL")
     engine = None
     with tempfile.TemporaryDirectory(prefix="ada-extraction-eval-") as directory:
@@ -232,7 +246,7 @@ def evaluate(output, mode="fixture", limit=None):
             os.environ["ADA_DATABASE_URL"] = url
             command.upgrade(Config(str(ROOT / "alembic.ini")), "head")
             engine, sessions = connect(url)
-            report = run_benchmark(sessions, mode, limit)
+            report = run_benchmark(sessions, mode, limit, transfer=transfer)
             output.parent.mkdir(parents=True, exist_ok=True)
             output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
             print(
@@ -255,7 +269,10 @@ if __name__ == "__main__":
     parser.add_argument("--provider", choices=("fixture", "ollama", "asu"), default="fixture")
     parser.add_argument("--limit", type=int, choices=range(1, 9))
     parser.add_argument(
+        "--transfer", action="store_true", help="Run the additional attribute cases."
+    )
+    parser.add_argument(
         "--output", type=Path, default=Path(".pytest_cache/extraction-evaluation.json")
     )
     args = parser.parse_args()
-    evaluate(args.output, args.provider, args.limit)
+    evaluate(args.output, args.provider, args.limit, transfer=args.transfer)
