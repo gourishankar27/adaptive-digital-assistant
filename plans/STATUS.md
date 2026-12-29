@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 49 C · built and checked
+
+Added a fixture-only tour with guarded egress, two throwaway databases, goal feedback, refusal, exact evidence, mock Calendar, timeout recovery, Public mode, off switch and ledger-based removal. Linked compatibility, contribution, security, opt-in and commercial review. Fixed the Android guide's archived phase link.
+Clean tour passed ten scenes in 8.76 s. Full pytest 1080 passed and 825 skipped. Two Android profiles 436 JVM tests each plus lint and APKs, 73 web tests, contracts, types, build and Ruff passed. Independent installation, actual pairing, private reporting contact, legal clearance, dedicated PostgreSQL and browser acceptance.
+
 ## 2026-12-29 · Phase 49 B · built and checked
 
 Documented isolated source setup, authentication, origin and validation APK checks, upgrade, recovery and offboarding. Operator-only model worksheet records the no-winner result. Marked the older installation guide as historical.

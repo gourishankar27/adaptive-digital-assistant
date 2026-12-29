@@ -203,7 +203,7 @@ The application ID is `dev.ada.assistant` (`dev.ada.assistant.debug` for debug).
 The user's Samsung S24 FE runs Android 16, which meets minSdk 26. Physical-phone
 basic audio/HTTP/recovery/font behavior was partly verified in the 2026-10-13 UTC
 audit; permission/focus hardening and remaining target gates are tracked in
-[Phase 17-A](../../plans/phase-17-a-s24-fe-validation-and-hardening.md). The catalog pins all direct
+[Phase 17-A](../../plans/version1_plan/phase-17-a-s24-fe-validation-and-hardening.md). The catalog pins all direct
 dependencies, while settings/buildscript/app Gradle lockfiles pin resolved
 dependencies. No dynamic version or automatic JDK download is used. Gradle checks
 the runtime major version; explicitly select the pinned JDK instead of Android

@@ -5515,3 +5515,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Materialized a fresh tracked checkout, new Python 3.12.10 environment and 43 applicable locked wheels on Windows 10.0.26300. Doctor, migrations and health passed. Unauthenticated access rejected, synthetic bootstrap token stayed in memory, authorized capabilities confirmed. Removed the bootstrap database. Checked 24 local links and 11 config fields. PostgreSQL 18.6 client, Java 21.0.12.1, Node 24.12.0 and npm 11.6.2 identified.
 - The same Windows account ran these checks. Browser integration, interactive password entry, emulator forwarding and physical checks were not run. A shell worksheet cannot qualify an installed model.
 - Next checkpoint — 49 C.
+
+### 2026-12-29 — Phase 49 C — Rehearse a synthetic owner journey and document release boundaries
+
+- Added a fixture-only tour with guarded egress, two throwaway databases, goal feedback, refusal, exact evidence, mock Calendar, timeout recovery, Public mode, off switch and ledger-based removal. Linked compatibility, contribution, security, opt-in and commercial review. Fixed the Android guide's archived phase link.
+- No production API, schema, model setting or license change. Synthetic browser exchange avoids OAuth callback sockets. The Python guard detects DNS and connections except the Windows asyncio socket pair. No inference or live credential.
+- The initial test failed before implementation. Windows socket-pair creation and later a mock browser callback exposed two isolation issues. The guarded clean retest passed and removed its temporary state. Checked 1225 local links and 11 documented setting names. Full pytest 1080 passed, 825 gated skips. Ruff, format, 436 JVM cases in each variant, APKs, lint, web contracts, types, lint, 73 tests and build passed.
+- Automatic approval review denied cleanup of one interrupted synthetic folder under a policy block. No retry. PostgreSQL and browser preflight unavailable. No independent account, hardware, real provider or publication claim.
+- Next checkpoint — 50 A.

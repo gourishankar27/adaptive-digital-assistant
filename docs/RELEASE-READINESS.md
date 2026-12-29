@@ -1,5 +1,7 @@
 # ADA 1.0 private personal release
 
+See the [private synthetic demo](release/DEMO.md) and [change, recovery and contribution guide](release/REVIEW.md) for the current development branch.
+
 > Historical private baseline. Use the [current distribution hold and inventory](release/RIGHTS.md) for the experimental branch. Current server head 0024, Android encrypted journal reader through 23 and managed archive v10 supersede the historical values below. This run authorizes no installation on a personal device or signing.
 
 The owner selected a release for their own laptop/S24 FE, not public distribution.
