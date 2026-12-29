@@ -45,6 +45,7 @@ class Settings(BaseSettings):
     voice_mood: bool = False
     future_clips: bool = False
     study_enabled: bool = False
+    debug_selection: bool = False
     hands_free_enabled: bool = False
     laptop_playback_enabled: bool = False
     speech_pack: str | None = Field(default=None, repr=False)

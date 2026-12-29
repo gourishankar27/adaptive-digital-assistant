@@ -81,6 +81,7 @@ class Window:
                 ("Sign out", self.logout),
                 ("Hide", self.hide),
                 ("Quit", self.quit),
+                ("Talk through code", self.debug_selection),
             ],
         )
         self.drop = ttk.Combobox(root, state="readonly")
@@ -603,6 +604,14 @@ class Window:
 
                 threading.Thread(target=dismiss, daemon=True).start()
         self.state.set("Private view closed. Nothing added to chat.")
+
+    def debug_selection(self):
+        if self.busy or self.private or not self.selected() or not unlocked():
+            return
+        from selection_window import selected
+
+        start = time.monotonic()
+        self.run(self.client.selection, lambda access: selected(self, access, start))
 
     def study(self):
         if self.busy or self.private or not self.selected() or not unlocked():

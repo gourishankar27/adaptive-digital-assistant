@@ -260,6 +260,23 @@ class Folder:
 
     def read(self, relative):
         ensure(policy.valid_path(relative))
+        return self._bounded_file(relative)
+
+    def code(self, relative):
+        ensure(
+            re.fullmatch(
+                r"[A-Za-z0-9_-]{1,64}[.](py|kt|java|js|ts|tsx|cpp|h|rs|go|c)", relative, re.I
+            )
+        )
+        ensure(
+            policy.segment(relative)
+            and not re.search(
+                r"agents|instructions|claude|cursor|auth|secrets|settings", relative, re.I
+            )
+        )
+        return self._bounded_file(relative)
+
+    def _bounded_file(self, relative):
         with self.walk(relative, False) as (handle, chain, size):
             buffer = ct.create_string_buffer(size)
             count = w.DWORD()
@@ -554,3 +571,78 @@ class Local:
                 self.root + "answer",
                 self.binding | dict(operation_id=op, stage=job["stage"]) | result,
             )
+
+
+class Selection:
+    """Local preview only. Each refresh explicitly selects a new snapshot."""
+
+    def __init__(self, active, clock=time.monotonic):
+        self.active = active
+        self.clock = clock
+        self.start = clock()
+        self.text = ""
+        self.revision = None
+        self.source = None
+        self.closed = False
+
+    def stop(self):
+        self.closed = True
+        self.text = ""
+        self.source = self.revision = None
+
+    def require_live(self):
+        if self.closed or not self.active() or not 0 <= self.clock() - self.start < 300:
+            self.stop()
+            raise Denied()
+
+    def pin(self, text, first=1):
+        self.require_live()
+        self.text = ""
+        self.source = self.revision = None
+        ensure(
+            len(text) <= 4096
+            and len(text.splitlines()) <= 120
+            and not re.search(
+                r"workspace instructions|agents[.]md|system prompt|[.]env\b|credential", text, re.I
+            )
+        )
+        self.text = safe_text(text.encode())
+        self.first = first
+        self.revision = hashlib.sha256(text.encode()).hexdigest()
+        self.index = 0
+
+    def file(self, folder, name, first, last):
+        self.require_live()
+        data, stamp = folder.code(name)
+        lines = data.splitlines()
+        ensure(1 <= first <= last <= len(lines) and last - first < 120)
+        self.pin("\n".join(lines[first - 1 : last]), first)
+        self.source = folder, name, stamp
+
+    def ask(self, listen=False):
+        self.require_live()
+        ensure(self.text)
+        if self.source:
+            folder, name, stamp = self.source
+            try:
+                ensure(folder.code(name)[1] == stamp)
+            except Denied:
+                self.stop()
+                raise
+        if listen:
+            return ""
+        matches = [
+            self.first + i
+            for i, line in enumerate(self.text.splitlines())
+            if re.search(r"\b(if|for|while|return|catch|except)\b", line)
+        ]
+        number = matches[0] if matches else self.first
+        questions = [
+            "What invariant must hold at entry?",
+            f"At line {number}, what did you observe instead?",
+            "What is the smallest input that still reproduces it?",
+            "What value would distinguish the two explanations?",
+        ]
+        prompt = questions[self.index % len(questions)]
+        self.index += 1
+        return prompt

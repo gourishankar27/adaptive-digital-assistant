@@ -218,7 +218,24 @@ def rows(service, db, u, scope):
     )
 
 
+class SelectionAccess(WorkInput):
+    version: Literal["ada-selection-v1"] = "ada-selection-v1"
+    scope_id: UUID
+    epoch: int
+    ttl_ms: int = 15000
+
+
 class Study(ReviewedSources):
+    def selection(self, owner, scope, p):
+        from ada.memory import owned_scope
+
+        with self.sessions.begin() as db:
+            u = self.scheduler._owner(db, owner, p)
+            owned_scope(db, owner, scope)
+            if not self.settings.debug_selection:
+                raise ServiceError(409, "source_disabled")
+            return SelectionAccess(scope_id=scope, epoch=u.data_epoch)
+
     version = "ada-study-v1"
     warning = (
         "Use only the reviewed document selection. Erase cards separately from document history."
@@ -453,5 +470,9 @@ def study_router(service, current_user, errors):
     @router.post("/break", response_model=Cards)
     def study_opening(body: Break, call: run):
         return call(service.opening, body)
+
+    @router.get("/selection", response_model=SelectionAccess)
+    def debug_selection(call: run):
+        return call(service.selection)
 
     return router

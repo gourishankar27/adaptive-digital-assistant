@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 46 B · built, phone test pending
+
+Local pinned snippets, guided questions and listen-only control. Windows optionally rechecks the same selected file before continuing. No code enters a server request.
+7 Python passes and 2 skips, then 13 desktop passes and 8 skips. JVM selection, real HTTP, withdrawn Windows controls, Ruff and contracts clean. Phone test 31, interactive desktop lock, emulator and PostgreSQL.
+
 ## 2026-12-29 · Phase 46 A · built, phone test pending
 
 Explicit card creation on Android, practice and evidence on both clients. A specific typed study break can offer one gated question. Progress and retirement remain owner-controlled.

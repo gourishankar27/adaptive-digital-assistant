@@ -72,7 +72,7 @@ class Https:
 
     def __call__(self, path, data, token):
         if not re.fullmatch(
-            r"(?:me|capabilities|auth/(?:login|refresh|logout)|conversations(?:/[a-f0-9-]{36}(?:/(?:messages|hands-free|events|expression))?)?|requests/[a-f0-9-]{36}|scopes/[a-f0-9-]{36}/(?:study/(?:access|cards|practice)|station/(?:grant|revoke|next|answer|request|decision|check|operations/[a-f0-9-]{36}(?:/dismiss)?)|outreach/(?:mode|inbox|focus|topic|promises/[a-f0-9-]{36})|connected/(?:accounts|calendar/(?:access|read|create-access|preview|confirm)|turns/[a-f0-9-]{36}/(?:answer|dismiss))|wake-lease|work(?:/[a-f0-9-]{36}(?:/preview)?)?|journal/(?:access|search|entries/[a-f0-9-]{36}|preview|confirm)))",
+            r"(?:me|capabilities|auth/(?:login|refresh|logout)|conversations(?:/[a-f0-9-]{36}(?:/(?:messages|hands-free|events|expression))?)?|requests/[a-f0-9-]{36}|scopes/[a-f0-9-]{36}/(?:study/(?:access|cards|practice|selection)|station/(?:grant|revoke|next|answer|request|decision|check|operations/[a-f0-9-]{36}(?:/dismiss)?)|outreach/(?:mode|inbox|focus|topic|promises/[a-f0-9-]{36})|connected/(?:accounts|calendar/(?:access|read|create-access|preview|confirm)|turns/[a-f0-9-]{36}/(?:answer|dismiss))|wake-lease|work(?:/[a-f0-9-]{36}(?:/preview)?)?|journal/(?:access|search|entries/[a-f0-9-]{36}|preview|confirm)))",
             path,
         ):
             raise ValueError("Unknown owner route")
@@ -323,6 +323,17 @@ class Owner:
     def path(self, part):
         require(self.scope)
         return f"scopes/{self.scope}/{part}"
+
+    def selection(self):
+        require(self.caps.get("selection_protocol") == "ada-selection-v1")
+        a = self.call(self.path("study/selection"))
+        require(
+            a["version"] == "ada-selection-v1"
+            and a["scope_id"] == self.scope
+            and a["epoch"] == self.epoch
+            and a["ttl_ms"] == 15000
+        )
+        return a
 
     def lesson(self, card=None, action=None):
         require(self.caps.get("study_protocol") == "ada-study-v1" and self.scope)

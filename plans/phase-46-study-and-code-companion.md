@@ -46,3 +46,9 @@ Test test_study.py and StudyTest. Include Unicode spans, arithmetic contradictio
 ### B and C
 
 B uses foreground-only, explicitly approved in-memory selections and no write API. C uses a fresh one-decision request and revalidated owner event spans. Pin the client and service contracts before each checkpoint. No editor execution or attribution of imported text.
+
+### B · local selected code
+
+ADA_DEBUG_SELECTION defaults off. GET /v1/scopes/{scope_id}/study/selection checks current owner, scope and session and returns version ada-selection-v1, scope_id, epoch and ttl_ms 15000. Renew while visible, close on failure or expiry. The server accepts no code, path, revision, editor instructions or commands. No new table. Limit a session to five minutes with the same session and epoch. Each reviewed selection is pinned by SHA-256 and line numbers. A change discards all previous questions. Android accepts a dedicated manual selection. Windows also supports a foreground, explicitly selected source file, under the Phase 42 NTFS handle boundary. A fresh user choice is needed to replace a revision. No background reads, extension of remote station access or execution.
+
+Use test_selection.py and SelectionTest for code limits, disabled and wrong owner, simulated lock and token loss, changed files, hidden paths, sensitive content, listen-only, stop, expiry and refreshed selection.

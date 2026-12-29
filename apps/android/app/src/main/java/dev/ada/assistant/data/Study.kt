@@ -28,3 +28,25 @@ fun studySpan(text:String,from:Int,to:Int):String?{
 }
 @Serializable data class StudyResult(val card:StudyCard?=null,val citation:Passage?=null,val check:String?=null,
     val clue:String?=null,val rubric:String?=null){override fun toString()="StudyResult(redacted)"}
+
+const val SELECTION="ada-selection-v1"
+@Serializable data class SelectionAccess(val version:String,val scope_id:UUID,val epoch:Long,val ttl_ms:Long)
+internal class SelectedCode(val text:String,private val started:Long){
+    val hash=dev.ada.assistant.audio.clipDigest(text.toByteArray())
+    fun valid(now:Long,active:Boolean)=active && now>=started && now-started<300000L
+    fun prompt(listen:Boolean,step:Int):String{
+        val branch=text.lines().indexOfFirst{Regex("\\b(if|for|while|return|catch|except)\\b").containsMatchIn(it)}
+        return if(listen)"" else listOf("What invariant should hold at entry?",
+          "At line ${maxOf(1,branch+1)}, what did you observe instead?",
+          "What is the smallest case that still fails?",
+          "Which value would distinguish the two explanations?")[step%4]
+    }
+    override fun toString()="SelectedCode(redacted)"
+}
+internal fun selectedCode(text:String,started:Long):SelectedCode?{
+    if(text.isBlank() || text.length>4096 || text.lines().size>120 ||
+        text.any{it.isISOControl() && it !in "\r\n\t" || it.category==CharCategory.FORMAT})return null
+    val sensitive=Regex("""(?i)(credential|workspace instructions|system prompt|agents\.md|\.env\b|password|passphrase|passwd|secret|api[_ -]?key|access[_ -]?token|refresh[_ -]?token|authorization:|bearer\s|BEGIN .*KEY|://[^/\s]+:[^/\s]+@|[A-Za-z0-9+/=_-]{40,})""")
+    if(sensitive.containsMatchIn(text))return null
+    return SelectedCode(text,started)
+}

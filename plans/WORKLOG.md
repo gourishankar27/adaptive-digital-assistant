@@ -5427,3 +5427,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Red cases for access, stale publication, wrong key, timing, mode and desktop controls. Tested both selected clients through loopback with invented arithmetic and a Unicode span. Confirmed that the second client sees the change.
 - Only simple literal arithmetic is compared. The owner reviews free text. Physical checks remain separate from JVM evidence.
 - Next checkpoint — 46 B.
+
+### 2026-12-29 — Phase 46 B — Bound local debugging to deliberate short selections
+
+- Local pinned snippets, guided questions and listen-only control. Windows optionally rechecks the same selected file before continuing. No code enters a server request.
+- GET selection checks active owner scope and epoch for 15 seconds. Session expires after five minutes. Kept approved phone snapshots separate from Windows handle reads and remote station permissions.
+- Red access and selection tests preceded code. Real NTFS fixture confirmed changed content invalidates the range. Resolved the Kotlin controller name collision and reran the failed JVM task successfully. Verified two isolated sessions, a pinned bug, next question and Stop with withdrawn Tk.
+- Manual snapshots cannot observe external saves. The conservative input filter cannot guarantee pasted text contains no secrets. Real lock, IME and display checks remain pending.
+- Next checkpoint — 46 C.

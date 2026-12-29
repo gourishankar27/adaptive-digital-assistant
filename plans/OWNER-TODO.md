@@ -402,6 +402,18 @@ Expected — only the intended passage appears, ignored questions incur no penal
 
 Result and build ____________________
 
+### 31. Phase 46 B · talk through code
+
+Build to install — validation Android debug APK, Windows client and isolated [selection capability](../docs/STUDY.md#talk-through-code).
+
+1. Use a short invented bug on Android. Pin it, switch to listen-only and request another prompt. Replace the selection and verify numbering starts again. Check large text and rotation.
+2. On Windows independently choose a temporary code file and line range. Change the file and request another question. Stop, lock and test a revoked session and a network outage.
+3. Wait five minutes in a fresh session. Check that neither selection appears in chat, history or another device.
+
+Expected — sessions expire, stale line references cannot continue, and neither client executes the selection. No ambient audio or editor access.
+
+Result and build ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.

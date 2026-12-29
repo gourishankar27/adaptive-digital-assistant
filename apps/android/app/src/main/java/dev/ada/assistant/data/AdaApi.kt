@@ -214,6 +214,8 @@ interface AdaApi {
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun studyBreak(c:ConnectionCredential,id:UUID, b:StudyBreak):ApiResult<StudyCards> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun selectionAccess(c:ConnectionCredential,id:UUID):ApiResult<SelectionAccess> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =
@@ -490,6 +492,8 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         call(c,"scopes/$id/study/practice",adaJson.encodeToString(b))
     override suspend fun studyBreak(c:ConnectionCredential,id:UUID, b:StudyBreak):ApiResult<StudyCards> =
         call(c,"scopes/$id/study/break",adaJson.encodeToString(b))
+    override suspend fun selectionAccess(c:ConnectionCredential,id:UUID):ApiResult<SelectionAccess> =
+        call(c,"scopes/$id/study/selection")
     override suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         call(c, "scopes/$id/journal/access",body?.let { adaJson.encodeToString(it) },put=body!=null)
     override suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =

@@ -648,6 +648,7 @@ def create_app(settings=None, provider=None, sessions=None):
             "voice_mood": app.state.personal.available("tone"),
             "future_clips": app.state.personal.available("clips"),
             "study_protocol": "ada-study-v1" if settings.study_enabled else "disabled",
+            "selection_protocol": "ada-selection-v1" if settings.debug_selection else "disabled",
             "hands_free_voice": "ada-hands-free-v1"
             if settings.hands_free_enabled and app.state.streaming.available
             else "disabled",
