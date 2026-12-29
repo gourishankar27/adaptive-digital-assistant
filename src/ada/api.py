@@ -511,6 +511,10 @@ def create_app(settings=None, provider=None, sessions=None):
     from ada.promises import promise_router
 
     app.include_router(promise_router(app.state.outreach, current_user, error_responses))
+    from ada.station import Broker, station_router
+
+    app.state.station = Broker(app.state.scheduling, settings)
+    app.include_router(station_router(app.state.station, current_user, error_responses))
     from ada.spoken import HandsFree, spoken_router
 
     app.state.hands_free = HandsFree(app.state.streaming, app.state.scheduling, settings)
@@ -602,6 +606,7 @@ def create_app(settings=None, provider=None, sessions=None):
             "calendar_creation": settings.connected_enabled and settings.calendar_creation_enabled,
             "outreach_protocol": "ada-outreach-v1" if settings.outreach_enabled else "disabled",
             "outreach_notifications": settings.outreach_enabled and settings.outreach_notifications,
+            "station_protocol": "ada-station-v1" if settings.station_enabled else "disabled",
             "hands_free_voice": "ada-hands-free-v1"
             if settings.hands_free_enabled and app.state.streaming.available
             else "disabled",

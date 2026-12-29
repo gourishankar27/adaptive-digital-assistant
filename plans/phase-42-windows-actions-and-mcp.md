@@ -34,3 +34,27 @@ Register a pinned, reviewed server and closed action manifest mapping to the sam
 ## Tests and usable exit
 
 Use synthetic Windows directories containing links, surprising extensions, oversized files, secret names and a file changed after preview. Test rejection before access, denied remote paths, forged tool metadata, substituted arguments, replay, lock during launch, offline helper and duplicate UI submissions. On the real laptop request a summary from the phone, open one known application, cancel one exact preset and launch a harmless approved workspace once. Inspect the receipt and confirm revocation takes immediate effect. Retain read-only features if the launch or external server fails.
+
+## Phase 42 implementation contract
+
+Use ada-station-v1 on the authenticated owner API, prefix /v1/scopes/{scope_id}/station. Default ADA_STATION_ENABLED to false. The owner explicitly enables a bounded desktop session from the unlocked, standard-user Windows client. The server never resolves laptop paths. The helper opens no inbound port. Store only opaque history_records of kind station_receipt under the existing 0024 owner key. Keep root paths, queries, filenames, file hashes, grant secrets, contents, summaries and displays out of logs, durable receipts and backups. One server process. Never run helper work inside a database transaction. Preserve the older tools and agent contracts.
+
+Use 401 invalid_token, 404 scope_not_found or station_missing, 409 station_disabled, station_conflict, station_offline, station_denied or station_changed, 410 station_expired, 413 station_size, 422 validation, 429 station_capacity and 503 history_unavailable. Refuse all unknown actions or parameters. The server authenticates the requesting session and the polling desktop separately.
+
+### A · closed request types
+
+GET /grant returns scope_id, epoch, optional grant_id, actions, expires_at, private_display and online. PUT /grant from an interactive desktop requires operation_id, expected_epoch, helper_id, actions, private_display and review confirm after local root selection. POST /revoke takes grant_id and operation_id. POST /request requires operation_id, expected_epoch, grant_id, action and exactly the needed path or query. Return operation_id, scope_id, state and expires_at. Only a direct owner request from a dedicated surface. Review-only effects stay unavailable until C. Test the closed matrix, wrong owner, stale epoch, lease, limits and duplicate IDs in test_station.py.
+
+### B · desktop exchange
+
+POST /next accepts grant_id, helper_id and private_display. Authenticated pull refreshes a short presence lease. Return an optional job with operation_id, action, relative path or query, stage and operation expiry. POST /answer takes the same binding and operation_id, stage, outcome, optional version, lines and partial. GET /operations/{operation_id} returns the authorized status and a one-use result, or a short-lived preview. Only the original session sees lines. POST /operations/{operation_id}/dismiss cancels or clears. Test changed roots, links, hidden streams, parsing, bounded output, two sessions, lock, revoke and offline in test_windows_helper.py, StationTest and desktop tests.
+
+### C · exact effects
+
+A preview names the action and exact target, operation_id, preview_id, version, effects and expires_at. POST /decision requires grant_id, operation_id, preview_id, decision approve or decline, foreground, unlocked and method tap. Bind the local version and canonical inputs to this job. Consume before helper dispatch. The encrypted receipt records requested, approved, executing, completed, declined, failed or unknown. An unconfirmed side effect never retries. Test simultaneous decisions, substitutions, restart, timeout and emergency stop.
+
+### D · reviewed MCP
+
+An independently disabled extension maps one pinned MCP tool to an enrolled operation. The helper binds a closed request, checks schema and output type, length, time and protocol metadata, and never treats server text as authority. Use only a local reviewed transport, no endpoint, credentials or commands supplied by the model. Test hostile metadata, redirects or unsupported bindings, disabled transport, malformed responses and extra calls in test_station_mcp.py.
+
+The finite action set is find (query, names only), search (query, approved text), summary (path), view (path, inert window), calculator (fixed installed app, no arguments), workspace (fixed root, no startup tasks or writes) and measure (path, local MCP). Initially allow only find, search and summary. The helper grants individually checked actions for up to 30 minutes and must poll every 15 seconds or less. Operations expire after 90 seconds. The helper binds an enrolled root identity only in its own memory. The job reference and the action fields are transient. Version checks require NTFS identity and a digest before a visible effect. Shared or locked screens never open a document. The Windows launcher runs no shells or project processes. Local Git reads get a dedicated adapter in 43 C and screen capture a separate user gesture in 47.

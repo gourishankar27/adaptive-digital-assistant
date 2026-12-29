@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 42 A · built and checked
+
+Added a disabled-by-default station protocol, dedicated owner authority, a short desktop lease, explicit revocation and encrypted opaque receipts. Only the three read actions are eligible here. Closed path validation precedes any filesystem access.
+Policy and scoped HTTP 2 passed, one PostgreSQL skipped. Focused lease rerun passed. Ruff, OpenAPI and web contracts passed. Helper, effect confirmation and extension follow in B–D. Native PostgreSQL gate unavailable.
+
 ## 2026-12-29 · Phase 41 D · built, phone test pending
 
 Added an English explicit-commitment review for completed owner messages. The phone offers an editable task or goal, Windows can review the latest message and neither creates anything before the exact work confirmation. Reminder scheduling remains independent.

@@ -3253,6 +3253,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/scopes/{scope_id}/station/grant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Station State */
+        get: operations["station_state_v1_scopes__scope_id__station_grant_get"];
+        /** Station Grant */
+        put: operations["station_grant_v1_scopes__scope_id__station_grant_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/scopes/{scope_id}/station/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Station Revoke */
+        post: operations["station_revoke_v1_scopes__scope_id__station_revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/scopes/{scope_id}/station/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Station Action */
+        post: operations["station_action_v1_scopes__scope_id__station_request_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/scopes/{scope_id}/wake-lease": {
         parameters: {
             query?: never;
@@ -4743,6 +4795,11 @@ export interface components {
              */
             outreach_notifications: boolean;
             /**
+             * Station Protocol
+             * @default disabled
+             */
+            station_protocol: string;
+            /**
              * Hands Free Voice
              * @default disabled
              */
@@ -6171,6 +6228,30 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /** Direct */
+        Direct: {
+            /**
+             * Operation Id
+             * Format: uuid
+             */
+            operation_id: string;
+            /** Expected Epoch */
+            expected_epoch: number;
+            /**
+             * Grant Id
+             * Format: uuid
+             */
+            grant_id: string;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "find" | "search" | "summary" | "view" | "calculator" | "workspace" | "measure";
+            /** Path */
+            path?: string | null;
+            /** Query */
+            query?: string | null;
+        };
         /** DocumentCandidateOutput */
         DocumentCandidateOutput: {
             /**
@@ -6650,49 +6731,6 @@ export interface components {
              * @constant
              */
             review: "confirm";
-        };
-        /** Enroll */
-        Enroll: {
-            /**
-             * Operation Id
-             * Format: uuid
-             */
-            operation_id: string;
-            /** Expected Epoch */
-            expected_epoch: number;
-            /** Expected Sequence */
-            expected_sequence: number;
-            /** Expected Revision */
-            expected_revision: number;
-            /** Enabled */
-            enabled: boolean;
-            /** Retention Days */
-            retention_days?: number | null;
-            /**
-             * Review
-             * @constant
-             */
-            review: "confirm";
-            /**
-             * Account Id
-             * Format: uuid
-             */
-            account_id: string;
-            /**
-             * Days
-             * @default 7
-             */
-            days: number;
-            /**
-             * Voice
-             * @default false
-             */
-            voice: boolean;
-            /**
-             * Expires At
-             * Format: int64
-             */
-            expires_at: bigint;
         };
         /** EntityChoice */
         EntityChoice: {
@@ -7291,57 +7329,6 @@ export interface components {
              * @default false
              */
             progress: boolean;
-        };
-        /** Grant */
-        Grant: {
-            /** Version */
-            version: string;
-            /** Source */
-            source: string;
-            /**
-             * Scope Id
-             * Format: uuid
-             */
-            scope_id: string;
-            /** Epoch */
-            epoch: number;
-            /** Sequence */
-            sequence: number;
-            /** Revision */
-            revision: number;
-            /** Enabled */
-            enabled: boolean;
-            /** Retention Days */
-            retention_days?: number | null;
-            /** Warning */
-            warning: string;
-            /** Last Operation */
-            last_operation?: string | null;
-            /** Account Id */
-            account_id?: string | null;
-            /**
-             * Days
-             * @default 7
-             */
-            days: number;
-            /**
-             * Voice
-             * @default false
-             */
-            voice: boolean;
-            /**
-             * Expires At
-             * Format: int64
-             * @default 0
-             */
-            expires_at: bigint;
-            /** Label */
-            label?: string | null;
-            /**
-             * Checked
-             * @default false
-             */
-            checked: boolean;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -9772,6 +9759,19 @@ export interface components {
              */
             review: "approve";
         };
+        /** Revoke */
+        Revoke: {
+            /**
+             * Operation Id
+             * Format: uuid
+             */
+            operation_id: string;
+            /**
+             * Grant Id
+             * Format: uuid
+             */
+            grant_id: string;
+        };
         /** ScheduleAction */
         ScheduleAction: {
             /**
@@ -10579,6 +10579,26 @@ export interface components {
              * Format: int64
              */
             created_at: bigint;
+        };
+        /** Status */
+        Status: {
+            /**
+             * Operation Id
+             * Format: uuid
+             */
+            operation_id: string;
+            /**
+             * Scope Id
+             * Format: uuid
+             */
+            scope_id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "requested" | "approved" | "executing" | "completed" | "declined" | "failed" | "unknown" | "preview";
+            /** Expires At */
+            expires_at: number;
         };
         /** StreamMetadata */
         StreamMetadata: {
@@ -11605,6 +11625,100 @@ export interface components {
             /** Preview Hash */
             preview_hash?: string | null;
         };
+        /** Enroll */
+        ada__connected__Enroll: {
+            /**
+             * Operation Id
+             * Format: uuid
+             */
+            operation_id: string;
+            /** Expected Epoch */
+            expected_epoch: number;
+            /** Expected Sequence */
+            expected_sequence: number;
+            /** Expected Revision */
+            expected_revision: number;
+            /** Enabled */
+            enabled: boolean;
+            /** Retention Days */
+            retention_days?: number | null;
+            /**
+             * Review
+             * @constant
+             */
+            review: "confirm";
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /**
+             * Days
+             * @default 7
+             */
+            days: number;
+            /**
+             * Voice
+             * @default false
+             */
+            voice: boolean;
+            /**
+             * Expires At
+             * Format: int64
+             */
+            expires_at: bigint;
+        };
+        /** Grant */
+        ada__connected__Grant: {
+            /** Version */
+            version: string;
+            /** Source */
+            source: string;
+            /**
+             * Scope Id
+             * Format: uuid
+             */
+            scope_id: string;
+            /** Epoch */
+            epoch: number;
+            /** Sequence */
+            sequence: number;
+            /** Revision */
+            revision: number;
+            /** Enabled */
+            enabled: boolean;
+            /** Retention Days */
+            retention_days?: number | null;
+            /** Warning */
+            warning: string;
+            /** Last Operation */
+            last_operation?: string | null;
+            /** Account Id */
+            account_id?: string | null;
+            /**
+             * Days
+             * @default 7
+             */
+            days: number;
+            /**
+             * Voice
+             * @default false
+             */
+            voice: boolean;
+            /**
+             * Expires At
+             * Format: int64
+             * @default 0
+             */
+            expires_at: bigint;
+            /** Label */
+            label?: string | null;
+            /**
+             * Checked
+             * @default false
+             */
+            checked: boolean;
+        };
         /** Confirm */
         ada__event_creation__Confirm: {
             /**
@@ -12000,6 +12114,62 @@ export interface components {
             uncertainty?: string | null;
             /** Revision */
             revision: number;
+        };
+        /** Enroll */
+        ada__station__Enroll: {
+            /**
+             * Operation Id
+             * Format: uuid
+             */
+            operation_id: string;
+            /** Expected Epoch */
+            expected_epoch: number;
+            /**
+             * Helper Id
+             * Format: uuid
+             */
+            helper_id: string;
+            /** Actions */
+            actions: ("find" | "search" | "summary" | "view" | "calculator" | "workspace" | "measure")[];
+            /** Private Display */
+            private_display: boolean;
+            /**
+             * Review
+             * @constant
+             */
+            review: "confirm";
+        };
+        /** Grant */
+        ada__station__Grant: {
+            /**
+             * Scope Id
+             * Format: uuid
+             */
+            scope_id: string;
+            /** Epoch */
+            epoch: number;
+            /** Grant Id */
+            grant_id?: string | null;
+            /**
+             * Actions
+             * @default []
+             */
+            actions: ("find" | "search" | "summary" | "view" | "calculator" | "workspace" | "measure")[];
+            /**
+             * Private Display
+             * @default false
+             */
+            private_display: boolean;
+            /**
+             * Expires At
+             * @default 0
+             */
+            expires_at: number;
+            /**
+             * Online
+             * @default false
+             */
+            online: boolean;
         };
     };
     responses: never;
@@ -34203,7 +34373,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Grant"];
+                    "application/json": components["schemas"]["ada__connected__Grant"];
                 };
             };
             /** @description Sanitized error code */
@@ -34309,7 +34479,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Enroll"];
+                "application/json": components["schemas"]["ada__connected__Enroll"];
             };
         };
         responses: {
@@ -34319,7 +34489,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Grant"];
+                    "application/json": components["schemas"]["ada__connected__Grant"];
                 };
             };
             /** @description Sanitized error code */
@@ -35003,7 +35173,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Grant"];
+                    "application/json": components["schemas"]["ada__connected__Grant"];
                 };
             };
             /** @description Sanitized error code */
@@ -35109,7 +35279,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Enroll"];
+                "application/json": components["schemas"]["ada__connected__Enroll"];
             };
         };
         responses: {
@@ -35119,7 +35289,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Grant"];
+                    "application/json": components["schemas"]["ada__connected__Grant"];
                 };
             };
             /** @description Sanitized error code */
@@ -36269,6 +36439,466 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PromiseCard"];
+                };
+            };
+            /** @description Sanitized error code */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized validation issues or error code; input is omitted */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+        };
+    };
+    station_state_v1_scopes__scope_id__station_grant_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ada__station__Grant"];
+                };
+            };
+            /** @description Sanitized error code */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized validation issues or error code; input is omitted */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+        };
+    };
+    station_grant_v1_scopes__scope_id__station_grant_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ada__station__Enroll"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ada__station__Grant"];
+                };
+            };
+            /** @description Sanitized error code */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized validation issues or error code; input is omitted */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+        };
+    };
+    station_revoke_v1_scopes__scope_id__station_revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Revoke"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ada__station__Grant"];
+                };
+            };
+            /** @description Sanitized error code */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized validation issues or error code; input is omitted */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+        };
+    };
+    station_action_v1_scopes__scope_id__station_request_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Direct"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Status"];
                 };
             };
             /** @description Sanitized error code */

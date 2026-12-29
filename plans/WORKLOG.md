@@ -5299,3 +5299,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Began with a failing detector test. Three focused server cases and PromiseTest passed. A real loopback confirmed a promise without a reminder. A probe with a candidate older than consent held as designed. After aligning its clock, two real sessions rejected a stolen delivery and permitted one use. Both Android variants and web passed. Full Python found two simultaneous SQLite writes both succeeding despite the earlier focused pass. SQLite ignores FOR UPDATE, so begin the existing work save with an immediate transaction on SQLite only. Rerunning the sole failure passed. Twelve additional synchronized two-login trials each produced one 200 and one 409 at revision one.
 - This recognizer misses indirect commitments. Device behavior, native PostgreSQL locking, isolated PDF and optional real-model tests remain unverified. Browser integration requires dedicated PostgreSQL.
 - Next checkpoint — 42 A.
+
+### 2026-12-29 — Phase 42 A — Restrict desktop requests to an enrolled owner and a finite grammar
+
+- Added a disabled-by-default station protocol, dedicated owner authority, a short desktop lease, explicit revocation and encrypted opaque receipts. Only the three read actions are eligible here. Closed path validation precedes any filesystem access.
+- Specified the Phase 42 message, error and test contracts first. One worker keeps grants and input transient. No administrator, legacy login, agent tool or arbitrary operation enters the authority path. Existing 0024 history carries receipts.
+- A red policy test preceded implementation. Tested invalid paths, reserved Windows devices, file streams, unsupported actions, wrong owner, stale epoch and lease, grant rotation, duplicate requests and revocation. Rechecked the owner case after changing the expiry timer to hold only a weak reference.
+- This checkpoint classifies and reserves. No filesystem or launcher runs yet. See docs/WINDOWS-ACTIONS.md.
+- Next checkpoint — 42 B.
