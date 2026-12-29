@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/Ada.Client/Ada.Client.csproj" />
+  <Project Path="src/Ada.Desktop/Ada.Desktop.csproj" />
+  <Project Path="tests/Ada.Client.Tests/Ada.Client.Tests.csproj" />
+</Solution>

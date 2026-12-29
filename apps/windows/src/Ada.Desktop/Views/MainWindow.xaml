@@ -1,0 +1,131 @@
+<Window x:Class="Ada.Desktop.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="clr-namespace:Ada.Desktop.Views"
+        xmlns:m="clr-namespace:Ada.Desktop.Models"
+        Title="ADA" Icon="/Assets/ada.ico" MinWidth="880" MinHeight="600"
+        WindowStartupLocation="CenterScreen" Background="{StaticResource Night}" Foreground="{StaticResource Text}" FontFamily="{StaticResource TextFont}" FontSize="14" UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Ideal">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="44" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1" CornerRadius="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+    <Window.InputBindings>
+        <KeyBinding Gesture="Ctrl+N" Command="{Binding Chat.New}" />
+        <KeyBinding Gesture="Ctrl+D1" Command="{Binding Go}" CommandParameter="{x:Static m:Page.Chat}" />
+        <KeyBinding Gesture="Ctrl+D2" Command="{Binding Go}" CommandParameter="{x:Static m:Page.Today}" />
+        <KeyBinding Gesture="Ctrl+D3" Command="{Binding Go}" CommandParameter="{x:Static m:Page.Memory}" />
+        <KeyBinding Gesture="Ctrl+D4" Command="{Binding Go}" CommandParameter="{x:Static m:Page.Journal}" />
+    </Window.InputBindings>
+    <Grid x:Name="Root">
+        <!-- Night sky: two soft glows behind the glass. -->
+        <Rectangle IsHitTestVisible="False">
+            <Rectangle.Fill>
+                <RadialGradientBrush Center="0.12,0" GradientOrigin="0.12,0" RadiusX="0.65" RadiusY="0.75">
+                    <GradientStop Color="#4D5B3FD0" Offset="0" />
+                    <GradientStop Color="#1A3B2A8F" Offset="0.5" />
+                    <GradientStop Color="#00070816" Offset="1" />
+                </RadialGradientBrush>
+            </Rectangle.Fill>
+        </Rectangle>
+        <Rectangle IsHitTestVisible="False">
+            <Rectangle.Fill>
+                <RadialGradientBrush Center="1,1" GradientOrigin="1,1" RadiusX="0.5" RadiusY="0.55">
+                    <GradientStop Color="#1F68D8FF" Offset="0" />
+                    <GradientStop Color="#0068D8FF" Offset="1" />
+                </RadialGradientBrush>
+            </Rectangle.Fill>
+        </Rectangle>
+
+        <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Height="44">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,5,6,0" WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button Style="{StaticResource CaptionButton}" Content="&#xE921;" Click="Minimize" AutomationProperties.Name="Minimize" />
+                    <Button Style="{StaticResource CaptionButton}" x:Name="Size" Content="&#xE922;" Click="Maximize" AutomationProperties.Name="Maximize" />
+                    <Button Style="{StaticResource CaptionButton}" Content="&#xE8BB;" Click="Close" ToolTip="Hide. ADA stays by the clock." AutomationProperties.Name="Hide window" />
+                </StackPanel>
+                <Border />
+            </DockPanel>
+
+            <Grid>
+                <!-- Signed in -->
+                <Grid Visibility="{Binding IsSignedIn, Converter={StaticResource Shown}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="84" />
+                        <ColumnDefinition />
+                    </Grid.ColumnDefinitions>
+                    <DockPanel Margin="12,0,0,16" LastChildFill="False">
+                        <StackPanel DockPanel.Dock="Top" Margin="0,-28,0,18">
+                            <v:Orb Width="58" Height="58" Active="{Binding Busy}" Dim="{Binding IsOffline}" />
+                            <TextBlock Text="{Binding LinkText}" Style="{StaticResource Small}" FontSize="11" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <RadioButton DockPanel.Dock="Top" Style="{StaticResource Nav}" Tag="&#xE8BD;" Content="Chat" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Chat}" />
+                        <RadioButton DockPanel.Dock="Top" Style="{StaticResource Nav}" Tag="&#xE787;" Content="Today" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Today}" />
+                        <RadioButton DockPanel.Dock="Top" Style="{StaticResource Nav}" Tag="&#xE734;" Content="Memory" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Memory}" />
+                        <RadioButton DockPanel.Dock="Top" Style="{StaticResource Nav}" Tag="&#xE70B;" Content="Journal" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Journal}" />
+                        <RadioButton DockPanel.Dock="Bottom" Style="{StaticResource Nav}" Tag="&#xE713;" Content="Settings" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Settings}" />
+                    </DockPanel>
+
+                    <DockPanel Grid.Column="1" Margin="8,0,16,16">
+                        <Border DockPanel.Dock="Top" Margin="0,0,0,12" Padding="16,8,8,8" CornerRadius="14" Background="#332A1226" BorderBrush="#66EFA5C8" BorderThickness="1"
+                                Visibility="{Binding IsOffline, Converter={StaticResource Shown}}">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource Subtle}" Content="Try now" Command="{Binding TryAgain}" />
+                                <TextBlock Style="{StaticResource Quiet}" VerticalAlignment="Center" Text="ADA can't be reached. Check that it is running and Tailscale is connected. This app keeps trying." />
+                            </DockPanel>
+                        </Border>
+                        <Border DockPanel.Dock="Top" Margin="0,0,0,12" Padding="16,8,8,8" CornerRadius="14" Background="{StaticResource Raised}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
+                                Visibility="{Binding HasNotice, Converter={StaticResource Shown}}">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="30" Height="30" FontSize="11" Content="&#xE8BB;" Command="{Binding DismissNotice}" AutomationProperties.Name="Dismiss message" />
+                                <TextBlock Style="{StaticResource Quiet}" VerticalAlignment="Center" Text="{Binding Notice}" AutomationProperties.LiveSetting="Polite" />
+                            </DockPanel>
+                        </Border>
+                        <Grid>
+                            <Grid Visibility="{Binding Page, Converter={StaticResource Shown}, ConverterParameter=Chat}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="272" />
+                                    <ColumnDefinition />
+                                </Grid.ColumnDefinitions>
+                                <DockPanel Margin="0,0,16,0">
+                                    <Button DockPanel.Dock="Top" Style="{StaticResource Primary}" Command="{Binding Chat.New}" ToolTip="Ctrl+N" AutomationProperties.Name="New chat">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock FontFamily="{StaticResource IconFont}" FontSize="13" Text="&#xE710;" Foreground="{StaticResource AccentInk}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                            <TextBlock Text="New chat" Foreground="{StaticResource AccentInk}" FontWeight="SemiBold" />
+                                        </StackPanel>
+                                    </Button>
+                                    <TextBox DockPanel.Dock="Top" Margin="0,10,0,10" Tag="Find a chat" Text="{Binding Chat.Search, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Find a chat" />
+                                    <ListBox Style="{StaticResource Rows}" ItemsSource="{Binding Chat.Visible}" SelectedItem="{Binding Chat.Selected}" IsSynchronizedWithCurrentItem="False" AutomationProperties.Name="Chats">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" FontWeight="Medium" />
+                                                    <TextBlock Text="{Binding When}" Style="{StaticResource Small}" Margin="0,3,0,0" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </DockPanel>
+                                <Border Grid.Column="1" Style="{StaticResource Card}" Padding="0">
+                                    <v:ChatView DataContext="{Binding Chat}" />
+                                </Border>
+                            </Grid>
+                            <v:TodayView DataContext="{Binding Today}" Visibility="{Binding DataContext.Page, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Shown}, ConverterParameter=Today}" />
+                            <v:MemoryView DataContext="{Binding Memory}" Visibility="{Binding DataContext.Page, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Shown}, ConverterParameter=Memory}" />
+                            <v:JournalView DataContext="{Binding Journal}" Visibility="{Binding DataContext.Page, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Shown}, ConverterParameter=Journal}" />
+                            <v:SettingsView DataContext="{Binding Settings}" Visibility="{Binding DataContext.Page, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Shown}, ConverterParameter=Settings}" />
+                        </Grid>
+                    </DockPanel>
+                </Grid>
+
+                <v:SignInView DataContext="{Binding SignIn}" Visibility="{Binding DataContext.NeedsSignIn, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Shown}}" />
+            </Grid>
+        </DockPanel>
+
+        <Border Background="{StaticResource Night}" Visibility="{Binding Locked, Converter={StaticResource Shown}}">
+            <StackPanel VerticalAlignment="Center">
+                <v:Orb Width="110" Height="110" Dim="True" />
+                <TextBlock Text="Hidden while Windows is locked" Style="{StaticResource Quiet}" HorizontalAlignment="Center" Margin="0,16,0,0" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

@@ -1,5 +1,11 @@
 # Phase status
 
+## 2026-12-29 · Windows desktop app
+
+[ADA for Windows](../apps/windows/README.md) is an always-on client that lives by the clock. It signs in to the existing server like the phone app and holds no assistant, database or model access of its own. Pages cover chat with live answers, quick ask, Today, Memory, Journal and Settings. Features the server has off are shown as off. Start with Windows is a setting and stays off until the owner turns it on. The earlier [voice client](../apps/desktop-voice/README.md) is unchanged.
+
+All 54 client tests pass. The packaged app was exercised against a separate synthetic server: sign-in, streaming, stop, retry, sources, tasks, focus, memory approval, journal save, outage recovery, lock clearing and sign-out. Not covered: sign-in to the owner's server, the Start with Windows entry on a real account, a delivered reminder, an actual Windows lock, a second PC, voice and accessibility tools beyond the automated window checks. No migration, server change or deployment.
+
 ## 2026-12-29 · Independent review of phases 33 to 50
 
 The [review](REVIEW-2026-12-29.md) compares the recorded checkpoints with the code, repeats the Python, PostgreSQL and web checks and lists suggestions. It found one daily-use defect. A long answer left the next prompt because its whole question and answer pair did not fit `ADA_PROMPT_BYTES`. This branch keeps the start and end of the newest answer instead. Stored answers, the limit, older turns and completed replay are unchanged. No checkpoint status changes. No phone, emulator, Google account, live ASU call, migration or running service was used.

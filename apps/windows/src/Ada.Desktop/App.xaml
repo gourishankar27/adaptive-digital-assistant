@@ -1,0 +1,15 @@
+<Application x:Class="Ada.Desktop.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="clr-namespace:Ada.Desktop.Views"
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Theme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <v:Shown x:Key="Shown" />
+            <v:Same x:Key="Same" />
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

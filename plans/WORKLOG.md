@@ -5601,3 +5601,11 @@ Checks: SQLite collected 2,039 cases at `66f99c8` with 1,168 passes, 861 skips a
 A first PostgreSQL attempt was discarded. Its disposable container had a 1 GB limit and disappeared during the run, so the cause was not recorded. The repeat used a 3 GB limit with `fsync` off. No native crash durability claim follows from it.
 
 Not run: browser tests, emulator, phone, live ASU, live Google, the PDF parser and local models. The running service, its databases, the installed APK, `main` and the stored settings were not changed.
+
+### 2026-12-29 — Windows desktop app
+
+Added `apps/windows`, a WPF client on .NET 10 with no third-party runtime packages, and `scripts/windows_test_server.py`, a loopback-only server with invented content, a scripted model and its own SQLite file. The renewal token is kept in Windows Credential Manager and is spent only after the server answers a health check. Previews and confirmations use the existing protocols.
+
+Running the real windows found faults the unit tests did not. Answer text and button labels took the wrong colors. Page buttons ignored assistive input. A reconnect could move a draft to another chat. A journal folder that the server refuses was reported as a change on another device. Every answer animated its own orb, and drawing through the graphics cards used about 380 MB. Software drawing and still orbs brought an untouched app by the clock to about 100 MB. The search for ADA failed on the host itself: Windows listed only the private IPv4 address, which times out there. The client now also tries the other addresses of that same connection, with the certificate still checked for the name.
+
+Checks: 54 client tests, a clean build with warnings as errors, Ruff on the new script, and 20 passes with 12 PostgreSQL skips across the release identity, release inventory, desktop voice and journal file tests. The full Python suite was not rerun because no server code changed. Lock and unlock were simulated with a session message to the test copy only. Startup registration is covered by unit tests with a stand-in list and was not written to the account. Separate finding, not changed here: `scripts/host-acl.ps1 -Action Protect` fails for a standard account when the folder is already protected, so repeating host setup on an existing folder needs a check.

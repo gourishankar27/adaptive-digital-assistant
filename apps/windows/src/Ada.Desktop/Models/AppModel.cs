@@ -1,0 +1,260 @@
+using System.Windows.Threading;
+using Ada.Client;
+using Ada.Desktop.Shell;
+
+namespace Ada.Desktop.Models;
+
+public enum Link { SignedOut, Connecting, Online, Offline }
+public enum Page { Chat, Today, Memory, Journal, Settings }
+
+/// <summary>The whole app's state, on the UI thread. Windows only show it.</summary>
+public sealed class AppModel : Observable
+{
+    private readonly PreferenceFile file;
+    private readonly string profile;
+    private readonly Dispatcher ui;
+    private readonly DispatcherTimer beat;
+    private AdaHttp? http;
+    private Link link = Link.SignedOut;
+    private Page page = Page.Chat;
+    private bool busy, locked, checking;
+    private string notice = "";
+    private HashSet<Guid> announced = [];
+    private bool remindersPrimed;
+
+    public AppModel(PreferenceFile file, string profile, Startup startup)
+    {
+        this.file = file;
+        this.profile = profile;
+        ui = Dispatcher.CurrentDispatcher;
+        Preferences = file.Load();
+        SignIn = new SignInModel(this);
+        Chat = new ChatModel(this);
+        Today = new TodayModel(this);
+        Memory = new MemoryModel(this);
+        Journal = new JournalModel(this);
+        Settings = new SettingsModel(this, startup);
+        beat = new DispatcherTimer(TimeSpan.FromSeconds(30), DispatcherPriority.Background, async (_, _) => await BeatAsync(), ui);
+        beat.Stop();
+        Go = new Command(p => { if (p is Page next) Page = next; return Task.CompletedTask; });
+        DismissNotice = new Command(() => Notice = "");
+        TryAgain = new Command(BeatAsync);
+    }
+
+    public SignInModel SignIn { get; }
+    public ChatModel Chat { get; }
+    public TodayModel Today { get; }
+    public MemoryModel Memory { get; }
+    public JournalModel Journal { get; }
+    public SettingsModel Settings { get; }
+    public Command Go { get; }
+    public Command DismissNotice { get; }
+    public Command TryAgain { get; }
+    public Preferences Preferences { get; private set; }
+    public ServerAddress? Server { get; private set; }
+    public AdaApi? Api { get; private set; }
+
+    /// <summary>General wording only: title, text, and where a click goes.</summary>
+    public event Action<string, string, Page>? Announce;
+
+    public Link Link
+    {
+        get => link;
+        private set => Set(ref link, value, also: [nameof(LinkText), nameof(IsSignedIn), nameof(NeedsSignIn), nameof(IsOffline)]);
+    }
+    public string LinkText => link switch
+    {
+        Link.Online => "Ready",
+        Link.Offline => "Can't reach ADA",
+        Link.Connecting => "Connecting",
+        _ => "Signed out",
+    };
+    /// <summary>Signed in, or holding a sign-in that will continue once ADA answers.</summary>
+    public bool IsSignedIn => link is Link.Online || (link is Link.Offline or Link.Connecting && !NeedsSignIn);
+    public bool NeedsSignIn => link is Link.SignedOut;
+    public bool IsOffline => link == Link.Offline;
+    public bool Busy { get => busy; set => Set(ref busy, value); }
+    public bool Locked { get => locked; private set => Set(ref locked, value); }
+    public string Notice { get => notice; set => Set(ref notice, value, also: [nameof(HasNotice)]); }
+    public bool HasNotice => notice.Length > 0;
+    public string OwnerName => Api?.Session.Owner?.Name ?? "";
+
+    public Page Page
+    {
+        get => page;
+        set
+        {
+            if (!Set(ref page, value)) return;
+            Notice = ""; // It belonged to the page being left.
+            _ = LoadPageAsync();
+        }
+    }
+
+    public void Update(Func<Preferences, Preferences> change)
+    {
+        Preferences = change(Preferences);
+        file.Save(Preferences);
+        Raise(nameof(Preferences));
+    }
+
+    public async Task StartAsync()
+    {
+        beat.Start();
+        if (!ServerAddress.TryParse(Preferences.Server, out var address, out _))
+        {
+            await SignIn.FindAsync();
+            return;
+        }
+        Use(address);
+        SignIn.Address = address.Text;
+        if (Api!.Session.HasSavedSignIn)
+        {
+            Link = Link.Connecting;
+            await BeatAsync();
+        }
+    }
+
+    public async Task SignInAsync(ServerAddress address, string username, string password)
+    {
+        Use(address);
+        await Api!.Session.SignInAsync(username, password);
+        Update(p => p with { Server = address.Text });
+        await ArriveAsync();
+    }
+
+    public async Task SignOutAsync()
+    {
+        Clear();
+        if (Api is not null) await Api.Session.SignOutAsync();
+        Link = Link.SignedOut;
+    }
+
+    /// <summary>Runs one action against ADA and turns failures into a short notice.</summary>
+    public async Task<bool> TryAsync(Func<AdaApi, Task> action, Action<AdaException>? failed = null)
+    {
+        if (Api is not { } api) return false;
+        try
+        {
+            await action(api);
+            if (Link == Link.Offline) Link = Link.Online;
+            return true;
+        }
+        catch (OperationCanceledException) { return false; }
+        catch (AdaException error)
+        {
+            Failed(error);
+            if (failed is not null) failed(error);
+            else if (error.Failure != Failure.SignedOut) Notice = error.Friendly;
+            return false;
+        }
+    }
+
+    public void Failed(AdaException error)
+    {
+        if (error.Failure == Failure.Offline && Link == Link.Online) Link = Link.Offline;
+        if (error.Failure == Failure.SignedOut && Api?.Session.State != SessionState.SignedIn) Leave();
+    }
+
+    /// <summary>Windows was locked: private text leaves the screen and memory until it is unlocked.</summary>
+    public async Task LockAsync(bool on)
+    {
+        if (Locked == on) return;
+        Locked = on;
+        if (on) Clear();
+        else if (Link is Link.Online or Link.Offline) await BeatAsync(arriving: true);
+    }
+
+    public Task BeatAsync() => BeatAsync(false);
+
+    private async Task BeatAsync(bool arriving)
+    {
+        if (checking || Locked || Api is not { } api || Link == Link.SignedOut) return;
+        checking = true;
+        try
+        {
+            if (!await api.IsReadyAsync())
+            {
+                Link = Link.Offline;
+                return;
+            }
+            if (api.Session.State != SessionState.SignedIn)
+            {
+                await api.Session.ResumeAsync();
+                arriving = true;
+            }
+            arriving |= Link != Link.Online;
+            Link = Link.Online;
+            if (arriving) await ArriveAsync();
+            await RemindersAsync(api);
+        }
+        catch (AdaException error) when (error.Failure == Failure.SignedOut) { Leave(); }
+        catch (AdaException) { Link = Link.Offline; }
+        finally { checking = false; }
+    }
+
+    private async Task RemindersAsync(AdaApi api)
+    {
+        if (!api.Session.Capabilities.HasReminders) return;
+        var policy = await api.ReminderPolicyAsync();
+        if (policy is not { Enabled: true, GloballyEnabled: true }) return;
+        var due = (await api.RemindersAsync()).Where(TodayModel.IsWaiting).ToList();
+        var fresh = due.Any(item => !announced.Contains(item.Id));
+        announced = [.. due.Select(item => item.Id)];
+        // Reminders that were already waiting when the app started are on the Today page, not announced.
+        if (fresh && remindersPrimed) Tell("ADA reminder", "You have a reminder waiting.", Page.Today);
+        remindersPrimed = true;
+        if (fresh && Page == Page.Today) await Today.LoadAsync();
+    }
+
+    /// <summary>Raises a Windows notice unless the owner switched them off.</summary>
+    public void Tell(string title, string text, Page where)
+    {
+        if (Preferences.Notify && !Locked) Announce?.Invoke(title, text, where);
+    }
+
+    private void Use(ServerAddress address)
+    {
+        if (Server == address && Api is not null) return;
+        http?.Dispose();
+        http = new AdaHttp(address);
+        Server = address;
+        Api = new AdaApi(http, new Session(http, new CredentialVault(address, profile)));
+        Raise(nameof(Server));
+    }
+
+    private async Task ArriveAsync()
+    {
+        Link = Link.Online;
+        Notice = "";
+        Raise(nameof(OwnerName));
+        Settings.Refresh();
+        await Chat.LoadAsync();
+        await LoadPageAsync();
+    }
+
+    private void Leave()
+    {
+        Clear();
+        SignIn.Problem = "You were signed out. Sign in again to continue.";
+        Link = Link.SignedOut;
+    }
+
+    private void Clear()
+    {
+        announced = [];
+        remindersPrimed = false;
+        Notice = "";
+        Chat.Clear();
+        Today.Clear();
+        Memory.Clear();
+        Journal.Clear();
+    }
+
+    private Task LoadPageAsync() => Link != Link.Online || Locked ? Task.CompletedTask : Page switch
+    {
+        Page.Today => Today.LoadAsync(),
+        Page.Memory => Memory.LoadAsync(),
+        Page.Journal => Journal.LoadAsync(),
+        _ => Task.CompletedTask,
+    };
+}

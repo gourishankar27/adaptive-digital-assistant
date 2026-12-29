@@ -1,0 +1,80 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Globalization;
+using System.Windows.Data;
+using Ada.Client;
+
+namespace Ada.Desktop.Models;
+
+public sealed record MemoryRow(string Subject, string Predicate, string Value, string Kind, string Detail, string Quote);
+public sealed record SuggestionRow(Proposal Item, string Subject, string Predicate, string Value, string Kind, string Conflict)
+{
+    public bool CanAccept => Conflict.Length == 0;
+    public bool HasConflict => !CanAccept;
+}
+
+/// <summary>What ADA remembers, and what it would like to remember. Nothing is saved without approval.</summary>
+public sealed class MemoryModel : SpacePage
+{
+    private string search = "";
+
+    public MemoryModel(AppModel app) : base(app)
+    {
+        Visible = CollectionViewSource.GetDefaultView(Facts);
+        Visible.Filter = item => search.Length == 0 || item is MemoryRow row &&
+            $"{row.Subject} {row.Predicate} {row.Value}".Contains(search, StringComparison.CurrentCultureIgnoreCase);
+        Accept = new Command(row => row is SuggestionRow s ? ReviewAsync(s, true) : Task.CompletedTask, row => row is SuggestionRow { CanAccept: true });
+        Reject = new Command(row => row is SuggestionRow s ? ReviewAsync(s, false) : Task.CompletedTask);
+    }
+
+    public ObservableCollection<MemoryRow> Facts { get; } = [];
+    public ObservableCollection<SuggestionRow> Suggestions { get; } = [];
+    public ICollectionView Visible { get; }
+    public Command Accept { get; }
+    public Command Reject { get; }
+    public string Search { get => search; set { if (Set(ref search, value)) { Visible.Refresh(); Raise(nameof(IsEmpty)); } } }
+    public bool HasSuggestions => Suggestions.Count > 0;
+    public bool IsEmpty => Visible.IsEmpty && !Loading;
+    public string Count => Facts.Count == 1 ? "1 memory" : $"{Facts.Count} memories";
+
+    protected override async Task FillAsync(AdaApi api, Func<bool> current)
+    {
+        var facts = await GatherAsync(id => api.ClaimsAsync(id));
+        var waiting = await GatherAsync(id => api.SuggestionsAsync(id));
+        if (!current()) return;
+        Facts.Clear();
+        foreach (var c in facts.Where(c => c.Status == "active").OrderByDescending(c => c.CreatedAt))
+            Facts.Add(new MemoryRow(c.Subject, c.Predicate, c.Value, Label(c.Kind),
+                Words.Day(c.CreatedAt) + (ShowsNames ? "  ·  " + NameOf(c.ScopeId) : ""), c.Evidence.Quote));
+        Suggestions.Clear();
+        foreach (var p in waiting.Where(p => p.Status == "pending"))
+            Suggestions.Add(new SuggestionRow(p, p.Subject, p.Predicate, p.Value, Label(p.Kind),
+                p.Conflicts.Count > 0 ? $"ADA already remembers “{p.Conflicts[0].Value}”. Compare them in the phone app." : ""));
+        Refresh();
+    }
+
+    private static string Label(string kind) => CultureInfo.CurrentCulture.TextInfo.ToTitleCase(kind);
+
+    private async Task ReviewAsync(SuggestionRow row, bool accept)
+    {
+        if (await App.TryAsync(api => api.ReviewAsync(row.Item, accept))) Suggestions.Remove(row);
+        Refresh();
+        await LoadAsync();
+    }
+
+    private void Refresh()
+    {
+        Raise(nameof(HasSuggestions));
+        Raise(nameof(IsEmpty));
+        Raise(nameof(Count));
+    }
+
+    public override void Clear()
+    {
+        base.Clear();
+        Facts.Clear();
+        Suggestions.Clear();
+        Search = "";
+        Refresh();
+    }
+}

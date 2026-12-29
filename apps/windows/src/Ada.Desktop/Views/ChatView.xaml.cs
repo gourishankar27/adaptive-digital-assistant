@@ -1,0 +1,76 @@
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using Ada.Desktop.Models;
+
+namespace Ada.Desktop.Views;
+
+/// <summary>The conversation, used by both the main window and the quick panel.</summary>
+public partial class ChatView : UserControl
+{
+    private bool follow = true;
+
+    public ChatView()
+    {
+        InitializeComponent();
+        DataContextChanged += (_, e) =>
+        {
+            if (e.OldValue is ChatModel old) old.Grew -= Down;
+            if (e.NewValue is ChatModel chat) chat.Grew += Down;
+        };
+        IsVisibleChanged += (_, e) => { if (e.NewValue is true) Down(true); };
+        // The Stop button needs the app's busy state, which lives one level above the chat.
+        SetBinding(TagProperty, new System.Windows.Data.Binding("DataContext")
+        {
+            RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(Window), 1),
+        });
+    }
+
+    /// <summary>Tighter spacing for the quick panel.</summary>
+    public bool Compact
+    {
+        set
+        {
+            if (!value) return;
+            Header.Visibility = Visibility.Collapsed;
+            Scroll.Padding = new Thickness(18, 12, 10, 4);
+            ComposerFrame.Margin = new Thickness(14, 0, 14, 14);
+            BigOrb.Width = BigOrb.Height = 92;
+            SpaceLabel.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    public void FocusComposer()
+    {
+        Composer.Focus();
+        Composer.CaretIndex = Composer.Text.Length;
+    }
+
+    private void Down(bool force)
+    {
+        if (!force && !follow) return;
+        follow = true;
+        Dispatcher.BeginInvoke(Scroll.ScrollToEnd, System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    private void OnScroll(object sender, ScrollChangedEventArgs e)
+    {
+        // Reading earlier text pauses following. Returning to the end resumes it.
+        if (e.ExtentHeightChange == 0 && e.ViewportHeightChange == 0) follow = Scroll.VerticalOffset >= Scroll.ScrollableHeight - 40;
+    }
+
+    private void OnKey(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || e.ImeProcessedKey != Key.None || (Keyboard.Modifiers & ModifierKeys.Shift) != 0) return;
+        e.Handled = true;
+        if (DataContext is ChatModel chat && chat.Send.CanExecute(null)) chat.Send.Execute(null);
+    }
+
+    private void Copy(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not MessageRow row) return;
+        try { Clipboard.SetDataObject(row.Text, true); }
+        catch (COMException) { /* Another app is holding the clipboard. */ }
+    }
+}
