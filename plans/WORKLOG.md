@@ -5387,3 +5387,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Missing capability reproduced. Ten Python passes with nine skips, then three additional passes with two skips for the scheduled exception, desktop client and hidden Tk. Real HTTP cross-session hold and release passed. Seven JVM passes, Ruff and generated web contracts clean.
 - No actual foreground monitoring, phone audio or operating-system policy changes during validation. Two silent synthetic samples only. End-of-phase checks follow the excluded study boundary.
 - Next checkpoint — 44 D.
+
+### 2026-12-29 — Phase 44 D — Keep the background silence study excluded
+
+- The optional monitoring study remains excluded per CODEX-RUN. No microphone sampling or trigger added.
+- No endpoint, model, permission or history record. Verified no manifest diff and no new ambient sampling code in the phase.
+- All eight Python groups ran, balanced by prior file timings without changing collection. PostgreSQL, PDF and real provider checks skipped where unavailable. Both debug profiles built, JVM tests and lint passed. Web suite green except browser preflight. No prior private identifiers matched.
+- No device sampling. Database and emulator gates unchanged. Tests 24–26 apply only to A through C.
+- Next checkpoint — 45 A.

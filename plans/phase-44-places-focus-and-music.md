@@ -72,3 +72,7 @@ Keep arrival_id as a fresh phone-only UUID. An arrival remains a local foregroun
 Focus is independently advertised by outreach_focus when ADA_OUTREACH_FOCUS and outreach are enabled. The optional allow_due boolean permits only a generic notice for scheduled reminders, subject to every existing notification and privacy gate. Never bypass focus with speech. Panel adds focus_until (epoch ms, 0 inactive) and focus_due. An explicit change increments the owner mode revision and invalidates old delivery leases. Keep an active hold through ordinary mode edits and through loss of the feature flag until expiry. The release summary uses the existing bounded inbox. Local Windows category sampling needs a separate explicit toggle and ends on lock. Play-from-search is restricted to an internal in-app fixture handoff and two synthetic titles.
 
 The Panel field focus_suggestion is true only for an eligible work-category offer while outreach is active outside quiet hours. Desktop category sampling is separately opt-in, visible-session only, every five seconds, with a new ten-minute continuity requirement after a gap. It cannot activate focus.
+
+### Implementation boundary · D
+
+Excluded by CODEX-RUN.md. No study enrollment, silence trigger, sound model, background sampling, added microphone permission or notification path. There is no phone test to activate this feature. The earlier study description is historical planning only.

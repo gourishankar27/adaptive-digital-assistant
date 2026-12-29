@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 44 D · not built by design
+
+The optional monitoring study remains excluded per CODEX-RUN. No microphone sampling or trigger added.
+Full Python 1040 passed, 795 skipped. Ruff and format clean. Both Android profiles 420 passed with lint and APK builds. Web 73 passed, types lint build contracts clean. No activation or owner action. Dedicated PostgreSQL and browser unavailable. Emulator gate denied.
+
 ## 2026-12-29 · Phase 44 C · built, phone test pending
 
 Focus has a shared end time, waiting list and release summary. Only a separately chosen due-reminder notice can qualify during a hold. A local desktop opt-in can suggest focus. Android offers explicit activity choices and a local title-only player handoff.
