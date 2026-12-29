@@ -53,7 +53,7 @@ class BedtimeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
     val s by ctrl.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.medium),
         verticalArrangement=Arrangement.spacedBy(AdaSpacing.small)){
-        AdaSectionHeading("Bedtime")
+        FeatureHeading(Feature.Night, "Bedtime")
         Text("Private screen only. One exchange, no chat history or scheduled follow-up.")
         s.notice?.let{Text(it)}
         val id=s.area

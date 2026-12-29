@@ -47,7 +47,7 @@ class DebateController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
     val s by ctrl.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.medium),
         verticalArrangement=Arrangement.spacedBy(AdaSpacing.small)){
-        AdaSectionHeading("Challenge one decision")
+        FeatureHeading(Feature.Debate, "Challenge one decision")
         if(row==null)Text("Open the conversation you want to use first.")
         else key(row.id,s.generation){
             var decision by remember{mutableStateOf("")}

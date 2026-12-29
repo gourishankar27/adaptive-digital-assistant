@@ -82,7 +82,7 @@ class StudyController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
     val s by ctrl.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.medium),
         verticalArrangement=Arrangement.spacedBy(AdaSpacing.small)){
-        AdaSectionHeading("Study and practice")
+        FeatureHeading(Feature.Study, "Study and practice")
         scopes.forEach{area->AdaTextButton({ctrl.open(area.id)},enabled=!s.busy){Text(area.name)}}
         if(s.failed)Text("Unconfirmed. Reopen and check for a changed source or access.")
         s.a?.let{a->

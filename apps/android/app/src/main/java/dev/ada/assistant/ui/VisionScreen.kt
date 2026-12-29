@@ -204,7 +204,7 @@ private fun reduceImage(input:ImageProxy):PreviewRGB{
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.medium),
         verticalArrangement=Arrangement.spacedBy(AdaSpacing.small)){
-        AdaSectionHeading("One frame")
+        FeatureHeading(Feature.Camera, "One frame")
         Text(if(processor=="asu") "ASU receives the reviewed frame and question for native vision. Check its answer for errors. No gallery copy."
             else "Review before sending. Pixel measurements only. No object or text recognition. No gallery copy.")
         Text(s.notice?:notice)

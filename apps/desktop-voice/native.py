@@ -2,8 +2,12 @@
 
 import ctypes as ct
 import hashlib
+import ipaddress
+import json
+import subprocess
 import time
 from ctypes import wintypes as win
+from pathlib import Path
 
 PTR = ct.c_void_p
 DWORD = win.DWORD
@@ -106,6 +110,66 @@ class Icon(ct.Structure):
     ]
 
 
+def local_tailnet():
+    """Offer only our own HTTPS origin when Serve routes it to the ADA loopback proxy."""
+    exe = Path("C:/Program Files/Tailscale/tailscale.exe")
+
+    def query(*args):
+        return json.loads(
+            subprocess.run(
+                [str(exe), *args, "--json"],
+                check=True,
+                capture_output=True,
+                timeout=4,
+                creationflags=subprocess.CREATE_NO_WINDOW,
+            ).stdout
+        )
+
+    try:
+        server = query("status")["Self"]
+        if not server["Online"]:
+            return None
+        dns = server["DNSName"].rstrip(".").lower()
+        serving = query("serve", "status")
+        target = serving["Web"][dns + ":443"]["Handlers"]["/"]["Proxy"]
+        if (
+            not dns.endswith(".ts.net")
+            or target != "http://127.0.0.1:18764"
+            or any((serving.get("AllowFunnel") or {}).values())
+        ):
+            return None
+        ips = [ipaddress.ip_address(addr) for addr in server["TailscaleIPs"]]
+        address = next((addr for addr in ips if addr.version == 6 and addr.is_private), None)
+        return "https://" + dns, str(address) if address else None
+    except (OSError, ValueError, subprocess.SubprocessError, KeyError, TypeError, AttributeError):
+        return None
+
+
+class Instance:
+    """A second launch can request Open. It carries no identity or commands."""
+
+    def __enter__(self):
+        self.api = ct.WinDLL("kernel32", use_last_error=True)
+        self.api.CreateEventW.restype = PTR
+        self.api.CreateEventW.argtypes = [PTR, win.BOOL, win.BOOL, STRING]
+        ct.set_last_error(0)
+        self.handle = PTR(
+            self.api.CreateEventW(None, False, False, r"Local\ADA.OwnerWindow.Activate.v1")
+        )
+        self.primary = ct.get_last_error() != 183  # ERROR_ALREADY_EXISTS
+        if not self.handle:
+            raise OSError("Desktop activation unavailable")
+        if not self.primary:
+            self.api.SetEvent(self.handle)
+        return self
+
+    def requested(self):
+        return self.api.WaitForSingleObject(self.handle, 0) == 0
+
+    def __exit__(self, *_):
+        self.api.CloseHandle(self.handle)
+
+
 class Tray:
     def __init__(self, root, events):
         self.api = api = ct.windll.user32
@@ -117,7 +181,12 @@ class Tray:
             raise OSError("Protected desktop is unavailable")
         prototype = ct.WINFUNCTYPE(ct.c_ssize_t, PTR, win.UINT, ct.c_size_t, ct.c_ssize_t)
 
+        taskbar = api.RegisterWindowMessageW("TaskbarCreated")
+
         def receive(hwnd, msg, w, result):
+            if taskbar and msg == taskbar:
+                events.put("restore-tray")
+                return 0
             if msg == 0x8052:
                 if result == 0x202:
                     events.put("open")
@@ -135,13 +204,15 @@ class Tray:
         if not self.old:
             raise OSError("Window not available")
         self.registered = ct.windll.wtsapi32.WTSRegisterSessionNotification(self.hwnd, 0)
+        api.SendMessageW.restype = PTR
+        small = api.SendMessageW(self.hwnd, 0x007F, 0, 0)  # WM_GETICON, ICON_SMALL
         self.icon = Icon(
             size=ct.sizeof(Icon),
             window=self.hwnd,
             ident=1,
             flags=7,
             message=0x8052,
-            icon=api.LoadIconW(None, PTR(32512)),
+            icon=small or api.LoadIconW(None, PTR(32512)),
             tip="ADA · paused",
         )
         if not self.notify(0):
@@ -151,9 +222,14 @@ class Tray:
     def notify(self, which):
         return ct.windll.shell32.Shell_NotifyIconW(which, ct.byref(self.icon))
 
+    def restore(self):
+        if not self.notify(0):
+            self.notify(1)
+
     def label(self, text):
         self.icon.tip = "ADA · " + text[:110]
-        self.notify(1)
+        if not self.notify(1):
+            self.restore()
 
     def close(self):
         self.notify(2)

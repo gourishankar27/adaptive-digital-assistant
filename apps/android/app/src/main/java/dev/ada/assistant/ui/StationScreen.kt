@@ -125,7 +125,7 @@ class StationController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.medium),
         verticalArrangement=Arrangement.spacedBy(AdaSpacing.small)){
-        AdaSectionHeading("Windows actions")
+        FeatureHeading(Feature.Windows, "Windows actions")
         Text("Choose Desktop in the signed-in Windows app first. Results here are temporary and cannot issue commands.")
         scopes.forEach {area->AdaTextButton({ctrl.open(area.id)},enabled=!s.busy){Text("Check · "+area.name)}}
         s.notice?.let{Text(it)}

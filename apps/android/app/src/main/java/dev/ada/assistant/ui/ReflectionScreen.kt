@@ -21,7 +21,7 @@ import java.util.UUID
     discard?.let { row -> AdaConfirmation("Discard this draft?", "The original sources remain saved. Use explicit content deletion to erase evidence.", "Discard", { discard = null }, { controller.action(row, "dismiss"); discard = null }, "reflection-discard") }
     LazyColumn(Modifier.fillMaxSize().testTag("reflection-screen"), contentPadding = PaddingValues(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium)) {
         item {
-            AdaSectionHeading("While you were away")
+            FeatureHeading(Feature.Reflection, "While you were away")
             Text("Optional local drafts from selected material. Review sources and uncertainty before relying on them. These jobs do not learn model weights or accept facts.")
             s.notice?.let { AdaNotice(it) }
             if (s.busy) AdaLoading("Checking reflection")

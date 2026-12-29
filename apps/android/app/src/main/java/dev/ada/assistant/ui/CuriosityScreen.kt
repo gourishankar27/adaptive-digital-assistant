@@ -18,7 +18,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
     var topic by remember { mutableStateOf("interests") }
     var selected by remember { mutableStateOf<SourceVersionDto?>(null) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
-        AdaSectionHeading("Questions & curiosity")
+        FeatureHeading(Feature.Curiosity, "Questions & curiosity")
         Text("Optional conversation starters. Answering does not save a fact or build a hidden profile. Supported servers offer timed delivery separately under Reminders & inbox. Background push is off.")
         s.notice?.let { AdaNotice(it, Modifier.testTag("curiosity-notice")) }
         if (s.busy) AdaLoading("Checking questions and settings")

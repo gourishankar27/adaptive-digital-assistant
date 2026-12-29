@@ -56,6 +56,18 @@ def create(h):
     return c, app, vault, calls
 
 
+def test_tray_local_route_preserves_server_identity_and_validation():
+    c = desktop()
+    endpoint = ("https://owner.example.test", "fd00::1")
+    transport = c.Https(endpoint[0], local_endpoint=endpoint)
+    assert transport.local_ip == endpoint[1]
+    conn = transport.connection()
+    assert conn.host == "owner.example.test" and conn._context.check_hostname
+    assert c.Https("https://another.example.test", local_endpoint=endpoint).local_ip is None
+    assert c.Https(endpoint[0] + ":8443", local_endpoint=endpoint).local_ip is None
+    assert c.Https(endpoint[0]).local_ip is None
+
+
 def test_https_session_only_and_locked_controls():
     c = desktop()
     for address in (
@@ -277,12 +289,23 @@ def test_window_typing_and_tray_without_real_windows_apis(monkeypatch):
     root = tk.Tk()
     root.withdraw()
     window = module.Window(root, None, False)
+    assert len(window.tabs.tabs()) == 5
+    window.password.insert(0, "unsent synthetic login")
+    window.toggle_account(False)
+    assert not window.password.get() and not window.account.winfo_manager()
+    window.toggle_account(True)
+    assert window.account.winfo_manager()
+    window.password.insert(0, "hidden synthetic login")
+    window.hide()
+    assert root.state() == "withdrawn" and not window.password.get()
+    assert window.active
     window.input.insert("1.0", "Synthetic text")
     window.listen(False)
     assert "Select" in window.state.get()
     window.events.put("lock")
     window.tick()
     assert window.text() == "" and window.tray.text == "paused"
+    assert window.account.winfo_manager() and root.state() == "withdrawn"
     window.quit()
     assert window.tray.closed
 

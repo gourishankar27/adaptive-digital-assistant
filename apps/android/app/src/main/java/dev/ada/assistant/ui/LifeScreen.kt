@@ -273,7 +273,7 @@ class LifeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
     val s by ctrl.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.medium),
         verticalArrangement=Arrangement.spacedBy(AdaSpacing.small)){
-        AdaSectionHeading("My history and people")
+        FeatureHeading(Feature.Life, "My history and people")
         scopes.forEach{area->AdaTextButton({ctrl.open(area.id)},enabled=!s.busy){Text(area.name)}}
         s.notice?.let{Text(it)}
         if(s.busy)LinearProgressIndicator()

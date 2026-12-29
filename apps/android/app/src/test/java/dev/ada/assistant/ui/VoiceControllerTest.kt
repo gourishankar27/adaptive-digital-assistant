@@ -1,9 +1,11 @@
 package dev.ada.assistant.ui
 
 import dev.ada.assistant.data.*
+import dev.ada.assistant.audio.*
 import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.*
 import kotlinx.coroutines.withContext
 import org.junit.Assert.*
@@ -57,6 +59,74 @@ private class Player : SpeechPlayback {
 }
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class VoiceControllerTest {
+    private class LocalPack(override var installed: Boolean): LocalSpeechRuntime {
+        override val available = true
+        override val modelDigest = "a".repeat(64)
+        override fun install() { installed=true }
+        override fun remove() { installed=false }
+        override fun recognizer(): StreamingSpeechDecoder = error("mic must not start on install")
+        override fun wakeDetector(): WakeWordDecoder = error("no automatic wake")
+        override fun synthesizer(): LocalVoiceSynthesizer = error("no automatic playback")
+    }
+
+    @Test fun installedEnglishCaptureSurvivesNaturalPausesAndReattachment() = runTest {
+        val pack = LocalPack(true)
+        val local = Recorder(true)
+        val short = Recorder()
+        val c = VoiceController(VoiceReviewApi(),VoiceReviewStore(),this,{}, {testScheduler.currentTime})
+        c.attachRuntime(pack)
+        fun attach() = c.attachAudio(SelectableCapture(short,local,pack),Player())
+        attach()
+        c.setVerifiedSession(voiceConnection, voiceOwner, voiceFeatures.copy(long_voice_input=LONG_VOICE_PROTOCOL))
+        c.context(voiceConversation,true,false)
+        runCurrent()
+        assertTrue(c.state.value.longFormEnabled)
+        assertEquals(0,local.starts)
+        assertTrue(c.requestRecording())
+        c.permissionResult(true)
+        val mic = requireNotNull(local.callback)
+        mic.ready()
+        mic.partial("I was thinking")
+        advanceTimeBy(15_000)
+        mic.partial("I was thinking about a project")
+        assertEquals(VoicePhase.Recording,c.state.value.phase)
+        assertEquals(0,short.starts)
+        assertEquals(0,local.stops)
+        c.stopCapture()
+        assertEquals(1,local.stops)
+        c.discard()
+        c.longForm(false)
+        attach()
+        assertFalse(c.state.value.longFormEnabled)
+        c.longForm(true)
+        attach()
+        assertTrue(c.state.value.longFormEnabled)
+        c.reset()
+    }
+
+    @Test fun installSelectsLongOnlyWhenBothEndsSupportIt() = runTest {
+        for (supported in listOf(false,true)) {
+            val pack = LocalPack(false)
+            val c = VoiceController(VoiceReviewApi(),VoiceReviewStore(),this,{}, {testScheduler.currentTime})
+            c.attachRuntime(pack)
+            c.attachAudio(SelectableCapture(Recorder(),Recorder(true),pack),Player())
+            c.setVerifiedSession(voiceConnection,voiceOwner,voiceFeatures.copy(
+                long_voice_input=if(supported) LONG_VOICE_PROTOCOL else "unsupported"))
+            c.context(voiceConversation,true,false)
+            runCurrent()
+            assertFalse(c.state.value.longFormEnabled)
+            c.installModels()
+            assertFalse(c.requestRecording())
+            run {
+                c.state.first { !it.modelWork }
+            }
+            assertTrue(c.state.value.localModelsInstalled)
+            assertEquals(supported,c.state.value.longFormEnabled)
+            assertFalse(c.captureActive)
+            c.reset()
+        }
+    }
+
     @Test fun identityNeedsCapabilityAndKeepsAnExplicitVoiceSelection() {
         val previous = voiceFeatures.copy(identity_prompt_version = null)
         val ready = previous.copy(identity_prompt_version = "ada-baseline-v6")
@@ -134,6 +204,14 @@ class VoiceControllerTest {
         assertEquals("Current generated result", store.draft!!.reviewedText)
         c.reset()
     }
+    @Test fun onlyAnActiveContinuousTurnKeepsTheChatAwake() {
+        for (phase in VoicePhase.entries) {
+            val state = VoiceState(phase = phase)
+            assertFalse(state.keepScreenOn)
+            assertEquals(phase == VoicePhase.Recording, state.copy(longFormEnabled = true).keepScreenOn)
+        }
+    }
+
     @Test fun blockedTapExplainsWhyRecordingCannotStart() = runTest {
         val (c, _, store, input) = ready()
         assertTrue(c.requestRecording()); c.permissionResult(true); input.callback!!.ready()

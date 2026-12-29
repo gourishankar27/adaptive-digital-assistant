@@ -19,7 +19,11 @@ android {
             "Validation builds must use a separate dev.ada.validation.* application ID"
         }
         applicationId = validationId ?: "dev.ada.assistant"
-        manifestPlaceholders["adaAppLabel"] = if (validationId == null) "ADA" else "ADA validation"
+        manifestPlaceholders["adaAppLabel"] = when (validationId) {
+            null -> "ADA"
+            "dev.ada.validation.studio" -> "ADA Preview"
+            else -> "ADA validation"
+        }
         minSdk = 26
         targetSdk = 36
         versionCode = 28

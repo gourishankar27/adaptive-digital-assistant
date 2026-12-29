@@ -3,6 +3,13 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class WakeProfileTest {
+    @Test fun shortTimingOnlyDefaultsInTheStudioPreview() {
+        assertEquals(WakeProfile.Short,WakeProfile.initial(true,"dev.ada.validation.studio.debug"))
+        assertEquals(WakeProfile.Baseline,WakeProfile.initial(false,"dev.ada.validation.studio.debug"))
+        assertEquals(WakeProfile.Baseline,WakeProfile.initial(true,"dev.ada.assistant.debug"))
+        assertEquals(WakeProfile.Baseline,WakeProfile.initial(true,"dev.ada.validation.privatevoice.debug"))
+    }
+
     @Test fun trialCannotChangeOrdinaryDetector() {
         val test="dev.ada.validation.fixture.debug"
         val base=WakeProfile.Baseline

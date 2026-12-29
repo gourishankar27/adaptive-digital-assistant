@@ -342,7 +342,8 @@ private fun MemoryChoice(selected: Boolean, label: String, modifier: Modifier = 
 
 @Composable
 private fun MemoryHeading(title: String, text: String) {
-    AdaSectionHeading(title, text)
+    FeatureHeading(Feature.Memory,title)
+    Text(text,style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable

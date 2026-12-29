@@ -33,7 +33,7 @@ import java.util.UUID
     forget?.let { op -> AdaConfirmation("Discard this recovery record?", "This removes only the local record. A saved task, question or reminder may still exist on the server. Check its result first.", "Discard local record", { forget=null }, { controller.forget(op); forget=null }, "work-forget") }
     LazyColumn(Modifier.fillMaxSize().testTag("work-screen"), contentPadding = PaddingValues(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium)) {
         item {
-            AdaSectionHeading("Projects & next actions")
+            FeatureHeading(Feature.Goals, "Projects & next actions")
             Text("Your explicit goals and tasks. Due dates never imply completion or a scheduled reminder. Briefs show current work; saved chat answers remain unchanged.")
             s.notice?.let { AdaNotice(it,Modifier.testTag("work-notice")) }
             if (s.busy) AdaLoading("Checking work")

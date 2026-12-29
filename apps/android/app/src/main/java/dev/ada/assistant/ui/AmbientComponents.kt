@@ -60,9 +60,9 @@ fun AdaBackground(modifier: Modifier = Modifier, quiet: Boolean = false, content
     val colors = MaterialTheme.colorScheme
     val visuals = LocalAdaVisuals.current
     Box(modifier.fillMaxSize().background(colors.background).drawBehind {
-        val strength = if (quiet) .045f else .10f
+        val strength = if (quiet) .105f else .16f
         drawRect(Brush.radialGradient(listOf(colors.primary.copy(alpha = strength), Color.Transparent), center = Offset(size.width * .1f, 0f), radius = size.maxDimension * .8f))
-        if (!quiet) drawRect(Brush.radialGradient(listOf(visuals.listening.copy(alpha = .035f), Color.Transparent), center = Offset(size.width, size.height * .55f), radius = size.maxDimension * .65f))
+        drawRect(Brush.radialGradient(listOf(visuals.listening.copy(alpha = if(quiet) .027f else .055f), Color.Transparent), center = Offset(size.width, size.height * .55f), radius = size.maxDimension * .65f))
     }, content = content)
 }
 
@@ -162,9 +162,11 @@ fun AdaPresenceHeading(title: String, explanation: String, state: AdaPresenceSta
 @Composable
 fun AdaMessageSurface(user: Boolean, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.fillMaxWidth(), horizontalAlignment = if (user) Alignment.End else Alignment.Start) {
-        Surface(Modifier.widthIn(max = AdaLayout.reading).fillMaxWidth(if (user) .94f else 1f),
-            shape = MaterialTheme.shapes.medium,
-            color = if (user) MaterialTheme.colorScheme.primaryContainer.copy(alpha = .65f) else Color.Transparent,
+        Surface(Modifier.widthIn(max = AdaLayout.reading).fillMaxWidth(if (user) .90f else 1f),
+            shape = if (user) androidx.compose.foundation.shape.RoundedCornerShape(24.dp,24.dp,6.dp,24.dp)
+                else MaterialTheme.shapes.medium,
+            border = if (user) BorderStroke(1.dp,MaterialTheme.colorScheme.primary.copy(.17f)) else null,
+            color = if (user) MaterialTheme.colorScheme.primaryContainer.copy(alpha = .84f) else Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface) {
             Column(verticalArrangement = Arrangement.spacedBy(AdaSpacing.small), content = content)
         }
@@ -174,6 +176,8 @@ fun AdaMessageSurface(user: Boolean, modifier: Modifier = Modifier, content: @Co
 @Composable
 fun AdaSectionHeading(title: String, explanation: String? = null) {
     Column(Modifier.padding(vertical = AdaSpacing.small), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
+        androidx.compose.foundation.layout.Box(Modifier.size(34.dp,4.dp)
+            .background(MaterialTheme.colorScheme.primary,MaterialTheme.shapes.small))
         Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
         explanation?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }

@@ -15,7 +15,7 @@ fun PrivateHistoryScreen(controller:PrivateHistoryController,scopes:List<ScopeDt
     val state by controller.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.medium),
         verticalArrangement=Arrangement.spacedBy(AdaSpacing.small)) {
-        AdaSectionHeading("Private history")
+        FeatureHeading(Feature.History, "Private history")
         Text("Choose a source and a scope. Sharing a note here never sends it to chat.")
         scopes.forEach { scope ->
             Text(scope.name)

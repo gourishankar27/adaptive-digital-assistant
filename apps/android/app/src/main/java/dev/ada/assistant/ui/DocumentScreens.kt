@@ -80,7 +80,7 @@ fun DocumentScreens(controller: DocumentController) {
         verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium)) {
         item {
             if (state.screen != DocumentScreen.Browse) AdaTextButton(onClick = { focus.clearFocus(); controller.back() }, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Back to documents") }
-            AdaSectionHeading(when (state.screen) {
+            FeatureHeading(Feature.Docs, when (state.screen) {
                 DocumentScreen.Browse -> "Documents"; DocumentScreen.Edit -> "Import a document"; DocumentScreen.Preview -> "Review document upload"
                 DocumentScreen.Detail -> "Document version"; DocumentScreen.Versions -> "Immutable versions"
             })

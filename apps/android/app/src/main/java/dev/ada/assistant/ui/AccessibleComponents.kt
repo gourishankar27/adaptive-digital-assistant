@@ -24,10 +24,10 @@ import dev.ada.assistant.data.ApiFailure
     MaterialTextButton(onClick, modifier.heightIn(min = AdaSpacing.touch), enabled, content = content)
 }
 @Composable fun AdaButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
-    MaterialButton(onClick, modifier.heightIn(min = AdaSpacing.touch), enabled, content = content)
+    MaterialButton(onClick, modifier.heightIn(min = AdaSpacing.touch), enabled, shape=MaterialTheme.shapes.small, content = content)
 }
 @Composable fun AdaOutlinedButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
-    MaterialOutlinedButton(onClick, modifier.heightIn(min = AdaSpacing.touch), enabled, content = content)
+    MaterialOutlinedButton(onClick, modifier.heightIn(min = AdaSpacing.touch), enabled, shape=MaterialTheme.shapes.small, content = content)
 }
 
 /** Durable, human-readable feedback; no exception names or private error bodies. */
@@ -65,7 +65,8 @@ import dev.ada.assistant.data.ApiFailure
 
 @Composable fun AdaSettingsGroup(title: String, tag: String, content: @Composable () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.medium) {
+    Surface(color = LocalAdaVisuals.current.glass, shape = MaterialTheme.shapes.medium,
+        border = androidx.compose.foundation.BorderStroke(AdaLayout.border, LocalAdaVisuals.current.edge)) {
         Column(Modifier.fillMaxWidth().padding(AdaSpacing.small)) {
             AdaTextButton({ expanded = !expanded }, Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).testTag(tag)
                 .semantics { heading(); stateDescription = if (expanded) "Expanded" else "Collapsed" }) {

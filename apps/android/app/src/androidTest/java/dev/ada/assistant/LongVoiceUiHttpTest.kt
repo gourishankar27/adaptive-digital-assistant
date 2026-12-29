@@ -30,6 +30,44 @@ class LongVoiceUiHttpTest {
         assertTrue(vm.state.value.capabilities!!.hasLongVoice())
         return vm
     }
+    /** Only the explicitly selected silent x86_64 validation emulator may exercise AudioRecord. */
+    @Test fun bundledMicStaysActiveThroughSilence() {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("adaSilentEmulator") == "yes")
+        assertEquals("dev.ada.validation.privatevoice.debug", context.packageName)
+        assertTrue("x86_64" in android.os.Build.SUPPORTED_ABIS)
+        fun keepsScreenOn(view: android.view.View): Boolean =
+            view.keepScreenOn || (view is android.view.ViewGroup &&
+                (0 until view.childCount).any { keepsScreenOn(view.getChildAt(it)) })
+        fun displayHeld() = compose.runOnIdle { keepsScreenOn(compose.activity.window.decorView) }
+        val (api, c) = connection()
+        val profile = runBlocking { (api.personalities(c) as ApiResult.Success).value.first() }
+        val conversation = runBlocking {
+            (api.createConversation(c, ConversationInputDto(profile.id, "Silent microphone test")) as ApiResult.Success).value
+        }
+        val vm = connect(c)
+        compose.runOnIdle { vm.openConversation(conversation.id) }
+        compose.waitUntil(20000) { vm.state.value.conversation?.id == conversation.id && !vm.voice.state.value.draftLoading }
+        val voice = vm.voice.state
+        assertTrue(voice.value.localModelsIncluded)
+        assertFalse(voice.value.localModelsInstalled)
+        compose.onNodeWithTag("voice-toggle").performTouchInput { click() }
+        compose.onNodeWithTag("voice-install-local").performScrollTo().performClick()
+        compose.waitUntil(60000) { voice.value.localModelsInstalled && voice.value.longFormEnabled }
+        compose.onNodeWithTag("voice-controls-close").performClick()
+        assertFalse(displayHeld())
+        compose.onNodeWithTag("voice-toggle").performTouchInput { click() }
+        compose.waitUntil(20000) { voice.value.phase == VoicePhase.Recording || voice.value.phase == VoicePhase.Error }
+        assertEquals(VoicePhase.Recording, voice.value.phase)
+        assertTrue(displayHeld())
+        compose.waitUntil(25000) { voice.value.durationMs >= 15000 || voice.value.phase != VoicePhase.Recording }
+        assertEquals(VoicePhase.Recording, voice.value.phase)
+        assertTrue(displayHeld())
+        compose.onNodeWithTag("voice-toggle").performTouchInput { click() }
+        compose.waitUntil(10000) { !vm.voice.captureActive }
+        assertFalse(displayHeld())
+        assertTrue(runBlocking { (api.events(c, conversation.id) as ApiResult.Success).value }.isEmpty())
+    }
+
     @Test fun checkpointPersistsExactGeneratedSegmentsWithoutSending() {
         val(api,c)=connection()
         val profile=runBlocking { (api.personalities(c) as ApiResult.Success).value.first() }

@@ -25,7 +25,7 @@ import java.util.UUID
     deletion?.let { row -> AdaConfirmation("Delete this schedule?", "Further occurrences will be suppressed. Existing inbox items and receipts follow your saved-content retention policy.", "Delete schedule", { deletion = null }, { controller.action(row, "delete"); deletion = null }, "schedule-delete") }
     LazyColumn(Modifier.fillMaxSize().testTag("schedule-screen"), contentPadding = PaddingValues(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium)) {
         item {
-            AdaSectionHeading("Reminders & inbox")
+            FeatureHeading(Feature.Reminders, "Reminders & inbox")
             Text("Scope: ${scopes.firstOrNull { it.id == s.scopeId }?.name ?: "Choose an owned scope"}")
             Text("Private reminders and opted-in questions. In-app notices refresh while ADA is open. Background push and lock-screen messages are off; delivery can wait while the server or device is offline.")
             s.notice?.let { AdaNotice(it, Modifier.testTag("schedule-notice")) }

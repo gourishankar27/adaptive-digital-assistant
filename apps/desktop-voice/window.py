@@ -11,10 +11,11 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import ttk
 
+import workspace
 from audio import Speech
 from client import Https, Owner, Refused, tray_event
 from focus_local import Suggestion
-from native import Credentials, Tray, microphone, unlocked
+from native import Credentials, Instance, Tray, local_tailnet, microphone, unlocked
 
 
 def show_events(events):
@@ -41,7 +42,7 @@ class Window:
     def __init__(self, root, models, validation, whisper=None):
         self.root = root
         root.title("ADA  /  Owner")
-        root.geometry("880x740")
+        self.local_endpoint = None
         self.models = models
         self.validation = validation
         self.whisper = whisper
@@ -68,123 +69,47 @@ class Window:
         root.report_callback_exception = lambda *_: self.state.set(
             "Operation unavailable. Review the selected conversation."
         )
-        header = ttk.Frame(root, padding=10)
-        header.pack(fill="x")
-        self.origin = self.field(header, "HTTPS server", 31)
-        self.name = self.field(header, "Name", 15)
-        self.password = self.field(header, "Password", 16, "*")
-        self.bar(
+        workspace.build(self, show_events, Suggestion)
+        self.menu = tk.Menu(
             root,
-            [
-                ("Sign in", self.login),
-                ("Resume saved session", lambda: self.login(True)),
-                ("Sign out", self.logout),
-                ("Hide", self.hide),
-                ("Quit", self.quit),
-                ("Talk through code", self.debug_selection),
-            ],
+            tearoff=False,
+            background=workspace.PANEL,
+            foreground=workspace.TEXT,
+            activebackground=workspace.PURPLE,
+            activeforeground=workspace.TEXT,
+            font=("Segoe UI", 10),
         )
-        self.drop = ttk.Combobox(root, state="readonly")
-        self.drop.pack(fill="x", padx=12, pady=4)
-        self.drop.bind("<<ComboboxSelected>>", self.choose)
-        self.bar(
-            root,
-            [
-                ("Chats", self.list_chats),
-                ("History", lambda: self.run(lambda: show_events(self.client.events()))),
-                ("Check reply", self.recover),
-                ("Style", lambda: self.run(lambda: self.client.preferences())),
-                ("Work", self.work),
-                ("Journal", self.journal),
-                ("Temporary", self.temporary),
-                ("Desktop", self.station),
-                ("Study", self.study),
-                ("Image", self.picture),
-                ("Review", self.life),
-            ],
-        )
-        self.bar(
-            root,
-            [
-                (m.title(), lambda m=m: self.update_mode(selected=m))
-                for m in ("home", "work", "public", "auto")
-            ]
-            + [
-                ("Pause", lambda: self.update_mode(paused=True)),
-                ("Resume", lambda: self.update_mode(paused=False, enabled=True)),
-                ("Check mode", lambda: self.update_mode(refresh=True)),
-                ("Inbox", self.outreach_inbox),
-            ],
-        )
-        self.focus_suggestion = Suggestion()
-        self.focus_tick = 0
-        self.category_enabled = tk.BooleanVar(value=False)
-        self.suggested_until = 0
-        focus_row = ttk.Frame(root)
-        focus_row.pack(fill="x", padx=12)
-        ttk.Button(focus_row, text="Focus 25 min", command=lambda: self.set_focus(25)).pack(
-            side="left"
-        )
-        ttk.Button(focus_row, text="End focus", command=lambda: self.set_focus(0)).pack(side="left")
-        ttk.Checkbutton(
-            focus_row,
-            text="Suggest focus using local app category while visible",
-            variable=self.category_enabled,
-        ).pack(side="left")
-        self.promise_card = None
-        self.topic_mode = None
-        self.bar(
-            root,
-            [
-                ("Not today", lambda: self.outreach_topic("today")),
-                ("Stop topic", lambda: self.outreach_topic("stop")),
-                ("Resume topic", lambda: self.outreach_topic("resume")),
-            ],
-        )
-        self.items = ttk.Combobox(root, state="readonly")
-        self.items.pack(fill="x", padx=12)
-        self.items.bind("<<ComboboxSelected>>", self.open_entry)
-        self.viewer = tk.Text(
-            root, height=14, padx=14, pady=10, wrap="word", state="disabled", font=("Segoe UI", 11)
-        )
-        self.viewer.pack(fill="both", expand=True, padx=12, pady=6)
-        ttk.Label(root, text="Your message or draft · review dictated text before Send").pack(
-            anchor="w", padx=14
-        )
-        self.input = tk.Text(root, height=4, wrap="word", font=("Segoe UI", 11))
-        self.input.pack(fill="x", padx=12, pady=6)
-        self.bar(
-            root,
-            [
-                ("Send", self.send),
-                ("Preview task", lambda: self.plan(False)),
-                ("Preview journal entry", lambda: self.plan(True)),
-                ("Confirm shown preview", self.confirm),
-            ],
-        )
-        self.bar(
-            root,
-            [
-                ("Review promise", self.check_promise),
-                ("As task", lambda: self.preview_promise("task")),
-                ("As goal", lambda: self.preview_promise("goal")),
-                ("Dismiss", self.dismiss_promise),
-                ("Talk", lambda: self.listen(False)),
-                ("Arm Hello Ada", lambda: self.listen(True)),
-                ("Stop listening", self.cancel),
-            ],
-        )
-        ttk.Label(root, textvariable=self.status).pack(anchor="w", padx=14)
-        ttk.Label(root, textvariable=self.state, wraplength=820).pack(anchor="w", padx=14, pady=6)
-        self.menu = tk.Menu(root, tearoff=False)
         for title, cmd in (
             ("Open ADA", self.open),
+            ("Write a message", self.compose),
             ("Pause listening", self.cancel),
+            ("Lock ADA", self.lock),
             ("Quit", self.quit),
         ):
             self.menu.add_command(label=title, command=cmd)
         self.tray = Tray(root, self.events)
         self.tick()
+
+    def toggle_account(self, show=None):
+        if show is None:
+            show = not bool(self.account.winfo_manager())
+        if show:
+            self.account.pack(fill="x", before=self.chat_row)
+        else:
+            self.password.delete(0, "end")
+            self.account.pack_forget()
+        self.account_toggle.configure(text="Hide account" if show else "Account")
+
+    def compose(self):
+        if not unlocked():
+            return
+        self.open()
+        self.tabs.select(0)
+        if self.client and self.client.token:
+            self.input.focus_set()
+        else:
+            self.toggle_account(True)
+            self.name.focus_set()
 
     @staticmethod
     def field(parent, title, width, mask=None):
@@ -214,6 +139,8 @@ class Window:
 
     def clear(self):
         self.root.title("ADA  /  Owner")
+        self.toggle_account(True)
+        self.tabs.select(0)
         self.category_enabled.set(False)
         self.focus_suggestion = Suggestion()
         self.suggested_until = 0
@@ -452,6 +379,8 @@ class Window:
                 self.lock()
             elif event == "menu" and unlocked():
                 self.menu.tk_popup(*self.root.winfo_pointerxy())
+            elif event == "restore-tray":
+                self.tray.restore()
             elif event == "open":
                 self.open()
             elif isinstance(event, tuple) and event[0] == self.version:
@@ -482,7 +411,12 @@ class Window:
     def login(self, resume=False):
         if self.busy:
             return
-        transport = Https(self.origin.get().strip())
+        try:
+            transport = Https(self.origin.get().strip(), local_endpoint=self.local_endpoint)
+        except ValueError:
+            self.password.delete(0, "end")
+            self.state.set("Enter the HTTPS address of your ADA server.")
+            return
         self.cancel()
         user, pw = self.name.get(), self.password.get()
         self.clear()
@@ -506,6 +440,7 @@ class Window:
         def loaded(rows):
             if self.client.caps.get("provider") == "asu":
                 self.root.title("ADA  /  ASU Research Computing · remote inference")
+            self.toggle_account(False)
             self.chats = rows
             self.drop["values"] = [row["title"] + " · " + row["id"][:8] for row in rows]
             self.state.set(
@@ -1194,6 +1129,7 @@ class Window:
         self.root.withdraw()
 
     def hide(self):
+        self.password.delete(0, "end")
         self.close_private()
         self.root.withdraw()
 
@@ -1216,12 +1152,34 @@ def main():
     parser.add_argument("--models", type=Path)
     parser.add_argument("--whisper", type=Path)
     parser.add_argument("--validation-wake", action="store_true")
+    parser.add_argument("--tray", action="store_true", help="Start hidden in the notification area")
+    parser.add_argument(
+        "--local-tailnet", action="store_true", help="Suggest this host's private ADA address"
+    )
     args = parser.parse_args()
     if os.name != "nt" or sys.maxsize <= 2**32:
         raise SystemExit("Windows x64 required")
-    root = tk.Tk()
-    Window(root, args.models, args.validation_wake, args.whisper)
-    root.mainloop()
+    with Instance() as instance:
+        if not instance.primary:
+            return
+        root = tk.Tk()
+        root.withdraw()
+        owner = Window(root, args.models, args.validation_wake, args.whisper)
+        if args.local_tailnet:
+            owner.local_endpoint = local_tailnet()
+            if owner.local_endpoint:
+                owner.origin.insert(0, owner.local_endpoint[0])
+        if not args.tray:
+            owner.open()
+
+        def activation():
+            if instance.requested():
+                owner.open()
+            if owner.active:
+                root.after(500, activation)
+
+        activation()
+        root.mainloop()
 
 
 if __name__ == "__main__":

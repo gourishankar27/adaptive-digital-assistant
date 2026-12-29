@@ -8,10 +8,11 @@ $script = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot 'window.py')).Path
 $program=(Resolve-Path -LiteralPath $Python).Path
 if ([IO.Path]::GetFileName($program) -notin @('pythonw.exe','python.exe') -or
     $program.StartsWith('\\') -or $script.StartsWith('\\')) { throw 'Choose a local Python 3.12 executable.' }
-$argsText='"'+$script+'"'
+$legacyText='"'+$script+'"'
+$argsText=$legacyText+' --tray --local-tailnet'
 $name='ADA Owner Window (validation)'
 if ($Mode -eq 'Plan') {
-    Write-Output 'One interactive logon task, current user, limited privileges. Sign-in and microphone remain manual. No changes made.'
+    Write-Output 'Start ADA in the notification area at interactive sign-in with limited privileges. Sign-in and microphone remain manual. No changes made.'
     return
 }
 $owner=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value
@@ -26,7 +27,7 @@ if ($Mode -eq 'Install') {
     }
 } else {
     if (!$existing -or $existing.Principal.UserId -ne $owner -or $existing.Actions.Count -ne 1 -or
-        $existing.Actions[0].Execute -ne $program -or $existing.Actions[0].Arguments -ne $argsText) {
+        $existing.Actions[0].Execute -ne $program -or $existing.Actions[0].Arguments -notin @($argsText,$legacyText)) {
         throw 'No matching owner window task to remove.'
     }
     if ($PSCmdlet.ShouldProcess($name,'Remove owner window logon task')) {

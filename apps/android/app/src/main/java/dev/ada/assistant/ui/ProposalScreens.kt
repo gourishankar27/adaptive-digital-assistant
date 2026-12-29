@@ -20,7 +20,7 @@ fun ProposalScreens(controller: ProposalController, back: () -> Unit) {
     var confirmDecision by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.medium).testTag("proposal-screen"), verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium)) {
         AdaTextButton(back, Modifier.heightIn(min = AdaSpacing.touch)) { Text("Back to Memory") }
-        AdaSectionHeading("Memory suggestions")
+        FeatureHeading(Feature.Suggestions, "Memory suggestions")
         Text("Model suggestions are not saved memory. Read the original excerpts and explicitly review each annotation.")
         if (!s.enabled) Text("This server does not advertise the supported review contract.")
         if (s.busy || s.inbox.loading || s.scopes.loading) AdaLoading("Checking memory suggestions")

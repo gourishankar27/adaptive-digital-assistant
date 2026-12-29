@@ -29,7 +29,7 @@ import java.util.UUID
         }
     }
     LazyColumn(Modifier.fillMaxSize().testTag("episode-list"), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium)) {
-        item { AdaSectionHeading("History & episodes")
+        item { FeatureHeading(Feature.Episodes, "History & episodes")
             Text("Generated summaries help you navigate. They are interpretations, not remembered truth. Facts still need original evidence.")
             Text(if (conversation == null) "Open a conversation to choose its scope." else "Scope: ${scopeName ?: "Saved conversation scope"}")
             if (s.busy) AdaLoading("Checking summaries and jobs")

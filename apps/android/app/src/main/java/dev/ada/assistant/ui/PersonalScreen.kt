@@ -107,7 +107,7 @@ class PersonalController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.medium),
         verticalArrangement=Arrangement.spacedBy(AdaSpacing.small)){
-        AdaSectionHeading("Voice privacy and check-ins")
+        FeatureHeading(Feature.Personal, "Voice privacy and check-ins")
         scopes.forEach{area->
             if(cap.energy_checkins)AdaTextButton({if(safe())ctrl.open(area.id,"energy")},enabled=!s.busy){Text("My energy · "+area.name)}
             if(cap.voice_mood)AdaTextButton({if(safe())ctrl.open(area.id,"tone")},enabled=!s.busy){Text("Experimental voice estimates · "+area.name)}

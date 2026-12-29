@@ -140,6 +140,37 @@ class PrivateVoiceNativeTest {
         }
         phrase.fill(0f)
     }
+    @Test fun shortPauseTrialKeepsPhraseAndCommandWithoutMatchingConfusables() {
+        val r = runtime()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        assumeTrue(BuildConfig.DEBUG && context.packageName.startsWith("dev.ada.validation."))
+        val phrases = listOf("Hello Ada", "Hello Ada what time is it", "Hello Adam",
+            "Hello there", "Yellow radar", "The green cup is on the desk")
+        try {
+            assertEquals(WakeProfile.Short,WakeProfile.choose(context,WakeProfile.Short))
+            r.synthesizer().use { voice ->
+                phrases.forEachIndexed { index, phrase ->
+                    val raw = voice.generate(phrase,1,1f){false}
+                    val samples = FloatArray(raw.size*2/3) {raw[(it*3/2).coerceAtMost(raw.lastIndex)]}
+                    var count = 0
+                    try {
+                        r.wakeDetector().use { kws ->
+                            for (i in samples.indices step 320) {
+                                val block = samples.copyOfRange(i,minOf(i+320,samples.size))
+                                try { if (kws.accept(block)) count++ } finally { block.fill(0f) }
+                            }
+                            repeat(100) { if(kws.accept(FloatArray(320))) count++ }
+                        }
+                        InstrumentationRegistry.getInstrumentation().sendStatus(0,android.os.Bundle().apply {
+                            putInt("short_case_$index",count)
+                        })
+                        assertEquals("Short timing, synthetic case $index", if (index<2) 1 else 0, count)
+                    } finally {raw.fill(0f); samples.fill(0f)}
+                }
+            }
+        } finally {WakeProfile.reset()}
+    }
+
     @Test fun publicKeywordPositiveAndConfusableNegativeSet() {
         val r=runtime()
         r.synthesizer().use {voice ->

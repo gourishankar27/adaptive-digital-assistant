@@ -23,6 +23,8 @@ import dev.ada.assistant.data.LONG_VOICE_TEXT
 import dev.ada.assistant.data.isLong
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.Alignment.Companion.CenterVertically
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -138,10 +140,59 @@ fun ChatApp(vm: ChatViewModel, openSettings: () -> Unit) {
     val presence = adaPresenceState(state, voice, state.destination == ChatDestination.Tools && tools.run?.status == "running")
     val focus = LocalFocusManager.current
     val typing = WindowInsets.isImeVisible
+    var picker by remember(state.account) { mutableStateOf<Feature?>(null) }
+    var waiting by remember(state.account) { mutableStateOf<Pair<Feature, java.util.UUID?>?>(null) }
+    var fromExplore by remember(state.account) { mutableStateOf<ChatDestination?>(null) }
+    val modeArea=state.conversation?.scope_id ?: state.scopes.items.firstOrNull()?.id ?: state.conversations.items.firstOrNull()?.scope_id
+    var showModes by remember(state.account) { mutableStateOf(false) }
+    fun open(feature: Feature) {
+        focus.clearFocus()
+        if (!feature.offered(state.capabilities) || (feature.needsChat && state.conversation == null) ||
+            (feature==Feature.Modes && modeArea==null)) {
+            picker = feature
+            return
+        }
+        if (feature==Feature.Modes) {
+            showModes=true
+            return
+        }
+        fromExplore = if (state.destination == ChatDestination.Explore) feature.route else null
+        vm.navigate(feature.route)
+        when (feature) {
+            Feature.Voice -> vm.requestPanel(ChatPanel.Voice)
+            Feature.Offline -> vm.requestPanel(ChatPanel.Offline)
+            else -> Unit
+        }
+    }
+    // Wait for the verified conversation. A late load must never move a user who has navigated away.
+    LaunchedEffect(state.destination,state.conversation?.id,waiting) {
+        val (feature,id) = waiting ?: return@LaunchedEffect
+        if (state.destination == ChatDestination.NewConversation && id == null) return@LaunchedEffect
+        if (state.destination == ChatDestination.Chat && state.conversation == null) return@LaunchedEffect
+        waiting = null
+        if (state.destination == ChatDestination.Chat && (id == null || id == state.conversation?.id)) open(feature)
+    }
+    fun back() {
+        if (state.destination == fromExplore && state.destination !in setOf(ChatDestination.Memory,ChatDestination.Documents)) {
+            fromExplore = null
+            vm.navigate(ChatDestination.Explore)
+        } else vm.back()
+    }
+    picker?.let { feature ->
+        FeaturePrompt(feature,state,{picker=null}, { id ->
+            picker=null
+            waiting=feature to id
+            vm.openConversation(id)
+        }, {
+            picker=null
+            waiting=feature to null
+            vm.beginCreate()
+        }, vm::loadMoreConversations)
+    }
     val keyboard = LocalSoftwareKeyboardController.current
     BackHandler(state.account != null && state.destination != ChatDestination.Conversations) {
         focus.clearFocus()
-        if (typing) keyboard?.hide() else vm.back()
+        if (typing) keyboard?.hide() else back()
     }
     BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
     val rail = maxWidth >= AdaLayout.railAt && state.account != null && !typing
@@ -152,15 +203,18 @@ fun ChatApp(vm: ChatViewModel, openSettings: () -> Unit) {
             Column {
             val modeOwner=state.account
             val modeFeatures=state.capabilities
-            if(modeOwner!=null && modeFeatures?.outreach_protocol==dev.ada.assistant.data.OUTREACH) ModeBar(vm.modes,state.conversation?.scope_id ?: state.scopes.items.firstOrNull()?.id ?: state.conversations.items.firstOrNull()?.scope_id,modeOwner,modeFeatures.outreach_notifications,modeFeatures.outreach_context,modeFeatures.outreach_focus,
-                !typing && state.destination in setOf(ChatDestination.Chat,ChatDestination.Conversations) && state.pending==null && state.draft.isBlank() && voice.phase==VoicePhase.Idle && !voice.playing)
+            if(modeOwner!=null && modeFeatures?.outreach_protocol==dev.ada.assistant.data.OUTREACH) ModeBar(vm.modes,modeArea,modeOwner,modeFeatures.outreach_notifications,modeFeatures.outreach_context,modeFeatures.outreach_focus,
+                !typing && state.destination in setOf(ChatDestination.Chat,ChatDestination.Conversations) && state.pending==null && state.draft.isBlank() && voice.phase==VoicePhase.Idle && !voice.playing,showModes) {showModes=false}
             if (!typing && state.destination == ChatDestination.Chat && state.conversation != null) ConversationToolbar(state, vm)
-            else if (!typing) Surface(color = MaterialTheme.colorScheme.background.copy(alpha = .82f)) {
+            else if (!typing) Surface(color = Color.Transparent) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = AdaSpacing.medium), verticalAlignment = Alignment.CenterVertically) {
-                    AdaPresence(presence, Modifier.size(AdaSpacing.touch), motion = presence in setOf(AdaPresenceState.Thinking, AdaPresenceState.Acting), describe = presence != AdaPresenceState.Idle)
+                    val tool = state.destination.feature()
+                    if (tool != null) AdaIconButton(AdaIcon.Back,"Go back",::back)
+                    else AdaPresence(presence, Modifier.size(AdaSpacing.touch), motion = presence in setOf(AdaPresenceState.Thinking, AdaPresenceState.Acting), describe = presence != AdaPresenceState.Idle)
                     Column(Modifier.weight(1f).padding(vertical = AdaSpacing.small)) {
-                        Text("ADA", style = MaterialTheme.typography.titleLarge)
-                        Text(if (state.account == null) "A private space to think" else if(modeFeatures?.provider=="asu") "ASU · remote inference" else "Your private workspace", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(if (tool == null) "ADA" else "ADA   /   ${tool.section.label}", style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold, maxLines=1,overflow=TextOverflow.Ellipsis)
+                        Text(if (state.account == null) "Personal assistant" else if(modeFeatures?.provider=="asu") "ASU · remote inference" else "Private workspace", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     AdaIconButton(AdaIcon.Settings, "Settings",
                         onClick = { focus.clearFocus(); if (state.account == null) openSettings() else vm.navigate(ChatDestination.Settings) },
@@ -172,18 +226,19 @@ fun ChatApp(vm: ChatViewModel, openSettings: () -> Unit) {
         bottomBar = {
             if (state.account != null && !typing && !rail) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 AdaGlassSurface(Modifier.widthIn(max = AdaLayout.reading).padding(horizontal = AdaSpacing.small, vertical = AdaSpacing.small)) {
-                    AppNavigation(state, rail = false) { focus.clearFocus(); vm.navigate(it) }
+                    AppNavigation(state, rail = false) { fromExplore=null; focus.clearFocus(); vm.navigate(it) }
                 }
             }
         },
     ) { padding ->
         Row(Modifier.fillMaxSize().padding(padding)) {
-            if (rail) AppNavigation(state, rail = true) { focus.clearFocus(); vm.navigate(it) }
+            if (rail) AppNavigation(state, rail = true) { fromExplore=null; focus.clearFocus(); vm.navigate(it) }
             Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = AdaLayout.content).fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             when (state.destination) {
                 ChatDestination.Connect -> ChatConnect(state, vm::connect, vm::disconnect, openSettings, vm::passwordLogin, vm::retryConnection)
-                ChatDestination.Conversations -> ConversationsScreen(state, vm)
+                ChatDestination.Conversations -> ConversationsScreen(state, vm, ::open)
+                ChatDestination.Explore -> ExploreScreen(state, ::open)
                 ChatDestination.NewConversation -> NewConversationScreen(state, vm)
                 ChatDestination.Chat -> ConversationScreen(state, vm, typing)
                 ChatDestination.Sources -> SourcesScreen(state, vm)
@@ -233,9 +288,13 @@ fun ChatApp(vm: ChatViewModel, openSettings: () -> Unit) {
 @Composable
 private fun AppNavigation(state: ChatState, rail: Boolean, navigate: (ChatDestination) -> Unit) {
     data class Item(val target: ChatDestination, val label: String, val glyph: Int, val selected: Boolean, val enabled: Boolean, val tag: String)
-    val inChat = state.destination !in setOf(ChatDestination.Settings, ChatDestination.Connect, ChatDestination.Memory, ChatDestination.Documents, ChatDestination.Entities, ChatDestination.Proposals)
+    val inChat = state.destination in setOf(ChatDestination.Conversations, ChatDestination.Chat,
+        ChatDestination.NewConversation, ChatDestination.Sources, ChatDestination.Retrieval)
+    val exploring = !inChat && state.destination !in setOf(ChatDestination.Settings, ChatDestination.Connect,
+        ChatDestination.Memory, ChatDestination.Documents, ChatDestination.Entities, ChatDestination.Proposals)
     val items = listOf(
         Item(ChatDestination.Conversations, "Chat", 0, inChat, true, "nav-chat"),
+        Item(ChatDestination.Explore, "Explore", 4, exploring, true, "nav-explore"),
         Item(ChatDestination.Memory, "Memory", 1, state.destination in setOf(ChatDestination.Memory, ChatDestination.Entities, ChatDestination.Proposals), state.capabilities?.structured_memory == true, "nav-memory"),
         Item(ChatDestination.Documents, "Documents", 3, state.destination == ChatDestination.Documents, state.capabilities?.let { it.document_uploads && it.document_ingestion == "text_markdown_v1" } == true, "nav-documents"),
         Item(ChatDestination.Settings, "Settings", 2, state.destination == ChatDestination.Settings, true, "nav-settings"),
@@ -263,7 +322,8 @@ private fun ChatConnect(state: ChatState, connect: (String, String) -> Unit, cle
         Modifier.widthIn(max = AdaLayout.form).fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.large),
         verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium),
     ) {
-        AdaPresenceHeading("Welcome back.", "Your private space for a clearer conversation.", if (state.connecting) AdaPresenceState.Unconfirmed else AdaPresenceState.Idle)
+        HeroPanel("Private connection", if (state.connecting) "Connecting…" else "Welcome back.",
+            "Sign in to the ADA running on your laptop.")
         state.connectionBanner?.let { title ->
             OfflineTimer()
             StatusCard(title, if (state.canRetryConnection)
@@ -278,7 +338,7 @@ private fun ChatConnect(state: ChatState, connect: (String, String) -> Unit, cle
         OutlinedTextField(
             server, { clear(); server = it; token = ""; password = ""; username = "" }, label = { Text("ADA server URL") }, singleLine = true,
             enabled = !state.connecting, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
-            supportingText = { Text("Use verified HTTPS. Debug builds also support listed local development hosts.") },
+            supportingText = { Text("Use your private HTTPS address without /admin/.") },
             modifier = Modifier.fillMaxWidth().testTag("connect-server"),
         )
         ServerAddressPanel(server, change = { clear(); server = it; token = ""; password = ""; username = "" }, enabled = !state.connecting)
@@ -318,31 +378,21 @@ private fun ChatConnect(state: ChatState, connect: (String, String) -> Unit, cle
 }
 
 @Composable
-private fun ConversationsScreen(state: ChatState, vm: ChatViewModel) {
+private fun ConversationsScreen(state: ChatState, vm: ChatViewModel, select: (Feature) -> Unit) {
     LazyColumn(
         Modifier.fillMaxSize().testTag("conversation-list"),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(AdaSpacing.medium),
         verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium),
     ) {
+        item { StudioHomeHeader(state,vm::beginCreate,select) }
         item {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
-                AdaPresence(adaPresenceState(state), Modifier.size(AdaLayout.presence), motion = false)
-                Column(Modifier.weight(1f)) {
-                    Text("Your conversations", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-                    Text(state.account?.let { "Hello, ${it.name}." } ?: "Connect to begin.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+            Row(Modifier.fillMaxWidth(),verticalAlignment=CenterVertically) {
+                Text("Your conversations", Modifier.weight(1f).semantics { heading() },
+                    style=MaterialTheme.typography.titleLarge)
                 AdaIconButton(AdaIcon.Refresh, "Refresh conversations", vm::refreshConversations, enabled = !state.conversations.loading)
             }
+            StateFeedback(state)
         }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
-                AdaButton(onClick = vm::beginCreate, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("new-conversation")) {
-                    AdaIconGlyph(AdaIcon.Add)
-                    Text("New conversation", Modifier.padding(start = AdaSpacing.small))
-                }
-            }
-        }
-        item { StateFeedback(state) }
         state.offlineDraft?.let { saved -> item {
             AdaOutlinedButton({vm.openConversation(saved.target.conversation)}){Text("Review offline question")}
         } }
@@ -356,15 +406,21 @@ private fun ConversationsScreen(state: ChatState, vm: ChatViewModel) {
         }
         items(state.conversations.items, key = { it.id }) { conversation ->
             Card(
+                border=androidx.compose.foundation.BorderStroke(1.dp,LocalAdaVisuals.current.edge),
                 onClick = { vm.openConversation(conversation.id) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).testTag("conversation-${conversation.id}").semantics { role = Role.Button },
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
             ) {
-                Column(Modifier.padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
-                    Text(conversation.title, style = MaterialTheme.typography.titleMedium)
-                    val scope = state.scopes.items.firstOrNull { it.id == conversation.scope_id }
-                    Text(scope?.name ?: scopeLabel(conversation.scope_kind), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("${conversation.personality.name} · ${conversation.personality.style}", style = MaterialTheme.typography.labelLarge)
+                Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment=CenterVertically,
+                    horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                    SymbolTile(Symbol.Chat)
+                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                        Text(conversation.title, style = MaterialTheme.typography.titleSmall,maxLines=2,overflow=TextOverflow.Ellipsis)
+                        val scope = state.scopes.items.firstOrNull { it.id == conversation.scope_id }
+                        Text("${scope?.name ?: scopeLabel(conversation.scope_kind)}  ·  ${conversation.personality.name} · ${conversation.personality.style}",
+                            style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Mark(Symbol.Chevron, Modifier.size(18.dp),MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -553,13 +609,17 @@ private fun ConversationToolbar(state: ChatState, vm: ChatViewModel) {
     val conversation = state.conversation ?: return
     var menu by remember(conversation.id) { mutableStateOf(false) }
     var details by remember(conversation.id) { mutableStateOf(false) }
-    Surface(color = MaterialTheme.colorScheme.background.copy(alpha = .82f)) {
+    Surface(color = Color.Transparent) {
         Row(Modifier.fillMaxWidth().padding(horizontal = AdaSpacing.small), verticalAlignment = Alignment.CenterVertically) {
             AdaIconButton(AdaIcon.Back, "Conversations", { vm.navigate(ChatDestination.Conversations) })
             Column(Modifier.weight(1f).padding(horizontal = AdaSpacing.small, vertical = AdaSpacing.small)) {
                 Text(conversation.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
                 val routing = if(state.capabilities?.provider=="asu") "ASU · " else ""
                 Text("$routing${conversation.personality.name} · ${conversation.personality.style}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            AdaTextButton({ vm.requestPanel(ChatPanel.Voice) }, Modifier.testTag("chat-voice")) {
+                Mark(Symbol.Wave, Modifier.size(18.dp))
+                Text("Voice",Modifier.padding(start=5.dp))
             }
             Box {
                 AdaIconButton(AdaIcon.More, "Conversation menu", { menu = true }, Modifier.testTag("chat-menu").semantics { stateDescription = if (menu) "Expanded" else "Collapsed" })
@@ -666,6 +726,10 @@ private fun EventCard(event: EventDto, state: ChatState, vm: ChatViewModel) {
     AdaMessageSurface(user, Modifier.testTag("event-${event.id}")) {
         Column(Modifier.padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                if (event.role=="assistant") {
+                    Mark(Symbol.Spark,Modifier.size(20.dp))
+                    Spacer(Modifier.size(6.dp))
+                }
                 Text(if(user && spoken) "Spoken hands-free · unreviewed" else if (user) "You" else if (event.role == "assistant") "ADA" else "Recorded message", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                 if (user) AdaIconButton(AdaIcon.Sources, "Input and reply sources", { vm.openSources(event.request_id) })
             }
@@ -812,6 +876,12 @@ private fun Composer(state: ChatState, vm: ChatViewModel, maximumHeight: Dp) {
     var advanced by remember { mutableStateOf(false) }
     var addMenu by remember { mutableStateOf(false) }
     var offline by remember(state.conversation?.id){ mutableStateOf(false) }
+    LaunchedEffect(state.requestedPanel) {
+        if (state.requestedPanel == ChatPanel.Offline) {
+            offline=true
+            vm.requestPanel(null)
+        }
+    }
     if(offline) OfflineReview(state,vm){offline=false}
     var dictating by remember(state.conversation?.id) { mutableStateOf(false) }
     val scope=state.conversation?.scope_id
@@ -872,15 +942,17 @@ private fun Composer(state: ChatState, vm: ChatViewModel, maximumHeight: Dp) {
             if(state.capabilities?.playback_protocol=="ada-speech-v1") LaptopPlaybackPanel(state,vm)
             if (voiceState.enabled || vm.voice.captureActive || voiceState.draft != null) {
                 Text(when {
-                    voiceState.fault != null -> "Voice draft needs attention · tap mic for details or retry"
+                    voiceState.fault != null -> "Voice draft needs attention · open Voice for details"
                     voiceState.draftLoading -> "Checking encrypted voice draft…"
-                    voiceState.phase == VoicePhase.Recording -> "Recording · ${voiceState.durationMs / 1000}s / ${if(voiceState.longFormEnabled) "2h" else "60s"} · release or tap mic to finish"
-                    voiceState.draft != null -> if (voiceState.saving) "Saving encrypted voice draft…" else "Voice draft · edit above; Send approves · tap mic for options"
+                    voiceState.phase == VoicePhase.Recording -> "Recording · ${voiceState.durationMs / 1000}s / ${if(voiceState.longFormEnabled) "2h" else "60s"} · tap mic to finish"
+                    voiceState.draft != null -> if (voiceState.saving) "Saving encrypted voice draft…" else "Review your transcript before sending"
                     vm.voice.captureActive || voiceState.phase in setOf(VoicePhase.Denied, VoicePhase.Interrupted, VoicePhase.Error, VoicePhase.Unavailable) -> voiceState.notice ?: voicePhaseLabel(voiceState.phase)
-                    else -> "Tap mic for controls · hold to talk"
+                    else -> if (voiceState.longFormEnabled) "Continuous  ·  Tap mic to start and stop"
+                        else if (voiceState.modelWork) "Setting up continuous recording…"
+                        else "Short recording  ·  Pauses may end your turn"
                 }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = AdaSpacing.small).testTag("voice-composer-status"))
+                    modifier = Modifier.padding(horizontal = AdaSpacing.medium, vertical=3.dp).testTag("voice-composer-status"))
             }
             if (count >= 3600 && !vm.voice.captureActive) Text(if(voiceState.draft?.transcript?.isLong()==true) "$count / 32,768 · select reply context in voice controls" else if (count > 4000) "Shorten this draft to 4,000 Unicode characters. Emoji count once." else "$count / 4,000 characters",
                 modifier = Modifier.padding(horizontal = AdaSpacing.medium).testTag("composer-count"),
@@ -986,12 +1058,15 @@ private fun AccountSettingsScreen(state: ChatState, vm: ChatViewModel, openSetti
     var replacement by remember(state.account?.owner, state.account?.server) { mutableStateOf("") }
     val focus = LocalFocusManager.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.large), verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium)) {
-        ScreenHeading("Settings", "Your connection, appearance and interaction preferences.")
+        Text("Settings",style=MaterialTheme.typography.headlineLarge, modifier=Modifier.semantics { heading() })
         StateFeedback(state)
         state.account?.let { account ->
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
-                    Text("Connected account", style = MaterialTheme.typography.titleMedium)
+                    Row(verticalAlignment=CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                        SymbolTile(Symbol.People)
+                        Eyebrow("Connected account")
+                    }
                     SafeChatText(account.name, links = false)
                     SafeChatText(account.server, links = false)
                     if(state.capabilities?.provider=="asu"){
@@ -1001,31 +1076,19 @@ private fun AccountSettingsScreen(state: ChatState, vm: ChatViewModel, openSetti
             }
         }
         AdaOutlinedButton(onClick = openSettings, modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).testTag("appearance")) { Text("Appearance") }
-        Text("ADA Ambient, Oxford Blue, Dark Red or Olive Green. Light and dark modes keep your system text size.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Eyebrow("Preferences")
         HorizontalDivider()
         AdaSettingsGroup("Chat styles", "settings-styles") { SettingsProfiles(state, vm) }
         HorizontalDivider()
         AdaSettingsGroup("Interaction preferences", "settings-preferences") { ExpressionSettings(vm.expression, state.conversation?.id) }
         HorizontalDivider()
         AdaSettingsGroup("Learning and continuity", "settings-learning") { LearningSettings(vm.learning, state) }
-        if (state.capabilities?.curiosity_protocol == "ada-curiosity-v1") AdaTextButton({ vm.navigate(ChatDestination.Curiosity) }, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Questions & curiosity settings") }
-        if (state.capabilities?.history_protocol == PRIVATE_HISTORY) AdaTextButton({ vm.navigate(ChatDestination.PrivateHistory) }) { Text("Private history") }
-        if (state.capabilities?.observation_protocol == OBSERVATIONS) AdaTextButton({ vm.navigate(ChatDestination.Observations) }) { Text("Health and listening") }
-        if (state.capabilities?.bedtime_protocol == BEDTIME) AdaTextButton({ vm.navigate(ChatDestination.Bedtime) }) { Text("Bedtime") }
-        if (state.capabilities?.connected_protocol == CONNECTED) AdaTextButton({ vm.navigate(ChatDestination.Connected) }) { Text(if(state.capabilities?.gmail_read==true)"Temporary Calendar and Gmail" else "Temporary Calendar") }
-        if (state.capabilities?.station_protocol==STATION) AdaTextButton({ vm.navigate(ChatDestination.Station) }) { Text("Windows actions") }
-        if (state.capabilities?.personal_protocol==PERSONAL) AdaTextButton({ vm.navigate(ChatDestination.Personal) }) { Text("Voice privacy and check-ins") }
-        if (state.capabilities?.study_protocol==STUDY) AdaTextButton({ vm.navigate(ChatDestination.Study) }) { Text("Study and practice") }
-        if (state.capabilities?.selection_protocol==SELECTION) AdaTextButton({ vm.navigate(ChatDestination.Selection) }) { Text("Talk through code") }
-        if (state.capabilities?.debate_protocol==DEBATE) AdaTextButton({ vm.navigate(ChatDestination.Debate) }) { Text("Challenge my decision") }
-        if (frameProcessor(state.capabilities?.frame_protocol)!=null) AdaTextButton({ vm.navigate(ChatDestination.Vision) }) { Text("One camera frame") }
-        if (state.capabilities?.life_protocol==LIFE) AdaTextButton({ vm.navigate(ChatDestination.Life) }) { Text("My history and people") }
-        if (state.capabilities?.journal_protocol == JOURNAL) AdaTextButton({ vm.navigate(ChatDestination.Journal) }, modifier = Modifier.testTag("settings-journal")) { Text("Journal") }
-        if (state.capabilities?.work_protocol == WORK_PROTOCOL) AdaTextButton({ vm.navigate(ChatDestination.Work) }, modifier = Modifier.testTag("settings-work")) { Text("Projects & next actions") }
-        if (state.capabilities?.device_draft_sync == EDGE_PROTOCOL) AdaTextButton({ vm.navigate(ChatDestination.Edge) }, modifier = Modifier.testTag("settings-edge")) { Text("Device drafts · study") }
-        if (state.capabilities?.reflection_protocol == "ada-reflection-v1") AdaTextButton({ vm.navigate(ChatDestination.Reflection) }, modifier = Modifier.testTag("settings-reflection")) { Text("While you were away") }
-        if (state.capabilities?.scheduling_protocol == "ada-scheduling-v1") AdaTextButton({ vm.navigate(ChatDestination.Schedules) }, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("settings-schedules")) { Text("Reminders & inbox") }
-        HorizontalDivider()
+        AdaOutlinedButton({ vm.navigate(ChatDestination.Explore) },Modifier.fillMaxWidth().testTag("settings-explore")) {
+            Mark(Symbol.Grid)
+            Text("All features and setup",Modifier.weight(1f).padding(start=10.dp))
+            Mark(Symbol.Chevron)
+        }
+        Eyebrow("Privacy & access")
         AdaSettingsGroup("Devices and saved content", "settings-security") { SecuritySettings(vm.security) }
         AdaSettingsGroup("Advanced token access", "settings-token") {
         state.account?.let { account ->
@@ -1177,5 +1240,6 @@ private fun scopeLabel(kind: String): String = when (kind) { "personal" -> "Priv
 
 @Composable
 private fun NavigationGlyph(kind: Int) {
+    if (kind == 4) { Mark(Symbol.Grid,tint=androidx.compose.material3.LocalContentColor.current); return }
     AdaIconGlyph(when (kind) { 0 -> AdaIcon.Chat; 1 -> AdaIcon.Memory; 3 -> AdaIcon.Sources; else -> AdaIcon.Settings })
 }

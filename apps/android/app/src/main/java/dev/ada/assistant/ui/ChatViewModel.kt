@@ -179,7 +179,9 @@ class ChatViewModel(
     private fun update(block: (ChatState) -> ChatState) {
         val previous = mutableState.value.destination
         val previousConversation = mutableState.value.conversation?.id
-        mutableState.value = block(mutableState.value)
+        val updated = block(mutableState.value)
+        mutableState.value = if (updated.destination != ChatDestination.Chat ||
+            updated.conversation?.id != previousConversation) updated.copy(requestedPanel=null) else updated
         val next = mutableState.value
         readAloud.observe(next)
         if (previous == ChatDestination.PrivateHistory && next.destination != previous) privateHistory.clear()
@@ -684,6 +686,11 @@ class ChatViewModel(
         navigate(ChatDestination.Work)
         work.fromReply(event, selected)
     }
+    fun requestPanel(panel: ChatPanel?) {
+        if (state.value.destination == ChatDestination.Chat && state.value.conversation != null)
+            update { it.copy(requestedPanel = panel) }
+    }
+
     fun navigate(destination: ChatDestination) {
         hideCompanion()
         if (destination == ChatDestination.Edge && mutableState.value.capabilities?.device_draft_sync != EDGE_PROTOCOL) return
@@ -1130,14 +1137,17 @@ class ChatViewModel(
     }
 
     private val wakeDevice = UUID.randomUUID()
-    fun wakeSessionMatches(grant: WakeAuthority.Grant): Boolean {
+    internal fun wakeOwnerMatches(grant: WakeAuthority.Grant): Boolean {
         val chat=state.value
         return foreground && !chat.connecting && chat.destination==ChatDestination.Chat &&
             identity==grant.identity && credential?.dataEpoch==grant.dataEpoch &&
             chat.conversation?.id==grant.conversation && chat.conversation.scope_id==grant.scope &&
-            chat.capabilities?.hands_free_voice==HANDS_FREE && chat.capabilities.hasStreaming() &&
+            chat.capabilities?.hasStreaming()==true &&
             WakeAuthority.current()?.leaseId==grant.leaseId
     }
+
+    fun wakeSessionMatches(grant: WakeAuthority.Grant) =
+        wakeOwnerMatches(grant) && state.value.capabilities?.hands_free_voice == HANDS_FREE
 
     suspend fun holdWake(grant:WakeAuthority.Grant):WakeLease? {
         val c=credential ?: return null

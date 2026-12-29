@@ -38,7 +38,7 @@ private fun describeReading(source:String,r:SensorReading):String {
     val s by ctrl.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.medium),
         verticalArrangement=Arrangement.spacedBy(AdaSpacing.small)) {
-        AdaSectionHeading("Health and listening")
+        FeatureHeading(Feature.Signals, "Health and listening")
         Text("Choose a scope, then an optional source. This view stays out of chat.")
         scopes.forEach {area->
             Text(area.name)

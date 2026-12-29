@@ -32,6 +32,8 @@ class HelloAdaService : Service() {
         const val STOP="dev.ada.assistant.STOP_HELLO_ADA"
         private const val CHANNEL="ada-hello-ada-v1"
         private const val NOTIFICATION=3201
+        private const val CUE_CHANNEL="ada-hello-cue-v1"
+        private const val CUE=3204
         private const val RESUME_SETTLE_MS=600L
         const val ARMED="Armed · listening locally for Hello Ada"
         const val LOCAL_ONLY="ADA is listening locally · Server offline"
@@ -190,8 +192,12 @@ class HelloAdaService : Service() {
         }
     }
 
+    private fun openApp() = PendingIntent.getActivity(this,3201,
+        Intent(this,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
     private fun notification(message: String): Notification {
-        val open=PendingIntent.getActivity(this,3201,Intent(this,MainActivity::class.java),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val open=openApp()
         val id = lease ?: WakeAuthority.listener()?.leaseId
         val stopIntent = Intent(this,HelloAdaService::class.java).setAction(STOP).putExtra("lease", id?.toString())
         val stop = PendingIntent.getService(this,id?.hashCode() ?: 3202,stopIntent,
@@ -357,7 +363,20 @@ class HelloAdaService : Service() {
         val localOnly = WakeAuthority.current() == null
         if (!localOnly && !getSystemService(KeyguardManager::class.java).isKeyguardLocked)
             lease?.let { detected.tryEmit(it) }
-        mutable.value = if (localOnly) LOCAL_ONLY else "Hello Ada detected · unlock and open ADA to record"
+        mutable.value = if (localOnly) LOCAL_ONLY else "Hello Ada detected · open ADA to continue"
+        // Leave the ongoing stop control in its quiet channel. Never launch over another app.
+        if (!localOnly) {
+            val notifications=getSystemService(NotificationManager::class.java)
+            val channel=NotificationChannel(CUE_CHANNEL,"Hello Ada detections",NotificationManager.IMPORTANCE_HIGH)
+            channel.setSound(null,null)
+            notifications.createNotificationChannel(channel)
+            val open=openApp()
+            notifications.notify(CUE,NotificationCompat.Builder(this,CUE_CHANNEL)
+                .setSmallIcon(R.drawable.ic_ada_notification).setContentTitle("Hello Ada heard")
+                .setContentText("Tap to open ADA").setContentIntent(open)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC).setAutoCancel(true)
+                .setTimeoutAfter(15000).addAction(0,"Open ADA",open).build())
+        }
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION,
             notification(if (localOnly) LOCAL_ONLY else "Hello Ada heard · open ADA to continue"))
         @Suppress("DEPRECATION") val vibrator=getSystemService(VIBRATOR_SERVICE) as? Vibrator
@@ -366,6 +385,7 @@ class HelloAdaService : Service() {
 
     private fun stopListening(message: String, key: Long?=null, revokeGrant: Boolean=true, stopService: Boolean=true) {
         if(key!=null && key!=generation) return
+        getSystemService(NotificationManager::class.java).cancel(CUE)
         val previousLease = lease
         generation++; running.set(false); lease=null; mutable.value=message
         if (revokeGrant && previousLease != null) WakeAuthority.revokeLease(previousLease)

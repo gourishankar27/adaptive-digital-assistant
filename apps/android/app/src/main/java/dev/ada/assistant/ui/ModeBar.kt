@@ -118,11 +118,18 @@ private fun minutes(s:String)=runCatching {
 }.getOrNull()
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable fun ModeBar(controller:ModeController,area:UUID?,owner:AccountSummary,notifications:Boolean,contextEnabled:Boolean,canFocus:Boolean,idle:Boolean) {
+@Composable fun ModeBar(controller:ModeController,area:UUID?,owner:AccountSummary,notifications:Boolean,contextEnabled:Boolean,canFocus:Boolean,idle:Boolean,
+    requested:Boolean=false, consume:()->Unit={}) {
     val panel by controller.state.collectAsStateWithLifecycle()
     val life=LocalLifecycleOwner.current.lifecycle
     val m=panel.mode
     var dialog by remember(area){mutableStateOf(false)}
+    LaunchedEffect(requested) {
+        if (requested) {
+            dialog=area!=null
+            consume()
+        }
+    }
     var tick by remember{mutableLongStateOf(0)}
     var privateUntil by remember(area,m?.revision){ mutableLongStateOf(0L) }
     val declared=tick<privateUntil && !panel.conflict && panel.pending==null
@@ -151,7 +158,24 @@ private fun minutes(s:String)=runCatching {
     }
     val prompt=if(places!=null && m!=null && !panel.conflict && panel.pending==null)places.prompt(m) else null
     val inboxStatus=(if(prompt!=null)" · private inbox" else "")+(if((m?.focus_until?:0)>0)" · focus" else "")
-    AdaTextButton({dialog=true},Modifier.fillMaxWidth()) { Text(status+inboxStatus+if(declared)" · private window" else "") }
+    val summary = when {
+        area == null -> "Auto · choose a chat"
+        panel.conflict -> "Check mode"
+        panel.pending != null -> "Change pending"
+        m == null -> "Checking mode"
+        m.selected == "auto" -> "Auto · " + m.effective.replaceFirstChar { it.uppercase() }
+        else -> m.selected.replaceFirstChar { it.uppercase() }
+    }
+    Surface(color=MaterialTheme.colorScheme.primary.copy(.06f)) {
+        AdaTextButton({dialog=true},Modifier.fillMaxWidth(),enabled=area!=null) {
+            Mark(Symbol.Compass,Modifier.size(18.dp))
+            Text(summary+inboxStatus, Modifier.weight(1f).padding(horizontal=8.dp),
+                style=MaterialTheme.typography.labelMedium)
+            Text(if(panel.canSpeak(tick)) "Can speak" else if(declared) "Private window" else "Quiet",
+                style=MaterialTheme.typography.labelMedium)
+            AdaIconGlyph(AdaIcon.Expand)
+        }
+    }
     if(dialog && area!=null) Dialog(onDismissRequest={dialog=false}){
         Surface(shape=MaterialTheme.shapes.large){
             Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)){

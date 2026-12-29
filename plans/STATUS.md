@@ -1,5 +1,11 @@
 # Phase status
 
+## 2026-12-29 · Android and Windows interface preview
+
+The [interface preview](../docs/INTERFACE-PREVIEW.md) adds a searchable directory of 27 Android destinations, shared purple light and dark surfaces, direct Voice controls and a Windows notification area client. Installed speech files and server support select continuous English dictation by default. A pause ends a transcript segment. The owner stops recording and reviews the draft before sending. A foreground wake can open controls or start a draft with explicit opt-in. The separate ADA Preview debug package trials shorter wake timing. Windows starts without listening or signing in.
+
+Validation covered 446 Android JVM tests, four interface stages, two long voice recovery stages, six native stages, one live silent emulator microphone test and 150 targeted Python tests. Six live ASU checks were skipped. Physical wake accuracy, microphone endurance, battery, TalkBack and real-account use remain unverified. No changes to server behavior, migrations, model routing or sign-in policy. See [the work log](WORKLOG.md#2026-12-29--interface-and-continuous-voice-preview).
+
 ## 2026-12-29 · ASU vision and extraction follow-up
 
 New ASU image requests default to Mistral 5 Nano with high reasoning. Chat and tools retain their Qwen routes. The [comparison](VALIDATION-FOLLOWUP.md#vision-and-memory-quality) recorded 40/44 and 38/44 with the selected settings versus 29/44 for the fresh Qwen vision run. The all-exact image gate remains unmet. All six extra image layouts passed through the authenticated API. New ASU extractions matched all 11 expected attributes across 16 synthetic cases before edits. Existing receipts still replay and pending proposals require review.

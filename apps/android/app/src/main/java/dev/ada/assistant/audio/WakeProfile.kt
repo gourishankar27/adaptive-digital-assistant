@@ -24,14 +24,18 @@ enum class WakeProfile(val label:String,val tokens:String,val blanks:Int,val thr
     }
 
     companion object {
-        @Volatile private var choice=Baseline
+        @Volatile private var choice: WakeProfile? = null
         fun allowed(name:String,debug:Boolean,app:String)=
             if(debug && app.startsWith("dev.ada.validation.")) entries.find { it.name==name } ?: Baseline else Baseline
-        fun selected(context:Context)=allowed(choice.name,BuildConfig.DEBUG,context.packageName)
+        // A comparative trial in the side-by-side preview only. No change to installed apps.
+        internal fun initial(debug:Boolean, app:String) =
+            if (debug && app=="dev.ada.validation.studio.debug") Short else Baseline
+        fun selected(context:Context)=allowed(
+            (choice ?: initial(BuildConfig.DEBUG,context.packageName)).name,BuildConfig.DEBUG,context.packageName)
         fun choose(context:Context,profile:WakeProfile):WakeProfile {
             if(WakeAuthority.listener()==null) choice=allowed(profile.name,BuildConfig.DEBUG,context.packageName)
             return selected(context)
         }
-        fun reset(){ choice=Baseline }
+        fun reset(){ choice=null }
     }
 }

@@ -50,7 +50,7 @@ class SelectionController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.medium),
         verticalArrangement=Arrangement.spacedBy(AdaSpacing.small)){
-        AdaSectionHeading("Talk through code")
+        FeatureHeading(Feature.Code, "Talk through code")
         Text("Local only · five minutes. No editor access, microphone or execution. Share only reviewed, non-sensitive code.")
         if(s.failed)Text("Session unavailable. Your selection was cleared.")
         if(s.area==null)scopes.forEach{area->AdaTextButton({ctrl.start(area.id)}){Text("Start · "+area.name)}}

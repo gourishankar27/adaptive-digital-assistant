@@ -23,7 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
         } }, confirmButton = { AdaTextButton({ confirm = false; controller.approve() }) { Text("Approve this request only") } },
         dismissButton = { AdaTextButton({ confirm = false }) { Text("Keep reviewing") } })
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
-        AdaSectionHeading("Public research")
+        FeatureHeading(Feature.Research, "Public research")
         Text("Research uses the exact public query or URL you approve. Saved memory, chat history and files are not attached. Search snippets are not read pages.")
         s.notice?.let { AdaNotice(it, Modifier.testTag("research-notice")) }
         if (s.busy) AdaLoading("Checking public research")

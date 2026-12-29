@@ -2,6 +2,13 @@ package dev.ada.assistant.ui
 
 import android.Manifest
 import android.app.Activity
+import android.media.AudioManager
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.lifecycle.repeatOnLifecycle
+import dev.ada.assistant.BuildConfig
+import dev.ada.assistant.audio.WakeTurn
+import dev.ada.assistant.audio.pauseForCall
 import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.net.toUri
@@ -45,7 +52,18 @@ import dev.ada.assistant.audio.WakeProfile
 @Composable fun VoicePanel(vm: ChatViewModel) {
     val state by vm.voice.state.collectAsStateWithLifecycle()
     val chat by vm.state.collectAsStateWithLifecycle()
-    var expanded by remember { mutableStateOf(false) }
+    // Speaking does not generate touch events. Let the foreground view keep the display
+    // awake while the user dictates, without changing any device or lock settings.
+    if (state.keepScreenOn) {
+        val host = LocalView.current
+        DisposableEffect(host) {
+            val previous = host.keepScreenOn
+            host.keepScreenOn = true
+            onDispose { host.keepScreenOn = previous }
+        }
+    }
+    var expanded by remember(chat.conversation?.id) { mutableStateOf(false) }
+    var shortAccepted by remember(chat.conversation?.id) { mutableStateOf(false) }
     val context = LocalContext.current
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val permanent = !granted && (context as? Activity)?.shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO) == false
@@ -59,11 +77,53 @@ import dev.ada.assistant.audio.WakeProfile
             catch (_: Exception) { vm.voice.discard() }
         }
     }
+    LaunchedEffect(chat.requestedPanel) {
+        if (chat.requestedPanel == ChatPanel.Voice) {
+            expanded = true
+            vm.requestPanel(null)
+        }
+    }
+    // This opt-in is held only for the visible chat and exact listener lease.
+    var draftLease by remember(chat.account,chat.conversation?.id) { mutableStateOf<UUID?>(null) }
+    val life = LocalLifecycleOwner.current.lifecycle
+    val window = LocalWindowInfo.current
+    val manualOnly = chat.capabilities?.hands_free_voice == HANDS_FREE &&
+        context.packageName.startsWith("dev.ada.validation.")
+    val wake by HelloAdaService.status.collectAsStateWithLifecycle()
+    LaunchedEffect(wake,state.longFormEnabled) {
+        if (!state.longFormEnabled || WakeAuthority.current()?.leaseId != draftLease) draftLease = null
+    }
+    LaunchedEffect(life,chat.conversation?.id,manualOnly) {
+        if (manualOnly) return@LaunchedEffect // The validation flow has its own separate capture protocol.
+        life.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            try {
+                HelloAdaService.foregroundCues.collect { signal ->
+                    val grant = WakeAuthority.current()?.takeIf { it.leaseId == signal } ?: return@collect
+                    val current = vm.state.value
+                    val audio = vm.voice.state.value
+                    val turn = WakeTurn(
+                        optedIn = draftLease == signal,
+                        visible = !expanded && window.isWindowFocused && context.unlocked() &&
+                            life.currentState.isAtLeast(Lifecycle.State.RESUMED),
+                        privateDisplay = context.privateDisplay(), currentLease = vm.wakeOwnerMatches(grant),
+                        idle = !vm.voice.captureActive && !audio.playing && !audio.playbackLoading &&
+                            !audio.modelWork && audio.draft == null && current.pending == null && current.draft.isEmpty(),
+                        continuous = audio.longFormEnabled, canUseMicrophone = helloAdaPermissionsGranted(context),
+                        inCall = pauseForCall(context.getSystemService(AudioManager::class.java).mode)
+                    )
+                    if (!turn.visible || !turn.currentLease || !turn.idle || turn.inCall) return@collect
+                    if (turn.mayDraft() && vm.requestVoiceRecording()) vm.voice.permissionResult(true)
+                    else if (turn.privateDisplay) expanded = true
+                }
+            } finally { draftLease = null }
+        }
+    }
     HelloAdaAutoArm(vm, state, chat)
     MicButton(onClick = {
         when {
             state.phase == VoicePhase.Recording -> vm.voice.stopCapture()
             vm.voice.captureActive -> Unit // Permission, language check or transcript: wait for it.
+            state.localModelsIncluded && !state.localModelsInstalled && state.longFormSupported && !shortAccepted -> expanded = true
             vm.requestVoiceRecording() -> permission()
             else -> expanded = true // Voice controls show why recording could not start.
         }
@@ -99,7 +159,8 @@ import dev.ada.assistant.audio.WakeProfile
                     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
                         if (!canDismiss) Text("Stop or discard the recording before closing.", style = MaterialTheme.typography.bodySmall)
-                        VoiceControlsContent(vm, state, chat) {
+                        VoiceControlsContent(vm, state, chat, draftLease, !manualOnly, { draftLease=it }) {
+                            if (!state.longFormEnabled) shortAccepted = true
                             if (vm.requestVoiceRecording()) permission()
                         }
                     }
@@ -110,7 +171,8 @@ import dev.ada.assistant.audio.WakeProfile
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun VoiceControlsContent(vm: ChatViewModel, state: VoiceState, chat: ChatState, record: () -> Unit) {
+@Composable private fun VoiceControlsContent(vm: ChatViewModel, state: VoiceState, chat: ChatState,
+    draftLease: UUID?, allowDraft: Boolean, chooseDraft: (UUID?) -> Unit, record: () -> Unit) {
     val context = LocalContext.current
     var discardDraft by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
@@ -119,13 +181,74 @@ import dev.ada.assistant.audio.WakeProfile
     val wakeStatus by HelloAdaService.status.collectAsStateWithLifecycle()
     val wakePreference=remember { WakePreference(context) }
     val alwaysListen by wakePreference.enabled.collectAsStateWithLifecycle()
+    var permissionDenied by remember { mutableStateOf(false) }
     fun turnWakeOn() { wakePreference.set(true); context.cancelHelloAdaRestoreNotice(); startHelloAda(context,vm,host.lifecycle) }
     val wakePermission=rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
-        if(grants.values.all { it }) turnWakeOn()
+        permissionDenied = grants.isEmpty() || !helloAdaPermissionsGranted(context)
+        if(!permissionDenied) turnWakeOn()
     }
-    AdaPresenceHeading("On-device voice", adaPresenceState(chat, state).label, adaPresenceState(chat, state), compact = true)
-    Text("Tap the microphone in chat to start and tap it again to stop (long-press opens these controls), or use Record here. Edit the transcript in the message field; Send approves your wording. ADA uploads no audio.", style = MaterialTheme.typography.bodySmall)
-    Text(if(state.longFormEnabled) "Continuous local recording · pauses keep the microphone open until release or Stop." else "Android short recording · Android may finish when you pause. Continuous recording is ${if(!state.localModelsIncluded) "not included in this build" else if(!state.localModelsInstalled) "available after installing the bundled local speech files" else if(!state.longFormSupported) "unavailable on this server" else "off; enable Long-form local recording below"}.",style=MaterialTheme.typography.bodySmall,modifier=Modifier.testTag("voice-recording-mode"))
+    Eyebrow("On-device voice")
+    Text(if (state.longFormEnabled) "Continuous local recording" else "Android short recording",
+        style=MaterialTheme.typography.titleLarge, modifier=Modifier.testTag("voice-recording-mode"))
+    Text(when {
+        state.longFormEnabled -> "Tap the mic, pause as you speak, then tap again to finish. The screen stays awake while recording. Locking or leaving this chat interrupts it."
+        !state.localModelsIncluded -> "Pauses may end your turn. Continuous recording needs the PersonalVoice APK."
+        !state.longFormSupported -> "Pauses may end your turn. This server does not offer long voice messages."
+        else -> "Pauses may end your turn. Use continuous English recording to talk through silence."
+    }, style=MaterialTheme.typography.bodyMedium)
+    if (state.localModelsIncluded && state.longFormSupported && !state.localModelsInstalled) {
+        AdaButton({vm.voice.installModels()},Modifier.fillMaxWidth().testTag("voice-install-local"),
+            enabled=!state.modelWork && !vm.voice.captureActive && state.draft==null) {
+            Text(if(state.modelWork) "Verifying files…" else "Install bundled local speech files")
+        }
+        Text("Copies about 400 MiB from the app. Continuous recording will be selected after verification.",
+            style=MaterialTheme.typography.bodySmall)
+    }
+    if(state.localModelsInstalled && state.longFormSupported) {
+        AdaToggle(state.longFormEnabled,"Long-form local recording",vm.voice::longForm,
+            Modifier.testTag("voice-long-form"), enabled=!state.modelWork && !vm.voice.captureActive && state.draft==null,switch=true)
+    }
+    if(state.localModelsInstalled && !vm.voice.captureActive) {
+        HorizontalDivider()
+        Eyebrow("Wake word")
+        if (BuildConfig.DEBUG && context.packageName == "dev.ada.validation.studio.debug") {
+            var timing by remember { mutableStateOf(WakeProfile.selected(context)) }
+            AdaToggle(timing==WakeProfile.Short, "Recognize a shorter pause after Hello Ada", { short ->
+                timing=WakeProfile.choose(context,if(short) WakeProfile.Short else WakeProfile.Baseline)
+            }, enabled=!alwaysListen && WakeAuthority.listener()==null, switch=true)
+            Text("Choose before arming. Shorter timing can help with a command immediately after the phrase. It can also cause more false wakes. The preview returns to short timing when the app process restarts.",
+                style=MaterialTheme.typography.bodySmall)
+        }
+        AdaToggle(alwaysListen,"Always listen for Hello Ada",{ on ->
+            if(on) {
+                if(helloAdaPermissionsGranted(context)) turnWakeOn()
+                else wakePermission.launch(helloAdaPermissions().toTypedArray())
+            } else {
+                wakePreference.set(false); WakeAuthority.revoke()
+                context.stopService(Intent(context,HelloAdaService::class.java))
+            }
+        },Modifier.testTag("voice-always-listen"),enabled=!state.modelWork,switch=true)
+        Text(wakeStatus,modifier=Modifier.testTag("voice-wake-status"))
+        val active = WakeAuthority.current()?.takeIf { vm.wakeOwnerMatches(it) }
+        if (alwaysListen && allowDraft && state.longFormEnabled && active != null) {
+            AdaToggle(draftLease == active.leaseId,"Start a draft when I say Hello Ada",
+                { chooseDraft(if(it) active.leaseId else null) },Modifier.testTag("wake-to-draft"),switch=true)
+            Text("Close these controls and wait for the recording indicator after the phrase. Tap Stop, review and Send. This option resets when you leave the chat or lock the screen.",
+                style=MaterialTheme.typography.bodySmall)
+        }
+        Text("Listens locally without saving audio. A detection vibrates and offers Open ADA. Unlock before recording. Stop listening turns off automatic re-arm.", style=MaterialTheme.typography.bodySmall)
+        if(permissionDenied || (alwaysListen && !helloAdaPermissionsGranted(context))) {
+            Text("Allow microphone and notifications in Android settings to use Hello Ada.",color=MaterialTheme.colorScheme.error)
+            AdaTextButton({context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                "package:${context.packageName}".toUri()))}) {Text("Open app permissions")}
+        } else if(alwaysListen && WakeAuthority.listener()==null) {
+            AdaOutlinedButton({startHelloAda(context,vm,host.lifecycle)},enabled=!state.modelWork && chat.pending==null) {
+                Text("Retry listening")
+            }
+        }
+        HorizontalDivider()
+    }
+    Text("Review the transcript before sending. Audio stays on this phone.",style=MaterialTheme.typography.bodySmall)
     var engineDetails by remember { mutableStateOf(false) }
     AdaTextButton(onClick = { engineDetails = !engineDetails }, modifier = Modifier.testTag("voice-engine-details-toggle")) {
         Text(if (engineDetails) "Hide engine & model details" else "Engine & model details")
@@ -155,7 +278,7 @@ import dev.ada.assistant.audio.WakeProfile
             SpeechAvailability.NoMicrophone -> "This device has no microphone. Text entry remains available."
             else -> "No on-device recognition engine is available. Text entry remains available."
         })
-        AdaButton(onClick = { focus.clearFocus(); keyboard?.hide(); record() }, enabled = chat.pending == null && !state.saving && !state.draftLoading && state.savedDraftConversation == null, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("voice-record")) { Text("Record voice") }
+        AdaButton(onClick = { focus.clearFocus(); keyboard?.hide(); record() }, enabled = !state.modelWork && chat.pending == null && !state.saving && !state.draftLoading && state.savedDraftConversation == null, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("voice-record")) { Text(if (!state.longFormEnabled && state.localModelsIncluded && !state.localModelsInstalled) "Use short recording instead" else "Record voice") }
     }
     if (vm.voice.captureActive) {
         Text("${voicePhaseLabel(state.phase)} · ${state.durationMs / 1000}s · limit ${if(state.longFormEnabled) "2h / 32,768 characters" else "60s"}", modifier = Modifier.testTag("voice-recording-state"))
@@ -200,18 +323,19 @@ import dev.ada.assistant.audio.WakeProfile
     if(state.localModelsIncluded) {
         Text("Private speech models",style=MaterialTheme.typography.titleMedium)
         Text("Local evaluation: about 400 MiB plus runtime. Installation copies verified data from this APK; it makes no network request. Native quality, battery and redistribution gates are recorded separately.",style=MaterialTheme.typography.bodySmall)
-        AdaOutlinedButton(onClick={ vm.voice.installModels() },enabled=!state.modelWork && !vm.voice.captureActive,modifier=Modifier.testTag("voice-install-local")) { Text(if(state.localModelsInstalled) "Verify local speech files" else "Install bundled local speech files") }
         if(state.localModelsInstalled) {
-            AdaOutlinedButton(onClick={ vm.voice.installModels(true) },enabled=!state.modelWork && !vm.voice.captureActive,modifier=Modifier.testTag("voice-remove-local")) { Text("Remove local speech files") }
-            if(state.longFormSupported) AdaToggle(state.longFormEnabled,"Long-form local recording · silence keeps recording",vm.voice::longForm,Modifier.testTag("voice-long-form"),enabled=!vm.voice.captureActive && state.draft==null)
+            AdaOutlinedButton(onClick={ vm.voice.installModels() },enabled=!state.modelWork && !vm.voice.captureActive && state.draft == null,modifier=Modifier.testTag("voice-install-local")) { Text("Verify local speech files") }
+            AdaOutlinedButton(onClick={ vm.voice.installModels(true) },enabled=!state.modelWork && !vm.voice.captureActive && state.draft == null,modifier=Modifier.testTag("voice-remove-local")) { Text("Remove local speech files") }
             Text("Long-form limit: 2 hours or 32,768 characters; up to 512 internal segments. Full reviewed wording is retained. Choose a context excerpt of up to 4,000 characters when needed before Send. The server prompt byte budget can require a shorter excerpt; a rejection keeps the draft editable.",style=MaterialTheme.typography.bodySmall)
             if (dev.ada.assistant.BuildConfig.DEBUG && context.packageName.startsWith("dev.ada.validation.")) {
-                var profile by remember { mutableStateOf(WakeProfile.selected(context)) }
-                Text("Wake trial · ${profile.label}")
-                Text("Stop listening to change one setting. Choices reset after process exit. No training clips are stored.")
-                WakeProfile.entries.forEach { candidate ->
-                    AdaTextButton({profile=WakeProfile.choose(context,candidate)},enabled=!alwaysListen && profile!=candidate) {
-                        Text(candidate.label)
+                if (context.packageName != "dev.ada.validation.studio.debug") {
+                    var profile by remember { mutableStateOf(WakeProfile.selected(context)) }
+                    Text("Wake trial · ${profile.label}")
+                    Text("Stop listening to change one setting. Choices reset after process exit. No training clips are stored.")
+                    WakeProfile.entries.forEach { candidate ->
+                        AdaTextButton({profile=WakeProfile.choose(context,candidate)},enabled=!alwaysListen && profile!=candidate) {
+                            Text(candidate.label)
+                        }
                     }
                 }
                 var offline by remember { mutableStateOf(wakePreference.offlineEnabled) }
@@ -223,17 +347,6 @@ import dev.ada.assistant.audio.WakeProfile
                 Text("Choose before arming. Offline listening allows only a vibration and a generic notice. Remote sign-out is detected after reconnect. Stop listening works immediately.",
                     style = MaterialTheme.typography.bodySmall)
             }
-            AdaToggle(alwaysListen,"Always listen for Hello Ada",{ on ->
-                if(on) {
-                    if(helloAdaPermissionsGranted(context)) turnWakeOn()
-                    else wakePermission.launch(helloAdaPermissions().toTypedArray())
-                } else {
-                    wakePreference.set(false); WakeAuthority.revoke()
-                    context.stopService(Intent(context,HelloAdaService::class.java))
-                }
-            },Modifier.testTag("voice-always-listen"),enabled=!state.modelWork,switch=true)
-            Text(wakeStatus,modifier=Modifier.testTag("voice-wake-status"))
-            Text("Hello Ada listens on this phone with a small local keyword model, including when the screen is off or locked. No audio is saved or sent. When it hears you it vibrates and offers Open ADA; unlock before recording or private access. ADA's own recording and playback pause it, and it resumes afterwards. With this switch on, opening ADA turns it back on, including after a reboot (tap the notification) or a conversation switch. Sign-out, a rejected session or five consecutive microphone faults stop listening. The Stop listening action also turns off automatic re-arm.",style=MaterialTheme.typography.bodySmall)
             if(alwaysListen && context.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName)==false) {
                 Text("Some phones may stop listening to save battery. Measure with your normal settings before considering any change.",style=MaterialTheme.typography.bodySmall,modifier=Modifier.testTag("voice-battery-hint"))
                 AdaOutlinedButton(onClick={

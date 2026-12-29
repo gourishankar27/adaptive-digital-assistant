@@ -1,5 +1,7 @@
 # ADA · private development branch
 
+**Interface preview.** Try the [Android feature directory and continuous dictation](docs/INTERFACE-PREVIEW.md) and the [Windows tray client](apps/desktop-voice/README.md). This preview can be installed separately for comparison. The historical setup and release labels below describe the earlier build.
+
 The Windows host owns the assistant and memory. Android and the Windows client use authenticated ADA APIs. Start with the [isolated setup](docs/release/SETUP.md) and [fictional demo](docs/release/DEMO.md). The [desk simulator](apps/desk-simulator/README.md) runs separately with no device connection.
 
 **Validation only.** Keep this branch away from personal installations and data. The [checkpoint results](plans/RUN-PROGRESS.md) and [validation follow-up](plans/VALIDATION-FOLLOWUP.md) cover isolated database, browser, emulator and local model results. The tested models have no qualified winner. Follow the [owner checklist](plans/OWNER-TODO.md) for the remaining gates. The release label still identifies the private baseline. Publication remains [on hold](docs/release/RIGHTS.md).

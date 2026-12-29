@@ -46,10 +46,10 @@ private val OxfordColors = PaletteColors(
     Color(0xFFE6EDF8), Color(0xFFBAC8DC), Color(0xFF91A1B7), Color(0xFFA9C8F4),
 )
 private val AmbientColors = PaletteColors(
-    Color(0xFFF7F7FF), Color(0xFFE9E2FF), Color(0xFFEBEAF6),
+    Color(0xFFF9F7FF), Color(0xFFECE4FF), Color(0xFFEDE9F8),
     Color(0xFF1B1B32), Color(0xFF54566D), Color(0xFF73758E),
-    Color(0xFF070816), Color(0xFF101329), Color(0xFF232640),
-    Color(0xFFF6F7FF), Color(0xFFB8BDD3), Color(0xFF7E849E), Color(0xFFA48CFF),
+    Color(0xFF0C0917), Color(0xFF181429), Color(0xFF302747),
+    Color(0xFFFAF8FF), Color(0xFFC3BDD9), Color(0xFF9489AB), Color(0xFFBDA2FF),
 )
 private val RedColors = PaletteColors(
     Color(0xFFFFF7F9), Color(0xFFF5DAE3), Color(0xFFF0E0E5),
@@ -71,11 +71,11 @@ fun ThemePalette.colorScheme(dark: Boolean): ColorScheme {
         ThemePalette.DarkRed -> RedColors
         ThemePalette.OliveGreen -> OliveColors
     }
-    val primaryInk = if (this == ThemePalette.AmbientViolet) Color(0xFF1C103D) else seed
-    val lightPrimary = if (this == ThemePalette.AmbientViolet) Color(0xFF6249D8) else seed
+    val primaryInk = if (this == ThemePalette.AmbientViolet) Color(0xFF210D44) else seed
+    val lightPrimary = if (this == ThemePalette.AmbientViolet) Color(0xFF5636C6) else seed
     return if (dark) darkColorScheme(
         primary = tones.accent, onPrimary = primaryInk,
-        primaryContainer = if (this == ThemePalette.AmbientViolet) Color(0xFF2D234F) else seed, onPrimaryContainer = tones.darkText,
+        primaryContainer = if (this == ThemePalette.AmbientViolet) Color(0xFF37245E) else seed, onPrimaryContainer = tones.darkText,
         secondary = tones.accent, onSecondary = primaryInk,
         secondaryContainer = tones.darkVariant, onSecondaryContainer = tones.darkText,
         tertiary = tones.accent, onTertiary = primaryInk,
@@ -116,7 +116,7 @@ data class AdaVisuals(val dark: Boolean, val glass: Color, val edge: Color, val 
 val LocalAdaVisuals = staticCompositionLocalOf { AdaVisuals(true, Color(0xFF171A34), Color(0xFF343750), Color(0xFF68D8FF), Color(0xFFEFA5C8)) }
 // Tests can freeze ambient motion. Production also checks lifecycle and system animator settings.
 val LocalAdaMotionEnabled = staticCompositionLocalOf { true }
-private fun adaText(size: Int, height: Int, weight: FontWeight = FontWeight.Normal) = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = size.sp, lineHeight = height.sp, fontWeight = weight)
+private fun adaText(size: Int, height: Int, weight: FontWeight = FontWeight.Normal) = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = size.sp, lineHeight = height.sp, fontWeight = if (size >= 20) FontWeight.SemiBold else weight, letterSpacing=if(size>=20) (-.52).sp else 0.sp)
 private val AdaTypography = Typography(
     displaySmall = adaText(32, 40, FontWeight.Medium), headlineLarge = adaText(30, 38, FontWeight.Medium),
     headlineMedium = adaText(26, 34, FontWeight.Medium), headlineSmall = adaText(24, 32, FontWeight.Medium),
@@ -127,19 +127,19 @@ private val AdaTypography = Typography(
 
 internal fun ThemePalette.glassColor(dark: Boolean): Color {
     val scheme = colorScheme(dark)
-    return if (dark && this == ThemePalette.AmbientViolet) Color(0xFF171A34).copy(alpha = .86f)
+    return if (dark && this == ThemePalette.AmbientViolet) Color(0xFF201B33).copy(alpha = .93f)
         else if (dark) scheme.surfaceContainerHigh.copy(alpha = .88f) else scheme.surface.copy(alpha = .94f)
 }
 
 @Composable fun AdaTheme(palette: ThemePalette = ThemePalette.AmbientViolet, dark: Boolean = true, reduceMotion: Boolean = false, content: @Composable () -> Unit) {
     val scheme = palette.colorScheme(dark)
     val glass = palette.glassColor(dark)
-    val visuals = AdaVisuals(dark, glass, scheme.outline.copy(alpha = .32f), if (dark) Color(0xFF68D8FF) else Color(0xFF006581), if (dark) Color(0xFFEFA5C8) else Color(0xFF894464))
+    val visuals = AdaVisuals(dark, glass, scheme.outline.copy(alpha = .23f), if (dark) Color(0xFF68D8FF) else Color(0xFF006581), if (dark) Color(0xFFEFA5C8) else Color(0xFF894464))
     CompositionLocalProvider(LocalAdaVisuals provides visuals, LocalAdaMotionEnabled provides (LocalAdaMotionEnabled.current && !reduceMotion)) {
     MaterialTheme(
         colorScheme = scheme,
         typography = AdaTypography,
-        shapes = Shapes(extraSmall = RoundedCornerShape(14.dp), small = RoundedCornerShape(16.dp), medium = RoundedCornerShape(20.dp), large = RoundedCornerShape(24.dp), extraLarge = RoundedCornerShape(24.dp)),
+        shapes = Shapes(extraSmall = RoundedCornerShape(14.dp), small = RoundedCornerShape(14.dp), medium = RoundedCornerShape(19.dp), large = RoundedCornerShape(23.dp), extraLarge = RoundedCornerShape(28.dp)),
         content = content,
     )
     }

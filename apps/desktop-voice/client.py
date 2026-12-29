@@ -53,7 +53,7 @@ def startup_allowed(opt_in, interactive):
 
 
 class Https:
-    def __init__(self, address):
+    def __init__(self, address, local_endpoint=None):
         url = urlsplit(address)
         if (
             url.scheme != "https"
@@ -69,6 +69,22 @@ class Https:
         self.host = url.hostname
         self.port = url.port or 443
         self.name = f"https://{self.host}:{self.port}"
+        self.local_ip = None
+        if local_endpoint and self.port == 443 and local_endpoint[0] == f"https://{self.host}":
+            self.local_ip = local_endpoint[1]
+
+    def connection(self):
+        conn = HTTPSConnection(
+            self.host, self.port, timeout=65, context=ssl.create_default_context()
+        )
+        if self.local_ip:
+            # Only the TCP destination changes. HTTPSConnection still uses the original
+            # hostname for SNI, certificate validation and the Host header.
+            connect = conn._create_connection
+            conn._create_connection = lambda addr, *a, **kw: connect(
+                (self.local_ip, addr[1]), *a, **kw
+            )
+        return conn
 
     def __call__(self, path, data, token):
         if not re.fullmatch(
@@ -76,9 +92,7 @@ class Https:
             path,
         ):
             raise ValueError("Unknown owner route")
-        conn = HTTPSConnection(
-            self.host, self.port, timeout=65, context=ssl.create_default_context()
-        )
+        conn = self.connection()
         headers = {"Accept": "application/json", "Content-Type": "application/json"}
         if token:
             headers["Authorization"] = "Bearer " + token

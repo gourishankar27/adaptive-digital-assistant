@@ -26,7 +26,7 @@ internal fun JournalScreen(controller:JournalController, scopes:List<ScopeDto>) 
     val s by controller.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.medium),
         verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
-        AdaSectionHeading("Journal")
+        FeatureHeading(Feature.Journal, "Journal")
         Text("Only on your laptop. Leave this view to clear unsaved text. Choose a scope to open its files.")
         if (scopes.isEmpty()) Text("Open a conversation or create a project to choose a scope.")
         scopes.forEach { scope ->

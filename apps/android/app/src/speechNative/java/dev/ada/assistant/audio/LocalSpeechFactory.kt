@@ -48,10 +48,10 @@ private class SherpaLocalSpeech(private val context: Context) : LocalSpeechRunti
         return object : WakeWordDecoder {
             override fun accept(samples: FloatArray): Boolean {
                 stream.acceptWaveform(samples,16000)
-                while(engine.isReady(stream)) engine.decode(stream)
-                val found=engine.getResult(stream).keyword.isNotEmpty()
-                if(found) engine.reset(stream)
-                return found
+                return drainKeywords(
+                    { engine.isReady(stream) }, { engine.decode(stream) },
+                    { engine.getResult(stream).keyword.isNotEmpty() }, { engine.reset(stream) }
+                )
             }
             override fun close() { try {try {stream.release()} finally {engine.release()}} finally {files.endUse()} }
         }

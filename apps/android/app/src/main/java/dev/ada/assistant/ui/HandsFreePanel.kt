@@ -20,8 +20,8 @@ import dev.ada.assistant.data.*
 import java.util.UUID
 import kotlinx.coroutines.*
 
-private fun Context.privateDisplay()=getSystemService(DisplayManager::class.java).displays.all {it.displayId==Display.DEFAULT_DISPLAY}
-private fun Context.unlocked()=getSystemService(KeyguardManager::class.java).let { !it.isDeviceLocked && !it.isKeyguardLocked }
+internal fun Context.privateDisplay()=getSystemService(DisplayManager::class.java).displays.all {it.displayId==Display.DEFAULT_DISPLAY}
+internal fun Context.unlocked()=getSystemService(KeyguardManager::class.java).let { !it.isDeviceLocked && !it.isKeyguardLocked }
 
 /** No replaying a background wake on resume. The only capture is a new, foreground utterance. */
 @Composable fun HandsFreePanel(vm:ChatViewModel,conversation:ConversationDto) {

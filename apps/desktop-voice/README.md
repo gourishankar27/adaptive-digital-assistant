@@ -1,6 +1,24 @@
 # Windows owner window and local voice
 
-This validation client needs the private ADA HTTPS origin, a synthetic password account and an interactive Windows x64 desktop. It cannot connect to a model server or database. It never opens the admin dashboard. No microphone or automatic sign-in on startup. The phone and desktop share the server conversation, work and journal identifiers.
+This preview needs the private ADA HTTPS origin, a password account and an interactive Windows x64 desktop. Use a synthetic account for tests. It cannot connect to a model server or database. It never opens the admin dashboard. No microphone or automatic sign-in on startup. The phone and desktop share the server conversation, work and journal identifiers.
+
+## Daily use in the preview
+
+Double-click [ADA.pyw](ADA.pyw) with CPython 3.12 x64 and Tk installed. The window can suggest this computer's Tailscale HTTPS address if the local Serve configuration matches the private ADA proxy and has no public Funnel. Check that address before signing in. For this laptop's own matching hostname the desktop can connect over its Tailscale IPv6 address while keeping the original TLS hostname and certificate checks. Another server uses normal DNS.
+
+**Close** and **Hide to tray** keep ADA in the notification area. Click its icon or launch a second time to reopen. Right-click for Write a message, Pause listening, Lock ADA and Quit. Your account controls collapse after sign-in. Use **Account** to get them back. Ctrl+L focuses the editor and Ctrl+comma toggles the account panel.
+
+| Tab | Controls |
+|---|---|
+| Chat | Conversation history, style, talk and stop |
+| Plan | Work, task preview, promise review and focus |
+| Journal & life | Entry list, draft preview and life review |
+| Tools | Calendar, desktop, study, images and selected code |
+| Modes & inbox | Shared mode, pause, inbox and topic controls |
+
+The desktop process and API server have separate lifetimes. Closing this window does not stop the service. Quit desktop ends the tray process. This client works with existing conversations and does not provision a server or start a model.
+
+For a hidden launch, use `pythonw apps/desktop-voice/window.py --tray --local-tailnet`. The optional startup task below uses both flags. It starts the window only in this user's Windows session. The default shortcut uses the standard library and has no local speech pack configured. Follow the speech section to enable desktop dictation. The Android preview has a separate speech runtime.
 
 ## Start manually
 
@@ -28,7 +46,7 @@ For a second push-to-talk option, add `--whisper` with the verified tiny.en ONNX
 
 ## Private Calendar surface
 
-Select a chat and open Temporary. Use the [separate scoped setup](../../docs/GOOGLE-CALENDAR.md#separate-desktop-enrollment). The view is kept out of the normal transcript and credential recovery record. The initial zone field is UTC. Change it to the intended IANA zone before querying or previewing. If a private outcome is unclear, check the provider before creating any new preview. Hide, close or lock to clear. Voice read and dedicated yes require local speech models and their individual grants. Never use a real account in automated checks.
+Select a chat and choose **Tools → Calendar**. Use the [separate scoped setup](../../docs/GOOGLE-CALENDAR.md#separate-desktop-enrollment). The view is kept out of the normal transcript and credential recovery record. The initial zone field is UTC. Change it to the intended IANA zone before querying or previewing. If a private outcome is unclear, check the provider before creating any new preview. Hide, close or lock to clear. Voice read and dedicated yes require local speech models and their individual grants. Never use a real account in automated checks.
 
 ### Synthetic preview check
 
@@ -36,4 +54,4 @@ The disposable CPU test fed an in-memory local synthesizer through the Windows c
 
 ## Desktop actions
 
-Use the [Windows action guide](../../docs/WINDOWS-ACTIONS.md) for an optional one-scope folder session and the reviewed local counting tool. The panel runs only in an unlocked standard-user session. Closing the panel ends local access. The approved editor is a temporary scratch space with no disk writes.
+Select **Tools → Desktop**. Use the [Windows action guide](../../docs/WINDOWS-ACTIONS.md) for an optional one-scope folder session and the reviewed local counting tool. The panel runs only in an unlocked standard-user session. Closing the panel ends local access. The approved editor is a temporary scratch space with no disk writes.

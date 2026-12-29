@@ -61,6 +61,7 @@ data class VoiceState(val enabled: Boolean = false, val availability: SpeechAvai
     val history: List<VoiceLineageDto> = emptyList(), val historyLoading: Boolean = false,
     val lineage: VoiceLineageDto? = null, val longLineage: LongVoiceLineageDto? = null, val lineageRequest: UUID? = null,
     val fault: ApiFailure? = null, val notice: String? = null) {
+    val keepScreenOn: Boolean get() = longFormEnabled && phase == VoicePhase.Recording
     override fun toString() = "VoiceState(redacted)"
 }
 
@@ -89,19 +90,43 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
     private var restoreRecordingMode:Pair<SessionIdentity,Boolean>?=null
     private var connected=false
     private var serverVoiceInput=false
+    // A mode choice belongs to the verified session. Selecting a decoder never opens the mic.
+    private var shortByChoice = false
+
+    private fun preferContinuous() = !shortByChoice && runtime?.installed == true &&
+        state.value.longFormSupported && input?.longFormAvailable == true
+
+    private fun selectRecorder(continuous: Boolean): Boolean {
+        val capture = input ?: return !continuous
+        if (capture.longForm == continuous) return true
+        return capture.selectLongForm(continuous) && capture.longForm == continuous
+    }
     fun attachRuntime(value: LocalSpeechRuntime) { runtime=value; update { it.copy(localModelsIncluded=value.available,localModelsInstalled=value.installed,longFormAvailable=value.installed) } }
     fun installModels(remove: Boolean=false) {
         val engine=runtime ?: return
-        if(identity==null || !visible || !foreground || captureActive || state.value.modelWork) return
+        if(identity==null || !visible || !foreground || captureActive || state.value.modelWork || state.value.draft != null) return
         stopPlayback(); WakeAuthority.revoke(); input?.selectLongForm(false)
-        val e=epoch; val s=selection
-        update { it.copy(modelWork=true,notice="Checking local speech files…") }
+        val e=epoch
+        update { it.copy(modelWork=true, longFormEnabled=false, notice="Checking local speech files…") }
         scope.launch {
             val success=withContext(Dispatchers.IO) { try { if(remove) engine.remove() else engine.install(); true } catch (_: Exception) { false } }
-            if(!current(e,s)) return@launch
-            update { it.copy(modelWork=false,localModelsInstalled=engine.installed,longFormAvailable=engine.installed,longFormEnabled=false,
-                notice=if(success) "Local speech files ${if(remove) "removed" else "verified"}. Choose the recording mode and preview a voice explicitly." else "Local speech files could not be changed. Stop audio, check free space and retry; text and platform speech remain available.") }
-            output?.initialize { voices -> if(current(e,s)) update { it.copy(voices=voices,voiceId=preferredVoice(voices, it.language, selectedVoice)) } }
+            // The install belongs to this account and device, not to the chat open when it began.
+            if (epoch != e || identity == null) return@launch
+            if (success && !remove) shortByChoice = false
+            val selected = selectRecorder(preferContinuous())
+            update { it.copy(modelWork=false,localModelsInstalled=engine.installed,longFormAvailable=engine.installed,
+                enabled=serverVoiceInput && selected,longFormEnabled=input?.longForm==true,
+                availability=input?.availability ?: SpeechAvailability.NoEngine,captureAdapter=input?.adapterInfo,
+                language=if(input?.longForm==true) "en-US" else it.language,
+                notice=when {
+                    !success -> "Could not change speech files. Stop audio, check free space and retry."
+                    !selected -> "Continuous recording could not start. Verify your local files."
+                    remove -> "Local files removed. Android short recording may stop on silence."
+                    input?.longForm == true -> "Continuous recording ready. Tap the mic to start and tap again to finish."
+                    else -> "Local files verified. This server does not offer continuous recording."
+                }) }
+            val key = audioKey
+            output?.initialize { voices -> if(epoch == e && key == audioKey) update { it.copy(voices=voices,voiceId=preferredVoice(voices, it.language, selectedVoice)) } }
         }
     }
     private var selectedVoice: String? = null
@@ -109,7 +134,11 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
     private fun current(e: Long, s: Long) = e == epoch && s == selection && identity != null
     fun attachAudio(recorder: SpeechCapture, player: SpeechPlayback) {
         detachAudio(); input = recorder; output = player
-        update { it.copy(availability = recorder.availability, captureAdapter = recorder.adapterInfo, playbackAdapter = player.adapterInfo, longFormAvailable = recorder.longFormAvailable) }
+        val selected = selectRecorder(identity != null && (state.value.longFormEnabled || preferContinuous() ||
+            (recorder.longForm && !shortByChoice && state.value.longFormSupported)))
+        update { it.copy(availability = recorder.availability, captureAdapter = recorder.adapterInfo,
+            playbackAdapter = player.adapterInfo, longFormAvailable = recorder.longFormAvailable,
+            longFormEnabled = recorder.longForm, enabled = serverVoiceInput && selected) }
         val key = audioKey
         player.initialize { voices -> if (key == audioKey) update { it.copy(voices = voices, voiceId = preferredVoice(voices, it.language, selectedVoice)) } }
     }
@@ -119,7 +148,11 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
         serverVoiceInput=false
         if(preserveWake) identity?.let {restoreRecordingMode=it to state.value.longFormEnabled} else restoreRecordingMode=null
         sessionRenewing=false;privateReadKey++
-        if(!preserveWake) WakeAuthority.revoke(); input?.selectLongForm(false)
+        if(!preserveWake) {
+            shortByChoice=false
+            WakeAuthority.revoke()
+        }
+        input?.selectLongForm(false)
         epoch++; selection++; recoveryNeeded = false; saver?.cancel(); interruptCapture(); stopPlayback(); connection = null; identity = null
         conversation = null; scopeId = null; visible = false; pending = false
         mutable.value = VoiceState(availability = input?.availability ?: SpeechAvailability.NoEngine,
@@ -128,12 +161,16 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
             voices = state.value.voices, voiceId = state.value.voiceId)
     }
     fun setVerifiedSession(c: ConnectionCredential, verified: SessionIdentity, features: CapabilitiesDto) {
-        val selected=restoreRecordingMode?.takeIf {it.first==verified}?.second ?: (identity==verified && state.value.longFormEnabled)
+        val keepShort = shortByChoice && (identity == verified || restoreRecordingMode?.first == verified)
+        val previouslyContinuous = restoreRecordingMode?.takeIf {it.first==verified}?.second ?: (identity==verified && state.value.longFormEnabled)
+        val selected = previouslyContinuous || (!keepShort && features.hasLongVoice() && runtime?.installed == true)
         reset(WakeAuthority.listener()?.let { it.identity==verified && it.dataEpoch==c.dataEpoch }==true); connection = c; identity = verified
         connected=features.connected_protocol==CONNECTED
         serverVoiceInput=features.hasVoiceInput()
-        val restored=!selected || (features.hasLongVoice() && input?.longFormAvailable==true && input?.selectLongForm(true)==true)
+        shortByChoice = keepShort
+        val restored=!selected || (features.hasLongVoice() && input?.longFormAvailable==true && selectRecorder(true))
         update { it.copy(enabled = features.hasVoiceInput() && restored, longFormSupported = features.hasLongVoice(), longFormAvailable = input?.longFormAvailable == true, longFormEnabled = input?.longForm == true,
+            availability=input?.availability ?: SpeechAvailability.NoEngine,captureAdapter=input?.adapterInfo,
             notice=if(restored) null else "Continuous recording is unavailable. Reinstall local speech files or reconnect before explicitly choosing Android short recording.") }
     }
     /** Same verified owner/epoch/scope only; renewal must not reset an owned mic gesture. */
@@ -147,8 +184,11 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
     }
     fun hidePrivatePlayback() {sessionRenewing=true;privateReadKey++;stopPlayback();update {it.copy(history=emptyList(),historyLoading=false,lineage=null,longLineage=null,lineageRequest=null)}}
     fun longForm(enabled: Boolean) {
-        if (captureActive || state.value.draft != null || (enabled && !state.value.longFormSupported)) return
-        if (input?.selectLongForm(enabled) == true) update { it.copy(enabled=serverVoiceInput,longFormEnabled=enabled,availability=input?.availability ?: SpeechAvailability.NoEngine,captureAdapter=input?.adapterInfo,language="en-US",notice=null) }
+        if (captureActive || state.value.modelWork || state.value.draft != null || (enabled && !state.value.longFormSupported)) return
+        if (input?.selectLongForm(enabled) == true) {
+            shortByChoice = !enabled
+            update { it.copy(enabled=serverVoiceInput,longFormEnabled=enabled,availability=input?.availability ?: SpeechAvailability.NoEngine,captureAdapter=input?.adapterInfo,language="en-US",notice=null) }
+        }
     }
     fun conversationPlayback(enabled: Boolean) { stopPlayback(); update { it.copy(conversationPlayback=enabled) } }
     fun conversationStyle(style: String) { if(style in setOf("listen", "questions", "suggestions")) update { it.copy(conversationStyle=style) } }
@@ -226,7 +266,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
         else -> null
     }
     fun requestRecording(prefix: String = ""): Boolean {
-        if (!visible || !foreground || captureActive) return false
+        if (!visible || !foreground || captureActive || state.value.modelWork) return false
         if (!state.value.enabled || identity == null || conversation == null || pending || state.value.draftLoading || state.value.fault == ApiFailure.IncompatibleContract || state.value.draft != null || state.value.savedDraftConversation != null || recoveryNeeded) {
             recordingBlocked()?.let { reason -> update { it.copy(notice = reason) } }
             return false

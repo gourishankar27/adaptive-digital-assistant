@@ -238,6 +238,40 @@ class AmbientUiHttpTest {
         assertTrue(vm.state.value.draft.isEmpty())
         assertTrue(vm.state.value.events.items.isEmpty())
     }
+    @Test fun publicDirectoryAndVoice() {
+        login()
+        navigate("nav-explore")
+        compose.onNodeWithTag("explore-query").assertIsDisplayed()
+        capture("explore")
+        compose.onNodeWithTag("explore-query").performTextInput("Hello Ada")
+        closeSoftKeyboard()
+        compose.waitUntil(10000) { imeBottom==0 }
+        compose.onNodeWithTag("explore-list").performScrollToNode(hasTestTag("feature-Voice"))
+        compose.onNodeWithTag("feature-Voice").performClick()
+        compose.onNodeWithContentDescription("Close").performClick()
+        navigate("nav-chat")
+        createConversation()
+        compose.onNodeWithTag("chat-voice").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("voice-controls-dialog").assertIsDisplayed()
+        compose.onNodeWithTag("voice-controls-close").performClick()
+        assertFalse(vm.voice.captureActive)
+        assertNull(vm.state.value.pending)
+        navigate("nav-explore")
+        compose.onNodeWithTag("explore-query").performTextInput("camera")
+        closeSoftKeyboard()
+        compose.waitUntil(10000) { imeBottom==0 }
+        compose.onNodeWithTag("explore-list").performScrollToNode(hasTestTag("feature-Camera"))
+        compose.onNodeWithTag("feature-Camera").performClick()
+        compose.onNodeWithText("Done").performClick()
+        assertEquals(ChatDestination.Explore,vm.state.value.destination)
+        compose.onNodeWithTag("explore-query").performTextReplacement("projects")
+        closeSoftKeyboard()
+        compose.onNodeWithTag("feature-Goals").performClick()
+        compose.waitUntil(10000) { vm.state.value.destination==ChatDestination.Work }
+        compose.onNodeWithContentDescription("Go back").performClick()
+        compose.onNodeWithTag("explore-query").assertExists()
+    }
+
     @Test fun publicChatAndKeyboard() {
         assertReadableHeading()
         capture("connect")

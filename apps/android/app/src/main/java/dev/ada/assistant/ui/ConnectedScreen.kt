@@ -41,7 +41,7 @@ import kotlinx.coroutines.delay
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.medium),
         verticalArrangement=Arrangement.spacedBy(AdaSpacing.small)){
-        AdaSectionHeading(if(allowMail)"Temporary Calendar and Gmail" else "Temporary Calendar")
+        FeatureHeading(Feature.Accounts, if(allowMail)"Temporary Calendar and Gmail" else "Temporary Calendar")
         Text("Use this screen before entering a private lookup. No chat history or spoken results. Close to clear.")
         scopes.forEach{area->
             AdaTextButton({ctrl.open(area.id)},enabled=!s.busy){Text("Calendar · ${area.name}")}

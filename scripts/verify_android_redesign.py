@@ -20,6 +20,7 @@ def collect_public_images(command, variant, capture_root):
     for name in (
         "connect",
         "home",
+        "explore",
         "chat",
         "typing",
         "typing-window",

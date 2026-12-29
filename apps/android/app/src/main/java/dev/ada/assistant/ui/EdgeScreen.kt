@@ -17,7 +17,7 @@ import dev.ada.assistant.data.*
     confirm?.let { (message, action) -> AdaConfirmation("Review device operation",message,"Confirm",{ confirm=null },{ confirm=null;action() },"edge-confirm") }
     LazyColumn(Modifier.fillMaxSize().testTag("edge-screen"),contentPadding=PaddingValues(AdaSpacing.medium),verticalArrangement=Arrangement.spacedBy(AdaSpacing.medium)) {
         item {
-            AdaSectionHeading("Device drafts")
+            FeatureHeading(Feature.Drafts, "Device drafts")
             Text("Local drafting is disabled. Both measured models missed required reply constraints. Network chat remains available; no model is downloaded automatically.")
             Text("A device draft is generated text, never a server reply, factual memory or permission to act. Device registration authorizes only reviewed draft synchronization.")
             s.notice?.let { AdaNotice(it) }
