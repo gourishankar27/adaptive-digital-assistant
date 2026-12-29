@@ -60,11 +60,34 @@ public class ConnectionTests
     }
 
     [Fact]
+    public void Also_tries_this_pcs_other_address_when_ada_runs_here()
+    {
+        IPAddress four = IPAddress.Parse("10.0.0.1"), six = IPAddress.Parse("fd00::1"), local = IPAddress.Parse("fe80::1");
+        IPAddress[] other = [IPAddress.Parse("10.9.9.9"), IPAddress.Parse("fd00::9")];
+        Assert.Equal([six, four], Connector.Interleave(Connector.WithOwn([four], [[four, six, local], other])));
+    }
+
+    [Fact]
+    public void Leaves_another_computers_address_alone()
+    {
+        IPAddress far = IPAddress.Parse("10.0.0.2");
+        Assert.Equal([far], Connector.WithOwn([far], [[IPAddress.Parse("10.0.0.1"), IPAddress.Parse("fd00::1")]]));
+    }
+
+    [Fact]
     public async Task Reports_the_failure_when_no_address_answers()
     {
         await Assert.ThrowsAsync<InvalidOperationException>(() => Connector.RaceAsync<Socketlike>(
             [IPAddress.Parse("10.0.0.1"), IPAddress.Parse("10.0.0.2")],
             (_, _) => throw new InvalidOperationException(), TimeSpan.FromMilliseconds(1), default));
+    }
+
+    [Fact]
+    public void A_folder_problem_is_not_blamed_on_another_device()
+    {
+        var folder = new AdaException(Failure.Changed, "journal_unsafe_folder", 409).Friendly;
+        Assert.Contains("journal folder", folder);
+        Assert.NotEqual(new AdaException(Failure.Changed, "journal_conflict", 409).Friendly, folder);
     }
 
     private sealed record Socketlike(IPAddress Address) : IDisposable

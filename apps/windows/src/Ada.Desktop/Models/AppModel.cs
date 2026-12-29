@@ -82,7 +82,12 @@ public sealed class AppModel : Observable
     public Page Page
     {
         get => page;
-        set { if (Set(ref page, value)) _ = LoadPageAsync(); }
+        set
+        {
+            if (!Set(ref page, value)) return;
+            Notice = ""; // It belonged to the page being left.
+            _ = LoadPageAsync();
+        }
     }
 
     public void Update(Func<Preferences, Preferences> change)

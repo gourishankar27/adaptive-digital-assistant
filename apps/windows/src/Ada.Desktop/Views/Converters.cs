@@ -21,9 +21,12 @@ public sealed class Shown : IValueConverter
     public object ConvertBack(object? value, Type target, object? parameter, CultureInfo culture) => Binding.DoNothing;
 }
 
-/// <summary>Checked when the value equals the parameter. One way: the command makes the change.</summary>
+/// <summary>Checked when the value equals the parameter. Checking it sets the value.</summary>
 public sealed class Same : IValueConverter
 {
     public object Convert(object? value, Type target, object? parameter, CultureInfo culture) => Equals(value?.ToString(), parameter?.ToString());
-    public object ConvertBack(object? value, Type target, object? parameter, CultureInfo culture) => Binding.DoNothing;
+
+    public object ConvertBack(object? value, Type target, object? parameter, CultureInfo culture) =>
+        value is not true || parameter is null ? Binding.DoNothing
+        : target.IsEnum ? Enum.Parse(target, parameter.ToString()!) : parameter;
 }

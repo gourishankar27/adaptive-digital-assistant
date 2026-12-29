@@ -63,10 +63,13 @@ public sealed class JournalModel : SpacePage
         Raise(nameof(IsNotOffered));
         if (!IsOffered || Space?.Id is not { } scope) return;
         var next = await api.JournalAccessAsync(scope);
-        var page = next.Enabled ? await api.JournalAsync(scope) : null;
         if (!current()) return;
+        // Shown before the entries, so a folder problem is not mistaken for a journal that is off.
         access = next;
         Entries.Clear();
+        Refresh();
+        var page = next.Enabled ? await api.JournalAsync(scope) : null;
+        if (!current()) return;
         foreach (var item in page?.Items ?? [])
             Entries.Add(new EntryRow(item.EntryId, DateOnly.TryParse(item.Day, CultureInfo.InvariantCulture, out var day)
                 ? day.ToString("dddd, d MMMM", CultureInfo.CurrentCulture) : item.Day, item.Label == "typed" ? "Typed" : "Dictated and checked"));

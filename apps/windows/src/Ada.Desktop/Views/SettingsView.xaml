@@ -34,11 +34,11 @@
                         <ItemsControl ItemsSource="{Binding Features}" Margin="0,12,0,0" Focusable="False">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <DockPanel Margin="0,6">
+                                    <DockPanel Margin="0,4">
                                         <Border DockPanel.Dock="Right" CornerRadius="10" Padding="10,3" VerticalAlignment="Center" Background="{StaticResource Raised}">
                                             <TextBlock Text="{Binding State}" FontSize="12" FontWeight="SemiBold">
                                                 <TextBlock.Style>
-                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Body}">
                                                         <Setter Property="Foreground" Value="{StaticResource Faint}" />
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding On}" Value="True">

@@ -51,11 +51,16 @@ public sealed partial class RichText : RichTextBox
 
     private void Render()
     {
-        var document = new FlowDocument { PagePadding = new Thickness(0), FontFamily = FontFamily, FontSize = FontSize, Foreground = Foreground, TextAlignment = TextAlignment.Left };
+        var document = new FlowDocument { PagePadding = new Thickness(0), TextAlignment = TextAlignment.Left };
+        Follow(FlowDocument.FontFamilyProperty, nameof(FontFamily));
+        Follow(FlowDocument.FontSizeProperty, nameof(FontSize));
+        Follow(FlowDocument.ForegroundProperty, nameof(Foreground));
         if (Plain) document.Blocks.Add(Line([new Run(Source ?? "")], 0));
         else foreach (var block in Blocks(Source ?? "")) document.Blocks.Add(block);
         if (document.Blocks.LastBlock is { } last) last.Margin = new Thickness(last.Margin.Left, last.Margin.Top, 0, 0);
         Document = document;
+
+        void Follow(DependencyProperty property, string mine) => document.SetBinding(property, new System.Windows.Data.Binding(mine) { Source = this });
     }
 
     private static Paragraph Line(IEnumerable<Inline> text, double after, double indent = 0)

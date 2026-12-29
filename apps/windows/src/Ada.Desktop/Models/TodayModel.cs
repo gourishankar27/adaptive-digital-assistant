@@ -25,14 +25,12 @@ public sealed class TodayModel : SpacePage
         Add = new Command(AddAsync, () => App.Link == Link.Online && !string.IsNullOrWhiteSpace(newTask) && target?.Id is not null);
         Finish = new Command(row => row is WorkRow work ? SetAsync(work, work.Done ? "planned" : "done") : Task.CompletedTask);
         CloseReminder = new Command(row => row is ReminderRow reminder ? CloseAsync(reminder) : Task.CompletedTask);
-        Choose = new Command(next => next is string wanted ? ChangeAsync((api, now) => api.SetModeAsync(now, wanted)) : Task.CompletedTask, _ => CanSetMode);
         Focus = new Command(() => ChangeAsync((api, now) => api.FocusAsync(now, now.FocusUntil > 0 ? 0 : 25)), () => CanFocus);
     }
 
     public Command Add { get; }
     public Command Finish { get; }
     public Command CloseReminder { get; }
-    public Command Choose { get; }
     public Command Focus { get; }
     public ObservableCollection<WorkGroup> Groups { get; } = [];
     public ObservableCollection<ReminderRow> Reminders { get; } = [];
@@ -55,7 +53,11 @@ public sealed class TodayModel : SpacePage
         _ when Reminders.Count == 0 => "Nothing waiting.",
         _ => "",
     };
-    public string Mode => mode?.Selected ?? "";
+    public string Mode
+    {
+        get => mode?.Selected ?? "";
+        set { if (CanSetMode && value != Mode) _ = ChangeAsync((api, now) => api.SetModeAsync(now, value)); }
+    }
     public bool CanSetMode => mode is not null && App.Link == Link.Online;
     public bool CanFocus => CanSetMode && App.Api?.Session.Capabilities.OutreachFocus == true;
     public bool IsFocused => mode is { FocusUntil: > 0 };
@@ -175,14 +177,13 @@ public sealed class TodayModel : SpacePage
     {
         if (mode is not { } now) return;
         if (!await App.TryAsync(async api => Show(await change(api, now))))
-            await App.TryAsync(async api => Show(await api.ModeAsync(now.ScopeId)), _ => { });
+            await App.TryAsync(async api => Show(await api.ModeAsync(now.ScopeId)), _ => Show(now));
     }
 
     private void Show(ModePanel? next)
     {
         mode = next;
         foreach (var name in new[] { nameof(Mode), nameof(ModeNote), nameof(CanSetMode), nameof(CanFocus), nameof(IsFocused), nameof(FocusLabel) }) Raise(name);
-        System.Windows.Input.CommandManager.InvalidateRequerySuggested();
     }
 
     public override void Clear()

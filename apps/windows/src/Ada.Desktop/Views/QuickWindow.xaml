@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:v="clr-namespace:Ada.Desktop.Views"
         Title="ADA quick ask" Width="440" Height="600" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
-        WindowStartupLocation="Manual" Background="{StaticResource Night}" UseLayoutRounding="True">
+        WindowStartupLocation="Manual" Background="{StaticResource Night}" Foreground="{StaticResource Text}" FontFamily="{StaticResource TextFont}" FontSize="14" UseLayoutRounding="True">
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="0" ResizeBorderThickness="0" GlassFrameThickness="0,0,0,1" CornerRadius="0" UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>

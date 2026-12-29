@@ -8,7 +8,7 @@
                 <!-- The owner -->
                 <StackPanel HorizontalAlignment="Right" MaxWidth="620" Margin="56,0,0,0" Visibility="{Binding Mine, Converter={StaticResource Shown}}">
                     <Border Background="{StaticResource Mine}" CornerRadius="20,20,6,20" Padding="16,11">
-                        <v:RichText Source="{Binding Text}" Plain="True" Foreground="White" FontFamily="{StaticResource TextFont}" FontSize="14.5" AutomationProperties.Name="You said" />
+                        <TextBox Style="{StaticResource Bare}" Text="{Binding Text, Mode=OneWay}" IsReadOnly="True" IsTabStop="False" TextWrapping="Wrap" Foreground="White" FontSize="14.5" MinHeight="0" Padding="0" AutomationProperties.Name="You said" />
                     </Border>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,5,4,0">
                         <TextBlock Text="Spoken, not checked  ·  " Style="{StaticResource Small}" Foreground="{StaticResource Rose}" Visibility="{Binding Unchecked, Converter={StaticResource Shown}}" />
@@ -22,7 +22,7 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition />
                     </Grid.ColumnDefinitions>
-                    <v:Orb Width="34" Height="34" VerticalAlignment="Top" Margin="0,-3,10,0" Active="{Binding IsWriting}" />
+                    <v:Orb Width="34" Height="34" VerticalAlignment="Top" Margin="0,-3,10,0" Rests="True" Active="{Binding IsWriting}" />
                     <StackPanel Grid.Column="1" MinWidth="120">
                         <TextBlock Text="Thinking" Style="{StaticResource Quiet}" Margin="0,4,0,0" Visibility="{Binding IsThinking, Converter={StaticResource Shown}}" />
                         <v:RichText Source="{Binding Text}" Foreground="{StaticResource Text}" FontFamily="{StaticResource TextFont}" FontSize="14.5" Margin="0,3,0,0"

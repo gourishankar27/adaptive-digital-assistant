@@ -31,7 +31,8 @@ public partial class App : Application
             Shutdown();
             return;
         }
-        if (RenderCapability.Tier >> 16 == 0) RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
+        // An app that never closes should not keep a graphics card awake for one small moving orb.
+        RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
 
         app = new AppModel(new PreferenceFile(profile), profile, new Startup(new RunKey(), Environment.ProcessPath!));
         helper = new HwndSource(new HwndSourceParameters("ADA helper") { Width = 0, Height = 0, WindowStyle = 0 });
@@ -88,7 +89,7 @@ public partial class App : Application
         if (quick is null)
         {
             quick = new QuickWindow(app);
-            quick.OpenMain += ShowMain;
+            quick.OpenMain += () => { app!.Page = Page.Chat; ShowMain(); };
             WindowEffects.Apply(quick, app.Preferences.HideFromCapture);
         }
         if (quick.JustHidden) return; // The same tray click that closed it.

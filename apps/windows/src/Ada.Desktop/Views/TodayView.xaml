@@ -57,7 +57,7 @@
                                                         <StackPanel VerticalAlignment="Center">
                                                             <TextBlock Text="{Binding Text}" TextWrapping="Wrap">
                                                                 <TextBlock.Style>
-                                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Body}">
                                                                         <Style.Triggers>
                                                                             <DataTrigger Binding="{Binding Done}" Value="True">
                                                                                 <Setter Property="Foreground" Value="{StaticResource Faint}" />
@@ -100,11 +100,11 @@
                 <Border Style="{StaticResource Card}" Margin="0,0,0,14">
                     <StackPanel>
                         <TextBlock Text="Where you are" Style="{StaticResource Heading}" Margin="0,0,0,12" />
-                        <UniformGrid Columns="2" Margin="-3,0">
-                            <RadioButton Style="{StaticResource Pill}" Margin="3" Tag="&#xE945;" Content="Automatic" Command="{Binding Choose}" CommandParameter="auto" IsChecked="{Binding Mode, Converter={StaticResource Same}, ConverterParameter=auto, Mode=OneWay}" />
-                            <RadioButton Style="{StaticResource Pill}" Margin="3" Tag="&#xE80F;" Content="Home" Command="{Binding Choose}" CommandParameter="home" IsChecked="{Binding Mode, Converter={StaticResource Same}, ConverterParameter=home, Mode=OneWay}" />
-                            <RadioButton Style="{StaticResource Pill}" Margin="3" Tag="&#xE821;" Content="Work" Command="{Binding Choose}" CommandParameter="work" IsChecked="{Binding Mode, Converter={StaticResource Same}, ConverterParameter=work, Mode=OneWay}" />
-                            <RadioButton Style="{StaticResource Pill}" Margin="3" Tag="&#xE716;" Content="Public" Command="{Binding Choose}" CommandParameter="public" IsChecked="{Binding Mode, Converter={StaticResource Same}, ConverterParameter=public, Mode=OneWay}" />
+                        <UniformGrid Columns="2" Margin="-3,0" IsEnabled="{Binding CanSetMode}">
+                            <RadioButton Style="{StaticResource Pill}" Margin="3" Tag="&#xE945;" Content="Automatic" IsChecked="{Binding Mode, Converter={StaticResource Same}, ConverterParameter=auto}" />
+                            <RadioButton Style="{StaticResource Pill}" Margin="3" Tag="&#xE80F;" Content="Home" IsChecked="{Binding Mode, Converter={StaticResource Same}, ConverterParameter=home}" />
+                            <RadioButton Style="{StaticResource Pill}" Margin="3" Tag="&#xE821;" Content="Work" IsChecked="{Binding Mode, Converter={StaticResource Same}, ConverterParameter=work}" />
+                            <RadioButton Style="{StaticResource Pill}" Margin="3" Tag="&#xE716;" Content="Public" IsChecked="{Binding Mode, Converter={StaticResource Same}, ConverterParameter=public}" />
                         </UniformGrid>
                         <TextBlock Text="{Binding ModeNote}" Style="{StaticResource Quiet}" Margin="0,12,0,0" Visibility="{Binding ModeNote, Converter={StaticResource Shown}}" />
                         <Button Margin="0,14,0,0" Content="{Binding FocusLabel}" Command="{Binding Focus}" Visibility="{Binding CanFocus, Converter={StaticResource Shown}}" />

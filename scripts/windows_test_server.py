@@ -71,6 +71,7 @@ def serve(folder, port, password, reminders):
     from ada.auth import token_hash
     from ada.config import Settings
     from ada.db import connect
+    from ada.host_security import private_directory
     from ada.models import User
     from ada.providers import Completion, FakeProvider
 
@@ -123,7 +124,10 @@ def serve(folder, port, password, reminders):
     command.upgrade(config, "head")
     engine, sessions = connect(url)
     journal = folder / "journal"
-    journal.mkdir(exist_ok=True)
+    if os.name == "nt":
+        private_directory(journal)  # The journal refuses a folder that other accounts can open.
+    else:
+        journal.mkdir(mode=0o700, exist_ok=True)
     settings = Settings(
         database_url=url,
         provider="fake",

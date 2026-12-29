@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
@@ -183,8 +184,8 @@ public sealed class AdaHttp : IDisposable
 
 /// <summary>
 /// Tries every address of the server and keeps the first that answers. A laptop reaching itself
-/// over Tailscale can time out on IPv4 while IPv6 works, so waiting for one address in turn
-/// would make ADA look offline.
+/// over Tailscale can time out on IPv4 while IPv6 works, and Windows may list only the IPv4 one,
+/// so this also tries the PC's own other addresses. The certificate is still checked for the name.
 /// </summary>
 internal static class Connector
 {
@@ -195,7 +196,7 @@ internal static class Connector
         var target = context.DnsEndPoint;
         var addresses = IPAddress.TryParse(target.Host.Trim('[', ']'), out var literal)
             ? [literal]
-            : await Dns.GetHostAddressesAsync(target.Host, cancel).ConfigureAwait(false);
+            : WithOwn(await Dns.GetHostAddressesAsync(target.Host, cancel).ConfigureAwait(false), OwnAddresses());
         var socket = await RaceAsync(Interleave(addresses), async (address, stop) =>
         {
             var candidate = new Socket(address.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
@@ -211,6 +212,21 @@ internal static class Connector
             }
         }, Stagger, cancel).ConfigureAwait(false);
         return new NetworkStream(socket, ownsSocket: true);
+    }
+
+    /// <summary>When a found address belongs to this PC, adds the other addresses of the same network connection.</summary>
+    internal static IPAddress[] WithOwn(IReadOnlyList<IPAddress> found, IEnumerable<IReadOnlyList<IPAddress>> connections) =>
+        [.. found, .. connections.Where(own => own.Any(found.Contains)).SelectMany(own => own).Where(a => !a.IsIPv6LinkLocal && !found.Contains(a))];
+
+    private static List<IReadOnlyList<IPAddress>> OwnAddresses()
+    {
+        try
+        {
+            return [.. NetworkInterface.GetAllNetworkInterfaces()
+                .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
+                .Select(n => (IReadOnlyList<IPAddress>)[.. n.GetIPProperties().UnicastAddresses.Select(a => a.Address)])];
+        }
+        catch (NetworkInformationException) { return []; }
     }
 
     internal static List<IPAddress> Interleave(IEnumerable<IPAddress> addresses)

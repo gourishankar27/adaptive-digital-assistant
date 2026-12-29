@@ -1,5 +1,11 @@
 # Phase status
 
+## 2026-12-29 · Windows desktop app
+
+[ADA for Windows](../apps/windows/README.md) is an always-on client that lives by the clock. It signs in to the existing server like the phone app and holds no assistant, database or model access of its own. Pages cover chat with live answers, quick ask, Today, Memory, Journal and Settings. Features the server has off are shown as off. Start with Windows is a setting and stays off until the owner turns it on. The earlier [voice client](../apps/desktop-voice/README.md) is unchanged.
+
+All 54 client tests pass. The packaged app was exercised against a separate synthetic server: sign-in, streaming, stop, retry, sources, tasks, focus, memory approval, journal save, outage recovery, lock clearing and sign-out. Not covered: sign-in to the owner's server, the Start with Windows entry on a real account, a delivered reminder, an actual Windows lock, a second PC, voice and accessibility tools beyond the automated window checks. No migration, server change or deployment.
+
 ## 2026-12-29 · ASU vision and extraction follow-up
 
 New ASU image requests default to Mistral 5 Nano with high reasoning. Chat and tools retain their Qwen routes. The [comparison](VALIDATION-FOLLOWUP.md#vision-and-memory-quality) recorded 40/44 and 38/44 with the selected settings versus 29/44 for the fresh Qwen vision run. The all-exact image gate remains unmet. All six extra image layouts passed through the authenticated API. New ASU extractions matched all 11 expected attributes across 16 synthetic cases before edits. Existing receipts still replay and pending proposals require review.

@@ -12,7 +12,9 @@
     <ApplicationIcon>Assets\ada.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyTitle>ADA</AssemblyTitle>
-    <DebugType>embedded</DebugType>
+    <!-- Smaller rather than faster: it sits by the clock all day. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <!-- WPF's generated files and WinForms both want the plain names; ours are explicit. -->
     <NoWarn>$(NoWarn);WFO0003</NoWarn>

@@ -4,7 +4,7 @@
         xmlns:v="clr-namespace:Ada.Desktop.Views"
         xmlns:m="clr-namespace:Ada.Desktop.Models"
         Title="ADA" Icon="/Assets/ada.ico" MinWidth="880" MinHeight="600"
-        WindowStartupLocation="CenterScreen" Background="{StaticResource Night}" UseLayoutRounding="True"
+        WindowStartupLocation="CenterScreen" Background="{StaticResource Night}" Foreground="{StaticResource Text}" FontFamily="{StaticResource TextFont}" FontSize="14" UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Ideal">
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="44" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1" CornerRadius="0" UseAeroCaptionButtons="False" />
@@ -58,11 +58,11 @@
                             <v:Orb Width="58" Height="58" Active="{Binding Busy}" Dim="{Binding IsOffline}" />
                             <TextBlock Text="{Binding LinkText}" Style="{StaticResource Small}" FontSize="11" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
                         </StackPanel>
-                        <RadioButton DockPanel.Dock="Top" Style="{StaticResource Nav}" Tag="&#xE8BD;" Content="Chat" Command="{Binding Go}" CommandParameter="{x:Static m:Page.Chat}" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Chat, Mode=OneWay}" />
-                        <RadioButton DockPanel.Dock="Top" Style="{StaticResource Nav}" Tag="&#xE787;" Content="Today" Command="{Binding Go}" CommandParameter="{x:Static m:Page.Today}" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Today, Mode=OneWay}" />
-                        <RadioButton DockPanel.Dock="Top" Style="{StaticResource Nav}" Tag="&#xE734;" Content="Memory" Command="{Binding Go}" CommandParameter="{x:Static m:Page.Memory}" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Memory, Mode=OneWay}" />
-                        <RadioButton DockPanel.Dock="Top" Style="{StaticResource Nav}" Tag="&#xE70B;" Content="Journal" Command="{Binding Go}" CommandParameter="{x:Static m:Page.Journal}" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Journal, Mode=OneWay}" />
-                        <RadioButton DockPanel.Dock="Bottom" Style="{StaticResource Nav}" Tag="&#xE713;" Content="Settings" Command="{Binding Go}" CommandParameter="{x:Static m:Page.Settings}" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Settings, Mode=OneWay}" />
+                        <RadioButton DockPanel.Dock="Top" Style="{StaticResource Nav}" Tag="&#xE8BD;" Content="Chat" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Chat}" />
+                        <RadioButton DockPanel.Dock="Top" Style="{StaticResource Nav}" Tag="&#xE787;" Content="Today" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Today}" />
+                        <RadioButton DockPanel.Dock="Top" Style="{StaticResource Nav}" Tag="&#xE734;" Content="Memory" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Memory}" />
+                        <RadioButton DockPanel.Dock="Top" Style="{StaticResource Nav}" Tag="&#xE70B;" Content="Journal" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Journal}" />
+                        <RadioButton DockPanel.Dock="Bottom" Style="{StaticResource Nav}" Tag="&#xE713;" Content="Settings" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Settings}" />
                     </DockPanel>
 
                     <DockPanel Grid.Column="1" Margin="8,0,16,16">

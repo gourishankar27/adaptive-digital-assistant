@@ -9,12 +9,13 @@ public sealed class Orb : FrameworkElement
 {
     public static readonly DependencyProperty ActiveProperty = Register(nameof(Active), false);
     public static readonly DependencyProperty DimProperty = Register(nameof(Dim), false);
+    public static readonly DependencyProperty RestsProperty = Register(nameof(Rests), false);
     private static readonly DependencyProperty AngleProperty = Register("Angle", 40.0);
     private static readonly DependencyProperty BreathProperty = Register("Breath", 0.0);
 
     private static DependencyProperty Register<T>(string name, T value) => DependencyProperty.Register(name, typeof(T), typeof(Orb),
         new FrameworkPropertyMetadata(value, FrameworkPropertyMetadataOptions.AffectsRender,
-            (d, e) => { if (e.Property == ActiveProperty) ((Orb)d).Move(); }));
+            (d, e) => { if (e.Property == ActiveProperty || e.Property == RestsProperty) ((Orb)d).Move(); }));
 
     public Orb()
     {
@@ -28,9 +29,12 @@ public sealed class Orb : FrameworkElement
     /// <summary>Grey when ADA can't be reached.</summary>
     public bool Dim { get => (bool)GetValue(DimProperty); set => SetValue(DimProperty, value); }
 
+    /// <summary>Moves only while <see cref="Active"/>. A long chat has one orb for every answer.</summary>
+    public bool Rests { get => (bool)GetValue(RestsProperty); set => SetValue(RestsProperty, value); }
+
     private void Move()
     {
-        if (!IsVisible || !SystemParameters.ClientAreaAnimation) { Still(); return; }
+        if (!IsVisible || (Rests && !Active) || !SystemParameters.ClientAreaAnimation) { Still(); return; }
         var from = (double)GetValue(AngleProperty) % 360;
         var orbit = new DoubleAnimation(from, from + 360, TimeSpan.FromSeconds(Active ? 2.4 : 18)) { RepeatBehavior = RepeatBehavior.Forever };
         var breath = new DoubleAnimation(0, 1, TimeSpan.FromSeconds(Active ? 0.9 : 3.6))

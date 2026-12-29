@@ -17,7 +17,11 @@ public abstract class Observable : INotifyPropertyChanged
         return true;
     }
 
-    protected void Raise([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new(name));
+    protected void Raise([CallerMemberName] string? name = null)
+    {
+        PropertyChanged?.Invoke(this, new(name));
+        CommandManager.InvalidateRequerySuggested(); // Buttons otherwise only recheck after a click or key press.
+    }
 }
 
 /// <summary>A button action. While an async action runs, the button cannot start it again.</summary>

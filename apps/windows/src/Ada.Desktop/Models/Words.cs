@@ -44,6 +44,7 @@ public static class Words
     {
         >= 5 and < 12 => "Good morning",
         >= 12 and < 17 => "Good afternoon",
-        _ => "Good evening",
+        >= 17 => "Good evening",
+        _ => "Hello",
     };
 }

@@ -59,7 +59,7 @@ public sealed class ChatModel : Observable
     private ConversationRow? selected;
     private Space? newSpace;
     private string draft = "", search = "", turnText = "";
-    private bool loading, hasEarlier;
+    private bool loading, hasEarlier, placed;
     private int version, shown = Shown;
     private Turn? turn;
 
@@ -108,7 +108,7 @@ public sealed class ChatModel : Observable
     public Func<bool> IsWatched { get; set; } = () => false;
 
     public string Draft { get => draft; set => Set(ref draft, value, also: [nameof(CanSend)]); }
-    public string Search { get => search; set { if (Set(ref search, value)) Visible.Refresh(); } }
+    public string Search { get => search; set { if (Set(ref search, value)) { Visible.Refresh(); Raise(nameof(Selected)); } } }
     public bool Loading { get => loading; private set => Set(ref loading, value, also: [nameof(ShowsWelcome)]); }
     public bool HasEarlier { get => hasEarlier; private set => Set(ref hasEarlier, value); }
     public bool UseMemory
@@ -145,10 +145,19 @@ public sealed class ChatModel : Observable
             var scopes = await api.ScopesAsync();
             if (mine != version) return;
             Fill(rows);
+            var chosen = NewSpace;
             Spaces.Clear();
             Spaces.Add(new Space(null, "New private space"));
             foreach (var scope in scopes.OrderByDescending(s => s.CreatedAt)) Spaces.Add(new Space(scope.Id, scope.Name));
+            NewSpace = Spaces.FirstOrDefault(s => s == chosen) ?? Spaces[0];
             var pending = api.Session.Pending;
+            if (placed && selected is null && pending is null)
+            {
+                // A reconnect must not move a half-written message into another chat.
+                Loading = false;
+                return;
+            }
+            placed = true;
             var wanted = pending?.ConversationId ?? selected?.Id ?? app.Preferences.Conversation;
             var next = Conversations.FirstOrDefault(c => c.Id == wanted) ?? Conversations.FirstOrDefault();
             if (next is null)
@@ -170,6 +179,7 @@ public sealed class ChatModel : Observable
         if (next.SequenceEqual(Conversations)) return;
         Conversations.Clear();
         foreach (var row in next) Conversations.Add(row);
+        Raise(nameof(Selected)); // Refilling the list cleared its highlight.
     }
 
     private async Task OpenAsync(ConversationRow row)
@@ -325,7 +335,6 @@ public sealed class ChatModel : Observable
                 app.Busy = false;
             }
             Raise(nameof(CanSend));
-            System.Windows.Input.CommandManager.InvalidateRequerySuggested();
         }
     }
 
@@ -409,6 +418,7 @@ public sealed class ChatModel : Observable
     public void Clear()
     {
         version++;
+        placed = false;
         turn?.Stop.Cancel();
         turn = null;
         turnText = "";
