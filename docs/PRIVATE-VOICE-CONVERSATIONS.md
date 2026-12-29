@@ -38,7 +38,7 @@ platform recognizer can end on silence, and its legacy route still has a60s
 limit. Increasing silence extras or restarting that recognizer cannot guarantee
 one uninterrupted recording.
 
-Open a conversation, tap the microphone and read the **Recording mode** label:
+Open a conversation and tap **Voice** in the header to check the recording mode.
 
 - **Android short recording**: pauses can finish recognition. If the label says
   continuous recording is not included, use the explicitly prepared native build
@@ -71,14 +71,14 @@ The post-fix physical microphone/renewal checks are pending at the owner's reque
 
 1. Sign into the selected ADA server and open a conversation. A server advertising
    `ada-long-reviewed-voice-v1` is required for long-form capture.
-2. Tap the microphone to open Voice controls. Under Private speech models choose
+2. Open **Voice** in the chat header. Choose
    **Install bundled local speech files**. Allow room for staging and installed
    data. A verification/storage error leaves text and platform speech usable.
 3. Choose **Bella** explicitly and use **Preview voice** before enabling reply
    playback. Other installed offline voices remain choices; missing models never
    cause a hidden engine/language switch.
-4. Enable **Long-form local recording**. Initial language is en-US. Its visible
-   limits are two hours,32,768 Unicode characters and512 internal segments.
+4. Check **Long-form local recording**. It is selected automatically after successful installation on a compatible server. Initial language is en-US. Its visible
+   limits are two hours, 32,768 Unicode characters and 512 internal segments.
    Limits stop visibly and preserve completed checkpoints; there is no unlimited
    hardware/OS guarantee. Ordinary silence is not a turn boundary.
 5. Choose **Just listen**, **Gentle questions** or **Practical suggestions** for
@@ -113,8 +113,9 @@ The post-fix physical microphone/renewal checks are pending at the owner's reque
 ## Hello Ada and lock-screen privacy
 
 Turn on **Always listen for Hello Ada** in Voice controls (shown once local speech
-files are installed); it asks for microphone and notification permission. Arming
-always happens from the visible, signed-in app with a conversation open. It runs a microphone foreground
+files are installed). It asks for microphone and notification permission. Arming
+requires a visible, signed-in app with a verified conversation. If no chat is open,
+the app can verify the first listed conversation. It runs a microphone foreground
 service with a visible Stop notification. It uses a small local keyword model,
 not continuous story transcription. It stores no pre-wake audio or transcripts.
 
@@ -138,7 +139,10 @@ hold/Stop controls while other private views are hidden; failed verification or
 the old access-expiry deadline stops it. On resume, the UI joins any background rotation and restores verified private
 views. No private message POST is automatically retried. An expired or revoked
 session, a failed trust check, a changed account, family, epoch or scope, or a
-storage failure stops the listener. The ordinary build stops on network loss.
+storage failure stops the listener and posts a notice. Losing the server does not stop
+the ordinary build at once: it keeps the last verified grant until that grant's own
+expiry (15 minutes by default) and retries, then stops with a notice. Nothing is extended
+without a new server check.
 The validation build has the optional behavior below.
 The separate public test fixture still has a bounded synthetic grant and no
 account/refresh access; that fixture does not establish renewal correctness.
@@ -165,12 +169,20 @@ Turn off offline cues or press **Stop listening** to end the listener.
 Stop also turns off automatic re-arm. This trial is restricted to separate
 debug validation app IDs pending physical tests.
 
-While armed, background/screen-locked keyword detection can emit a short
-nonprivate vibration and an Open ADA notification. It does not unlock Android,
-launch a forbidden full-screen activity, read private history, begin a story
-recording, endorse text or speak a private reply. Open/unlock ADA and pass its
-normal current-owner checks before private interaction. Wake is an activation
-cue, never authentication.
+While armed, a detected phrase always vibrates. On an unlocked phone with the screen
+on it also opens ADA, once the owner has allowed **Display over other apps** for ADA
+in Android settings (Voice controls has a button for it). ADA draws no overlay. Samsung
+calls the permission **Appear on top**. Android can block it for an app installed outside a
+store until you choose [**Allow restricted settings**](https://support.google.com/android/answer/12623953)
+in the phone's app settings for ADA. Android
+otherwise blocks an app from opening itself in the background, and then the wake shows
+a pop-up to tap instead. On a locked phone, or with the screen off, it only vibrates.
+The microphone notification records the time and result of the last detection, which
+separates a missed phrase from a blocked launch. Opening ADA does not unlock Android,
+read private history, endorse text or speak a private reply. An already visible, idle chat
+can explicitly opt into [starting a reviewed local draft](INTERFACE-PREVIEW.md#hello-ada).
+This applies only to the current listener session and resets on leaving the chat or locking.
+A background wake cannot start this draft. Wake detection cannot authenticate a speaker.
 
 ADA's own recording and playback **pause** the wake through one process-wide audio
 coordinator and it resumes when they finish (Phase 33.1); the wake never pre-empts
@@ -181,12 +193,14 @@ clean listening resets the count. Swiping ADA away from recents no longer stops 
 Ringing, call and communication modes pause capture separately from the five
 fault retries. Logout and permission removal still stop the listener.
 A conversation switch revokes the old grant. With the switch on, ADA
-re-arms for the newly opened conversation after a fresh owner check.
+re-arms for the newly opened conversation after a fresh owner check. Opening ADA is
+enough: with no chat open it arms against the first listed conversation.
 
 After a reboot or app update a receiver posts **Tap to turn Hello Ada back on**; it
 never starts the microphone itself (Android 14+ forbids microphone services from
 boot, and the grant needs a fresh owner check). Opening ADA re-arms. Force-stop or
-the OS killing the process turns it off until ADA is opened again. Measure
+the OS killing the process turns it off until ADA is opened again. If Android restarts
+the service after ending the process, a notice says that Hello Ada is off. Measure
 normal power settings first and record any deliberate battery exception.
 No default-assistant replacement, OEM low-power
 claim, power-policy change or external speech provider is added. Background
@@ -297,9 +311,20 @@ In the private build, the matching local English pack prefers Bella if the owner
 
 Voice quality, headset behavior and identity answers on a physical device remain open. See [owner test 4](../plans/OWNER-TODO.md).
 
+## Everyday wake setting
+
+The ordinary detector now waits for four blank frames at threshold 0.25 (`Tuned`). The earlier `Baseline` waited for eight at 0.5. Both use the same pinned model and keyword. Synthetic speech from 11 Kokoro voices through the same 320-sample feed gave:
+
+| Setting | Clear | Soft with noise | Quieter with noise | Followed by a question | Mistaken wakes, ordinary speech |
+| --- | --- | --- | --- | --- | --- |
+| Baseline | 42/66 | 32/66 | 18/66 | 7/21 | 0 in 40.5 min |
+| Tuned | 66/66 | 59/66 | 41/66 | 31/33 | 0 in 40.5 min |
+
+The question column covers 7 voices for Baseline and 11 for Tuned. The 40.5 minutes are 13.5 minutes of speech at three playback rates. Close phrases do trigger Tuned: "Hello Adam" in 8 of 11 voices and "Hello at a distance" in all 11. These are synthetic American and British voices on a computer. They do not show how the phone hears a real person. The [recording guide](HELLO-ADA-RECORDING.md) covers that measurement. The false-wake and battery gates below remain open.
+
 ## Validation wake trial (Phase 38 A)
 
-The private validation debug build can select a fixed profile while listening is stopped. Profiles are process-local, apply to the actual 320-sample detector feed and reset when removing the pack or restarting. The ordinary app always uses the pinned keyword. A lower threshold can cause more false alarms. Never interpret keyword detection as a verified speaker.
+The private validation debug build can select a fixed profile while listening is stopped. Profiles are process-local, apply to the actual 320-sample detector feed and reset when removing the pack or restarting. The ordinary app always uses the everyday setting above. A lower threshold can cause more false alarms. Never interpret keyword detection as a verified speaker.
 
 The [synthetic replay](../scripts/score_wake.py) accepts the local verified assets/speech-models path using the [isolated worker environment](LAPTOP-SPEECH.md). It tests identical waveforms against four keyword configurations using the [sherpa keyword spotter](https://k2-fsa.github.io/sherpa/onnx/kws/index.html). The trial uses two synthetic voices at five speeds with and without a half-second pause. There are 20 attempts per simulated condition. Each cell gives detections and a descriptive Wilson 95% interval. Reused synthetic speech makes those intervals unsuitable for generalizing to a person or room.
 

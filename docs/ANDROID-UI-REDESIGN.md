@@ -253,3 +253,89 @@ runs. Only the separate validation app and public synthetic captures are used;
 the ordinary ADA app, secure-window policy and real account data are preserved.
 Manual spoken TalkBack, physical audio/focus, alternative input devices/IMEs,
 physical tablet/foldable resize and performance/battery gates remain open.
+
+## Violet redesign and Explore — 2026-12-29
+
+The integrated version keeps the purple home, search, chat and navigation from the preview. The detailed feature screens use the shared cards and pickers. [Wake behavior](INTERFACE-PREVIEW.md#hello-ada) has a separate, optional permission for opening ADA while unlocked.
+
+### What changed
+
+- **Look.** Deeper canvas, brighter violet, one violet-to-magenta gradient kept for
+  the main action on a screen, rounder shapes, tighter headings, 28 more line icons
+  and one set of cards, headers, pickers, notices and status pills
+  (`ui/AdaKit.kt`). The interface uses system fonts.
+  Oxford Blue, Dark Red, Olive Green and light mode have matching versions.
+- **Explore.** A searchable tab lists 30 entries in five groups and puts unavailable features under Setup needed. A tile opens its screen, and Back returns to Explore. If the
+  server does not offer a feature, the tile says so and names the setting the server
+  reported. The phone cannot switch server features on.
+- **Home, chat, sign-in and settings** are rebuilt on the same components. The mode
+  bar is one slim row, and the composer keeps its earlier height limits.
+- **Every feature screen** uses the shared header, access card, scope picker and
+  callouts. Test tags and confirmations are unchanged.
+- **Saved recaps.** The server refuses to open a saved recap when a record inside its
+  dates has changed. The app used to show a general failure. It now says the recap is
+  out of date and offers to draft a new week, month or year.
+
+### Where each feature is
+
+`ui/FeatureDirectory.kt` is the single list behind Explore and the home shortcuts. A unit test
+fails if a new feature screen has no entry.
+
+| Group | Feature in Explore | Needs an open chat | Server setting it checks |
+|---|---|---|---|
+| Daily | Goals & projects | No | `work_protocol` |
+| Daily | Reminders | No | `scheduling_protocol` |
+| Daily | Journal | No | `journal_protocol` |
+| Daily | Camera & images | No | `frame_protocol` |
+| Daily | Modes & focus | Scope required | `outreach_protocol` |
+| Daily | Offline tools | Yes | On device |
+| Voice | Voice controls | Yes | `voice_input` |
+| Voice | Hello Ada | Yes | `voice_input` |
+| Voice | Laptop dictation | Yes | `speech_protocol` |
+| Voice | Laptop voice | Yes | `playback_protocol` |
+| Voice | Voice privacy | No | `personal_protocol` |
+| Voice | Curiosity | No | `curiosity_protocol` |
+| Knowledge | Memory | No | `structured_memory` |
+| Knowledge | Memory review | No | `memory_proposals` |
+| Knowledge | People & aliases | No | `entity_resolution` |
+| Knowledge | Documents | No | `document_uploads` |
+| Knowledge | Study & quizzes | No | `study_protocol` |
+| Knowledge | Episodes | Yes | `episodes` |
+| Work | Web research | Yes | `web_research` |
+| Work | Windows actions | No | `station_protocol` |
+| Work | Calendar & Gmail | No | `connected_protocol` |
+| Work | Tools | Yes | `agent_tools` |
+| Work | Talk through code | No | `selection_protocol` |
+| Work | Challenge a decision | Yes | `debate_protocol` |
+| Work | Device drafts | No | `device_draft_sync` |
+| Life | Bedtime | No | `bedtime_protocol` |
+| Life | Health & listening | No | `observation_protocol` |
+| Life | Life search & recaps | No | `life_protocol` |
+| Life | Private history | No | `history_protocol` |
+| Life | Reflections | No | `reflection_protocol` |
+
+### Colors
+
+| Role | Dark | Light |
+|---|---|---|
+| Canvas | #0C0917 | #F9F7FF |
+| Primary | #BDA2FF | #5636C6 |
+| Main action gradient | #6A47F2 to #A03BE0 with white text | Same |
+
+`DesignHardeningTest` checks muted text, links and input outlines in all eight
+schemes, and white text at eleven points along every gradient, against the WCAG AA
+ratios of 4.5:1 for text and 3:1 for outlines.
+
+### Pictures without the secure window
+
+`MainActivity` keeps `FLAG_SECURE`, so the normal app cannot be captured.
+`RedesignGalleryTest` hosts the same `ChatApp` with invented data in a separate
+validation app. It opens each feature from Explore, checks that it returns, and saves
+pictures. It has no network, account or saved chat. Always name the emulator:
+
+```powershell
+./gradlew.bat '-PadaValidationApplicationId=dev.ada.validation.gallery' :app:assembleDebug :app:assembleDebugAndroidTest --max-workers=2
+```
+
+Install both APKs with `adb -s <emulator serial> install -r` and run
+`dev.ada.assistant.RedesignGalleryTest` with `am instrument` on that same serial.

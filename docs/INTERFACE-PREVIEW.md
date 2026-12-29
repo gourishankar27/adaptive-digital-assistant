@@ -1,6 +1,6 @@
-# ADA interface preview
+# ADA on Android and Windows
 
-This branch keeps the current server, schema, Google account permissions and model routes. Use a separate Android package to compare the interface with an existing installation. The preview is debug signed and intended for local evaluation. Do not redistribute the bundled speech models.
+The Android app and Windows clients share the existing authenticated server. No database migration or new server permissions are required for the interface. Use a separate Android package to compare the interface with an existing installation. The preview is debug signed and intended for local evaluation. Do not redistribute the bundled speech models.
 
 ## Find a feature
 
@@ -9,14 +9,14 @@ This branch keeps the current server, schema, Google account permissions and mod
 | Chat | New or existing conversations, reviewed dictation, reply playback, sources, previous replies and message options |
 | Home shortcuts | Voice, goals, journal and a single image |
 | Explore → Daily | Projects, goals, coaching, reminders, journal, camera, modes, focus and offline tools |
-| Explore → Voice | Speech and wake settings, personal voice controls and curiosity |
+| Explore → Voice | Voice controls, Hello Ada, laptop dictation and playback, voice privacy and curiosity |
 | Explore → Knowledge | Memory review, aliases, documents, study and episodes |
 | Explore → Work | Web research, Windows actions, connected accounts, approved tools, discussing selected code, debate and device drafts |
 | Explore → Life | Bedtime, health and listening, life search, reflections and private history |
 | Memory and Docs | Direct access to the complete review and import screens |
 | Settings | Appearance, chat styles, interaction choices, learning, security, session and account controls |
 
-Explore searches names and common terms on the phone. Try “quiz”, “email”, “focus” or “Hello Ada”. The list comes from the signed-in server's advertised capabilities. An available screen can still require consent, a selected scope or a provider account. **Setup needed** explains a missing capability without invoking it. No model or text from a tool can select a destination. Settings links back to the directory.
+Explore searches 30 entries by name and common terms on the phone. See [the directory](ANDROID-UI-REDESIGN.md#where-each-feature-is). Try “quiz”, “email”, “focus” or “Hello Ada”. The list comes from the signed-in server's advertised capabilities. An available screen can still require consent, a selected scope or a provider account. **Setup needed** explains a missing capability without invoking it. No model or text from a tool can select a destination. Settings links back to the directory.
 
 Modes operate on a selected scope. When the server supports outreach the top control shows the current choice and opens the full mode panel. Some features have narrower implementations than their roadmap names suggest. The listening pilot uses local test material, the desk simulator runs separately and the Android app does not turn on integrations or household monitoring.
 
@@ -30,16 +30,18 @@ Modes operate on a selected scope. When the server supports outreach the top con
 
 ## Hello Ada
 
-In **Voice**, enable **Always listen for Hello Ada** after installing the files. Allow microphone access and notifications. Check the status says armed. The preview tries a shorter pause after the wake phrase. Turn listening off to compare the original timing. The preview reverts to short timing on process restart. No pronunciation samples have been collected or used to train a model.
+**Similar phrases can wake the app.** In synthetic tests the everyday detector sometimes responded to “Hello Adam.” The experimental short-pause setting also missed a valid phrase. Keep automatic opening off if false wakes would be disruptive. See the [voice recording guide](HELLO-ADA-RECORDING.md) for a way to compare settings using private examples.
+
+In **Voice**, enable **Always listen for Hello Ada** after installing the files. Allow microphone access and notifications. Check the status says armed. The wake listener is local to Android. To compare detector profiles in the validation build, stop listening and select a profile in Voice. The choice resets when the app process restarts. No personal pronunciation samples were collected or used for training.
 
 - With an idle, verified chat visible, a detection opens Voice. If continuous mode is available you can explicitly select **Start a draft when I say Hello Ada**. Close the dialog. Say just the phrase, wait for the recording indicator, then speak. This option lasts for the current visible chat and listener session. It does not record while locked, auto-send, recover words spoken before recording starts or replace speaker verification.
-- With another app visible or the screen locked, use the short-lived **Open ADA** notification. Android controls whether the banner appears. Check the Hello Ada detections channel if needed. The low-priority microphone notice still provides Stop listening. See [Android background activity rules](https://developer.android.com/guide/components/activities/background-starts) and [notification channels](https://developer.android.com/develop/ui/views/notifications/channels).
+- With another app visible and the phone unlocked, the default is a short-lived notification you can tap. If you want ADA to open automatically, turn on **Let Hello Ada open ADA** in Voice and grant the optional **Appear on top** permission in Android settings. This is a broad system permission. ADA uses it to request opening its own activity. If Android declines, tap the notification. While locked or with the display off, a wake can vibrate only. The persistent microphone notice includes Stop listening. See [Android background activity rules](https://developer.android.com/guide/components/activities/background-starts) and [notification channels](https://developer.android.com/develop/ui/views/notifications/channels).
 - The separate validation-only hands-free protocol keeps its existing safeguards. If enabled by the test host in a validation package it owns foreground wake capture. The reviewed draft shortcut is unavailable there.
 - Compare phrase alone, phrase followed by speech, ordinary conversation and near misses at different distances. Record aggregate hits, false triggers, time to readiness and battery cost. A synthetic test measures the specific samples, not field accuracy. Keep private audio outside Git.
 
 ## Windows
 
-[Windows setup and validation](../apps/desktop-voice/README.md) covers sign-in, the notification area and optional per-user sign-in startup. The desktop shares ADA's authenticated API. It cannot start the backend by itself.
+[ADA for Windows](../apps/windows/README.md) is the main tray app. Use **Ctrl+Alt+A** for Quick Ask, or double-click the tray icon for the full window. Close hides it. Quit ADA exits. Start with Windows requires an explicit choice. The [Python client](../apps/desktop-voice/README.md) remains separate for local speech and additional tool workflows. Neither starts the ADA server.
 
 ## Build the side-by-side Android preview
 

@@ -5,6 +5,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -24,32 +26,33 @@ import java.util.UUID
     var selectedProfile by remember(profiles) { mutableStateOf(profiles.firstOrNull()?.id) }
     deletion?.let { row -> AdaConfirmation("Delete this schedule?", "Further occurrences will be suppressed. Existing inbox items and receipts follow your saved-content retention policy.", "Delete schedule", { deletion = null }, { controller.action(row, "delete"); deletion = null }, "schedule-delete") }
     LazyColumn(Modifier.fillMaxSize().testTag("schedule-screen"), contentPadding = PaddingValues(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium)) {
-        item {
-            FeatureHeading(Feature.Reminders, "Reminders & inbox")
-            Text("Scope: ${scopes.firstOrNull { it.id == s.scopeId }?.name ?: "Choose an owned scope"}")
-            Text("Private reminders and opted-in questions. In-app notices refresh while ADA is open. Background push and lock-screen messages are off; delivery can wait while the server or device is offline.")
+        adaItem {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            AdaFeatureHeader("Reminders & inbox", "Scope: ${scopes.firstOrNull { it.id == s.scopeId }?.name ?: "Choose an owned scope"}", AdaIcon.Bell)
+            AdaCallout("In-app notices refresh while ADA is open. Background push and lock-screen messages are off; delivery can wait while the server or device is offline.", icon = AdaIcon.Bell)
             s.notice?.let { AdaNotice(it, Modifier.testTag("schedule-notice")) }
             if (s.busy) AdaLoading("Checking reminders")
-            AdaOutlinedButton(controller::refresh, Modifier.testTag("schedule-refresh")) { Text("Refresh") }
-            if (!s.supported) Text("This server does not support schedules.")
-            s.policy?.let { policy ->
+            if (!s.supported) AdaNotice("This server does not support schedules.")
+            s.policy?.let { policy -> AdaCard("Your consent", icon = AdaIcon.Shield, status = if (policy.enabled) "On" else "Off", tone = if (policy.enabled) AdaTone.Success else AdaTone.Quiet) {
                 AdaToggle(policy.enabled, "Allow scheduled reminders and questions", controller::setEnabled, Modifier.testTag("schedule-consent"), switch = true)
                 if (!policy.globally_enabled) AdaNotice("The server dispatcher is stopped. You can review schedules; delivery resumes only after the operator enables it.")
-                Text("Turning this off pauses all schedules. Turning it on requires reauthorizing each paused schedule. Curiosity topic consent is separate.")
+                AdaHint("Turning this off pauses all schedules. Turning it on requires reauthorizing each paused schedule. Curiosity topic consent is separate.")
+            } }
+            AdaTextButton(controller::refresh, Modifier.testTag("schedule-refresh")) { AdaIconGlyph(AdaIcon.Refresh, Modifier.size(18.dp)); Text("Refresh", Modifier.padding(start = AdaSpacing.small)) }
             }
         }
-        item {
+        adaItem {
             AdaSettingsGroup("Scope and conversation profile", "schedule-context") {
                 scopes.forEach { row -> AdaChoice(s.scopeId == row.id, row.name, { editing = null; controller.activate(row.id) }) }
                 Text("Profile for explicitly opened conversations")
                 profiles.forEach { row -> AdaChoice(selectedProfile == row.id, row.name, { selectedProfile = row.id }) }
             }
-            AdaButton({ editing = null; showForm = !showForm; controller.clearPreview() }, enabled = s.scopeId != null, modifier = Modifier.testTag("schedule-new")) { Text(if (showForm) "Close editor" else "New reminder or question") }
-            if (s.scopeId == null) Text("Choose an owned scope to create or inspect a schedule.")
+            AdaButton({ editing = null; showForm = !showForm; controller.clearPreview() }, enabled = s.scopeId != null, modifier = Modifier.fillMaxWidth().testTag("schedule-new")) { Text(if (showForm) "Close editor" else "New reminder or question") }
+            if (s.scopeId == null) AdaHint("Choose an owned scope to create or inspect a schedule.")
             if (showForm) ScheduleEditor(controller, editing, s.busy)
         }
-        s.preview?.let { preview -> item {
-            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
+        s.preview?.let { preview -> adaItem {
+            AdaPanel {
                 Column(Modifier.padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
                     AdaSectionHeading("Review next occurrences")
                     Text(preview.definition?.text?.takeIf { it.isNotBlank() } ?: "Optional ${preview.definition?.topic} question")
@@ -60,11 +63,11 @@ import java.util.UUID
                     val rows = preview.occurrences.orEmpty()
                     (if (all) rows else rows.take(5)).forEach { row -> Text("${row.local} · ${Instant.ofEpochMilli(row.at)} UTC") }
                     if (rows.size > 5) AdaTextButton({ all = !all }) { Text(if (all) "Show fewer" else "Show all ${rows.size} occurrences") }
-                    AdaButton(controller::confirm, enabled = s.policy?.enabled == true && !s.busy, modifier = Modifier.testTag("schedule-confirm")) { Text("Confirm schedule") }
+                    AdaButton(controller::confirm, enabled = s.policy?.enabled == true && !s.busy, modifier = Modifier.fillMaxWidth().testTag("schedule-confirm")) { Text("Confirm schedule") }
                 }
             }
         } }
-        if (s.pending.isNotEmpty()) item {
+        if (s.pending.isNotEmpty()) adaItem {
             AdaSettingsGroup("Unconfirmed changes (${s.pending.size})", "schedule-pending") {
                 s.pending.forEach { op ->
                     Text("Saved ${if (op.kind == "preview") "preview" else "change"} awaiting confirmation")
@@ -76,13 +79,16 @@ import java.util.UUID
                 }
             }
         }
-        item { AdaSectionHeading("Inbox · page ${s.inboxOffset / 100 + 1}"); if (s.inbox.isEmpty()) Text(if (s.inboxOffset == 0) "No deliveries yet. Refresh after an eligible run." else "No items on this page.") }
+        adaItem { AdaSectionHeading("Inbox · page ${s.inboxOffset / 100 + 1}"); if (s.inbox.isEmpty()) AdaHint(if (s.inboxOffset == 0) "No deliveries yet. Refresh after an eligible run." else "No items on this page.") }
         items(s.inbox, key = { "inbox-${it.id}" }) { row ->
-            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            AdaPanel {
                 Column(Modifier.fillMaxWidth().padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
-                    Text(if (row.kind == "curiosity_question") "Conversation starter" else "Reminder", style = MaterialTheme.typography.titleMedium)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        AdaIconTile(if (row.kind == "curiosity_question") AdaIcon.Spark else AdaIcon.Bell)
+                        Text(if (row.kind == "curiosity_question") "Conversation starter" else "Reminder", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    }
                     Text(row.text ?: "Content is expired, snoozed or no longer available.")
-                    Text(statusLabel(row.state))
+                    AdaStatusPill(statusLabel(row.state), if (row.state in setOf("dismissed", "expired", "revoked")) AdaTone.Quiet else AdaTone.Accent)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
                         if (row.text != null && row.state !in setOf("dismissed", "expired", "revoked")) {
                             AdaTextButton({ controller.inboxAction(row, "acknowledge") }, enabled = row.acknowledged_at == null && !s.busy) { Text("Acknowledge") }
@@ -96,20 +102,21 @@ import java.util.UUID
                 }
             }
         }
-        item {
+        adaItem {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
                 AdaTextButton({ controller.inboxPage(false) }, enabled = s.inboxOffset > 0 && !s.busy) { Text("Newer inbox items") }
                 AdaTextButton({ controller.inboxPage(true) }, enabled = s.inbox.size == 100 && s.inboxOffset < 900 && !s.busy) { Text("Older inbox items") }
             }
-            AdaSectionHeading("Schedules"); if (s.schedules.isEmpty()) Text("No schedules in this scope.")
+            AdaSectionHeading("Schedules"); if (s.schedules.isEmpty()) AdaHint("No schedules in this scope.")
         }
         items(s.schedules, key = { "schedule-${it.id}" }) { row ->
-            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            AdaPanel {
                 Column(Modifier.fillMaxWidth().padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
-                    Text(row.definition?.text?.takeIf { it.isNotBlank() } ?: row.definition?.topic?.let { "Optional $it question" } ?: "Deleted schedule")
-                    Text("${statusLabel(row.state)} · ${row.delivered} delivered · ${row.missed} missed")
-                    row.next_at?.let { Text("Next scheduled instant: ${Instant.ofEpochMilli(it)}") }
-                    row.reason?.let { Text(statusLabel(it)) }
+                    Text(row.definition?.text?.takeIf { it.isNotBlank() } ?: row.definition?.topic?.let { "Optional $it question" } ?: "Deleted schedule", style = MaterialTheme.typography.titleMedium)
+                    AdaStatusPill(statusLabel(row.state), if (row.state == "active") AdaTone.Success else AdaTone.Quiet)
+                    AdaHint("${row.delivered} delivered · ${row.missed} missed")
+                    row.next_at?.let { AdaHint("Next scheduled instant: ${Instant.ofEpochMilli(it)}") }
+                    row.reason?.let { AdaHint(statusLabel(it)) }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
                         if (row.state != "deleted") {
                             AdaTextButton({ editing = row; showForm = true; controller.clearPreview() }) { Text("Edit") }
@@ -123,7 +130,7 @@ import java.util.UUID
                 }
             }
         }
-        if (s.occurrences.isNotEmpty()) item {
+        if (s.occurrences.isNotEmpty()) adaItem {
             AdaSettingsGroup("Delivery receipts", "schedule-receipts") {
                 s.occurrences.forEach { row -> Text("${Instant.ofEpochMilli(row.scheduled_for)} · ${statusLabel(row.state)}${row.reason?.let { " · ${statusLabel(it)}" } ?: ""}") }
                 FlowRow {
@@ -158,19 +165,19 @@ import java.util.UUID
     Column(verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
         Text(if (editing == null) "New schedule" else "Edit schedule", style = MaterialTheme.typography.titleMedium)
         FlowRow { listOf("reminder" to "Reminder", "curiosity_question" to "Optional question").forEach { (value, label) -> AdaChoiceChip(kind == value, label, { kind = value; changed() }) } }
-        if (kind == "reminder") OutlinedTextField(message, { message = it; changed() }, label = { Text("Reminder text") }, modifier = Modifier.fillMaxWidth().testTag("schedule-text"))
+        if (kind == "reminder") AdaField(message, { message = it; changed() }, label = { Text("Reminder text") }, modifier = Modifier.fillMaxWidth().testTag("schedule-text"))
         else {
             Text("Existing curiosity topic/depth consent and daily limits still apply. Enable those separately in Questions & curiosity.")
             FlowRow { curiosityTopics.forEach { value -> AdaChoiceChip(topic == value, value.replaceFirstChar(Char::titlecase), { topic = value; changed() }) } }
         }
-        OutlinedTextField(timezone, { timezone = it; changed() }, label = { Text("IANA timezone, e.g. America/Phoenix") }, modifier = Modifier.fillMaxWidth().testTag("schedule-timezone"))
-        OutlinedTextField(local, { local = it; changed() }, label = { Text("Local start: YYYY-MM-DDTHH:mm") }, modifier = Modifier.fillMaxWidth().testTag("schedule-local"))
+        AdaField(timezone, { timezone = it; changed() }, label = { Text("IANA timezone, e.g. America/Phoenix") }, modifier = Modifier.fillMaxWidth().testTag("schedule-timezone"))
+        AdaField(local, { local = it; changed() }, label = { Text("Local start: YYYY-MM-DDTHH:mm") }, modifier = Modifier.fillMaxWidth().testTag("schedule-local"))
         FlowRow { listOf("once", "daily", "weekly").forEach { value -> AdaChoiceChip(frequency == value, value.replaceFirstChar(Char::titlecase), { frequency = value; changed() }) } }
-        if (frequency != "once") OutlinedTextField(count, { count = it; changed() }, label = { Text("Occurrences, 1–100") }, modifier = Modifier.fillMaxWidth())
+        if (frequency != "once") AdaField(count, { count = it; changed() }, label = { Text("Occurrences, 1–100") }, modifier = Modifier.fillMaxWidth())
         AdaSettingsGroup("Allowed hours, expiry and DST", "schedule-calendar-options") {
-            OutlinedTextField(start, { start = it; changed() }, label = { Text("Allowed from (HH:mm)") }, modifier = Modifier.fillMaxWidth().testTag("schedule-hours-start"))
-            OutlinedTextField(end, { end = it; changed() }, label = { Text("Allowed until, exclusive (HH:mm)") }, modifier = Modifier.fillMaxWidth().testTag("schedule-hours-end"))
-            OutlinedTextField(expiry, { expiry = it; changed() }, label = { Text("Expiry, ISO 8601 with timezone") }, modifier = Modifier.fillMaxWidth())
+            AdaField(start, { start = it; changed() }, label = { Text("Allowed from (HH:mm)") }, modifier = Modifier.fillMaxWidth().testTag("schedule-hours-start"))
+            AdaField(end, { end = it; changed() }, label = { Text("Allowed until, exclusive (HH:mm)") }, modifier = Modifier.fillMaxWidth().testTag("schedule-hours-end"))
+            AdaField(expiry, { expiry = it; changed() }, label = { Text("Expiry, ISO 8601 with timezone") }, modifier = Modifier.fillMaxWidth())
             Text("Repeated autumn time")
             listOf("reject" to "Ask me to choose", "first" to "First occurrence", "second" to "Second occurrence").forEach { (value, label) -> AdaChoice(fold == value, label, { fold = value; changed() }) }
             Text("Missing spring time")

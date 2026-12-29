@@ -142,7 +142,6 @@ fun ChatApp(vm: ChatViewModel, openSettings: () -> Unit) {
     val typing = WindowInsets.isImeVisible
     var picker by remember(state.account) { mutableStateOf<Feature?>(null) }
     var waiting by remember(state.account) { mutableStateOf<Pair<Feature, java.util.UUID?>?>(null) }
-    var fromExplore by remember(state.account) { mutableStateOf<ChatDestination?>(null) }
     val modeArea=state.conversation?.scope_id ?: state.scopes.items.firstOrNull()?.id ?: state.conversations.items.firstOrNull()?.scope_id
     var showModes by remember(state.account) { mutableStateOf(false) }
     fun open(feature: Feature) {
@@ -156,13 +155,8 @@ fun ChatApp(vm: ChatViewModel, openSettings: () -> Unit) {
             showModes=true
             return
         }
-        fromExplore = if (state.destination == ChatDestination.Explore) feature.route else null
         vm.navigate(feature.route)
-        when (feature) {
-            Feature.Voice -> vm.requestPanel(ChatPanel.Voice)
-            Feature.Offline -> vm.requestPanel(ChatPanel.Offline)
-            else -> Unit
-        }
+        feature.panel?.let(vm::requestPanel)
     }
     // Wait for the verified conversation. A late load must never move a user who has navigated away.
     LaunchedEffect(state.destination,state.conversation?.id,waiting) {
@@ -171,12 +165,6 @@ fun ChatApp(vm: ChatViewModel, openSettings: () -> Unit) {
         if (state.destination == ChatDestination.Chat && state.conversation == null) return@LaunchedEffect
         waiting = null
         if (state.destination == ChatDestination.Chat && (id == null || id == state.conversation?.id)) open(feature)
-    }
-    fun back() {
-        if (state.destination == fromExplore && state.destination !in setOf(ChatDestination.Memory,ChatDestination.Documents)) {
-            fromExplore = null
-            vm.navigate(ChatDestination.Explore)
-        } else vm.back()
     }
     picker?.let { feature ->
         FeaturePrompt(feature,state,{picker=null}, { id ->
@@ -192,7 +180,7 @@ fun ChatApp(vm: ChatViewModel, openSettings: () -> Unit) {
     val keyboard = LocalSoftwareKeyboardController.current
     BackHandler(state.account != null && state.destination != ChatDestination.Conversations) {
         focus.clearFocus()
-        if (typing) keyboard?.hide() else back()
+        if (typing) keyboard?.hide() else vm.back()
     }
     BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
     val rail = maxWidth >= AdaLayout.railAt && state.account != null && !typing
@@ -209,7 +197,7 @@ fun ChatApp(vm: ChatViewModel, openSettings: () -> Unit) {
             else if (!typing) Surface(color = Color.Transparent) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = AdaSpacing.medium), verticalAlignment = Alignment.CenterVertically) {
                     val tool = state.destination.feature()
-                    if (tool != null) AdaIconButton(AdaIcon.Back,"Go back",::back)
+                    if (tool != null) AdaIconButton(AdaIcon.Back,"Go back",vm::back)
                     else AdaPresence(presence, Modifier.size(AdaSpacing.touch), motion = presence in setOf(AdaPresenceState.Thinking, AdaPresenceState.Acting), describe = presence != AdaPresenceState.Idle)
                     Column(Modifier.weight(1f).padding(vertical = AdaSpacing.small)) {
                         Text(if (tool == null) "ADA" else "ADA   /   ${tool.section.label}", style = MaterialTheme.typography.titleLarge,
@@ -226,13 +214,13 @@ fun ChatApp(vm: ChatViewModel, openSettings: () -> Unit) {
         bottomBar = {
             if (state.account != null && !typing && !rail) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 AdaGlassSurface(Modifier.widthIn(max = AdaLayout.reading).padding(horizontal = AdaSpacing.small, vertical = AdaSpacing.small)) {
-                    AppNavigation(state, rail = false) { fromExplore=null; focus.clearFocus(); vm.navigate(it) }
+                    AppNavigation(state, rail = false) { focus.clearFocus(); vm.navigate(it) }
                 }
             }
         },
     ) { padding ->
         Row(Modifier.fillMaxSize().padding(padding)) {
-            if (rail) AppNavigation(state, rail = true) { fromExplore=null; focus.clearFocus(); vm.navigate(it) }
+            if (rail) AppNavigation(state, rail = true) { focus.clearFocus(); vm.navigate(it) }
             Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = AdaLayout.content).fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             when (state.destination) {
@@ -876,15 +864,22 @@ private fun Composer(state: ChatState, vm: ChatViewModel, maximumHeight: Dp) {
     var advanced by remember { mutableStateOf(false) }
     var addMenu by remember { mutableStateOf(false) }
     var offline by remember(state.conversation?.id){ mutableStateOf(false) }
-    LaunchedEffect(state.requestedPanel) {
-        if (state.requestedPanel == ChatPanel.Offline) {
-            offline=true
-            vm.requestPanel(null)
-        }
-    }
-    if(offline) OfflineReview(state,vm){offline=false}
     var dictating by remember(state.conversation?.id) { mutableStateOf(false) }
     val scope=state.conversation?.scope_id
+    LaunchedEffect(state.requestedPanel) {
+        when (state.requestedPanel) {
+            ChatPanel.Offline -> offline = true
+            ChatPanel.LaptopDictation -> {
+                if (scope != null && state.capabilities?.speech_protocol == "ada-speech-v1" &&
+                    state.pending == null && !vm.voice.captureActive && state.draft.isEmpty() &&
+                    vm.voice.state.value.draft == null) dictating = true
+                else addMenu = true
+            }
+            else -> return@LaunchedEffect
+        }
+        vm.requestPanel(null)
+    }
+    if(offline) OfflineReview(state,vm){offline=false}
     if(dictating && scope!=null) LaptopSpeechPanel(vm,scope){ dictating=false }
     val focus = LocalFocusManager.current
     val reserved = state.pending != null

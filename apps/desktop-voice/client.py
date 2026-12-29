@@ -86,7 +86,7 @@ class Https:
             )
         return conn
 
-    def __call__(self, path, data, token):
+    def __call__(self, path, data, token, *, before_refresh=None):
         if not re.fullmatch(
             r"(?:me|capabilities|auth/(?:login|refresh|logout)|conversations(?:/[a-f0-9-]{36}(?:/(?:messages|hands-free|events|expression))?)?|requests/[a-f0-9-]{36}|scopes/[a-f0-9-]{36}/(?:vision/(?:open|frame|cancel)|study/(?:access|cards|practice|selection)|station/(?:grant|revoke|next|answer|request|decision|check|operations/[a-f0-9-]{36}(?:/dismiss)?)|outreach/(?:mode|inbox|focus|topic|promises/[a-f0-9-]{36})|connected/(?:accounts|calendar/(?:access|read|create-access|preview|confirm)|turns/[a-f0-9-]{36}/(?:answer|dismiss))|wake-lease|work(?:/[a-f0-9-]{36}(?:/preview)?)?|journal/(?:access|search|entries/[a-f0-9-]{36}|preview|confirm)))",
             path,
@@ -97,6 +97,12 @@ class Https:
         if token:
             headers["Authorization"] = "Bearer " + token
         try:
+            if before_refresh is not None:
+                require(path == "auth/refresh")
+                # Finish DNS, TCP and certificate validation before spending a one-use token.
+                conn.connect()
+                conn.auto_open = False
+                before_refresh()
             conn.request(
                 "GET"
                 if data is None
@@ -196,10 +202,20 @@ class Owner:
         raw = self.vault.get()
         require(raw and self.unlocked())
         prior = json.loads(raw)
-        self.vault.put(None)
-        self.start(
-            self.transport("auth/refresh", dict(refresh_token=prior["refresh"]), None), prior
-        )
+        generation = self.generation
+
+        def consume():
+            require(generation == self.generation and self.unlocked() and self.vault.get() == raw)
+            self.vault.put(None)
+
+        args = ("auth/refresh", dict(refresh_token=prior["refresh"]), None)
+        if isinstance(self.transport, Https):
+            result = self.transport(*args, before_refresh=consume)
+        else:
+            # A transport without a pre-send boundary has an uncertain outcome on error.
+            consume()
+            result = self.transport(*args)
+        self.start(result, prior)
 
     def logout(self):
         token = self.token

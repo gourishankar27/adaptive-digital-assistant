@@ -133,6 +133,47 @@ def test_phone_conversation_continues_preview_locked_rotation(harness):
     assert not vault.raw and not app.token and "auth/logout" in calls
 
 
+@pytest.mark.parametrize("failure", ["offline", "locked", "uncertain"])
+def test_https_resume_consumes_only_when_ready_to_send(failure, monkeypatch):
+    c = desktop()
+    transport = c.Https("https://host.invalid")
+    vault = Vault()
+    saved = '{"refresh":"synthetic","pending":"test"}'
+    vault.put(saved)
+    owner = c.Owner(transport, vault)
+    sent = []
+
+    class Connection:
+        def connect(self):
+            assert vault.get() == saved
+            if failure == "offline":
+                raise ConnectionRefusedError()
+            if failure == "locked":
+                owner.unlocked = lambda: False
+
+        def request(self, method, path, *args, **kwargs):
+            assert not vault.get()
+            sent.append((method, path))
+            raise TimeoutError()
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(transport, "connection", Connection)
+    with pytest.raises(
+        {"offline": ConnectionRefusedError, "locked": c.Refused, "uncertain": TimeoutError}[failure]
+    ):
+        owner.resume()
+    if failure == "uncertain":
+        with pytest.raises(c.Refused):
+            owner.resume()
+        assert sent == [("POST", "/v1/auth/refresh")]
+        assert not vault.get()
+    else:
+        assert vault.get() == saved
+        assert not sent
+
+
 def test_uncertain_send_reopens_by_id_and_rotation_cannot_repeat(harness):
     h = harness
     cid, _ = phone(h)

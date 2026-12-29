@@ -13,7 +13,7 @@ data class PendingState(
     val message: PendingMessage, val phase: PendingPhase,
     val response: RequestDto? = null, val failure: ApiFailure? = null, val code: String? = null,
 )
-enum class ChatPanel { Voice, Offline }
+enum class ChatPanel { Voice, Offline, LaptopDictation, Modes }
 
 data class ChatState(
     val requestedPanel: ChatPanel? = null,

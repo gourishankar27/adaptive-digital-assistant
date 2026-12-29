@@ -30,9 +30,9 @@ import androidx.compose.ui.semantics.semantics
     val interactions = remember { MutableInteractionSource() }
     val colors = MaterialTheme.colorScheme
     val label = if (recording) "Stop recording" else "Start recording"
-    CompositionLocalProvider(LocalContentColor provides if (recording) colors.onErrorContainer else colors.onSurfaceVariant) {
+    CompositionLocalProvider(LocalContentColor provides if (recording) colors.onError else colors.onSurfaceVariant) {
         Box(modifier.size(AdaSpacing.touch).clip(CircleShape)
-            .background(if (recording) colors.errorContainer else colors.surface.copy(alpha = 0f))
+            .background(if (recording) colors.error else colors.surface.copy(alpha = 0f))
             .combinedClickable(
                 interactionSource = interactions, indication = ripple(), role = Role.Button,
                 onClickLabel = label, onClick = onClick,

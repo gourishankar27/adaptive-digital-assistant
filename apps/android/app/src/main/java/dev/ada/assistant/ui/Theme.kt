@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -18,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 object AdaSpacing { val tiny = 4.dp; val small = 8.dp; val medium = 16.dp; val large = 24.dp; val section = 32.dp; val touch = 48.dp }
-object AdaLayout { val content = 1040.dp; val reading = 840.dp; val form = 560.dp; val railAt = 600.dp; val orb = 128.dp; val presence = 64.dp; val border = 1.dp; val dialogMax = 600.dp; val shortComposer = 120.dp; val composerMax = 200.dp; val pendingMax = 170.dp; val fieldInset = 14.dp; const val composerFraction = .45f }
+object AdaLayout { val content = 1040.dp; val reading = 840.dp; val form = 560.dp; val railAt = 600.dp; val orb = 128.dp; val presence = 64.dp; val tile = 44.dp; val hero = 176.dp; val border = 1.dp; val dialogMax = 600.dp; val shortComposer = 120.dp; val composerMax = 200.dp; val pendingMax = 170.dp; val fieldInset = 14.dp; const val composerFraction = .45f }
 object AdaMotion { const val transition = 240; const val breathing = 3600; const val orbit = 18000 }
 
 enum class ThemePalette(val preferenceKey: String, val label: String, val seed: Color) {
@@ -90,7 +91,7 @@ fun ThemePalette.colorScheme(dark: Boolean): ColorScheme {
         surfaceContainer = tones.darkSurface, surfaceContainerHigh = tones.darkVariant,
         surfaceContainerHighest = tones.darkVariant,
         error = Color(0xFFFFB4AB), onError = Color(0xFF690005),
-        errorContainer = Color(0xFF93000A), onErrorContainer = Color(0xFFFFDAD6), scrim = Color.Black,
+        errorContainer = Color(0xFF4A1026), onErrorContainer = Color(0xFFFFD9DF), scrim = Color.Black,
     ) else lightColorScheme(
         primary = lightPrimary, onPrimary = Color.White,
         primaryContainer = tones.lightContainer, onPrimaryContainer = lightPrimary,
@@ -112,11 +113,54 @@ fun ThemePalette.colorScheme(dark: Boolean): ColorScheme {
     )
 }
 
-data class AdaVisuals(val dark: Boolean, val glass: Color, val edge: Color, val listening: Color, val warmth: Color)
-val LocalAdaVisuals = staticCompositionLocalOf { AdaVisuals(true, Color(0xFF171A34), Color(0xFF343750), Color(0xFF68D8FF), Color(0xFFEFA5C8)) }
+/**
+ * Decorative and semantic colours that Material's scheme has no role for.
+ * [gradient] always carries white text at 4.5:1 or better; [card] pairs run top to bottom.
+ */
+data class AdaVisuals(
+    val dark: Boolean, val glass: Color, val edge: Color, val listening: Color, val warmth: Color,
+    val gradient: List<Color> = listOf(Color(0xFF6A47F2), Color(0xFFA03BE0)),
+    val card: List<Color> = listOf(Color(0xFF1C1636), Color(0xFF130F26)),
+    val highlight: Color = Color(0x40FFFFFF), val glow: Color = Color(0xFF7C5CFF),
+    val aurora: List<Color> = listOf(Color(0xFF7C5CFF), Color(0xFFC04BE8), Color(0xFF3FA9F5)),
+    val success: Color = Color(0xFF7BE3B0), val caution: Color = Color(0xFFFFCE7A),
+)
+val LocalAdaVisuals = staticCompositionLocalOf { AdaVisuals(true, Color(0xFF1A1433), Color(0xFF3A3160), Color(0xFF6FE0FF), Color(0xFFFF9FCB)) }
+
+/** Ends of the filled-action gradient. DesignHardeningTest holds white text on both to 4.5:1. */
+internal fun ThemePalette.actionGradient(): List<Color> = when (this) {
+    ThemePalette.AmbientViolet -> listOf(Color(0xFF6A47F2), Color(0xFFA03BE0))
+    ThemePalette.OxfordBlue -> listOf(Color(0xFF1D4F91), Color(0xFF2A67B4))
+    ThemePalette.DarkRed -> listOf(Color(0xFF8E1B3F), Color(0xFFB83260))
+    ThemePalette.OliveGreen -> listOf(Color(0xFF4C6229), Color(0xFF5D7731))
+}
+
+internal fun ThemePalette.visuals(dark: Boolean): AdaVisuals {
+    val scheme = colorScheme(dark)
+    val action = actionGradient()
+    val ambient = this == ThemePalette.AmbientViolet
+    return AdaVisuals(
+        dark = dark, glass = glassColor(dark),
+        edge = if (dark) scheme.primary.copy(alpha = .20f) else scheme.outline.copy(alpha = .28f),
+        listening = if (dark) Color(0xFF6FE0FF) else Color(0xFF006581),
+        warmth = if (dark) Color(0xFFFF9FCB) else Color(0xFF894464),
+        gradient = action,
+        card = when {
+            !dark -> listOf(Color.White, scheme.surface)
+            ambient -> listOf(Color(0xFF1E1739), Color(0xFF130F26))
+            else -> listOf(scheme.surfaceVariant.copy(alpha = .72f).compositeOver(scheme.surface), scheme.surface)
+        },
+        highlight = Color.White.copy(alpha = if (dark) .16f else .9f),
+        glow = if (ambient) Color(0xFF7C5CFF) else action.last(),
+        aurora = if (ambient) listOf(Color(0xFF7C5CFF), Color(0xFFC04BE8), Color(0xFF3FA9F5)) else listOf(action.last(), scheme.primary, action.first()),
+        success = if (dark) Color(0xFF7BE3B0) else Color(0xFF12694A),
+        caution = if (dark) Color(0xFFFFCE7A) else Color(0xFF7A5200),
+    )
+}
 // Tests can freeze ambient motion. Production also checks lifecycle and system animator settings.
 val LocalAdaMotionEnabled = staticCompositionLocalOf { true }
-private fun adaText(size: Int, height: Int, weight: FontWeight = FontWeight.Normal) = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = size.sp, lineHeight = height.sp, fontWeight = if (size >= 20) FontWeight.SemiBold else weight, letterSpacing=if(size>=20) (-.52).sp else 0.sp)
+private fun adaText(size: Int, height: Int, weight: FontWeight = FontWeight.Normal, spacing: Float = 0f) = TextStyle(
+    fontFamily = FontFamily.SansSerif, fontSize = size.sp, lineHeight = height.sp, fontWeight = weight, letterSpacing = spacing.sp)
 private val AdaTypography = Typography(
     displaySmall = adaText(32, 40, FontWeight.Medium), headlineLarge = adaText(30, 38, FontWeight.Medium),
     headlineMedium = adaText(26, 34, FontWeight.Medium), headlineSmall = adaText(24, 32, FontWeight.Medium),
@@ -127,19 +171,18 @@ private val AdaTypography = Typography(
 
 internal fun ThemePalette.glassColor(dark: Boolean): Color {
     val scheme = colorScheme(dark)
-    return if (dark && this == ThemePalette.AmbientViolet) Color(0xFF201B33).copy(alpha = .93f)
+    return if (dark && this == ThemePalette.AmbientViolet) Color(0xFF1A1433).copy(alpha = .86f)
         else if (dark) scheme.surfaceContainerHigh.copy(alpha = .88f) else scheme.surface.copy(alpha = .94f)
 }
 
 @Composable fun AdaTheme(palette: ThemePalette = ThemePalette.AmbientViolet, dark: Boolean = true, reduceMotion: Boolean = false, content: @Composable () -> Unit) {
     val scheme = palette.colorScheme(dark)
-    val glass = palette.glassColor(dark)
-    val visuals = AdaVisuals(dark, glass, scheme.outline.copy(alpha = .23f), if (dark) Color(0xFF68D8FF) else Color(0xFF006581), if (dark) Color(0xFFEFA5C8) else Color(0xFF894464))
+    val visuals = palette.visuals(dark)
     CompositionLocalProvider(LocalAdaVisuals provides visuals, LocalAdaMotionEnabled provides (LocalAdaMotionEnabled.current && !reduceMotion)) {
     MaterialTheme(
         colorScheme = scheme,
         typography = AdaTypography,
-        shapes = Shapes(extraSmall = RoundedCornerShape(14.dp), small = RoundedCornerShape(14.dp), medium = RoundedCornerShape(19.dp), large = RoundedCornerShape(23.dp), extraLarge = RoundedCornerShape(28.dp)),
+        shapes = Shapes(extraSmall = RoundedCornerShape(14.dp), small = RoundedCornerShape(16.dp), medium = RoundedCornerShape(20.dp), large = RoundedCornerShape(24.dp), extraLarge = RoundedCornerShape(28.dp)),
         content = content,
     )
     }

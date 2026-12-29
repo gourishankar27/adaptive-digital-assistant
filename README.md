@@ -1,6 +1,8 @@
 # ADA · private development branch
 
-**Interface preview.** Try the [Android feature directory and continuous dictation](docs/INTERFACE-PREVIEW.md) and the [Windows tray client](apps/desktop-voice/README.md). This preview can be installed separately for comparison. The historical setup and release labels below describe the earlier build.
+**Clients** • [Android with Explore and continuous dictation](docs/INTERFACE-PREVIEW.md) • [ADA for Windows](apps/windows/README.md) • [Optional desktop voice and tools](apps/desktop-voice/README.md)
+
+The Windows app stays in the notification area and opens Quick Ask with Ctrl+Alt+A. The Android preview can run alongside a previous installation. Both use the same authenticated server. The historical setup and release labels below describe the earlier build.
 
 The Windows host owns the assistant and memory. Android and the Windows client use authenticated ADA APIs. Start with the [isolated setup](docs/release/SETUP.md) and [fictional demo](docs/release/DEMO.md). The [desk simulator](apps/desk-simulator/README.md) runs separately with no device connection.
 

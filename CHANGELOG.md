@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Add a searchable Android Explore tab, continuous dictation with the optional speech pack and clearer feature setup. The voice composer stays open through pauses until the owner stops recording or a safety or resource limit is reached.
+- Add [ADA for Windows](apps/windows/README.md) with Quick Ask, chat, Today, Memory and Journal. Preserve the optional voice client's saved session when the initial network connection fails.
+- Keep the beginning and end of the most recent long answer in follow-up context when space permits. The saved answer stays intact.
+- "Hello Ada" can open ADA on an unlocked phone after you allow **Display over other apps**.
+  A locked phone still only vibrates. The wake setting is more sensitive, listening
+  survives short server outages, and ADA tells you when it stops. See the
+  [recording guide](docs/HELLO-ADA-RECORDING.md) for tuning it to your voice.
 - Add a read-only Google Calendar connection for the laptop's terminal: `ada google
   connect`, `check`, `ask` and `disconnect`. It is not in chat or the Android app yet.
   See [Google Calendar](docs/GOOGLE-CALENDAR.md).

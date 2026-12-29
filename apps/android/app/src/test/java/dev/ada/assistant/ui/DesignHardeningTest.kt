@@ -21,6 +21,17 @@ class DesignHardeningTest {
         } }
     }
 
+    @Test fun whiteLabelsStayReadableAcrossTheWholeActionGradient() {
+        ThemePalette.entries.forEach { palette ->
+            val stops = palette.actionGradient()
+            assertTrue(stops.size >= 2)
+            stops.zipWithNext().forEach { (from, to) -> (0..10).forEach { step ->
+                val color = androidx.compose.ui.graphics.lerp(from, to, step / 10f)
+                assertTrue("${palette.label} button at $step", contrast(Color.White, color) >= 4.5f)
+            } }
+        }
+    }
+
     @Test fun fencedCodeDoesNotApplyMonospaceToFollowingProseOrChangeLiteralText() {
         val text = "```kotlin\r\nval sample = \"😀\"\r\n```\r\nThis paragraph remains ordinary text."
         val ranges = fencedCodeRanges(text)

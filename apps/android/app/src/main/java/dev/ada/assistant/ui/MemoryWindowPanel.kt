@@ -3,6 +3,7 @@ package dev.ada.assistant.ui
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import java.time.OffsetDateTime
@@ -18,18 +19,18 @@ fun MemoryWindowPanel(state: MemoryState, controller: MemoryController) {
     AdaTextButton({ expanded = !expanded }, Modifier.heightIn(min = AdaSpacing.touch).testTag("memory-window-toggle")) { Text("Explore a calendar interval") }
     if (!expanded) return
     Column(verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
-        Text("Read-only lookup of saved assertions over a whole interval. Nothing is sent to chat or saved as new memory.")
-        OutlinedTextField(query, { query = it }, label = { Text("Memory question") }, modifier = Modifier.fillMaxWidth().testTag("window-query"))
+        AdaHint("Read-only lookup of saved assertions over a whole interval. Nothing is sent to chat or saved as new memory.")
+        AdaField(query, { query = it }, label = { Text("Memory question") }, modifier = Modifier.fillMaxWidth().testTag("window-query"))
         Row {
             listOf("yesterday", "last week").forEach { option ->
                 AdaChoiceChip(expression == option, option.replaceFirstChar(Char::titlecase), { expression = option })
             }
         }
-        Text("Last week means the previous Monday-to-Monday calendar week.")
-        OutlinedTextField(timezone, { timezone = it }, label = { Text("Timezone (IANA name)") }, modifier = Modifier.fillMaxWidth().testTag("window-timezone"))
-        OutlinedTextField(reference, { reference = it }, label = { Text("Reference date/time with offset") }, modifier = Modifier.fillMaxWidth().testTag("window-reference"))
+        AdaHint("Last week means the previous Monday-to-Monday calendar week.")
+        AdaField(timezone, { timezone = it }, label = { Text("Timezone (IANA name)") }, modifier = Modifier.fillMaxWidth().testTag("window-timezone"))
+        AdaField(reference, { reference = it }, label = { Text("Reference date/time with offset") }, modifier = Modifier.fillMaxWidth().testTag("window-reference"))
         AdaButton({ controller.retrieveWindow(query, expression, timezone, reference) }, enabled = query.isNotBlank() && !state.windowLoading,
-            modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("window-search")) { Text("Resolve and find assertions") }
+            modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).testTag("window-search")) { Text("Resolve and find assertions") }
         if (state.windowLoading) AdaLoading("Resolving the memory interval")
         state.window?.let { result ->
             val time = result.resolution
@@ -44,7 +45,7 @@ fun MemoryWindowPanel(state: MemoryState, controller: MemoryController) {
             if (time.state == "resolved" && result.selected.isEmpty()) Text("No exact assertions supplied by this bounded lookup. This does not prove you never recorded them.")
             if (result.candidate_pool_truncated || result.omitted_groups > 0 || result.invalid_groups > 0) Text("Some evidence was omitted. Narrow the question or review memory history; no partial conflicting group was presented.")
             result.selected.forEach { card ->
-                Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(AdaSpacing.small)) {
+                AdaPanel { Column(Modifier.fillMaxWidth().padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("${card.subject} · ${card.predicate}: ${card.value}")
                     Text("Valid ${displayInstant(card.valid_from)} until ${card.valid_to?.let(::displayInstant) ?: "open"}")
                     SafeChatText(card.evidence.quote, links = false)

@@ -5,6 +5,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -20,42 +21,44 @@ import java.util.UUID
     var profile by remember(profiles) { mutableStateOf(profiles.firstOrNull()?.id) }
     discard?.let { row -> AdaConfirmation("Discard this draft?", "The original sources remain saved. Use explicit content deletion to erase evidence.", "Discard", { discard = null }, { controller.action(row, "dismiss"); discard = null }, "reflection-discard") }
     LazyColumn(Modifier.fillMaxSize().testTag("reflection-screen"), contentPadding = PaddingValues(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium)) {
-        item {
-            FeatureHeading(Feature.Reflection, "While you were away")
-            Text("Optional local drafts from selected material. Review sources and uncertainty before relying on them. These jobs do not learn model weights or accept facts.")
+        adaItem {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            AdaFeatureHeader("While you were away", "Optional drafts from material you select.", AdaIcon.Spark)
+            AdaCallout("Review sources and uncertainty before relying on a draft. These jobs do not learn model weights or accept facts.")
             s.notice?.let { AdaNotice(it) }
             if (s.busy) AdaLoading("Checking reflection")
-            AdaOutlinedButton(controller::refresh, Modifier.testTag("reflection-refresh")) { Text("Refresh") }
+            AdaTextButton(controller::refresh, Modifier.testTag("reflection-refresh")) { AdaIconGlyph(AdaIcon.Refresh, Modifier.size(18.dp)); Text("Refresh", Modifier.padding(start = AdaSpacing.small)) }
             s.policy?.let { policy ->
                 if (!policy.globally_enabled) AdaNotice("Idle work is stopped by server configuration. Review remains available.")
                 if (!policy.scheduling_consent) AdaNotice("Enable separate automation consent in Reminders & inbox before enabling idle reflection.")
-                Text("Last decision: ${policy.last_decision?.replace('_', ' ') ?: "No jobs considered"}. ADA idle: ${policy.foreground_idle_seconds}s.")
+                AdaHint("Last decision: ${policy.last_decision?.replace('_', ' ') ?: "No jobs considered"}. ADA idle: ${policy.foreground_idle_seconds}s.")
                 if (policy.settings.enabled) AdaOutlinedButton({ controller.save(policy.settings.copy(enabled = false)) }, Modifier.testTag("reflection-off")) { Text("Stop idle reflection") }
                 AdaSettingsGroup("Consent and input policy", "reflection-policy") { ReflectionEditor(policy, scopes, controller::save, s.busy) }
             }
+            }
         }
-        if (s.pending.isNotEmpty()) item { AdaSettingsGroup("Unconfirmed changes", "reflection-pending") { s.pending.forEach { op ->
+        if (s.pending.isNotEmpty()) adaItem { AdaSettingsGroup("Unconfirmed changes", "reflection-pending") { s.pending.forEach { op ->
             Text("Saved change awaiting confirmation")
             AdaTextButton({ controller.check(op) }) { Text("Check saved result") }
             AdaTextButton({ controller.retry(op) }, enabled = !s.busy) { Text("Retry original change") }
         } } }
-        item { AdaSettingsGroup("Profile for opening a question", "reflection-profile") { profiles.forEach { row -> AdaChoice(profile == row.id, row.name, { profile = row.id }) } } }
-        if (s.artifacts.isEmpty()) item { Text("No review drafts on this page. An empty queue can be a useful result.") }
+        adaItem { AdaSettingsGroup("Profile for opening a question", "reflection-profile") { profiles.forEach { row -> AdaChoice(profile == row.id, row.name, { profile = row.id }) } } }
+        if (s.artifacts.isEmpty()) adaItem { AdaCard("Nothing to review", "No review drafts on this page. An empty queue can be a useful result.", AdaIcon.Review) }
         items(s.artifacts, key = { it.id }) { row ->
-            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            AdaPanel {
                 Column(Modifier.fillMaxWidth().padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
                     AdaSectionHeading(if (row.kind == "summary") "Generated summary · unendorsed" else if (row.kind == "question") "Optional question draft" else "Selected-material report")
-                    Text("Scope: ${scopes.firstOrNull { it.id == row.scope_id }?.name ?: row.scope_id}")
-                    Text("${row.state} · ${Instant.ofEpochMilli(row.created_at)} · ${row.elapsed_ms} ms")
-                    Text("Reason: ${row.rationale.replace('_', ' ')}")
-                    row.model_elapsed_ms?.let { Text("Model wall time: $it ms; GPU time is not measured.") }
+                    AdaHint("Scope: ${scopes.firstOrNull { it.id == row.scope_id }?.name ?: row.scope_id}")
+                    AdaHint("${row.state} · ${Instant.ofEpochMilli(row.created_at)} · ${row.elapsed_ms} ms")
+                    AdaHint("Reason: ${row.rationale.replace('_', ' ')}")
+                    row.model_elapsed_ms?.let { AdaHint("Model wall time: $it ms; GPU time is not measured.") }
                     row.unavailable_reason?.let { AdaNotice("Source or epoch changed. Content is withheld.") }
                     row.content?.let { content ->
                         content.findings?.let { findings -> if (findings.isEmpty()) Text("No useful findings in the selected sources."); findings.forEach { Text(it.text) } }
                         content.question?.let { Text(it.text) }
                         content.summary?.let { summary -> summary.sections.forEach { Text(it.text) }; summary.omissions.forEach { Text("Omitted: $it") } }
                     }
-                    Text("Selection omissions: ${row.omissions.entries.joinToString { "${it.key.replace('_', ' ')}: ${it.value}" }}")
+                    AdaHint("Selection omissions: ${row.omissions.entries.joinToString { "${it.key.replace('_', ' ')}: ${it.value}" }}")
                     AdaSettingsGroup("Inspect original sources (${row.sources.size})", "reflection-sources-${row.id}") {
                         row.sources.forEach { source ->
                             Text("${source.source_origin} · ${source.trust_class} · version ${source.source_version}")
@@ -76,7 +79,7 @@ import java.util.UUID
                 }
             }
         }
-        item {
+        adaItem {
             AdaSettingsGroup("Skipped, cancelled and completed jobs", "reflection-runs") { s.runs.forEach { row -> Text("${row.kind}: ${row.state} · ${row.reason?.replace('_', ' ') ?: "Completed"} · attempt ${row.attempt} · reserved ${row.charged_ms} ms") } }
             FlowRow { AdaTextButton({ controller.page(false) }, enabled = s.offset > 0 && !s.busy) { Text("Previous page") }; AdaTextButton({ controller.page(true) }, enabled = (s.artifacts.size == 100 || s.runs.size == 100) && !s.busy) { Text("Next page") } }
         }
@@ -99,7 +102,7 @@ import java.util.UUID
         if (key != "summary" || policy.summary_generation) AdaToggle(key in draft.job_kinds, label, { checked -> draft = draft.copy(job_kinds = if (checked) draft.job_kinds + key else draft.job_kinds - key) })
     }
     if (!policy.summary_generation) Text("Model summary generation is disabled until this provider passes cancellation and usefulness verification.")
-    OutlinedTextField(draft.timezone, { draft = draft.copy(timezone = it) }, label = { Text("IANA timezone (e.g. America/Phoenix)") }, modifier = Modifier.fillMaxWidth())
+    AdaField(draft.timezone, { draft = draft.copy(timezone = it) }, label = { Text("IANA timezone (e.g. America/Phoenix)") }, modifier = Modifier.fillMaxWidth())
     AdaSettingsGroup("Question topic", "reflection-topic") { listOf("interests", "work", "routines", "relationships", "reflection").forEach { topic -> AdaChoice(draft.question_topic == topic, topic.replaceFirstChar { it.uppercase() }, { draft = draft.copy(question_topic = topic) }) } }
     ReflectionNumber("Lookback days (1–30)", draft.lookback_days, validity) { draft = draft.copy(lookback_days = it) }
     ReflectionNumber("Allowed start minute (0–1439)", draft.allowed_start, validity) { draft = draft.copy(allowed_start = it) }
@@ -119,5 +122,5 @@ import java.util.UUID
 }
 @Composable private fun ReflectionNumber(label: String, value: Int, validity: (String, Boolean) -> Unit, change: (Int) -> Unit) {
     var text by remember(value) { mutableStateOf(value.toString()) }
-    OutlinedTextField(text, { text = it; val parsed = it.toIntOrNull(); validity(label, parsed != null); parsed?.let(change) }, label = { Text(label) }, modifier = Modifier.fillMaxWidth(), singleLine = true, isError = text.toIntOrNull() == null)
+    AdaField(text, { text = it; val parsed = it.toIntOrNull(); validity(label, parsed != null); parsed?.let(change) }, label = { Text(label) }, modifier = Modifier.fillMaxWidth(), singleLine = true, isError = text.toIntOrNull() == null)
 }

@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -96,26 +97,26 @@ class LaptopSpeechController(api:AdaApi,scope:CoroutineScope,expired:()->Unit):
     AlertDialog(onDismissRequest=close,title={Text("Laptop dictation")},confirmButton={
         AdaTextButton(close){Text(if(state.busy) "Cancel" else "Close")}
     },text={
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            state.notice?.let{ Text(it) }
+        Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+            state.notice?.let{ AdaNotice(it) }
             state.grant?.let { grant ->
-                Text(grant.warning)
+                AdaCallout(grant.warning,icon=AdaIcon.Shield)
                 if(!state.busy) AdaTextButton({controller.toggle()}) {Text(if(grant.enabled) "Turn off for this scope" else "Enable for this scope")}
-                if(state.active) AdaButton({controller.stop()}){Text("Finish recording")}
+                if(state.active) AdaButton({controller.stop()},Modifier.fillMaxWidth()){Text("Finish recording")}
                 val result=state.result
                 if(grant.enabled && !state.busy && result==null) {
                     AdaButton({
                         if(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)
                             permission.launch(Manifest.permission.RECORD_AUDIO)
                         else controller.record(context)
-                    }){Text("Record over Tailscale")}
-                    Text("After granting microphone access, tap Record again. For a longer recording use the phone mic.")
+                    },Modifier.fillMaxWidth()){Text("Record over Tailscale")}
+                    AdaHint("After granting microphone access, tap Record again. For a longer recording use the phone mic.")
                 }
                 if(result!=null) {
                     var draft by remember(result.transcript_id){mutableStateOf(result.text)}
-                    OutlinedTextField(draft,{ draft=it },label={Text("Check transcription")})
-                    Text("Only the approved text goes to the composer. It will be saved as a text draft. Press Send separately.")
-                    AdaButton({if(vm.approveDictation(id,result,draft)) close()},enabled=draft.isNotBlank() && draft.codePointCount(0,draft.length)<=4000){Text("Approve text for draft")}
+                    AdaField(draft,{ draft=it },label={Text("Check transcription")})
+                    AdaHint("Only the approved text goes to the composer. It will be saved as a text draft. Press Send separately.")
+                    AdaButton({if(vm.approveDictation(id,result,draft)) close()},Modifier.fillMaxWidth(),enabled=draft.isNotBlank() && draft.codePointCount(0,draft.length)<=4000){Text("Approve text for draft")}
                 }
             }
         }

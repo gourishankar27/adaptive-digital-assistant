@@ -1,4 +1,8 @@
-# ADA Android chat, memory, tools, episodes and interaction learning (Phase 17)
+# ADA for Android
+
+[Current interface and voice guide](../../docs/INTERFACE-PREVIEW.md) • [All 30 features](../../docs/ANDROID-UI-REDESIGN.md#where-each-feature-is)
+
+## Earlier voice and chat releases
 
 App26 /0.31.1-voice-composer added the shared voice composer; Phase 33.1 makes the
 microphone tap-to-start/tap-to-stop with long-press for Voice controls, and keeps
@@ -68,6 +72,10 @@ Normal app installation and physical verification were not part of implementatio
 Earlier version summaries below retain their original evidence boundaries.
 
 ## ADA Ambient Intelligence presentation
+
+The 2026-12-29 redesign adds the Explore tab, which lists every feature and says
+whether the connected server offers it. See
+[Violet redesign and Explore](../../docs/ANDROID-UI-REDESIGN.md#violet-redesign-and-explore--2026-12-29).
 
 App19/0.25.1-ambient redesigns the existing Compose UI without changing routes,
 authentication, controllers, data/journal formats or server contracts. Fresh

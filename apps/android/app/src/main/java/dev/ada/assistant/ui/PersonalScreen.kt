@@ -13,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -105,19 +106,18 @@ class PersonalController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
         life.addObserver(observer)
         onDispose{life.removeObserver(observer);ctrl.clear()}
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.medium),
-        verticalArrangement=Arrangement.spacedBy(AdaSpacing.small)){
-        FeatureHeading(Feature.Personal, "Voice privacy and check-ins")
-        scopes.forEach{area->
-            if(cap.energy_checkins)AdaTextButton({if(safe())ctrl.open(area.id,"energy")},enabled=!s.busy){Text("My energy · "+area.name)}
-            if(cap.voice_mood)AdaTextButton({if(safe())ctrl.open(area.id,"tone")},enabled=!s.busy){Text("Experimental voice estimates · "+area.name)}
-            if(cap.future_clips)AdaTextButton({if(safe())ctrl.open(area.id,"clips")},enabled=!s.busy){Text("Future message · "+area.name)}
-            if(cap.speaker_check)AdaTextButton({if(safe())ctrl.open(area.id,"speaker")},enabled=!s.busy){Text("Voice comparison · "+area.name)}
+    AdaFeaturePage("Voice privacy and check-ins","Optional. Nothing is saved until you confirm it.",AdaIcon.Wave){
+        val kinds=buildList{
+            if(cap.energy_checkins)add("energy" to "My energy")
+            if(cap.voice_mood)add("tone" to "Experimental voice estimates")
+            if(cap.future_clips)add("clips" to "Future message")
+            if(cap.speaker_check)add("speaker" to "Voice comparison")
         }
-        if(s.failed)Text("Unconfirmed. Reopen to check your access and records.")
+        AdaSourcePicker(scopes,kinds,s.access?.scope_id,s.access?.source,!s.busy,{ctrl.clear()},preview = listOf(AdaIcon.Shield to "Each tool has its own access switch. Turning it off keeps its records.", AdaIcon.Review to "Check measurements before anything is saved.", AdaIcon.Close to "Correct or erase saved records.")){area,kind->if(safe())ctrl.open(area,kind)}
+        if(s.failed)AdaNotice("Unconfirmed. Reopen to check your access and records.",error=true)
+        if(s.busy)AdaBusy("Checking your records")
         s.access?.let{a->key(a.scope_id,a.source,a.revision){
-            Text(a.warning)
-            AdaTextButton({if(safe())ctrl.consent(a)},enabled=!s.busy){Text(if(a.enabled)"Turn off · keep records" else "Confirm access · "+a.source)}
+            AdaAccessCard(kinds.firstOrNull{it.first==a.source}?.second?:a.source,a.warning,a.enabled,!s.busy,"Confirm access","Turn off · keep records"){if(safe())ctrl.consent(a)}
             if(a.enabled)s.clips?.let{clips->ClipPanel(ctrl,a,clips,s.busy,cap.speaker_check,::safe)}
             if(a.enabled && !s.busy){
                 s.energy?.let{page-> EnergyPanel(ctrl,a,page,::safe)}
@@ -137,10 +137,10 @@ class PersonalController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
         notice=if(it)"Tap again to record." else "Microphone unavailable."
     }
     if(job!=null){
-        Text("Recording · two seconds")
-        AdaTextButton({job?.cancel();job=null}){Text("Stop and discard")}
+        AdaBusy("Recording · two seconds")
+        AdaOutlinedButton({job?.cancel();job=null},Modifier.fillMaxWidth()){Text("Stop and discard")}
     }else{
-        Text(notice)
+        if(notice.isNotBlank())AdaHint(notice)
         AdaButton({
             if(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)
                 prompt.launch(Manifest.permission.RECORD_AUDIO)
@@ -149,7 +149,7 @@ class PersonalController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
                 catch(_:Exception){notice="No usable sample. Try a clear phrase in private."}
                 finally{job=null}
             }
-        }){Text(label)}
+        },Modifier.fillMaxWidth()){AdaIconGlyph(AdaIcon.Microphone,Modifier.size(20.dp));Text(label,Modifier.padding(start=AdaSpacing.small))}
     }
 }
 
@@ -159,11 +159,13 @@ class PersonalController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
     var verified by remember{mutableLongStateOf(-1)}
     var sample by remember{ mutableStateOf<Pair<List<Int>,String>?>(null)}
     DisposableEffect(signal){ onDispose{signal.cancel()} }
-    Text("Test only · replay can match. Private answers stay on screen. Calendar requires a tap.")
-    Text("${v.samples} of 8 samples · ${v.sessions} sign-ins. Use three or more across two sign-ins on the same microphone.")
-    v.similar?.let{Text(if(it)"Similar acoustics. This does not establish identity." else "No reliable match.")}
+    AdaCallout("Test only · replay can match. Private answers stay on screen. Calendar requires a tap.",tone=AdaTone.Caution,icon=AdaIcon.Alert)
+    AdaCard("Voice samples","Use three or more across two sign-ins on the same microphone.",AdaIcon.Wave,status="${v.samples} of 8"){
+        AdaFact("Sign-ins used",v.sessions.toString())
+        v.similar?.let{AdaCallout(if(it)"Similar acoustics. This does not establish identity." else "No reliable match.",icon=AdaIcon.Review)}
+    }
     if(Build.VERSION.SDK_INT>=30){
-        AdaTextButton({
+        AdaOutlinedButton({
             verified=-1
             if(safe()) runCatching {
                 BiometricPrompt.Builder(context).setTitle("Check device access for voice comparison")
@@ -174,7 +176,7 @@ class PersonalController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
                         }
                     })
             }
-        }){Text("Verify device access")}
+        },Modifier.fillMaxWidth()){AdaIconGlyph(AdaIcon.Lock,Modifier.size(20.dp));Text(if(verified>=0)"Verified for one minute" else "Verify device access",Modifier.padding(start=AdaSpacing.small))}
         fun allowed()=safe() && verified>=0 && SystemClock.elapsedRealtime()-verified in 0..60000
         fun submit(action:String){
             val entry=sample.takeUnless{action=="erase"}
@@ -188,14 +190,15 @@ class PersonalController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
             if(!v.reset_required && sample==null)
                 PrivateCapture("Alone · record my own live phrase",::allowed){data,route-> sample=requireNotNull(voiceBands(data)) to route}
             sample?.let{entry->
-                Text("Two seconds · ${entry.second}. Send only 16 acoustic measurements to the laptop.")
-                if(v.samples<8)AdaButton({submit("enroll")}){Text("Confirm encrypted enrollment")}
-                if(v.samples>=3 && v.sessions>=2)AdaButton({submit("compare")}){Text("Compare once · do not store")}
-                AdaTextButton({sample=null}){Text("Discard measurements")}
+                AdaCard("Review before sending","Two seconds · ${entry.second}. Send only 16 acoustic measurements to the laptop.",AdaIcon.Review,highlighted=true){
+                    if(v.samples<8)AdaButton({submit("enroll")},Modifier.fillMaxWidth()){Text("Confirm encrypted enrollment")}
+                    if(v.samples>=3 && v.sessions>=2)AdaOutlinedButton({submit("compare")},Modifier.fillMaxWidth()){Text("Compare once · do not store")}
+                    AdaTextButton({sample=null}){Text("Discard measurements")}
+                }
             }
             if(v.record_id!=null)AdaTextButton({submit("erase")}){Text("Erase all ${v.samples} samples and reset")}
         }
-    }else Text("Device verification needs Android 11 or newer.")
+    }else AdaHint("Device verification needs Android 11 or newer.")
 }
 
 @Composable private fun EnergyPanel(ctrl:PersonalController,a:SourceAccess,page:EnergyPage,safe:()->Boolean){
@@ -207,30 +210,46 @@ class PersonalController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
         if(safe())ctrl.energy(a,EnergyChange(UUID.randomUUID(),a.epoch,a.sequence,a.revision,
             item?.record_id,item?.revision?:0,op,level,style,measures))
     }
-    Text("28 days · low ${page.low} · steady ${page.steady} · high ${page.high} · uncertain ${page.missing}")
-    Text(page.reply)
-    Text("Response style · $style")
-    listOf("gentle","neutral","direct").forEach {next->AdaTextButton({style=next}){Text(next)}}
-    if(tone)Text("Uncertain, non-medical estimates. Only your own live voice in private. Skip if ill, interrupted, noisy or sharing a room. You can override the result.")
-    if(correction!=null || !tone){
-        Text(if(correction!=null)"Replace the selected level with my report" else "Save my own report")
-        listOf("low","steady","high").forEach{level->
-            AdaTextButton({change(if(correction==null)"add" else "correct",correction,level)}){Text("Confirm $level")}
+    AdaCard("Last 28 days",page.reply,AdaIcon.Pulse){
+        AdaActions{
+            AdaStatusPill("Low ${page.low}",AdaTone.Caution)
+            AdaStatusPill("Steady ${page.steady}")
+            AdaStatusPill("High ${page.high}",AdaTone.Success)
+            AdaStatusPill("Uncertain ${page.missing}",AdaTone.Quiet)
         }
+        AdaOptions(listOf("gentle","neutral","direct").map{it to it.replaceFirstChar{c->c.uppercase()}},style,label="Response style"){style=it}
+    }
+    if(tone)AdaCallout("Uncertain, non-medical estimates. Only your own live voice in private. Skip if ill, interrupted, noisy or sharing a room. You can override the result.",tone=AdaTone.Caution,icon=AdaIcon.Alert)
+    if(correction!=null || !tone)AdaCard(if(correction!=null)"Correct this check-in" else "How is your energy?",
+        if(correction!=null)"Replace the selected level with my report" else "Save my own report",AdaIcon.Heart,highlighted=true){
+        AdaActions{listOf("low","steady","high").forEach{level->
+            AdaOutlinedButton({change(if(correction==null)"add" else "correct",correction,level)}){Text("Confirm $level")}
+        }}
         if(correction!=null)AdaTextButton({correction=null}){Text("Cancel correction")}
     }else{
         if(signal==null)PrivateCapture("Conditions met · measure my phrase",safe){data,route->
             signal=requireNotNull(speechMeasures(data,route))
         }
         signal?.let{m->
-            Text("Two seconds · ${m.route} · pitch ${m.pitch} Hz · pauses ${m.pause}% · energy ${m.energy} · sound starts ${m.rate/10.0}/s")
-            AdaButton({change("add",measures=m)}){Text("Only me, clean audio · save measurements")}
-            AdaTextButton({signal=null}){Text("Discard")}
+            AdaCard("Review the measurements","Two seconds · ${m.route}",AdaIcon.Review,highlighted=true){
+                AdaFact("Pitch","${m.pitch} Hz")
+                AdaFact("Pauses","${m.pause}%")
+                AdaFact("Energy",m.energy.toString())
+                AdaFact("Sound starts","${m.rate/10.0}/s")
+                AdaButton({change("add",measures=m)},Modifier.fillMaxWidth()){Text("Only me, clean audio · save measurements")}
+                AdaTextButton({signal=null}){Text("Discard")}
+            }
         }
     }
+    if(page.items.isNotEmpty())AdaSectionHeading("Check-ins")
     page.items.forEach{item->
-        Text("${java.util.Date(item.at)} · ${item.level?:"unsure"} · ${item.origin} · ${item.confidence}")
-        AdaTextButton({correction=item;signal=null}){Text("Wrong · correct above")}
-        AdaTextButton({change("erase",item)}){Text("Confirm erasing this check-in")}
+        AdaCard((item.level?:"unsure").replaceFirstChar{it.uppercase()},"${java.util.Date(item.at)}",AdaIcon.Pulse,
+            tone=when(item.level){"low"->AdaTone.Caution;"high"->AdaTone.Success;"steady"->AdaTone.Accent;else->AdaTone.Quiet}){
+            AdaHint("${item.origin} · ${item.confidence}")
+            AdaActions{
+                AdaTextButton({correction=item;signal=null}){Text("Wrong · correct above")}
+                AdaTextButton({change("erase",item)}){Text("Confirm erasing this check-in")}
+            }
+        }
     }
 }

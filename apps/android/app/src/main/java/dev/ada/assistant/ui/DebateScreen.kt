@@ -45,10 +45,8 @@ class DebateController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
 
 @Composable internal fun DebateScreen(ctrl:DebateController,row:ConversationDto?){
     val s by ctrl.state.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.medium),
-        verticalArrangement=Arrangement.spacedBy(AdaSpacing.small)){
-        FeatureHeading(Feature.Debate, "Challenge one decision")
-        if(row==null)Text("Open the conversation you want to use first.")
+    AdaFeaturePage("Challenge my decision","Set objections, tested against words you typed yourself.",AdaIcon.Debate){
+        if(row==null)AdaCard("Open a chat first","This uses the messages you typed in one conversation. Open that chat, then come back.",AdaIcon.Chat,highlighted=true)
         else key(row.id,s.generation){
             var decision by remember{mutableStateOf("")}
             var tradeoff by remember{mutableStateOf("time")}
@@ -57,38 +55,49 @@ class DebateController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
             var support by remember{mutableStateOf<DatedLine?>(null)}
             var passage by remember{mutableStateOf<DatedLine?>(null)}
             val zone=remember{TimeZone.getDefault().id}
-            if(s.error)Text("Could not verify the evidence. Start a fresh review.")
-            Text("Current conversation · typed owner messages only · $zone")
+            if(s.error)AdaNotice("Could not verify the evidence. Start a fresh review.",error=true)
+            AdaHint("Using ${row.title}. Typed owner messages only. $zone")
+            if(s.busy)AdaBusy("Checking your words")
             if(s.result==null){
-                OutlinedTextField(decision,{decision=it.take(400)},label={Text("Proposed decision")})
-                Text("Challenge on $tradeoff")
-                listOf("time","cost","reversibility").forEach{option->AdaTextButton({tradeoff=option}){Text(option)}}
-                OutlinedTextField(query,{query=it.take(80)},label={Text("Optional exact text to find")})
-                AdaTextButton({against=null;support=null;ctrl.find(row,query,zone)},enabled=!s.busy){Text("Review my words")}
-                s.lines?.let{lines->
-                    if(lines.isEmpty())Text("No matching typed evidence.")
-                    lines.forEach{line->
-                        Text(line.date+" · "+when(line){against->"against";support->"for";else->"unselected"})
+                AdaCard("Your decision",icon=AdaIcon.Debate){
+                    AdaField(decision,{decision=it.take(400)},label={Text("Proposed decision")},minLines=2)
+                    AdaOptions(listOf("time","cost","reversibility").map{it to it.replaceFirstChar{c->c.uppercase()}},tradeoff,label="Challenge it on"){tradeoff=it}
+                }
+                AdaCard("Evidence from your chat","Optional. Pick at most one line for and one against.",AdaIcon.Search){
+                    AdaField(query,{query=it.take(80)},label={Text("Optional exact text to find")},singleLine=true)
+                    AdaOutlinedButton({against=null;support=null;ctrl.find(row,query,zone)},Modifier.fillMaxWidth(),enabled=!s.busy){Text("Review my words")}
+                    if(s.lines?.isEmpty()==true)AdaHint("No matching typed evidence.")
+                }
+                s.lines?.forEach{line->
+                    val side=when(line){against->"against";support->"for";else->null}
+                    AdaCard(line.date,highlighted=side!=null,status=side?.let{"Evidence $it"},tone=if(side=="against")AdaTone.Caution else AdaTone.Success){
                         Text(line.quote)
-                        AdaTextButton({against=line;if(support==line)support=null},enabled=!s.busy){Text("Evidence against")}
-                        AdaTextButton({support=line;if(against==line)against=null},enabled=!s.busy){Text("Evidence for")}
+                        AdaActions{
+                            AdaChoiceChip(side=="for","Evidence for",{support=line;if(against==line)against=null},enabled=!s.busy)
+                            AdaChoiceChip(side=="against","Evidence against",{against=line;if(support==line)support=null},enabled=!s.busy)
+                        }
                         AdaTextButton({ctrl.withdraw(row,line)},enabled=!s.busy){Text("Disputed · exclude this message from future debates")}
                     }
                 }
-                AdaButton({ctrl.argue(row,decision,zone,tradeoff,against,support)},enabled=!s.busy && decision.isNotBlank()){
+                AdaButton({ctrl.argue(row,decision,zone,tradeoff,against,support)},Modifier.fillMaxWidth(),enabled=!s.busy && decision.isNotBlank()){
                     Text("Challenge this decision")
                 }
             }else{
                 s.result?.let{result->
-                    Text(result.objection)
-                    result.challenge?.let{item->AdaTextButton({passage=item;ctrl.argue(row,decision,zone,tradeoff,against,support)},enabled=!s.busy){Text("Open original objection evidence")}}
-                    Text(result.counterpoint)
-                    result.support?.let{item->AdaTextButton({passage=item;ctrl.argue(row,decision,zone,tradeoff,against,support)},enabled=!s.busy){Text("Open original supporting evidence")}}
-                    Text(result.uncertainty)
+                    AdaCard("The objection",icon=AdaIcon.Alert,tone=AdaTone.Caution){
+                        Text(result.objection)
+                        result.challenge?.let{item->AdaTextButton({passage=item;ctrl.argue(row,decision,zone,tradeoff,against,support)},enabled=!s.busy){Text("Open original objection evidence")}}
+                    }
+                    AdaCard("The other side",icon=AdaIcon.Check,tone=AdaTone.Success){
+                        Text(result.counterpoint)
+                        result.support?.let{item->AdaTextButton({passage=item;ctrl.argue(row,decision,zone,tradeoff,against,support)},enabled=!s.busy){Text("Open original supporting evidence")}}
+                    }
+                    AdaCallout(result.uncertainty)
                     if(!s.busy)passage?.let{line->
-                        Text("Typed chat · ${line.date} · ${line.timezone} · characters ${line.start}–${line.end}")
-                        Text(line.quote)
-                        AdaTextButton({ctrl.withdraw(row,line)}){Text("Disputed · exclude from debates")}
+                        AdaCard("Original words","Typed chat · ${line.date} · ${line.timezone} · characters ${line.start}–${line.end}",AdaIcon.Sources,highlighted=true){
+                            Text(line.quote)
+                            AdaTextButton({ctrl.withdraw(row,line)}){Text("Disputed · exclude from debates")}
+                        }
                     }
                 }
             }

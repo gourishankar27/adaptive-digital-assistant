@@ -807,3 +807,22 @@ The text must equal the original ASR exactly. The flag lives in the existing JSO
 payload/binding, so no migration; a capability gates the client. Rationale: the
 repository's source-trust rules forbid relabelling unreviewed generated text.
 The tap-to-speak gesture replaces hold-to-talk (owner decision 2026-12-09).
+
+## 2026-12-29 — Hello Ada opens the app
+
+The owner reported that the phrase neither woke nor opened the app. They had already
+decided that hands-free applies only to an unlocked phone and that a locked phone vibrates.
+Android does not let an app with only a microphone foreground service open its own screen.
+[Its listed exemptions](https://developer.android.com/guide/components/activities/background-starts)
+include the owner-granted **Display over other apps** permission, so ADA declares it, asks
+from Voice controls and draws no overlay. Without it a wake offers a pop-up to tap.
+A full-screen notification was not used: it is meant for a locked screen, where the owner
+wants a vibration only.
+
+The ordinary detector moves from 8 blanks/0.5 to 4 blanks/0.25 before the Phase 38 A
+phone gate. Reason: missed wakes were the reported problem, a mistaken wake now only opens
+ADA, and the old setting missed a third of clear synthetic phrases. The validation arms stay.
+
+An unreachable server no longer revokes an unexpired ordinary grant. The grant is never
+extended without a server check, so listening still ends at its verified expiry. The
+unlimited offline trial remains restricted to validation builds.

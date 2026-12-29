@@ -12,7 +12,7 @@ class WakeArmPolicyTest {
     }
 
     private val ready = WakeArmInputs(
-        switchOn = true, resumed = true, conversationOpen = true, modelsInstalled = true,
+        switchOn = true, resumed = true, conversationReady = true, modelsInstalled = true,
         permissionsGranted = true, grantActive = false, audioOrRequestBusy = false, attemptedForThisView = false,
     )
 
@@ -22,7 +22,7 @@ class WakeArmPolicyTest {
         listOf(
             ready.copy(switchOn = false),
             ready.copy(resumed = false),
-            ready.copy(conversationOpen = false),
+            ready.copy(conversationReady = false),
             ready.copy(modelsInstalled = false),
             ready.copy(permissionsGranted = false),
             ready.copy(grantActive = true),

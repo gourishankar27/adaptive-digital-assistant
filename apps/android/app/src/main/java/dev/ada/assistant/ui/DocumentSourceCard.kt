@@ -23,7 +23,7 @@ import java.util.UUID
 @Composable
 fun DocumentSourceCard(card: DocumentCitationDto, requestId: UUID) {
     var details by remember(requestId, card.chunk_id) { mutableStateOf(false) }
-    Card(Modifier.fillMaxWidth().testTag("source-card-${card.label}")) {
+    AdaPanel(Modifier.fillMaxWidth().testTag("source-card-${card.label}")) {
         Column(Modifier.padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
             Text("Source [${card.label}]", style = MaterialTheme.typography.titleMedium)
             Text(if (card.origin == "imported_document" && card.trust_class == "imported_untrusted")

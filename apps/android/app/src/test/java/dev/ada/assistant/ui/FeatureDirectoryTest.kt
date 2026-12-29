@@ -10,7 +10,10 @@ class FeatureDirectoryTest {
         val contextual = setOf(ChatDestination.Connect, ChatDestination.Conversations,
             ChatDestination.NewConversation, ChatDestination.Sources, ChatDestination.Retrieval, ChatDestination.Settings)
         assertEquals(ChatDestination.entries.toSet() - contextual, Feature.entries.map { it.route }.toSet())
-        assertTrue(Feature.entries.none { it.offered(null) })
+        // Only device-local actions stay available in an already selected, owner-bound chat.
+        assertEquals(listOf(Feature.Offline), Feature.entries.filter { it.offered(null) })
+        assertTrue(Feature.entries.none { it.stateFor(null, false) == FeatureState.Ready })
+        assertEquals(listOf(Feature.Offline), Feature.entries.filter { it.stateFor(null, true) == FeatureState.Ready })
         assertTrue(Feature.Accounts.matches("google email"))
         assertTrue(Feature.Voice.matches("HELLO ADA"))
         assertTrue(Feature.Signals.matches("sleep"))

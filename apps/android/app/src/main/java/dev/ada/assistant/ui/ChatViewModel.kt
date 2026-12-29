@@ -378,7 +378,7 @@ class ChatViewModel(
         }
         val retryable = safeToRetry && (banner == "Server starting" || banner == "Server offline")
         dev.ada.assistant.audio.WakeAuthority.listener()?.let { grant ->
-            if (retryable) dev.ada.assistant.audio.WakeAuthority.offline(grant)
+            if (retryable) dev.ada.assistant.audio.WakeAuthority.unreachable(grant)
             else dev.ada.assistant.audio.WakeAuthority.revokeLease(grant.leaseId)
         }
         update { it.copy(connecting = false, fault = failure, connectionBanner = banner, canRetryConnection = retryable) }
@@ -462,13 +462,17 @@ class ChatViewModel(
             if (current(epoch) && foreground) renewSession()
         }
     }
+    /** The open chat, or the first listed one, so opening ADA is enough to turn listening back on. */
+    fun wakeConversation(): ConversationDto? = state.value.let { chat ->
+        chat.conversation ?: chat.conversations.items.firstOrNull()?.takeIf { chat.account != null && chat.destination != ChatDestination.Chat }
+    }
     fun armHelloAda(offlineAllowed: Boolean = false, ready: (Boolean) -> Unit) {
-        val c=credential; val owner=identity; val row=state.value.conversation
+        val c=credential; val owner=identity; val row=wakeConversation()
         if(c==null || owner==null || row==null || !foreground || voice.captureActive || state.value.pending!=null) { ready(false); return }
         val epoch=generation
         launchWork {
             val user=value(api.me(c),epoch)
-            if(!current(epoch) || !foreground || state.value.conversation?.id!=row.id || user==null || user.id!=owner.owner || user.data_epoch!=c.dataEpoch) { ready(false); return@launchWork }
+            if(!current(epoch) || !foreground || wakeConversation()?.id!=row.id || user==null || user.id!=owner.owner || user.data_epoch!=c.dataEpoch) { ready(false); return@launchWork }
             val until=accessExpiresAt ?: (System.currentTimeMillis()+120000)
             if(until<=System.currentTimeMillis()) { ready(false); return@launchWork }
             dev.ada.assistant.audio.WakeAuthority.arm(dev.ada.assistant.audio.WakeAuthority.Grant(owner,row.id,row.scope_id,user.data_epoch,until,persistent=true,sessionId=store.readCredential()?.loginSessionId,offlineAllowed=offlineAllowed))
@@ -737,11 +741,15 @@ class ChatViewModel(
             if (mutableState.value.capabilities?.let { it.memory_review && it.memory_proposals == "selected_sources_v1" && it.memory_provenance == "review-v1" } != true) return
             proposals.activate()
         }
+        openedFromExplore = destination.takeIf { mutableState.value.destination == ChatDestination.Explore }
         update { it.copy(destination = destination, fault = null) }
     }
+    /** The screen reached directly from Explore, so Back returns to the list it was opened from. */
+    private var openedFromExplore: ChatDestination? = null
     fun back() {
         if (mutableState.value.destination == ChatDestination.Memory && memory.back()) return
         if (mutableState.value.destination == ChatDestination.Documents && documents.back()) return
+        if (mutableState.value.destination == openedFromExplore) { navigate(ChatDestination.Explore); return }
         navigate(when (mutableState.value.destination) {
         ChatDestination.Retrieval -> ChatDestination.Sources
         ChatDestination.Entities -> ChatDestination.Memory

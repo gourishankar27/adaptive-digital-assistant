@@ -6,6 +6,9 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.SystemClock
+import androidx.compose.foundation.layout.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
@@ -161,45 +164,47 @@ internal class PlaceSession(
     val ctx=LocalContext.current
     val book=v.book?:PlaceBook()
     var expanded by remember{mutableStateOf(false)}
-    AdaTextButton({expanded=!expanded}){Text("Places on this phone · "+(v.active?.label?:if(book.enabled)"on" else "off"))}
+    AdaActionRow(AdaIcon.Explore,"Places on this phone",v.active?.let{"Here now · "+it.label}?:"Tell ADA where you are, without GPS",{expanded=!expanded},
+        status=if(book.enabled)"On" else "Off",tone=if(book.enabled)AdaTone.Success else AdaTone.Quiet)
     if(expanded){
-        Text("No GPS. Only the mode, strength and timing of signals go to ADA. A manual arrival lasts 15 minutes in this foreground session.")
-        if(v.note.isNotBlank())Text(v.note)
-        AdaTextButton({v.replace(book.copy(enabled=!book.enabled))},enabled=!v.busy){
-            Text(if(book.enabled)"Turn off and leave" else "Allow manual places on this phone")
-        }
+        AdaHint("No GPS. Only the mode, strength and timing of signals go to ADA. A manual arrival lasts 15 minutes in this foreground session.")
+        if(v.note.isNotBlank())AdaNotice(v.note)
+        if(book.enabled)AdaTextButton({v.replace(book.copy(enabled=false))},enabled=!v.busy){Text("Turn off and leave")}
+        else AdaButton({v.replace(book.copy(enabled=true))},Modifier.fillMaxWidth(),enabled=!v.busy){Text("Allow manual places on this phone")}
         if(book.enabled){
             AdaTextButton({v.replace(book.copy(history=!book.history,visits=emptyList()))},enabled=!v.busy){
                 Text(if(book.history)"Stop and erase saved arrivals" else "Offer to keep the last 20 manual arrivals")
             }
             if(book.history)book.visits.takeLast(3).forEach{visit->
-                Text((book.places.firstOrNull{it.id==visit.id}?.label?:"")+" · "+java.time.Instant.ofEpochMilli(visit.at))
+                AdaFact(book.places.firstOrNull{it.id==visit.id}?.label?:"",java.time.Instant.ofEpochMilli(visit.at).toString())
             }
             val here=v.active
-            if(here!=null){
-                Text("Current · "+here.label+" · "+(v.evidence?.count?:0)+" signals. Auto needs agreement for a minute.")
+            if(here!=null)AdaCard("Here now · "+here.label,(v.evidence?.count?:0).toString()+" signals. Auto needs agreement for a minute.",AdaIcon.Explore,highlighted=true){
                 if(here.kind=="gym")AdaToggle(v.workout,"I started a workout",{v.workout=it})
                 AdaToggle(v.meeting,"Meeting or company · stay quiet",{v.meeting=it})
                 if(here.mode!="public"){
                     if(desk(ctx))AdaTextButton({v.dock=if(v.dock==null)here.mode else null}){
                         Text(if(v.dock==null)"Use this desk dock for "+here.mode else "Forget desk dock")
                     }
-                    Text("Confirm this Wi-Fi independently for this session only. No network name is saved.")
+                    AdaHint("Confirm this Wi-Fi independently for this session only. No network name is saved.")
                     AdaTextButton({
                         val net=wifi(ctx)
                         if(v.network!=null)v.network=null
                         else if(net!=null)v.network=net to here.mode else v.note="No active Wi-Fi. Auto stays quiet."
                     }){Text(if(v.network==null)"Use current Wi-Fi for "+here.mode else "Forget current network")}
                 }
-                AdaTextButton(v::leave){Text("Leave and clear current signals")}
+                AdaOutlinedButton(v::leave){Text("Leave and clear current signals")}
             }
             var editing by remember(book){mutableStateOf<NamedPlace?>(null)}
             book.places.forEach{p->
-                Text(p.label+" · "+p.kind)
-                AdaTextButton({v.replace(book,p)},enabled=!v.busy){Text("Here now · no history")}
-                if(book.history)AdaTextButton({v.replace(book.visit(p.id,System.currentTimeMillis()),p)},enabled=!v.busy){Text("Here now · save this arrival")}
-                AdaTextButton({editing=p},enabled=!v.busy){Text("Edit "+p.label)}
-                AdaTextButton({v.replace(book.remove(p.id))},enabled=!v.busy){Text("Delete "+p.label+" and its saved arrivals")}
+                AdaCard(p.label,p.kind.replaceFirstChar{it.uppercase()},AdaIcon.Explore){
+                    AdaActions{
+                        AdaOutlinedButton({v.replace(book,p)},enabled=!v.busy){Text("Here now · no history")}
+                        if(book.history)AdaOutlinedButton({v.replace(book.visit(p.id,System.currentTimeMillis()),p)},enabled=!v.busy){Text("Here now · save this arrival")}
+                        AdaTextButton({editing=p},enabled=!v.busy){Text("Edit "+p.label)}
+                        AdaTextButton({v.replace(book.remove(p.id))},enabled=!v.busy){Text("Delete "+p.label+" and its saved arrivals")}
+                    }
+                }
             }
             if(book.places.size<20 || editing!=null)key(editing){PlaceEditor(v,book,editing)}
         }
@@ -214,14 +219,15 @@ internal class PlaceSession(
     var kind by remember{mutableStateOf(editing?.kind?:"other")}
     var x by remember{mutableStateOf(editing?.lat?.toString().orEmpty())}
     var y by remember{mutableStateOf(editing?.lon?.toString().orEmpty())}
-    if(editing!=null)Text("Replacing this place clears its saved arrivals.")
-    OutlinedTextField(label,{label=it.take(48)},label={Text("New place label")})
-    placeKinds.forEach{item->AdaTextButton({kind=item}){Text(item+if(item==kind)" ✓" else "")}}
-    if(kind in listOf("shop","travel"))OutlinedTextField(list,{list=it.take(776)},label={Text("Up to eight short checklist items · one per line")})
+    AdaSettingsHeading(if(editing==null)"Add a place" else "Edit "+editing.label)
+    if(editing!=null)AdaCallout("Replacing this place clears its saved arrivals.",tone=AdaTone.Caution,icon=AdaIcon.Alert)
+    AdaField(label,{label=it.take(48)},label={Text("New place label")})
+    AdaOptions(placeKinds.map{it to it.replaceFirstChar{c->c.uppercase()}},kind,label="Kind of place"){kind=it}
+    if(kind in listOf("shop","travel"))AdaField(list,{list=it.take(776)},label={Text("Up to eight short checklist items · one per line")})
     if(kind=="sensitive")AdaToggle(neutral,"Offer only a neutral check-in here",{neutral=it})
-    Text("Optional local boundary · 125 metres. Device location checks are disabled.")
-    OutlinedTextField(x,{x=it.take(16)},label={Text("Latitude (optional)")})
-    OutlinedTextField(y,{y=it.take(16)},label={Text("Longitude (optional)")})
+    AdaHint("Optional local boundary · 125 metres. Device location checks are disabled.")
+    AdaField(x,{x=it.take(16)},label={Text("Latitude (optional)")})
+    AdaField(y,{y=it.take(16)},label={Text("Longitude (optional)")})
     AdaButton({
         val next=runCatching {
             val p=NamedPlace(UUID.randomUUID().toString(),label.trim(),kind,x.takeIf{it.isNotBlank()}?.toDouble(),y.takeIf{it.isNotBlank()}?.toDouble(),
@@ -231,5 +237,5 @@ internal class PlaceSession(
         }.getOrNull()
         if(next==null)v.note="Check for duplicate names or items, long entries and invalid coordinates."
         else {v.replace(next);label="";x="";y=""}
-    },enabled=!v.busy && label.isNotBlank()){Text(if(editing==null)"Save on this phone" else "Replace and clear old arrivals")}
+    },Modifier.fillMaxWidth(),enabled=!v.busy && label.isNotBlank()){Text(if(editing==null)"Save on this phone" else "Replace and clear old arrivals")}
 }

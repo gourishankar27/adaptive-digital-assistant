@@ -1,4 +1,6 @@
-# Windows owner window and local voice
+# Optional Windows voice and tools client
+
+Use [ADA for Windows](../windows/README.md) for the main desktop interface. This Python client covers additional speech and tool tests. Start this client separately when needed. Each has its own session and tray icon.
 
 This preview needs the private ADA HTTPS origin, a password account and an interactive Windows x64 desktop. Use a synthetic account for tests. It cannot connect to a model server or database. It never opens the admin dashboard. No microphone or automatic sign-in on startup. The phone and desktop share the server conversation, work and journal identifiers.
 
@@ -24,7 +26,7 @@ For a hidden launch, use `pythonw apps/desktop-voice/window.py --tray --local-ta
 
 1. Use CPython 3.12 x64 with Tk. The typed window uses the standard library. From the checkout run `python apps/desktop-voice/window.py` with that interpreter, in a disposable Windows profile for evaluation. Check the server certificate and address before entering any credentials. Type the origin and use Sign in. Re-enter the same origin to Resume. Do not enter a provider URL.
 2. Select an existing conversation. History shows both speakers and marks unreviewed input. Style shows the effective server preferences. Send uses the selected chat with evidence retrieval off. Work and Journal request only the current scope. To save a task or a journal entry, type the content, choose its Preview, inspect the exact change, then Confirm shown preview. A new selection, lock, edit, expired review or changed content invalidates confirmation. No rich links or tool commands are executed.
-3. If Send times out use Check reply. Pending identity and the original ID travel with the protected renewal credential. The app retrieves status without resubmitting. An unknown or missing ID stays uncertain. If it cannot be reconciled, check the same conversation in the phone client before deliberately signing out and starting over. Rejected authentication or expired access requires sign-in or explicit Resume. A failed rotation never automatically reuses the consumed credential.
+3. If Send times out use Check reply. Pending identity and the original ID travel with the protected renewal credential. The app retrieves status without resubmitting. An unknown or missing ID stays uncertain. If it cannot be reconciled, check the same conversation in the phone client before deliberately signing out and starting over. Rejected authentication or expired access requires sign-in or explicit Resume. A failed connection before a refresh request preserves the saved sign-in. Once sending may have begun, the old refresh credential is never replayed.
 4. Double-check history on the phone. This first window lists up to 50 chats, 100 messages per chat and the first server page of work and journal entries. It cannot create a new conversation. Private answers appear only on screen. Use [Mode and outreach](../../docs/OUTREACH.md) to make a shared choice or pause. Windows stays quiet. Check mode reloads a conflicting or unconfirmed value. Inbox displays active topics without their private content. Review promise checks the most recent owner message before offering an editable goal or task.
 
 ## Optional speech and startup

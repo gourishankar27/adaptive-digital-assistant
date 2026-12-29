@@ -5,6 +5,9 @@ import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
 import android.os.CancellationSignal
 import android.os.SystemClock
+import androidx.compose.foundation.layout.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
@@ -39,10 +42,11 @@ import kotlinx.coroutines.*
         ctrl.clip(a,b,::live){data-> playPrivate(context.applicationContext,data,requireNotNull(id),::live)}
         discard();verified=-1
     }
-    Text("Future message · two seconds. Only record your own voice while alone. Encrypted on the laptop. The inbox invitation lasts one day and never plays audio automatically.")
-    Text(message)
+    AdaCallout("Future message · two seconds. Only record your own voice while alone. Encrypted on the laptop. The inbox invitation lasts one day and never plays audio automatically.")
+    if(message.isNotBlank())AdaNotice(message)
+    if(playing!=null)AdaBusy("Playing on your headset")
     if(Build.VERSION.SDK_INT>=33 && !busy && playing==null){
-        AdaTextButton({
+        AdaOutlinedButton({
             verified=-1
             if(safe())runCatching{
                 BiometricPrompt.Builder(context).setTitle("Verify private message access")
@@ -53,13 +57,13 @@ import kotlinx.coroutines.*
                         }
                     })
             }
-        }){Text("Verify device access")}
+        },Modifier.fillMaxWidth()){AdaIconGlyph(AdaIcon.Lock,Modifier.size(20.dp));Text(if(verified>=0)"Verified for one minute" else "Verify device access",Modifier.padding(start=AdaSpacing.small))}
         if(verified>=0){
             if(preview==null){
                 PrivateCapture("I am alone · record a new message",::allowed){bytes,_->preview=bytes.copyOf()}
-            }else{
-                OutlinedTextField(minutes,{minutes=it.filter(Char::isDigit).take(6);due=0},label={Text("Minutes from now")})
-                AdaTextButton({minutes.toLongOrNull()?.takeIf{it in 1L..527040L}?.let{due=System.currentTimeMillis()+it*60000}}){Text("Preview reminder")}
+            }else AdaCard("Your new message","Choose when ADA should invite you to hear it.",AdaIcon.Wave,highlighted=true){
+                AdaField(minutes,{minutes=it.filter(Char::isDigit).take(6);due=0},label={Text("Minutes from now")},singleLine=true)
+                AdaOutlinedButton({minutes.toLongOrNull()?.takeIf{it in 1L..527040L}?.let{due=System.currentTimeMillis()+it*60000}},Modifier.fillMaxWidth()){Text("Preview reminder")}
                 if(!tapOnly)AdaTextButton({
                     val id=privateRoute(context)
                     val bytes=preview
@@ -70,19 +74,20 @@ import kotlinx.coroutines.*
                     }else message="Use a private headset and verify device access."
                 }){Text("Alone · preview through headset")}
                 if(due>0){
-                    Text("Laptop vault · two seconds · invite on "+Date(due))
-                    AdaButton({action("save")}){Text("Confirm recording and reminder")}
+                    AdaCallout("Laptop vault · two seconds · invite on "+Date(due),icon=AdaIcon.Calendar)
+                    AdaButton({action("save")},Modifier.fillMaxWidth()){Text("Confirm recording and reminder")}
                 }
                 AdaTextButton({discard()}){Text("Discard recording")}
             }
-            if(tapOnly)Text("The speaker test cannot rule out a replay. Playback is off.")
+            if(tapOnly)AdaHint("The speaker test cannot rule out a replay. Playback is off.")
             if(preview==null)items.forEach{item->
-                Text("Saved ${Date(item.created_at)} · invitation ${Date(item.due_at)}")
-                if(item.quarantined)Text("Isolated after recovery")
-                else if(!tapOnly)AdaTextButton({action("play",item)}){Text("Alone · play once on private headset")}
-                AdaTextButton({action("erase",item)}){Text("Confirm erasing this recording and invitation")}
+                AdaCard("Saved ${Date(item.created_at)}","Invitation ${Date(item.due_at)}",AdaIcon.Wave,tone=if(item.quarantined)AdaTone.Quiet else AdaTone.Accent){
+                    if(item.quarantined)AdaHint("Isolated after recovery")
+                    else if(!tapOnly)AdaOutlinedButton({action("play",item)}){Text("Alone · play once on private headset")}
+                    AdaTextButton({action("erase",item)}){Text("Confirm erasing this recording and invitation")}
+                }
             }
         }
-    }else if(Build.VERSION.SDK_INT<33)Text("A verified headset route requires Android 13 or newer.")
-    AdaButton({playing?.cancel();discard();ctrl.clear()}){Text("Guest or interruption · stop and clear")}
+    }else if(Build.VERSION.SDK_INT<33)AdaHint("A verified headset route requires Android 13 or newer.")
+    AdaOutlinedButton({playing?.cancel();discard();ctrl.clear()},Modifier.fillMaxWidth()){Text("Guest or interruption · stop and clear")}
 }

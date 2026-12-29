@@ -80,26 +80,34 @@ class StudyController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
 }
 @Composable internal fun StudyScreen(ctrl:StudyController,scopes:List<ScopeDto>){
     val s by ctrl.state.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.medium),
-        verticalArrangement=Arrangement.spacedBy(AdaSpacing.small)){
-        FeatureHeading(Feature.Study, "Study and practice")
-        scopes.forEach{area->AdaTextButton({ctrl.open(area.id)},enabled=!s.busy){Text(area.name)}}
-        if(s.failed)Text("Unconfirmed. Reopen and check for a changed source or access.")
+    AdaFeaturePage("Study and practice","Cards you make from your own documents.",AdaIcon.Study){
+        AdaScopePicker(scopes,s.a?.scope_id,!s.busy,preview = listOf(AdaIcon.Shield to "Turn study on or off for that scope.", AdaIcon.Add to "Make a card from a document you uploaded.", AdaIcon.Study to "Practise a card and see when it is due next.")){ctrl.open(it)}
+        if(s.failed)AdaNotice("Unconfirmed. Reopen and check for a changed source or access.",error=true)
+        if(s.busy)AdaBusy("Opening study")
         s.a?.let{a->
-            Text(a.warning)
-            AdaTextButton({ctrl.open(a.scope_id,SourceConsent(UUID.randomUUID(),a.epoch,a.sequence,a.revision,!a.enabled))},enabled=!s.busy){
-                Text(if(a.enabled)"Turn off study" else "Allow study in this scope")
+            AdaCard(if(a.enabled)"Study is on here" else "Allow study in this scope",icon=AdaIcon.Shield,status=if(a.enabled)"On" else "Off",tone=if(a.enabled)AdaTone.Success else AdaTone.Quiet){
+                Text(a.warning,style=MaterialTheme.typography.bodyMedium)
+                val change={ctrl.open(a.scope_id,SourceConsent(UUID.randomUUID(),a.epoch,a.sequence,a.revision,!a.enabled))}
+                if(a.enabled)AdaTextButton(change,enabled=!s.busy){Text("Turn off study")}
+                else AdaButton(change,Modifier.fillMaxWidth(),enabled=!s.busy){Text("Allow study in this scope")}
             }
             if(a.enabled && !s.busy){
                 s.result?.let{PracticePanel(ctrl,a,it)}
+                if(s.cards.isNotEmpty())AdaSectionHeading("Your cards")
                 s.cards.forEach{card->
-                    Text(if(card.active)"${card.topic} · level ${card.difficulty} · next ${Date(card.due_at)} · ${card.outcome}" else "Inactive · expired, isolated or changed source")
-                    if(card.active)AdaTextButton({ctrl.practice(a,card,"open")}){Text("Practice now")}
-                    AdaTextButton({ctrl.practice(a,card,"erase")}){Text("Confirm erasing this card and its ratings")}
+                    AdaCard(if(card.active)card.topic else "Inactive card",
+                        if(card.active)"Level ${card.difficulty} · next ${Date(card.due_at)} · ${card.outcome}" else "Expired, isolated or changed source",AdaIcon.Study,tone=if(card.active)AdaTone.Accent else AdaTone.Quiet){
+                        AdaActions{
+                            if(card.active)AdaButton({ctrl.practice(a,card,"open")}){Text("Practice now")}
+                            AdaTextButton({ctrl.practice(a,card,"erase")}){Text("Confirm erasing this card and its ratings")}
+                        }
+                    }
                 }
-                AdaButton({ctrl.documents(a)}){Text("Choose an uploaded document")}
-                s.documents.forEach{d->
-                    AdaTextButton({ctrl.pages(a,d,0)}){Text("${d.filename} · version ${d.version}")}
+                AdaCard("Make a card","Pick a document, then the exact words to learn.",AdaIcon.Add){
+                    AdaOutlinedButton({ctrl.documents(a)},Modifier.fillMaxWidth()){Text("Choose an uploaded document")}
+                    s.documents.forEach{d->
+                        AdaChoice(s.chunks.firstOrNull()?.source_version_id==d.source_version_id,d.filename,{ctrl.pages(a,d,0)},detail="Version ${d.version}")
+                    }
                 }
                 if(s.chunks.isNotEmpty())key(s.chunks.first().id){ExcerptForm(ctrl,a,s)}
             }
@@ -113,40 +121,45 @@ class StudyController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
     var answer by remember{mutableStateOf("")}
     var breaks by remember{mutableStateOf(false)}
     var selected by remember{mutableStateOf(s.chunks.first())}
-    Text("Imported excerpts are untrusted. Select one and check the key.")
-    s.chunks.forEach{chunk->
-        AdaTextButton({selected=chunk;answer=""}){Text("Lines ${chunk.line_start}–${chunk.line_end}")}
+    AdaCard("Choose the excerpt","Imported excerpts are untrusted. Select one and check the key.",AdaIcon.Sources,highlighted=true){
+        AdaOptions(s.chunks.map{it to "Lines ${it.line_start}–${it.line_end}"},selected){selected=it;answer=""}
+        s.documents.firstOrNull{it.source_version_id==selected.source_version_id}?.let{d->
+            val last=s.chunks.last().ordinal
+            if(last<d.chunk_count)AdaTextButton({ctrl.pages(a,d,last)}){Text("Next excerpts")}
+        }
+        AdaCallout(selected.quote,icon=AdaIcon.Sources)
+        AdaField(topic,{topic=it.take(60)},label={Text("Topic")},singleLine=true)
+        AdaField(answer,{answer=it.take(80)},label={Text("Exact missing term · unique in excerpt")},singleLine=true)
+        AdaField(days,{days=it.filter(Char::isDigit).take(2)},label={Text("Study days · 1 to 90")},singleLine=true)
+        AdaToggle(breaks,"Offer on a typed study break at home",{breaks=it})
+        if(breaks)AdaHint("Try “I have five minutes free to study.” in a current chat with memory and outreach on.")
+        AdaButton({ctrl.add(a,selected,topic,days.toInt(),answer,breaks)},Modifier.fillMaxWidth(),enabled=topic.isNotBlank() &&
+            (days.toIntOrNull()?:0) in 1..90 && answer.isNotBlank() && selected.quote.contains(answer)){Text("Confirm card")}
     }
-    s.documents.firstOrNull{it.source_version_id==selected.source_version_id}?.let{d->
-        val last=s.chunks.last().ordinal
-        if(last<d.chunk_count)AdaTextButton({ctrl.pages(a,d,last)}){Text("Next excerpts")}
-    }
-    Text("Lines ${selected.line_start}–${selected.line_end}")
-    Text(selected.quote)
-    OutlinedTextField(topic,{topic=it.take(60)},label={Text("Topic")})
-    OutlinedTextField(days,{days=it.filter(Char::isDigit).take(2)},label={Text("Study days · 1 to 90")})
-    OutlinedTextField(answer,{answer=it.take(80)},label={Text("Exact missing term · unique in excerpt")})
-    AdaToggle(breaks,"Offer on a typed study break at home",{breaks=it})
-    if(breaks)Text("Try “I have five minutes free to study.” in a current chat with memory and outreach on.")
-    AdaButton({ctrl.add(a,selected,topic,days.toInt(),answer,breaks)},enabled=topic.isNotBlank() &&
-        (days.toIntOrNull()?:0) in 1..90 && answer.isNotBlank() && selected.quote.contains(answer)){Text("Confirm card")}
 }
 @Composable private fun PracticePanel(ctrl:StudyController,a:SourceAccess,result:StudyResult){
     result.card?.takeIf{it.active}?.let{card->
         var reply by remember(card.record_id){mutableStateOf("")}
-        Text(card.question.orEmpty())
-        OutlinedTextField(reply,{reply=it.take(1000)},label={Text("Your answer · not retained")})
-        AdaButton({ctrl.practice(a,card,"check",reply)},enabled=reply.isNotBlank()){Text("Check against rubric")}
-        result.clue?.let{Text(it)}
-        result.rubric?.let{Text("${result.check} · $it")}
-        result.citation?.let{c->
-            Text("Imported source ${c.source_id} · version ${c.version} · characters ${c.start}–${c.end}")
-            Text(c.quote)
-            Text("Key · "+studySpan(c.quote,c.answer_start,c.answer_end))
-        }
-        listOf("hint" to "Hint","source" to "Show source","correct" to "I got it","helped" to "I used help",
-            "retry" to "Try a simpler step","skip" to "Skip","today" to "Not today","wrong_key" to "Wrong key · retire").forEach{(op,label)->
-            AdaTextButton({ctrl.practice(a,card,op)}){Text(label)}
+        AdaCard("Practice",card.topic,AdaIcon.Study,highlighted=true){
+            Text(card.question.orEmpty(),style=MaterialTheme.typography.titleLarge)
+            AdaField(reply,{reply=it.take(1000)},label={Text("Your answer · not retained")})
+            AdaButton({ctrl.practice(a,card,"check",reply)},Modifier.fillMaxWidth(),enabled=reply.isNotBlank()){Text("Check against rubric")}
+            result.clue?.let{AdaCallout(it,icon=AdaIcon.Spark)}
+            result.rubric?.let{AdaCallout("${result.check} · $it",icon=AdaIcon.Review)}
+            result.citation?.let{c->
+                AdaHint("Imported source ${c.source_id} · version ${c.version} · characters ${c.start}–${c.end}")
+                AdaCallout(c.quote,icon=AdaIcon.Sources)
+                Text("Key · "+studySpan(c.quote,c.answer_start,c.answer_end),style=MaterialTheme.typography.titleSmall)
+            }
+            AdaSettingsHeading("Need a hand?")
+            AdaActions{listOf("hint" to "Hint","source" to "Show source","retry" to "Try a simpler step").forEach{(op,label)->
+                AdaOutlinedButton({ctrl.practice(a,card,op)}){Text(label)}
+            }}
+            AdaSettingsHeading("How did it go?")
+            AdaActions{listOf("correct" to "I got it","helped" to "I used help").forEach{(op,label)->AdaOutlinedButton({ctrl.practice(a,card,op)}){Text(label)}}}
+            AdaActions{listOf("skip" to "Skip","today" to "Not today","wrong_key" to "Wrong key · retire").forEach{(op,label)->
+                AdaTextButton({ctrl.practice(a,card,op)}){Text(label)}
+            }}
         }
     }
 }

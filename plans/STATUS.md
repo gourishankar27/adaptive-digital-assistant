@@ -1,5 +1,25 @@
 # Phase status
 
+## 2026-12-29 · Integrated Android and Windows clients
+
+Use the [client guide](../docs/INTERFACE-PREVIEW.md) for the combined build. Android retains the purple Home and Chat design, with 30 searchable Explore destinations, setup guidance, an explanation for outdated recaps and a visible Voice shortcut. With the local speech pack, tap to start, pause freely, then tap to finish and review the draft. Automatic opening from another app is optional and requires an unlocked, lit screen. The native Windows tray app is the primary desktop interface. The Python voice and tools client remains available separately. The server keeps both ends of a long recent reply when space permits. No new schema or model configuration is required.
+
+This integration passed 461 Android JVM tests, 54 Windows tests, targeted Python checks and the emulator checks for navigation, continuous recording and wake opening. Android lint reported 48 warnings and no errors. **Wake accuracy remains open.** The everyday detector can accept similar phrases. Only one of four experimental short-pause runs passed every synthetic case. Phone accuracy, battery, real sign-in and live model use were outside this run. See the [integration checks](WORKLOG.md#2026-12-29--client-integration-checks) for failures, repeats and scope. The earlier entries below describe their respective branch builds.
+
+## 2026-12-29 · Combined Android app · built and checked on an emulator, phone test pending
+
+`feature/android-combined` joins the redesign with "Hello Ada opens the app". `ChatViewModel.kt`, `VoicePanel.kt` and `MainActivity.kt` merged without conflicts. The phone build includes the speech files and keeps the installed app's ID, version code 28 and debug signature.
+
+All 454 Android unit tests passed. Lint reported 0 errors and 65 warnings. On an API 37 emulator, all six gallery tests passed, including every Explore entry, and so did every part of [the "Hello Ada" check](../scripts/verify_hello_ada_android.py). The phone build of 66f99c8 was installed there and updated in place with this one: a saved file, the app's Android user ID and its permissions stayed, and the new version opened its sign-in screen. Not run: that update with a signed-in account, and any test on a phone. The code that stores the sign-in did not change.
+
+The ten Python failures recorded for the "Hello Ada" worktree came from its location. The folder helpers refuse a path containing a name that starts with a dot, such as `.claude`, and four host tests need a virtual environment inside the checkout. All ten passed from a normally named folder with one.
+
+## 2026-12-29 · Hello Ada opens the app · built and checked on an emulator, phone test pending
+
+A detected phrase opens ADA on an unlocked phone once the owner allows **Display over other apps**. Without that permission it shows a pop-up to tap. A locked phone, or one with its screen off, only vibrates. Before this change nothing in the app opened its own screen, so a heard phrase only vibrated. The microphone notification now records when a phrase was heard and what happened next. Listening re-arms without an open chat, survives a short server outage until the grant's verified expiry, and posts a notice when it ends by itself. The everyday detector moved to four blanks at 0.25. See the [synthetic comparison](../docs/PRIVATE-VOICE-CONVERSATIONS.md#everyday-wake-setting) and the [recording guide](../docs/HELLO-ADA-RECORDING.md).
+
+All 446 Android unit tests passed with and without the speech files. Lint reported no errors on the speech build. On a fresh API 37 emulator, [the launch check](../scripts/verify_hello_ada_android.py) rehearsed a detection without microphone audio. ADA opened from the home screen and from another app once allowed, reused its open screen, offered the pop-up when not allowed and only vibrated behind a PIN lock with the screen on or off. Listening survived an unreachable server until the verified expiry and then posted a notice. Ending the process also posted a notice. The native phrase test passed on synthetic speech. The full Python suite in the separate worktree gave 1,181 passes, 861 skips and 10 failures. Four failures need a virtual environment inside the checkout, which the worktree lacks. Six are Windows folder-helper tests that refused the worktree's folder; their cause is unconfirmed. This change touches none of that code. Not run: any phone test, and the overlay permission on Samsung's own settings page. The owner's voice has not been measured. [Check 39](OWNER-TODO.md#39-hello-ada-opens-the-app) lists what only the phone can show.
+
 ## 2026-12-29 · Windows desktop app
 
 [ADA for Windows](../apps/windows/README.md) is an always-on client that lives by the clock. It signs in to the existing server like the phone app and holds no assistant, database or model access of its own. Pages cover chat with live answers, quick ask, Today, Memory, Journal and Settings. Features the server has off are shown as off. Start with Windows is a setting and stays off until the owner turns it on. The earlier [voice client](../apps/desktop-voice/README.md) is unchanged.
@@ -5131,3 +5151,28 @@ reading order/table semantics, TalkBack, older API/device coverage and real-mode
 answer usefulness. No OCR, archives/Office/URL/directory import, normal app upgrade,
 live migration, later-phase implementation or deployment.19A activation/exit remains
 open after both failed quality trials; PDF completion does not change that gate.
+
+### 2026-12-29 — Android redesign and Explore — feature/android-redesign, from 66f99c8
+
+- **Behavior.** Every Android screen uses one shared violet design. A new Explore tab
+  lists 30 features in five groups and shows which ones the connected server offers.
+  Back returns to Explore. Server routes, permissions, confirmations and defaults did
+  not change, and no switched-off feature was switched on. A saved recap that the
+  server refuses because its records changed is now called out of date, with buttons
+  to draft a new one. See [the design notes](../docs/ANDROID-UI-REDESIGN.md#violet-redesign-and-explore--2026-12-29).
+- **Checks run.** 447 Android unit tests passed, none failed or skipped. The same suite
+  had 439 before this work. Android lint found 0 errors and 62 warnings, four of them
+  parameter-order style notes in the new components. The debug app and the emulator tests build.
+  Every label and tag that the existing emulator tests use is still in the source.
+- **Emulator.** All six `RedesignGalleryTest` tests passed on an Android 37 emulator in
+  a separate validation app with invented data and no server. All 30 Explore entries
+  opened. Nine private features showed their content after a scope was chosen, and a
+  switched-off feature stayed closed and said so. The first run also led to fixes: blank
+  first screens, touching cards, greyed-out scope chips, and a "Hello Ada" entry that led
+  to a chat with no switch. That entry now opens Voice controls, which says when the
+  phone's speech files are missing.
+- **Not run.** Backend and web suites, because this branch changes neither. The earlier
+  emulator suites that need a synthetic server. TalkBack, large text and a real phone.
+- **Open.** Two Android branches changed the same files on the same night. "Hello Ada"
+  work is on `feature/hello-ada-wake`, which also edits `VoicePanel.kt`,
+  `ChatViewModel.kt` and `MainActivity.kt`. Merge and retest them together.

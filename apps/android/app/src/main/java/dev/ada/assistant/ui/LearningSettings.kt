@@ -16,7 +16,7 @@ import dev.ada.assistant.data.*
 fun LearningSettings(controller: LearningController, chat: ChatState) {
     val s by controller.state.collectAsStateWithLifecycle()
     LaunchedEffect(chat.conversation?.scope_id, s.journal?.operationId, s.busy) { controller.activate(chat.conversation?.scope_id) }
-    Text("Learning is off by default. You select completed user messages as evidence for wording preferences. Interpretations stay tentative until reviewed. No facts, permissions, diagnosis or attachment score are learned.")
+    AdaHint("Learning is off by default. You select completed user messages as evidence for wording preferences. Interpretations stay tentative until reviewed. No facts, permissions, diagnosis or attachment score are learned.")
     if (!s.enabled) { Text("This server does not support interaction learning."); return }
     if (s.scopeId == null) { Text("Open a conversation to choose its knowledge scope."); return }
     Text("Applies to: ${chat.scopes.items.firstOrNull { it.id == s.scopeId }?.name ?: "this conversation’s scope"}. Explicit instructions and selected preferences override learned defaults.")
@@ -36,10 +36,10 @@ fun LearningSettings(controller: LearningController, chat: ChatState) {
     Text("Learning: ${statusLabel(data.config.status)}. ${data.config.threshold} distinct interactions are required for a durable suggestion; a threshold is not proof. Weak guesses expire after seven days and cannot promote a rule.")
     AdaToggle(continuity, "Use source-linked episodes for relevant continuity", { continuity = it }, Modifier.testTag("learning-continuity"), enabled = !s.busy)
 
-    Text("Continuity uses exact authorized excerpts with C source cards. Generated summaries remain separate navigation; recorded text can be incomplete or conflicting. No personal experience or bond is implied.")
+    AdaHint("Continuity uses exact authorized excerpts with C source cards. Generated summaries remain separate navigation; recorded text can be incomplete or conflicting. No personal experience or bond is implied.")
     if (data.config.status != "enrolled") {
         AdaToggle(consent, "I choose learning in this scope", { consent = it }, Modifier.testTag("learning-consent"))
-        AdaButton({ controller.configure("enrolled", continuity) }, enabled = !s.busy && consent, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("learning-enroll")) { Text("Enable reviewed learning") }
+        AdaButton({ controller.configure("enrolled", continuity) }, enabled = !s.busy && consent, modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).testTag("learning-enroll")) { Text("Enable reviewed learning") }
     } else {
         AdaOutlinedButton({ controller.configure("enrolled", continuity) }, enabled = !s.busy, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Save continuity choice") }
         AdaOutlinedButton({ controller.configure("paused") }, enabled = !s.busy, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("learning-pause")) { Text("Pause learning and reuse") }
@@ -70,7 +70,7 @@ fun LearningSettings(controller: LearningController, chat: ChatState) {
         LearningChoice("Evidence class", confidence, listOf("explicit_statement", "repeated_observation", "weak_inference"), { confidence = it }, !s.busy)
         AdaButton({ controller.observe(singlePreference(field, chosen), confidence) }, enabled = !s.busy, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("learning-observe")) { Text("Save selected tentative observation") }
     }
-    data.proposals.forEach { p -> Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
+    data.proposals.forEach { p -> AdaPanel(highlighted = p.status == "pending") { Column(Modifier.padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
         val field = preferenceMap(p.values).keys.single(); val proposed = preferenceMap(p.values).values.single()!!
         var edited by remember(p.id, p.revision) { mutableStateOf(proposed) }
         var account by remember(p.id, p.revision) { mutableStateOf(false) }

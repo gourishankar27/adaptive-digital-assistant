@@ -245,11 +245,11 @@ computer's debug key for later personal updates.
 1. Connect both devices to Tailscale; keep the laptop awake with API/proxy running.
 2. Enter `https://ada.your-tailnet.ts.net` as server, without `/admin/`.
 3. Run **Check server without signing in**, then use the enrolled username/passphrase.
-4. Open a conversation; long-press the microphone for Voice controls.
+4. Open a conversation and tap **Voice** in the header. A long press on the microphone opens the same controls.
 5. Choose **Install bundled local speech files**. Allow staging/installed space;
    this copies from the APK, not a cloud speech service.
 6. Choose **Bella**, preview it, and optionally enable Conversation mode for replies.
-7. Enable **Long-form local recording**. Verify **Continuous local recording** in
+7. Check that **Long-form local recording** is enabled. Verify **Continuous local recording** in
    the mode label. A new version number alone does not enable this path.
 8. Tap the microphone to start and tap it again to finish, or use Record then Stop.
    Pauses may commit internal segments but do not finish this mode.
@@ -262,13 +262,15 @@ keeps mic/Stop alive. Failed auth, expiry, privacy/permission/audio/resource
 failure or leaving ADA can interrupt it; committed checkpoints survive ordinary
 interruptions when secure storage succeeds.
 
-**Hello Ada is experimental and separately opt-in.** In Voice controls turn on
-**Always listen for Hello Ada** with a conversation open; allow mic/notifications
-and wait for Armed. Background/locked wake only gives a nonprivate cue/Open ADA
-notification. Unlock for private interaction. ADA's own recording/playback pause
-it and it resumes afterwards; with the switch on, opening ADA re-arms it (after a
-reboot, tap the notification). Set ADA's battery use to Unrestricted on Samsung.
-Turn the switch off to stop. Human locked-wake/long-mic/battery acceptance is pending. [Detailed voice guide](PRIVATE-VOICE-CONVERSATIONS.md).
+**Hello Ada is experimental and separately opt-in.** In Voice controls enable
+**Always listen for Hello Ada**, allow the microphone and notifications and wait
+for the armed indicator. On an unlocked phone you can tap a wake notification.
+For automatic opening, choose **Let Hello Ada open ADA** and grant **Display over
+other apps** if you are comfortable with that additional permission. On a locked
+phone the wake only vibrates. Turn off listening with the switch or notification.
+See [foreground voice drafts](INTERFACE-PREVIEW.md#hello-ada) and the
+[detailed voice guide](PRIVATE-VOICE-CONVERSATIONS.md). Real microphone, battery
+and lock-screen testing on the target phone is still pending.
 
 ## 8. Start and sign in to the admin dashboard
 

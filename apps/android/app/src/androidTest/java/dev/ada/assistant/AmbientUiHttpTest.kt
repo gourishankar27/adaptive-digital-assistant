@@ -246,8 +246,8 @@ class AmbientUiHttpTest {
         compose.onNodeWithTag("explore-query").performTextInput("Hello Ada")
         closeSoftKeyboard()
         compose.waitUntil(10000) { imeBottom==0 }
-        compose.onNodeWithTag("explore-list").performScrollToNode(hasTestTag("feature-Voice"))
-        compose.onNodeWithTag("feature-Voice").performClick()
+        compose.onNodeWithTag("explore-list").performScrollToNode(hasTestTag("feature-voice"))
+        compose.onNodeWithTag("feature-voice").performClick()
         compose.onNodeWithContentDescription("Close").performClick()
         navigate("nav-chat")
         createConversation()
@@ -260,13 +260,13 @@ class AmbientUiHttpTest {
         compose.onNodeWithTag("explore-query").performTextInput("camera")
         closeSoftKeyboard()
         compose.waitUntil(10000) { imeBottom==0 }
-        compose.onNodeWithTag("explore-list").performScrollToNode(hasTestTag("feature-Camera"))
-        compose.onNodeWithTag("feature-Camera").performClick()
+        compose.onNodeWithTag("explore-list").performScrollToNode(hasTestTag("feature-vision"))
+        compose.onNodeWithTag("feature-vision").performClick()
         compose.onNodeWithText("Done").performClick()
         assertEquals(ChatDestination.Explore,vm.state.value.destination)
         compose.onNodeWithTag("explore-query").performTextReplacement("projects")
         closeSoftKeyboard()
-        compose.onNodeWithTag("feature-Goals").performClick()
+        compose.onNodeWithTag("feature-work").performClick()
         compose.waitUntil(10000) { vm.state.value.destination==ChatDestination.Work }
         compose.onNodeWithContentDescription("Go back").performClick()
         compose.onNodeWithTag("explore-query").assertExists()

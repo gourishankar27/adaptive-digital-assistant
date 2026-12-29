@@ -62,12 +62,13 @@ with an older one, reminder rules and connected accounts are still done in the p
 | `src/Ada.Desktop/Views` | WPF pages, the orb and the shared theme |
 | `tests/Ada.Client.Tests` | Checks for the parts above, without a network |
 
-The app uses WPF and has no third-party runtime packages. Lock files pin the test packages.
+The app uses WPF and has no third-party runtime packages. The .NET 10 SDK builds the client for Windows x64. The build script restores the solution in locked mode. Use `./build.ps1 -Test` to run tests before packaging. The single-file publish setting belongs to the desktop project so publishing leaves the client library lock file unchanged.
 
 ## Check it without your real ADA
 
 ```powershell
-dotnet test Ada.Windows.slnx
+dotnet restore Ada.Windows.slnx --locked-mode
+dotnet test Ada.Windows.slnx --no-restore
 ```
 
 `scripts/windows_test_server.py` runs a separate ADA on this PC with invented content, a scripted

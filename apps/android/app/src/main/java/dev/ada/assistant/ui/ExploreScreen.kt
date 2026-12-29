@@ -150,7 +150,7 @@ import java.util.UUID
             if(options.isEmpty()) return
             item { Column(Modifier.padding(top=8.dp,bottom=3.dp)) { Eyebrow(title) } }
             items(options,key={it.name}) { feature ->
-                FeatureRow(feature,state,Modifier.testTag("feature-${feature.name}")) {
+                FeatureRow(feature,state,Modifier.testTag("feature-${feature.key}")) {
                     focus.clearFocus()
                     select(feature)
                 }
@@ -162,7 +162,8 @@ import java.util.UUID
 }
 
 @Composable internal fun FeatureRow(feature: Feature, state: ChatState, modifier: Modifier, onClick: () -> Unit) {
-    val enabled = feature.offered(state.capabilities)
+    val availability = feature.stateFor(state.capabilities, state.conversation != null)
+    val enabled = availability == FeatureState.Ready || availability == FeatureState.NeedsChat
     val c = MaterialTheme.colorScheme
     Surface(onClick=onClick, modifier=modifier.fillMaxWidth(),
         color=LocalAdaVisuals.current.glass, border=BorderStroke(1.dp,LocalAdaVisuals.current.edge),
@@ -173,7 +174,7 @@ import java.util.UUID
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
                 Text(feature.title,style=MaterialTheme.typography.titleSmall)
                 Text(feature.availability(state.capabilities),style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
-                if (enabled && feature.needsChat && state.conversation==null)
+                if (availability == FeatureState.NeedsChat)
                     Text("Choose a chat",color=c.primary,style=MaterialTheme.typography.labelSmall)
             }
             Mark(if (enabled) Symbol.Chevron else Symbol.Grid,Modifier.size(18.dp),c.onSurfaceVariant)
@@ -187,7 +188,7 @@ import java.util.UUID
 ) {
     val enabled = feature.offered(state.capabilities)
     Dialog(onDismissRequest = dismiss) {
-        AdaGlassSurface(Modifier.fillMaxWidth()) {
+        AdaGlassSurface(Modifier.fillMaxWidth().testTag("feature-closed-dialog")) {
             LazyColumn(contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
                 item {
                     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
@@ -196,6 +197,7 @@ import java.util.UUID
                         AdaIconButton(AdaIcon.Close,"Close",dismiss)
                     }
                     Text(feature.title,style=MaterialTheme.typography.titleLarge)
+                    Text(feature.summary,style=MaterialTheme.typography.bodyMedium)
                     Text(if(enabled) "Choose a conversation to keep its context and privacy settings."
                         else feature.availability(state.capabilities),color=MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -210,6 +212,7 @@ import java.util.UUID
                     }
                     item { AdaButton(create,Modifier.fillMaxWidth()) { Text("New conversation") } }
                 } else item {
+                    feature.setting?.let { AdaFact("Server setting", it) }
                     Text("Availability comes from the signed-in server. Opening this guide changes no permissions.",
                         style=MaterialTheme.typography.bodySmall)
                     AdaButton(dismiss,Modifier.fillMaxWidth()){Text("Done")}
