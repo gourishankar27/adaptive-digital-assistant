@@ -11,6 +11,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.espresso.Espresso.closeSoftKeyboard
+import androidx.test.platform.app.InstrumentationRegistry
 import dev.ada.assistant.data.*
 import dev.ada.assistant.ui.*
 import java.io.File
@@ -138,9 +139,11 @@ class RedesignGalleryTest {
     }
     @After fun leave() { if (::vm.isInitialized) compose.runOnIdle { vm.disconnect() } }
 
-    private fun shot(name: String, last: Boolean = false) {
+    private fun shot(name: String, panel: Boolean = false) {
         closeSoftKeyboard(); compose.waitForIdle()
-        val picture = compose.onAllNodes(isRoot()).let { if (last) it.onLast() else it.onFirst() }.captureToImage().asAndroidBitmap()
+        // A panel is its own window, which Compose capture misses, so photograph the whole emulator screen for it.
+        val picture = if (panel) InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+            else compose.onAllNodes(isRoot()).onFirst().captureToImage().asAndroidBitmap()
         File(compose.activity.filesDir, "gallery-${if (dark) "dark" else "light"}-$name.png").outputStream().use { assertTrue(picture.compress(Bitmap.CompressFormat.PNG, 100, it)) }
     }
     private fun signIn() {
@@ -193,7 +196,7 @@ class RedesignGalleryTest {
                 shot("chat-${feature.key}")
             } else {
                 if (compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty()) problems += "${feature.key} opened no panel"
-                else { shot("chat-${feature.key}", last = true); androidx.test.espresso.Espresso.pressBack(); compose.waitForIdle() }
+                else { shot("chat-${feature.key}", panel = true); androidx.test.espresso.Espresso.pressBack(); compose.waitForIdle() }
                 if (compose.onAllNodes(isDialog()).fetchSemanticsNodes().isNotEmpty()) problems += "${feature.key} did not close"
             }
         }
