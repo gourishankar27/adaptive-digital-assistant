@@ -264,7 +264,7 @@ interruptions when secure storage succeeds.
 
 **Hello Ada is experimental and separately opt-in.** In Voice controls turn on
 **Always listen for Hello Ada**; allow mic/notifications and wait for Armed. Then
-press **Let Hello Ada open ADA** and allow **Display over other apps**. On an unlocked
+press **Let Hello Ada open ADA**, choose ADA in the list and allow **Display over other apps**. On an unlocked
 phone the phrase opens ADA; on a locked phone it only vibrates. Without that permission
 you get a pop-up to tap. Unlock for private interaction. ADA's own recording/playback pause
 it and it resumes afterwards; with the switch on, opening ADA re-arms it (after a

@@ -170,7 +170,9 @@ class HelloAdaService : Service() {
             }
             if (!armed(key,initial)) return
             val offline = result == WakeCheck.Offline || WakeAuthority.current() == null
-            val wait = backoff.next(offline)
+            // An ordinary grant lasts minutes, so keep checking often enough to renew it once the
+            // server returns. Only the offline trial needs the long backoff.
+            val wait = backoff.next(offline).let { if (offline && !expected.offlineAllowed) it.coerceAtMost(60_000) else it }
             if (offline) {
                 // Never let a flapping connection trigger a rapid refresh loop.
                 delay(5000)
@@ -441,5 +443,10 @@ class HelloAdaService : Service() {
         }
     }
 
-    override fun onDestroy() { WakeAuthority.stopped=null; stopListening("Not armed"); auth.cancel(); super.onDestroy() }
+    override fun onDestroy() {
+        WakeAuthority.stopped=null
+        // Already stopped: keep the reason on screen instead of replacing it with "Not armed".
+        if(running.get()) stopListening("Not armed")
+        auth.cancel(); super.onDestroy()
+    }
 }

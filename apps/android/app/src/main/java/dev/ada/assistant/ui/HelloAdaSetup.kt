@@ -37,7 +37,7 @@ import java.util.UUID
         Text("Hello Ada can open ADA while the phone is unlocked.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("voice-wake-open-allowed"))
         return
     }
-    Text("One more step: Android only lets Hello Ada open ADA if you allow \"Display over other apps\". ADA uses it to open its own screen and draws nothing over your apps. Without it, Hello Ada vibrates and shows a pop-up to tap.", modifier = Modifier.testTag("voice-wake-open-needed"))
+    Text("One more step: Android only lets Hello Ada open ADA if you allow \"Display over other apps\", which Samsung calls \"Appear on top\". Press the button, choose ADA in the list and turn it on. ADA uses it to open its own screen and draws nothing over your apps. Without it, Hello Ada vibrates and shows a pop-up to tap.", modifier = Modifier.testTag("voice-wake-open-needed"))
     AdaButton(onClick = {
         val page = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${context.packageName}".toUri())
         runCatching { context.startActivity(page) }

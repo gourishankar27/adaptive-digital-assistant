@@ -502,13 +502,14 @@ Result and build ____________________
 
 Build to install — the personal voice APK from the change that adds **Let Hello Ada open ADA**. An emulator can check the launch rules, not the phone's microphone or Samsung's own limits.
 
-1. Sign in, long-press the mic, turn on **Always listen for Hello Ada** and wait for Armed. Press **Let Hello Ada open ADA**, allow **Display over other apps** for ADA and return. If Android greys the switch out, note the message it shows.
-2. Press Home, wait 20 seconds and say "Hello Ada". Pull down the microphone notification and note its line. No detection time means it did not hear you. "ADA opened" or "Android did not open ADA" means it did.
-3. Repeat from another app, then with the permission off. Expect a pop-up to tap.
-4. Lock the phone and repeat. Then try with the screen off, and with sound set to vibrate and to silent. Expect a vibration only.
-5. Leave it armed for a normal day. Note battery use, any time ADA opened by mistake, and whether listening was still on that evening.
-6. While armed, take a call, play music and connect headphones. Say the phrase again after each one.
-7. Swipe ADA away from recent apps, then restart the phone. Expect either continued listening or a notice that Hello Ada is off.
+1. Sign in and long-press the mic. Without a **Hello Ada** switch the speech files are not installed yet: press **Install bundled local speech files** first. No such button means this build has no speech files.
+2. Turn on **Always listen for Hello Ada** and wait for Armed. Press **Let Hello Ada open ADA**, choose ADA in the list, turn it on and return. Samsung calls this permission **Appear on top**. If Android blocks it as a restricted setting, open the phone's Settings, Apps, ADA, the three-dot menu and **Allow restricted settings**, then try again.
+3. Press Home, wait 20 seconds and say "Hello Ada". Pull down the microphone notification and note its line. No detection time means it did not hear you. "ADA opened" or "Android did not open ADA" means it did.
+4. Repeat from another app, then with the permission off. Expect a pop-up to tap.
+5. Lock the phone and repeat. Then try with the screen off, and with sound set to vibrate and to silent. Expect a vibration only.
+6. Leave it armed for a normal day. Note battery use, any time ADA opened by mistake, and whether listening was still on that evening.
+7. While armed, take a call, play music and connect headphones. Say the phrase again after each one.
+8. Swipe ADA away from recent apps, then restart the phone. Expect either continued listening or a notice that Hello Ada is off.
 
 Expected — ADA opens within about two seconds on an unlocked phone, never on a locked one, and always says when listening ends.
 

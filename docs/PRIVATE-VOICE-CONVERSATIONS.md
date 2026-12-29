@@ -170,7 +170,10 @@ debug validation app IDs pending physical tests.
 
 While armed, a detected phrase always vibrates. On an unlocked phone with the screen
 on it also opens ADA, once the owner has allowed **Display over other apps** for ADA
-in Android settings (Voice controls has a button for it). ADA draws no overlay. Android
+in Android settings (Voice controls has a button for it). ADA draws no overlay. Samsung
+calls the permission **Appear on top**. Android can block it for an app installed outside a
+store until you choose [**Allow restricted settings**](https://support.google.com/android/answer/12623953)
+in the phone's app settings for ADA. Android
 otherwise blocks an app from opening itself in the background, and then the wake shows
 a pop-up to tap instead. On a locked phone, or with the screen off, it only vibrates.
 The microphone notification records the time and result of the last detection, which
