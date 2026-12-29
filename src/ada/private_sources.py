@@ -142,3 +142,35 @@ class PrivateSources:
                 self.history.add(db, user, scope, key, "source_grant", data)
             self.history.add(db, user, scope, op, "source_receipt", {"binding": binding}, group=key)
             return self.grant(db, user, scope, source)[2]
+
+
+class ReviewedSources(PrivateSources):
+    """Erase each reviewed record and the associated operation bindings together."""
+
+    serialize_sqlite = True
+
+    def receipt(self, db, user, scope, body, source, group):
+        if db.get(HistoryRecord, (user.id, str(body.operation_id))):
+            raise ServiceError(409, "history_operation_reused")
+        self.history.add(
+            db,
+            user,
+            scope,
+            body.operation_id,
+            "personal_receipt",
+            {"binding": fingerprint([source, scope, body.model_dump(mode="json")])},
+            group=group,
+        )
+
+    def remove(self, db, user, rows):
+        # Tombstone receipts too. A restored backup cannot reintroduce a sample binding.
+        related = list(
+            db.scalars(
+                select(HistoryRecord).where(
+                    HistoryRecord.owner_id == user.id,
+                    HistoryRecord.kind == "personal_receipt",
+                    HistoryRecord.group_id.in_([r.id for r in rows]),
+                )
+            )
+        )
+        self.history.erase(db, user, [*rows, *related])

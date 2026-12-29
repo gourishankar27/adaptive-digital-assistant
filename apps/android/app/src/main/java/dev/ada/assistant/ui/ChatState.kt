@@ -3,7 +3,7 @@ package dev.ada.assistant.ui
 import dev.ada.assistant.data.*
 import java.util.UUID
 
-enum class ChatDestination { Connect, Conversations, NewConversation, Chat, Sources, Retrieval, Memory, Documents, Entities, Proposals, Tools, Research, Curiosity, Schedules, Reflection, Work, Observations, Bedtime, Connected, Station, Personal, Journal, PrivateHistory, Edge, Episodes, Settings }
+enum class ChatDestination { Connect, Conversations, NewConversation, Chat, Sources, Retrieval, Memory, Documents, Entities, Proposals, Tools, Research, Curiosity, Schedules, Reflection, Work, Observations, Bedtime, Connected, Station, Personal, Study, Journal, PrivateHistory, Edge, Episodes, Settings }
 enum class PendingPhase { Journaling, Submitting, Unknown, Running, Failed, Missing, Conflict, Blocked }
 data class ChatPage<T>(
     val items: List<T> = emptyList(), val loading: Boolean = false,
@@ -15,6 +15,7 @@ data class PendingState(
 )
 data class ChatState(
     val offlineDraft:OfflineDraft?=null,val offlineBusy:Boolean=false,
+    val studyOffer:Pair<UUID,StudyCard>?=null,
     val companion: CoachCompanion? = null,
     val stream: StreamStatusDto? = null, val streamConnected: Boolean = false, val stopping: Boolean = false,
     val destination: ChatDestination = ChatDestination.Connect,

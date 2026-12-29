@@ -97,6 +97,7 @@ class Window:
                 ("Journal", self.journal),
                 ("Temporary", self.temporary),
                 ("Desktop", self.station),
+                ("Study", self.study),
             ],
         )
         self.bar(
@@ -602,6 +603,81 @@ class Window:
 
                 threading.Thread(target=dismiss, daemon=True).start()
         self.state.set("Private view closed. Nothing added to chat.")
+
+    def study(self):
+        if self.busy or self.private or not self.selected() or not unlocked():
+            return
+        self.run(self.client.lesson, self.lesson_window)
+
+    def lesson_window(self, page):
+        if self.private:
+            return
+        self.private = box = tk.Toplevel(self.root)
+        self.private_expiry = time.time() * 1000 + 300000
+        box.title("ADA · Study · imported text is untrusted")
+        box.transient(self.root)
+        box.grab_set()
+        box.protocol("WM_DELETE_WINDOW", self.close_private)
+        area = tk.Text(box, width=70, height=14, wrap="word", exportselection=False)
+        area.pack(fill="both", expand=True)
+        actions = ttk.Frame(box)
+        actions.pack()
+
+        def display(text):
+            area.configure(state="normal")
+            area.delete("1.0", "end")
+            area.insert("1.0", text)
+            area.configure(state="disabled")
+            for child in actions.winfo_children():
+                child.destroy()
+
+        def open_card(card, action):
+            display("Checking active source…")
+            self.run(lambda: self.client.lesson(card, action), show)
+
+        def show(value):
+            card = value["card"]
+            text = card["question"] or "Card retired."
+            if value.get("clue"):
+                text += "\n" + value["clue"]
+            source = value.get("citation")
+            if source:
+                text += (
+                    f"\nVersion {source['version']} · characters {source['start']}–{source['end']}\n"
+                    + source["quote"]
+                )
+            display(text)
+            if card["active"]:
+                for i, (label, op) in enumerate(
+                    [
+                        ("Hint", "hint"),
+                        ("Source", "source"),
+                        ("Skip", "skip"),
+                        ("Not today", "today"),
+                        ("I got it", "correct"),
+                        ("With help", "helped"),
+                        ("Retry later", "retry"),
+                        ("Retire wrong key", "wrong_key"),
+                    ]
+                ):
+                    ttk.Button(actions, text=label, command=lambda op=op: open_card(card, op)).grid(
+                        row=i // 4, column=i % 4
+                    )
+
+        cards = [c for c in page["items"] if c["active"]]
+        display(
+            "Select the number of a current card. Create cards on Android.\n"
+            + "\n".join(f"{i + 1}. {v['topic']}" for i, v in enumerate(cards))
+        )
+        if cards:
+            choices = ttk.Combobox(
+                box, state="readonly", values=[str(i + 1) for i in range(len(cards))]
+            )
+            choices.pack()
+            choices.bind(
+                "<<ComboboxSelected>>", lambda e: open_card(cards[choices.current()], "open")
+            )
+        ttk.Button(box, text="Close", command=self.close_private).pack()
 
     def station(self):
         if self.busy or self.private or not self.selected() or not unlocked():

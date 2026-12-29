@@ -204,6 +204,16 @@ interface AdaApi {
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun clipAction(c:ConnectionCredential,id:UUID, b:ClipAction):ApiResult<ClipPage> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun studyAccess(c:ConnectionCredential,id:UUID, b:SourceConsent?):ApiResult<SourceAccess> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun studyCards(c:ConnectionCredential,id:UUID):ApiResult<StudyCards> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun studyAdd(c:ConnectionCredential,id:UUID, b:NewCard):ApiResult<StudyCard> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun studyPractice(c:ConnectionCredential,id:UUID, b:Practice):ApiResult<StudyResult> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun studyBreak(c:ConnectionCredential,id:UUID, b:StudyBreak):ApiResult<StudyCards> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =
@@ -470,6 +480,16 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         call(c,"scopes/$id/personal/clips")
     override suspend fun clipAction(c:ConnectionCredential,id:UUID, b:ClipAction):ApiResult<ClipPage> =
         call(c,"scopes/$id/speech/personal/clips",adaJson.encodeToString(b))
+    override suspend fun studyAccess(c:ConnectionCredential,id:UUID, b:SourceConsent?):ApiResult<SourceAccess> =
+        call(c,"scopes/$id/study/access",b?.let { adaJson.encodeToString(it) },put=b!=null)
+    override suspend fun studyCards(c:ConnectionCredential,id:UUID):ApiResult<StudyCards> =
+        call(c,"scopes/$id/study/cards")
+    override suspend fun studyAdd(c:ConnectionCredential,id:UUID, b:NewCard):ApiResult<StudyCard> =
+        call(c,"scopes/$id/study/cards",adaJson.encodeToString(b))
+    override suspend fun studyPractice(c:ConnectionCredential,id:UUID, b:Practice):ApiResult<StudyResult> =
+        call(c,"scopes/$id/study/practice",adaJson.encodeToString(b))
+    override suspend fun studyBreak(c:ConnectionCredential,id:UUID, b:StudyBreak):ApiResult<StudyCards> =
+        call(c,"scopes/$id/study/break",adaJson.encodeToString(b))
     override suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         call(c, "scopes/$id/journal/access",body?.let { adaJson.encodeToString(it) },put=body!=null)
     override suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =

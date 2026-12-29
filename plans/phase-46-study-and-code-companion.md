@@ -30,3 +30,19 @@ Enter a user-requested challenge mode for a single decision. Distinguish the str
 ## Verification and exit
 
 Test expired study windows, repeated cards, wrong keys, conflicting sources, image-only PDFs, a malicious file, stale revisions, deleted consent, fake quotes, different time zones and a missed quiz. On two devices work through a short source-backed lesson and a staged bug without enabling execution. Verify a wrong answer can be challenged, an ignored question does not lower mastery, a source change retires the card, a debate link opens the precise original passage, and Stop ends observation. Missing tooling leaves manual excerpts usable.
+
+## Implementation contract
+
+Use scoped authenticated calls under /v1/scopes/{scope_id}/study. No migration. Apply the 0024 private history owner lock, data epoch, sequence, grant revision and quarantine. Use 401 invalid_token, 404 scope_not_found or history_not_found, 409 source_disabled, source_revision_changed, study_changed or history_operation_reused, 410 history_erased, 413 history_too_large, 422 validation or study_invalid and 503 history_unavailable. Keep operations and private text out of logs. Preserve evidence and replay.
+
+### A · ada-study-v1
+
+ADA_STUDY_ENABLED defaults off. GET and PUT /access use Access and Consent for source study. GET /cards returns up to 32 StudyCards with record_id, revision, topic, difficulty, due_at, until, outcome, active, question and an opaque citation. POST /cards takes the Phase 45 Reviewed envelope and topic, days (1–90), timezone, chunk_id, quote_hash, exact unique answer and breaks. Pin a single DocumentChunk and ready upload with matching active source and version. Store encrypted study_card with span, dates, progress and pointers, no copy of the passage. Tombstone the card and encrypted binding receipts together.
+
+POST /practice takes Reviewed, action (open, hint, source, check, correct, helped, retry, wrong_key, skip, today or erase) and optional response. Return StudyResult with card, clue, citation and rubric or check. Validate exact digits and simple arithmetic independently. Free text always allows owner review. Revalidate expiry and source on every display or progress update. Offers never advance progress. Direct practice can review early. Bound the next date by the study window. POST /break takes request_id and conversation_id and returns at most one eligible card for a fresh completed explicit typed study break. Reuse the Phase 35 exclusion checks and Phase 41 mode, pause, topic, focus and quiet policy. No unsolicited delivery in a new channel. Ignore an offer without penalty.
+
+Test test_study.py and StudyTest. Include Unicode spans, arithmetic contradictions, changed versions, cross-owner receipt reuse, authority and stale grant, ignored and disputed offers, windows, missing sources, and mode holds. Keep existing quota and PDF isolation tests.
+
+### B and C
+
+B uses foreground-only, explicitly approved in-memory selections and no write API. C uses a fresh one-decision request and revalidated owner event spans. Pin the client and service contracts before each checkpoint. No editor execution or attribution of imported text.

@@ -51,6 +51,7 @@ class ChatViewModel(
     val modes = ModeController(api, viewModelScope,store) { expire() }
     val station = StationController(api, viewModelScope) { expire() }
     val personal = PersonalController(api, viewModelScope) { expire() }
+    val study = StudyController(api, viewModelScope) { expire() }
     val journal = JournalController(api, viewModelScope) { expire() }
     val work = WorkController(api, store, viewModelScope) { expire() }
     val edge = EdgeController(api, store, viewModelScope, edgePlatform) { expire() }
@@ -71,9 +72,24 @@ class ChatViewModel(
 
     fun hideCompanion() {
         coachingGeneration++
-        if (state.value.companion != null) update { it.copy(companion = null) }
+        if (state.value.companion != null || state.value.studyOffer!=null) update { it.copy(companion = null,studyOffer=null) }
     }
 
+    private fun offerStudy(row:ConversationDto,rid:UUID){
+        val key=++coachingGeneration
+        sessionWork{c,epoch->
+            fun visible()=current(epoch) && foreground && state.value.destination==ChatDestination.Chat &&
+                state.value.conversation?.id==row.id && key==coachingGeneration && state.value.useMemory &&
+                !voice.captureActive && state.value.pending==null && !state.value.connecting
+            if(!visible())return@sessionWork
+            val res=api.studyBreak(c,row.scope_id,StudyBreak(rid,row.id))
+            if(!visible())return@sessionWork
+            if(res is ApiResult.Failure && res.reason==ApiFailure.Unauthorized){expire();return@sessionWork}
+            val card=(res as? ApiResult.Success)?.value?.items?.singleOrNull()?:return@sessionWork
+            if(card.active && card.until>System.currentTimeMillis() && (card.question?.length?:0) in 1..1280)
+                update{it.copy(studyOffer=rid to card)}
+        }
+    }
     private fun optionalClosingLine(conversation: ConversationDto, request: UUID, typed: Boolean) {
         if (!typed || state.value.capabilities?.goal_coaching != COACH_PROTOCOL) {
             curiosity.afterReply(conversation, request)
@@ -168,6 +184,7 @@ class ChatViewModel(
         if (previous == ChatDestination.Connected && next.destination != previous) connected.clear()
         if (previous == ChatDestination.Station && next.destination != previous) station.clear()
         if (previous == ChatDestination.Personal && next.destination != previous) personal.clear()
+        if (previous == ChatDestination.Study && next.destination != previous) study.clear()
         if (previous == ChatDestination.Journal && next.destination != previous) journal.clear()
         work.observeVisible(next.destination == ChatDestination.Work)
         edge.observeVisible(next.destination == ChatDestination.Edge)
@@ -194,6 +211,7 @@ class ChatViewModel(
         if (!visible) connected.clear()
         if (!visible) station.clear()
         if (!visible) personal.clear()
+        if (!visible) study.clear()
         if (!visible) { hideCompanion(); journal.clear() }
         val resumed=visible && !foreground
         sessionRefresh.foreground(this,visible)
@@ -242,7 +260,7 @@ class ChatViewModel(
         proposals.reset()
         agents.reset()
         research.reset()
-        hideCompanion(); curiosity.reset(); curiosityTurns.clear(); scheduling.reset(); reflection.reset(); work.reset(); readAloud.stop(); readAloud.bind(null,false); dictation.bind(null,false); privateHistory.bind(null,false); observations.bind(null,false); bedtime.bind(null,false); connected.bind(null,false); modes.bind(null,false); station.bind(null,false); personal.bind(null,false); journal.bind(null, false); edge.reset()
+        hideCompanion(); curiosity.reset(); curiosityTurns.clear(); scheduling.reset(); reflection.reset(); work.reset(); readAloud.stop(); readAloud.bind(null,false); dictation.bind(null,false); privateHistory.bind(null,false); observations.bind(null,false); bedtime.bind(null,false); connected.bind(null,false); modes.bind(null,false); station.bind(null,false); personal.bind(null,false); study.bind(null,false); journal.bind(null, false); edge.reset()
         episodes.reset()
         expression.reset()
         learning.reset()
@@ -537,6 +555,7 @@ class ChatViewModel(
         modes.bind(connection, features.outreach_protocol==OUTREACH)
         station.bind(connection, features.station_protocol==STATION)
         personal.bind(connection, features.personal_protocol==PERSONAL)
+        study.bind(connection, features.study_protocol==STUDY)
         journal.bind(connection, features.journal_protocol == JOURNAL)
         edge.setVerifiedSession(connection, verified, features)
         episodes.setVerifiedSession(connection, verified, features)
@@ -658,6 +677,7 @@ class ChatViewModel(
         if (destination == ChatDestination.Connected && (!foreground || !(state.value.capabilities?.connected_protocol == CONNECTED))) return
         if (destination == ChatDestination.Station && (!foreground || !(state.value.capabilities?.station_protocol==STATION))) return
         if (destination == ChatDestination.Personal && (!foreground || !(state.value.capabilities?.personal_protocol==PERSONAL))) return
+        if (destination == ChatDestination.Study && (!foreground || !(state.value.capabilities?.study_protocol==STUDY))) return
         if (destination == ChatDestination.Journal && (!foreground || state.value.capabilities?.journal_protocol != JOURNAL)) return
         if (destination == ChatDestination.Work && mutableState.value.capabilities?.work_protocol != WORK_PROTOCOL) return
         if (destination == ChatDestination.Reflection && mutableState.value.capabilities?.reflection_protocol != "ada-reflection-v1") return
@@ -701,7 +721,7 @@ class ChatViewModel(
         ChatDestination.Proposals -> ChatDestination.Memory
         ChatDestination.Research -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
         ChatDestination.Curiosity -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
-        ChatDestination.PrivateHistory, ChatDestination.Observations, ChatDestination.Bedtime, ChatDestination.Connected, ChatDestination.Station, ChatDestination.Personal, ChatDestination.Journal, ChatDestination.Edge, ChatDestination.Work, ChatDestination.Reflection, ChatDestination.Schedules -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
+        ChatDestination.PrivateHistory, ChatDestination.Observations, ChatDestination.Bedtime, ChatDestination.Connected, ChatDestination.Station, ChatDestination.Personal, ChatDestination.Study, ChatDestination.Journal, ChatDestination.Edge, ChatDestination.Work, ChatDestination.Reflection, ChatDestination.Schedules -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
         ChatDestination.Tools -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
         ChatDestination.Episodes -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
         ChatDestination.Sources -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
@@ -1353,7 +1373,11 @@ class ChatViewModel(
                 if (mutableState.value.conversation?.id == message.conversationId) refreshEvents()
                 refreshConversations()
                 if (curiosityTurns.remove(response.request_id) && message.voiceTranscript?.isLong()!=true) {
-                    mutableState.value.conversation?.takeIf { it.id == message.conversationId }?.let { optionalClosingLine(it, response.request_id, message.voiceTranscript == null) }
+                    mutableState.value.conversation?.takeIf { it.id == message.conversationId }?.let {
+                        if(message.voiceTranscript==null && message.spoken==null && state.value.capabilities?.study_protocol==STUDY &&
+                            studyBreak(message.body.content)) offerStudy(it,response.request_id)
+                        else optionalClosingLine(it, response.request_id, message.voiceTranscript == null)
+                    }
                 }
             }
             ObservedRequestState.Failed -> update { it.copy(pending = PendingState(message,

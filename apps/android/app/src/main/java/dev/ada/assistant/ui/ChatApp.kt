@@ -9,6 +9,7 @@ import dev.ada.assistant.data.BEDTIME
 import dev.ada.assistant.data.CONNECTED
 import dev.ada.assistant.data.STATION
 import dev.ada.assistant.data.PERSONAL
+import dev.ada.assistant.data.STUDY
 import dev.ada.assistant.data.JOURNAL
 import dev.ada.assistant.data.coachRatings
 
@@ -201,6 +202,7 @@ fun ChatApp(vm: ChatViewModel, openSettings: () -> Unit) {
                 ChatDestination.Connected -> ConnectedScreen(vm.connected,state.scopes.items,state.capabilities?.calendar_creation==true,state.capabilities?.calendar_changes==true,state.capabilities?.gmail_read==true,state.capabilities?.calendar_deletion==true,state.capabilities?.speaker_check==true)
                 ChatDestination.Station -> StationScreen(vm.station,state.scopes.items)
                 ChatDestination.Personal -> PersonalScreen(vm.personal,state.scopes.items,requireNotNull(state.capabilities))
+                ChatDestination.Study -> StudyScreen(vm.study,state.scopes.items)
                 ChatDestination.Journal -> JournalScreen(vm.journal, state.scopes.items)
                 ChatDestination.Work -> WorkScreen(vm.work, vm::openConversation, { vm.navigate(ChatDestination.Schedules) }, { vm.navigate(ChatDestination.Curiosity) })
                 ChatDestination.Edge -> EdgeScreen(vm.edge)
@@ -663,6 +665,17 @@ private fun EventCard(event: EventDto, state: ChatState, vm: ChatViewModel) {
             SafeChatText(event.content,links=!spoken)
             if(user && spoken && event.request_status=="completed" && state.capabilities?.hands_free_voice==HANDS_FREE) ReviewSpokenEvent(event,vm)
             if (event.role == "assistant" && event.request_status == "completed") {
+                state.studyOffer?.takeIf{it.first==event.request_id}?.second?.let{card->
+                    SafeChatText(card.question.orEmpty(),links=false)
+                    AdaTextButton({
+                        state.conversation?.scope_id?.let{id->
+                            vm.navigate(ChatDestination.Study)
+                            if(vm.state.value.destination==ChatDestination.Study)vm.study.open(id,offer=card)
+                        }
+                    }){ Text("Practice, hint or review source") }
+                    AdaTextButton(vm::hideCompanion){Text("Skip without a rating")}
+                    LaunchedEffect(card.record_id){kotlinx.coroutines.delay(60000);if(vm.state.value.studyOffer?.second==card)vm.hideCompanion()}
+                }
                 state.companion?.takeIf { it.request_id == event.request_id }?.offer?.let { offer ->
                     Column(Modifier.testTag("goal-closing-line")) {
                         SafeChatText(offer.line, links = false)
@@ -988,6 +1001,7 @@ private fun AccountSettingsScreen(state: ChatState, vm: ChatViewModel, openSetti
         if (state.capabilities?.connected_protocol == CONNECTED) AdaTextButton({ vm.navigate(ChatDestination.Connected) }) { Text(if(state.capabilities?.gmail_read==true)"Temporary Calendar and Gmail" else "Temporary Calendar") }
         if (state.capabilities?.station_protocol==STATION) AdaTextButton({ vm.navigate(ChatDestination.Station) }) { Text("Windows actions") }
         if (state.capabilities?.personal_protocol==PERSONAL) AdaTextButton({ vm.navigate(ChatDestination.Personal) }) { Text("Voice privacy and check-ins") }
+        if (state.capabilities?.study_protocol==STUDY) AdaTextButton({ vm.navigate(ChatDestination.Study) }) { Text("Study and practice") }
         if (state.capabilities?.journal_protocol == JOURNAL) AdaTextButton({ vm.navigate(ChatDestination.Journal) }, modifier = Modifier.testTag("settings-journal")) { Text("Journal") }
         if (state.capabilities?.work_protocol == WORK_PROTOCOL) AdaTextButton({ vm.navigate(ChatDestination.Work) }, modifier = Modifier.testTag("settings-work")) { Text("Projects & next actions") }
         if (state.capabilities?.device_draft_sync == EDGE_PROTOCOL) AdaTextButton({ vm.navigate(ChatDestination.Edge) }, modifier = Modifier.testTag("settings-edge")) { Text("Device drafts · study") }

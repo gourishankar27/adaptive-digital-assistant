@@ -390,6 +390,18 @@ Expected — no automatic playback or recording into another input. Stop or swit
 
 Result and build ____________________
 
+### 30. Phase 46 A · source-backed lesson
+
+Build to install — validation Android debug APK, matching Windows client and isolated [study server](../docs/STUDY.md).
+
+1. Upload an invented short document with a calculation and a Unicode symbol. Approve one practice card on Android. At home, request a study break, then ignore a question and verify no change in mastery. Repeat under focus and Public after the hold.
+2. Open the same chat on Windows. Reveal the source, use a hint, rate one answer and check the updated practice date on Android. Try a stale revision and a disputed key.
+3. Lock, rotate and turn up text size. Replace the document, then erase the card and withdraw consent.
+
+Expected — only the intended passage appears, ignored questions incur no penalty, an obsolete source cannot be used, and no document text triggers an action.
+
+Result and build ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.

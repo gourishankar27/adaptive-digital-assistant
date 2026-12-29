@@ -5419,3 +5419,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Failed before code. Nine focused Python passes including an old-archive erasure drill, nine native skips. Five JVM passes with lint and APK. The first loopback used mismatched policy and reminder clocks. Aligned them before consent and passed playback, invitation and removal. Fixed a response UUID serialization warning before full checks. Prior identifiers scan clean.
 - Private speech, guest arrival, route loss and real watch signals remain device checks. The running service and real phone were untouched. Full checks have the previously recorded isolated provider, PDF, PostgreSQL and browser limitations.
 - Next checkpoint — 46 A.
+
+### 2026-12-29 — Phase 46 A — Pin practice to active excerpts and space owner-rated recall
+
+- Explicit card creation on Android, practice and evidence on both clients. A specific typed study break can offer one gated question. Progress and retirement remain owner-controlled.
+- ada-study-v1 uses current DocumentChunk and authenticated encrypted history. Factored reusable receipt and erase helpers into ReviewedSources without changing existing records. Kept OCR and quotas intact.
+- Red cases for access, stale publication, wrong key, timing, mode and desktop controls. Tested both selected clients through loopback with invented arithmetic and a Unicode span. Confirmed that the second client sees the change.
+- Only simple literal arithmetic is compared. The owner reviews free text. Physical checks remain separate from JVM evidence.
+- Next checkpoint — 46 B.

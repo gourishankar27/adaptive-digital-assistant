@@ -530,6 +530,11 @@ def create_app(settings=None, provider=None, sessions=None):
         app.state.personal, db, user, scope, at
     )
     app.include_router(personal_router(app.state.personal, current_user, error_responses))
+    from ada.study import Study, study_router
+
+    app.state.study = Study(app.state.scheduling, settings)
+    app.state.study.outreach = app.state.outreach
+    app.include_router(study_router(app.state.study, current_user, error_responses))
     from ada.spoken import HandsFree, spoken_router
 
     app.state.hands_free = HandsFree(app.state.streaming, app.state.scheduling, settings)
@@ -642,6 +647,7 @@ def create_app(settings=None, provider=None, sessions=None):
             "energy_checkins": settings.energy_checkins,
             "voice_mood": app.state.personal.available("tone"),
             "future_clips": app.state.personal.available("clips"),
+            "study_protocol": "ada-study-v1" if settings.study_enabled else "disabled",
             "hands_free_voice": "ada-hands-free-v1"
             if settings.hands_free_enabled and app.state.streaming.available
             else "disabled",

@@ -11,7 +11,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from ada.errors import ServiceError
 from ada.history_models import HistoryRecord
-from ada.private_sources import Access, Consent, PrivateSources, SourceWrite, check_revision
+from ada.private_sources import Access, Consent, ReviewedSources, SourceWrite, check_revision
 from ada.proposals import fingerprint
 from ada.work_contracts import WorkInput
 
@@ -85,8 +85,7 @@ def matches(samples, current):
     )
 
 
-class Personal(PrivateSources):
-    serialize_sqlite = True
+class Personal(ReviewedSources):
     version = "ada-personal-v1"
     warning = "Explicit measurements only. Encrypted on this server. Turning off preserves records until separately erased."
 
@@ -110,19 +109,6 @@ class Personal(PrivateSources):
         if body and body.retention_days is not None:
             invalid()
         return super().access(owner, scope, p, source, body)
-
-    def receipt(self, db, user, scope, body, source, group):
-        if db.get(HistoryRecord, (user.id, str(body.operation_id))):
-            raise ServiceError(409, "history_operation_reused")
-        self.history.add(
-            db,
-            user,
-            scope,
-            body.operation_id,
-            "personal_receipt",
-            {"binding": fingerprint([source, scope, body.model_dump(mode="json")])},
-            group=group,
-        )
 
     def speaker(self, owner, scope, p, body=None):
         with self.locked(owner, scope, p, "speaker") as (db, user, a):
@@ -178,19 +164,6 @@ class Personal(PrivateSources):
             else:
                 row = self.history.add(db, user, scope, rid, "speaker_template", data, anchor=scope)
             return view(row, data)
-
-    def remove(self, db, user, rows):
-        # Tombstone receipts too. A restored backup cannot reintroduce a sample binding.
-        related = list(
-            db.scalars(
-                select(HistoryRecord).where(
-                    HistoryRecord.owner_id == user.id,
-                    HistoryRecord.kind == "personal_receipt",
-                    HistoryRecord.group_id.in_([r.id for r in rows]),
-                )
-            )
-        )
-        self.history.erase(db, user, [*rows, *related])
 
 
 def personal_router(service, current_user, errors):

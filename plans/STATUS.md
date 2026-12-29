@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 46 A · built, phone test pending
+
+Explicit card creation on Android, practice and evidence on both clients. A specific typed study break can offer one gated question. Progress and retirement remain owner-controlled.
+7 Python passes and 7 skips, then 13 desktop passes and 8 skips. 60 Android JVM passes. HTTP two-session lesson, contracts and Ruff clean. Phone test 30, emulator and PostgreSQL. No large-book import.
+
 ## 2026-12-29 · Phase 45 C · built, phone test pending
 
 Reviewed two-second clips project opaque time-limited invitations. Direct watch input remains off. A synthetic resting-window reducer stops on lost permission, link or quality.
