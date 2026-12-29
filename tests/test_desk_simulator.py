@@ -9,8 +9,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1] / "apps" / "desk-simulator"
 
 
-@pytest.fixture
-def desk(monkeypatch):
+@pytest.fixture(name="desk")
+def desk_fixture(monkeypatch):
     monkeypatch.syspath_prepend(str(ROOT))
     import desk_axis
 
@@ -25,7 +25,7 @@ def start(desk):
 
 def run_to(axis, msg, t):
     for now in range(20, t + 1, 20):
-        if now % 100 == 0 and hasattr(axis, "beat"):
+        if now % 100 == 0:
             axis.beat(msg.session, now)
         axis.tick(now)
 
@@ -125,7 +125,7 @@ def test_settles_no_overshoot_then_holds_with_deadband(desk, angle):
     assert a.receive(replace(f, yaw=angle), 0)
     series = []
     for now in range(20, 1601, 20):
-        if now % 100 == 0 and hasattr(a, "beat"):
+        if now % 100 == 0:
             a.beat(f.session, now)
         a.tick(now)
         series.append(abs(a.angle))

@@ -24,6 +24,7 @@ class Axis:
     def __init__(self):
         self.angle = 0.0
         self._time = 0
+        self.faulted = False
         self.starts = 0
         self.last_age = None
         self._hold("disabled")
@@ -49,10 +50,11 @@ class Axis:
         return True
 
     def arm(self, now):
-        if self.armed or not self._clock(now):
+        if self.faulted or self.armed or not self._clock(now):
             return None
         self._key = object()
         self._since = now
+        self._pulse = now
         self.reason = "ready"
         return self._key
 
@@ -62,11 +64,37 @@ class Axis:
     def ambiguous(self):
         self._hold("ambiguous")
 
+    def disconnect(self):
+        self.faulted = True
+        self._hold("disconnect")
+
+    def sensor(self):
+        self.faulted = True
+        self._hold("sensor")
+
+    def restart(self):
+        # Preserve the pose and any local interlock, discard all authority.
+        self._hold("restart")
+
+    def recover(self):
+        self.faulted = False
+        self._hold("disabled")
+
+    def beat(self, session, now):
+        if not self._live(now):
+            return False
+        if session is not self._key:
+            return self._hold("session")
+        self._pulse = now
+        return True
+
     def _live(self, now):
         if not self.armed or not self._clock(now):
             return False
         if self._until is not None and now >= self._until:
             return self._hold("expired")
+        if now - self._pulse >= 300:
+            return self._hold("heartbeat")
         return True
 
     def receive(self, packet, now):

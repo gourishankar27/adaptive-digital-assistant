@@ -6,6 +6,8 @@ private copy, with no credentials, conversation text or personal identifiers.
 
 ## Phone tests
 
+Phase 50 B — No phone action. The [fault exercise](../apps/desk-simulator/README.md#fault-demonstration) is virtual. Never attach physical outputs.
+
 Use only the separate validation installation and an isolated test server. The phase labels identify when each check was introduced. Prefer the final matching client and server build unless comparing an earlier baseline. Record version, result and failure class privately. Keep names, transcripts, credentials, location and addresses out of the repository. No APK was installed by this run. Missing emulator evidence is a development gap and is separate from this list.
 
 ### 1. Phase 33 A–B · reviewed messages and sign-in

@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 50 B · built and checked
+
+A virtual pulse expires before a late update can restore authority. Disconnect, sensor failure, restart, duplicate and ambiguous directions or local Stop discard pending movement. Recovery never arms.
+9 fault tests red then 32 combined passes. Hidden Tk controls, deterministic traces, Ruff and fixture collection checked. Every physical hazard remains open and outside scope.
+
 ## 2026-12-29 · Phase 50 A · built and checked
 
 Standalone Tk simulator starts disabled. Arm creates an ephemeral process capability. Integer direction, deadlines and sequential packets bound a single axis. Stop, ambiguity and hiding the window hold position.

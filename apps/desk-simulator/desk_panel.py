@@ -92,7 +92,7 @@ class Panel:
         self.key = None
         root.title("ADA   /   Desk simulator")
         root.configure(bg=PAPER)
-        root.minsize(660, 540)
+        root.minsize(700, 600)
         top = tk.Frame(root, bg=PAPER)
         top.pack(fill="x", padx=20, pady=15)
         tk.Label(top, text="Desk simulator", font=("Segoe UI", 19, "bold"), bg=PAPER, fg=INK).pack(
@@ -124,8 +124,40 @@ class Panel:
         root.bind("<Escape>", self.stop)
         root.bind("<Unmap>", self.hide)
         root.protocol("WM_DELETE_WINDOW", self.close)
+        row = tk.Frame(root, bg=PAPER)
+        row.pack(pady=5)
+        self.inject = {}
+        self.pulses = True
+        for label, cmd in (
+            ("Disconnect", self.axis.disconnect),
+            ("Sensor fault", self.axis.sensor),
+            ("Restart", self.axis.restart),
+            ("Drop pulse", self.drop),
+            ("Recover", self.recover),
+        ):
+            b = self.button(row, label, lambda f=cmd: self.inject_fault(f), "#38545b")
+            b.pack(side="left", padx=4)
+            self.inject[label] = b
         self._painted = None
         self.refresh()
+        self.pulse()
+
+    def pulse(self):
+        if self.pulses and self.key is not None:
+            self.axis.beat(self.key, self.now())
+            self.paint()
+        self.root.after(100, self.pulse)
+
+    def drop(self):
+        self.pulses = False
+
+    def recover(self):
+        self.axis.recover()
+        self.pulses = True
+
+    def inject_fault(self, action):
+        action()
+        self.paint()
 
     @staticmethod
     def button(parent, label, action, color=INK):
@@ -164,7 +196,7 @@ class Panel:
         self.paint()
 
     def arm(self):
-        if not self.axis.armed:
+        if not self.axis.armed and self.pulses:
             self.key = self.axis.arm(self.now())
         self.paint()
 
@@ -182,6 +214,8 @@ class Panel:
             a.angle,
             a.reason,
             a.cue,
+            a.faulted,
+            self.pulses,
             self.canvas.winfo_width(),
             self.canvas.winfo_height(),
         )
@@ -193,7 +227,10 @@ class Panel:
         self.readout.configure(
             text=f"{flag}     /     {a.reason.title()}     /     Yaw {a.angle:+05.1f}°"
         )
-        self.arm_button.configure(state="disabled" if a.armed else "normal")
+        interlocked = a.faulted or not self.pulses
+        if interlocked:
+            self.readout.configure(text=f"{flag}   /   {a.reason.title()}   /   Recover before Arm")
+        self.arm_button.configure(state="disabled" if a.armed or interlocked else "normal")
         for b in self.targets:
             b.configure(state="normal" if a.armed and not a.moving else "disabled")
 

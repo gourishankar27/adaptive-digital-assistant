@@ -5531,3 +5531,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - 23 initial errors for the absent module became 23 passes. Tested another session, expired and malformed input, duplicates, preemption, deadband and settling. Hidden UI test corrected its comparison to use Tcl boolean decoding. Button activation, drawing, Escape registration and Stop callback passed. Ruff clean.
 - No native device, network or audio. A withdrawn window does not establish physical keyboard or display usability. A real controller would require independent authentication and safety measures.
 - Next checkpoint — 50 B.
+
+### 2026-12-29 — Phase 50 B — Latch virtual faults and verify that recovery never resumes motion
+
+- A virtual pulse expires before a late update can restore authority. Disconnect, sensor failure, restart, duplicate and ambiguous directions or local Stop discard pending movement. Recovery never arms.
+- Only local beat(session, now), fault and recover methods. In-memory interlocks persist through a simulated reset. No added API, import from ADA or physical interface. Documented unresolved hardware hazards.
+- 9 new failures before implementation, then 32 simulator passes. Corrected a duplicate fixture binding flagged by Ruff. Verified collection and exercised the withdrawn control panel. At 20 ms steps one orientation settled in 660 ms with zero overshoot. All seven injected stops held the last rendered angle through recovery and replay.
+- Synthetic time and signals. No mechanical specification, vendor, hardware bill, safety controller, physical disable, power, prototype, purchase or supervised movement.
+- Next checkpoint — 50 C.

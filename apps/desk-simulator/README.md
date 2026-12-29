@@ -30,3 +30,31 @@ The [axis](desk_axis.py) consumes a frozen Frame in one event loop. There is no 
 | cue | Neutral at startup. No text other than a recognized enum |
 
 A command that is malformed, stale, from a different session, repeated or received while moving discards the session. Local Stop works without a packet. Command expiry, ambiguity or a backward clock never starts another move. See the [contract and failure codes](../../plans/phase-50-desk-robot.md#implementation-contract-for-this-run) and [orientation tests](../../tests/test_desk_simulator.py). Values describe animation only. They must never be used as motor limits.
+
+## Fault demonstration
+
+Arm and turn, then inject **Disconnect** or **Sensor fault**. A latched interlock blocks Arm. **Recover** models the operator clearing all injected faults, with no motion. A subsequent Arm creates new authorization. **Restart** drops the session without clearing faults. **Drop pulse** suppresses a separate synthetic timer. Its 100 ms updates stop and the previous authorization fails at an age of 300 ms. A late heartbeat cannot renew itself. After any gap, the next redraw validates the deadline before changing the pose.
+
+Run the [fault tests](../../tests/test_desk_faults.py), optional hidden Tk exercise and deterministic trials from the root.
+
+```powershell
+python -m pytest -q tests/test_desk_simulator.py tests/test_desk_faults.py
+python apps/desk-simulator/check_panel.py
+python apps/desk-simulator/desk_trials.py
+```
+
+### Measured synthetic trace
+
+The samples use 20 ms virtual steps. The 30° target was issued at zero and accepted at 40 ms. Observations were 0° at 40 ms, 0.008° at 60, 2.871° at 200, 17.543° at 400, 29.179° at 600 and 30° at 700. The first changed frame followed acceptance by 20 ms. Settling took 660 ms. Overshoot and idle drift were both zero. Five changes within ±2° produced zero extra starts. Expiry left the simulator disabled.
+
+| Independent injected case | Virtual time | Last angle | Additional travel through recovery and replay | Re-armed |
+|---|---|---|---|---|
+| Manual Stop | 200 ms | 3.868° | 0° | No |
+| Duplicate frame | 200 ms | 3.868° | 0° | No |
+| Conflicting speakers | 200 ms | 3.868° | 0° | No |
+| Disconnect | 200 ms | 3.868° | 0° | No |
+| Sensor fault | 200 ms | 3.868° | 0° | No |
+| Restart | 200 ms | 3.868° | 0° | No |
+| Lost heartbeat | 300 ms | 10.803° | 0° | No |
+
+These are deterministic event-loop observations. A stalled application cannot redraw while stalled. No wall-clock reaction guarantee, independent watchdog, actuator or physical protection exists. The [open hazard log](HAZARDS.md) replaces the unapproved physical bench trial for this exercise.
