@@ -5307,3 +5307,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - A red policy test preceded implementation. Tested invalid paths, reserved Windows devices, file streams, unsupported actions, wrong owner, stale epoch and lease, grant rotation, duplicate requests and revocation. Rechecked the owner case after changing the expiry timer to hold only a weak reference.
 - This checkpoint classifies and reserves. No filesystem or launcher runs yet. See docs/WINDOWS-ACTIONS.md.
 - Next checkpoint — 42 B.
+
+### 2026-12-29 — Phase 42 B — Read a selected NTFS folder through an interactive helper
+
+- Windows can now enroll a local folder and return brief extracts or matching names. One checked desktop pulls requests over the authenticated owner client. Android displays plain text once with a cancellation and revocation control.
+- The helper shares only the closed grammar with the service. Each source and helper login is revalidated. Pending text is volatile. Only the requester gets a result. A crash or missing grant yields an opaque unknown receipt. No network call takes place under a database transaction.
+- Started with a failing helper test. Synthetic NTFS fixtures covered a hard link, junction, extra stream, oversized target, changed folder, case mismatch, protected name and invalid encodings. Redacted receipt, dismissed and expired requests, helper substitution, simultaneous login separation, a real loopback with two logins, an inert Tk panel and Android scope and expiry checks passed.
+- Summary is a three-sentence local extract. The owner must choose a safe folder. The display and interactive privilege checks still need real validation. See docs/WINDOWS-ACTIONS.md.
+- Next checkpoint — 42 C.

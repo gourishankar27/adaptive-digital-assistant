@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 42 B · built, phone test pending
+
+Windows can now enroll a local folder and return brief extracts or matching names. One checked desktop pulls requests over the authenticated owner client. Android displays plain text once with a cancellation and revocation control.
+Five new Python passes, three PostgreSQL variants skipped. Real native NTFS and HTTP round trip, hidden Tk panel and one JVM check passed. Ruff and contracts clean. Interactive desktop, network interruption and phone test 19 pending. Emulator unavailable.
+
 ## 2026-12-29 · Phase 42 A · built and checked
 
 Added a disabled-by-default station protocol, dedicated owner authority, a short desktop lease, explicit revocation and encrypted opaque receipts. Only the three read actions are eligible here. Closed path validation precedes any filesystem access.

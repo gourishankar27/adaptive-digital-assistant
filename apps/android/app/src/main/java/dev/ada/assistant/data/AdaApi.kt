@@ -156,6 +156,16 @@ interface AdaApi {
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun reviewPromise(c:ConnectionCredential,id:UUID, source:UUID):ApiResult<PromiseCard> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun stationGrant(c:ConnectionCredential,id:UUID):ApiResult<StationGrant> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun stopStation(c:ConnectionCredential,id:UUID, b:StopStation):ApiResult<StationGrant> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun submitStation(c:ConnectionCredential,id:UUID, b:StationRequest):ApiResult<StationResult> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun stationResult(c:ConnectionCredential,id:UUID, op:UUID):ApiResult<StationResult> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun dismissStation(c:ConnectionCredential,id:UUID, op:UUID):ApiResult<StationResult> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =
@@ -374,6 +384,16 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         call(c,"scopes/$id/outreach/deliver",adaJson.encodeToString(b))
     override suspend fun reviewPromise(c:ConnectionCredential,id:UUID, source:UUID):ApiResult<PromiseCard> =
         call(c,"scopes/$id/outreach/promises/$source")
+    override suspend fun stationGrant(c:ConnectionCredential,id:UUID):ApiResult<StationGrant> =
+        call(c,"scopes/$id/station/grant")
+    override suspend fun stopStation(c:ConnectionCredential,id:UUID, b:StopStation):ApiResult<StationGrant> =
+        call(c,"scopes/$id/station/revoke",adaJson.encodeToString(b))
+    override suspend fun submitStation(c:ConnectionCredential,id:UUID, b:StationRequest):ApiResult<StationResult> =
+        call(c,"scopes/$id/station/request",adaJson.encodeToString(b))
+    override suspend fun stationResult(c:ConnectionCredential,id:UUID, op:UUID):ApiResult<StationResult> =
+        call(c,"scopes/$id/station/operations/$op")
+    override suspend fun dismissStation(c:ConnectionCredential,id:UUID, op:UUID):ApiResult<StationResult> =
+        call(c,"scopes/$id/station/operations/$op/dismiss","{}")
     override suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         call(c, "scopes/$id/journal/access",body?.let { adaJson.encodeToString(it) },put=body!=null)
     override suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =

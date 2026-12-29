@@ -72,7 +72,7 @@ class Https:
 
     def __call__(self, path, data, token):
         if not re.fullmatch(
-            r"(?:me|capabilities|auth/(?:login|refresh|logout)|conversations(?:/[a-f0-9-]{36}(?:/(?:messages|hands-free|events|expression))?)?|requests/[a-f0-9-]{36}|scopes/[a-f0-9-]{36}/(?:outreach/(?:mode|inbox|topic|promises/[a-f0-9-]{36})|connected/(?:accounts|calendar/(?:access|read|create-access|preview|confirm)|turns/[a-f0-9-]{36}/(?:answer|dismiss))|wake-lease|work(?:/[a-f0-9-]{36}(?:/preview)?)?|journal/(?:access|search|entries/[a-f0-9-]{36}|preview|confirm)))",
+            r"(?:me|capabilities|auth/(?:login|refresh|logout)|conversations(?:/[a-f0-9-]{36}(?:/(?:messages|hands-free|events|expression))?)?|requests/[a-f0-9-]{36}|scopes/[a-f0-9-]{36}/(?:station/(?:grant|revoke|next|answer|request|decision|operations/[a-f0-9-]{36}(?:/dismiss)?)|outreach/(?:mode|inbox|topic|promises/[a-f0-9-]{36})|connected/(?:accounts|calendar/(?:access|read|create-access|preview|confirm)|turns/[a-f0-9-]{36}/(?:answer|dismiss))|wake-lease|work(?:/[a-f0-9-]{36}(?:/preview)?)?|journal/(?:access|search|entries/[a-f0-9-]{36}|preview|confirm)))",
             path,
         ):
             raise ValueError("Unknown owner route")
@@ -87,7 +87,14 @@ class Https:
                 "GET"
                 if data is None
                 else "PUT"
-                if path.endswith(("/outreach/mode", "/calendar/access", "/calendar/create-access"))
+                if path.endswith(
+                    (
+                        "/station/grant",
+                        "/outreach/mode",
+                        "/calendar/access",
+                        "/calendar/create-access",
+                    )
+                )
                 else "POST",
                 "/v1/" + path,
                 None if data is None else json.dumps(data, ensure_ascii=False).encode(),

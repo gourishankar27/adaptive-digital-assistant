@@ -258,6 +258,18 @@ Expected — the last confirmed choice persists. A conflict stays quiet. At most
 
 Result ____________________
 
+### 19. Phase 42 · Windows actions
+
+Build to install — validation Android debug APK and matching Windows owner client in a disposable, non-elevated test session. Use [the folder procedure](../docs/WINDOWS-ACTIONS.md) with invented files.
+
+1. Enroll only Find and Summary. Read a small note from the phone, lock and reopen. Try a file outside the folder. Disconnect the helper and check the offline state.
+2. Revoke and re-enroll with the visible actions. On a private test display, open the fixed application once. Request a workspace and decline. Request it again and approve exactly once. Double tap, change the target, lock the desktop mid-preview and simulate a lost response in separate attempts.
+3. Inspect the result, revoke from the phone and try again. If using the local extension, compare an approved count with the same text on the desktop and disable the extension.
+
+Expected — no outside access, hidden content, unapproved launch or repeat effect. Text expires. A stale or lost operation is refused or reported as uncertain. Revocation stops new work.
+
+Result and build ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.

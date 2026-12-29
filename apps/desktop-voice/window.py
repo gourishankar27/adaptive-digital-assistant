@@ -95,6 +95,7 @@ class Window:
                 ("Work", self.work),
                 ("Journal", self.journal),
                 ("Temporary", self.temporary),
+                ("Desktop", self.station),
             ],
         )
         self.bar(
@@ -506,6 +507,16 @@ class Window:
 
                 threading.Thread(target=dismiss, daemon=True).start()
         self.state.set("Private view closed. Nothing added to chat.")
+
+    def station(self):
+        if self.busy or self.private or not self.selected() or not unlocked():
+            return
+        if self.client.caps.get("station_protocol") != "ada-station-v1":
+            self.state.set("Desktop actions are disabled.")
+            return
+        from station_window import StationPanel
+
+        StationPanel(self)
 
     def temporary(self):
         if self.busy or self.private or not self.selected() or not unlocked():

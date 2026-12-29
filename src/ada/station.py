@@ -81,6 +81,49 @@ class Status(WorkInput):
     expires_at: int
 
 
+class Pull(WorkInput):
+    grant_id: UUID
+    helper_id: UUID = Field(repr=False)
+    private_display: StrictBool
+
+
+class Task(WorkInput):
+    operation_id: UUID
+    action: Action
+    stage: Literal["read", "inspect", "apply"]
+    path: str | None = Field(default=None, repr=False)
+    query: str | None = Field(default=None, repr=False)
+    expires_at: int
+    version: str | None = None
+
+
+class Packet(WorkInput):
+    job: Task | None = None
+
+
+class Answer(Pull):
+    operation_id: UUID
+    stage: Literal["read", "inspect", "apply"]
+    outcome: Literal["completed", "failed", "unknown"]
+    lines: list[str] = Field(default_factory=list, max_length=12, repr=False)
+    partial: StrictBool = False
+    version: str | None = Field(default=None, pattern="^[0-9a-f]{64}$")
+
+    @model_validator(mode="after")
+    def safe(self):
+        if (
+            any(not line.isprintable() or not 0 < len(line) <= 400 for line in self.lines)
+            or sum(len(v.encode()) for v in self.lines) > 8192
+        ):
+            raise ValueError("Invalid station output")
+        return self
+
+
+class Report(Status):
+    lines: list[str] = Field(default_factory=list, repr=False)
+    partial: bool = False
+
+
 @dataclass(repr=False)
 class Job:
     source: Principal
@@ -89,6 +132,7 @@ class Job:
     state: str = "requested"
     lines: list[str] = field(default_factory=list)
     partial: bool = False
+    stage: str | None = None
 
 
 @dataclass(repr=False)
@@ -249,6 +293,101 @@ class Broker(PrivateSources):
             timer.start()
             return Status(scope_id=scope, operation_id=op, state=j.state, expires_at=j.expires)
 
+    def receipt(self, db, u, scope, p, op):
+        row = db.get(HistoryRecord, (u.id, str(op)))
+        if row and row.kind == "station_receipt" and row.scope_id == scope and not row.quarantined:
+            data = self.history.read(db, u, scope, row)
+            if data["session"] == fingerprint([scope, actor(p)]) and data["state"] not in {
+                "enrolled",
+                "revoked",
+            }:
+                return row, data
+        raise ServiceError(404, "station_missing")
+
+    def change(self, db, u, scope, j, state):
+        row, data = self.receipt(db, u, scope, j.source, j.request.operation_id)
+        if data["state"] in TERM:
+            deny("station_conflict")
+        self.history.replace(db, u, scope, row, data | dict(state=state))
+        j.state = state
+
+    def helper(self, s, p, b):
+        if not s or s.id != b.grant_id or s.helper != b.helper_id or actor(s.principal) != actor(p):
+            deny()
+        s.seen = self.clock()
+        s.private = b.private_display and s.private
+
+    def pull(self, owner, scope, p, b):
+        with self.gate(owner, scope, p) as (db, u, s):
+            self.helper(s, p, b)
+            for op, j in s.jobs.items():
+                if j.state != "requested":
+                    continue
+                try:
+                    self.scheduler._owner(db, owner, j.source)
+                except ServiceError:
+                    self.change(db, u, scope, j, "declined")
+                    continue
+                req = j.request
+                if req.action not in self.enabled() or req.action not in s.actions:
+                    self.change(db, u, scope, j, "declined")
+                    continue
+                j.stage = "read"
+                self.change(db, u, scope, j, "executing")
+                return Packet(
+                    job=Task(
+                        operation_id=op,
+                        stage=j.stage,
+                        action=req.action,
+                        path=req.path,
+                        query=req.query,
+                        expires_at=j.expires,
+                    )
+                )
+            return Packet()
+
+    def answer(self, owner, scope, p, b):
+        with self.gate(owner, scope, p) as (db, u, s):
+            self.helper(s, p, b)
+            j = s.jobs.get(b.operation_id)
+            if not j or j.state != "executing" or b.stage != j.stage:
+                deny("station_changed")
+            self.scheduler._owner(db, owner, j.source)
+            if j.request.action not in self.enabled():
+                deny()
+            if b.outcome == "completed":
+                j.lines, j.partial = b.lines, b.partial
+            self.change(db, u, scope, j, b.outcome)
+            return Status(
+                scope_id=scope, operation_id=b.operation_id, state=j.state, expires_at=j.expires
+            )
+
+    def status(self, owner, scope, p, op, dismiss=False):
+        with self.gate(owner, scope, p) as (db, u, s):
+            row, data = self.receipt(db, u, scope, p, op)
+            j = s.jobs.get(op) if s else None
+            lines, partial = [], False
+            state = data["state"]
+            if j is None and state not in TERM:
+                state = "unknown"
+                self.history.replace(db, u, scope, row, data | dict(state=state))
+            if j:
+                if dismiss and state not in TERM:
+                    state = "unknown" if state == "executing" else "declined"
+                    self.change(db, u, scope, j, state)
+                if state in TERM:
+                    if not dismiss and state == "completed":
+                        lines, partial = j.lines, j.partial
+                    s.jobs.pop(op, None)
+            return Report(
+                scope_id=scope,
+                operation_id=op,
+                state=state,
+                expires_at=data["expires"],
+                lines=lines,
+                partial=partial,
+            )
+
 
 def station_router(service, current_user, errors):
     r = APIRouter(
@@ -278,5 +417,31 @@ def station_router(service, current_user, errors):
         scope_id: UUID, request: Request, body: Direct, owner: str = Depends(current_user)
     ):
         return service.submit(owner, str(scope_id), request.scope["ada.principal"], body)
+
+    @r.post("/next", response_model=Packet)
+    def station_next(
+        scope_id: UUID, request: Request, body: Pull, owner: str = Depends(current_user)
+    ):
+        return service.pull(owner, str(scope_id), request.scope["ada.principal"], body)
+
+    @r.post("/answer", response_model=Status)
+    def station_answer(
+        scope_id: UUID, request: Request, body: Answer, owner: str = Depends(current_user)
+    ):
+        return service.answer(owner, str(scope_id), request.scope["ada.principal"], body)
+
+    @r.get("/operations/{operation_id}", response_model=Report)
+    def station_result(
+        scope_id: UUID, operation_id: UUID, request: Request, owner: str = Depends(current_user)
+    ):
+        return service.status(owner, str(scope_id), request.scope["ada.principal"], operation_id)
+
+    @r.post("/operations/{operation_id}/dismiss", response_model=Report)
+    def station_cancel(
+        scope_id: UUID, operation_id: UUID, request: Request, owner: str = Depends(current_user)
+    ):
+        return service.status(
+            owner, str(scope_id), request.scope["ada.principal"], operation_id, True
+        )
 
     return r

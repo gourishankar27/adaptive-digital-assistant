@@ -38,7 +38,11 @@ def create(h):
     def transport(path, data, token):
         calls.append(path)
         response = h["client"].request(
-            "GET" if data is None else "PUT" if path.endswith("/mode") else "POST",
+            "GET"
+            if data is None
+            else "PUT"
+            if path.endswith(("/mode", "/station/grant"))
+            else "POST",
             "/v1/" + path,
             headers={"Authorization": "Bearer " + token} if token else {},
             json=data if data is not None else None,

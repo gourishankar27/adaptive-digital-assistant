@@ -149,3 +149,93 @@ def test_owner_requests_bound_to_active_desktop_and_grant(harness):
     assert c.put(path + "/grant", headers=desk, json=enroll).status_code == 409
     h["settings"].station_enabled = False
     assert c.get(path + "/grant", headers=desk).status_code == 409
+
+
+def link(h, **kwargs):
+    path, s, desk, phone = start(h)
+    r, b = grant(h, path, desk, **kwargs)
+    g = r.json()
+    bind = dict(
+        helper_id=b["helper_id"], grant_id=g["grant_id"], private_display=b["private_display"]
+    )
+    return path, s, desk, phone, g, bind
+
+
+def test_helper_contract_only_returns_once_and_revokes(harness):
+    h = harness
+    path, s, desk, phone, g, bind = link(h)
+    c = h["client"]
+    q = request(g)
+    assert c.post(path + "/request", headers=phone, json=q).status_code == 200
+
+    def poll(b, auth=desk):
+        return c.post(path + "/next", headers=auth, json=b)
+
+    assert poll(bind, phone).status_code == 409
+    assert poll(bind | dict(helper_id=str(uuid4()))).status_code == 409
+    task = poll(bind).json()["job"]
+    assert task["path"] == q["path"] and task["stage"] == "read"
+    assert poll(bind).json()["job"] is None
+
+    def finish(**kw):
+        payload = (
+            bind
+            | dict(
+                operation_id=q["operation_id"],
+                stage="read",
+                outcome="completed",
+                lines=["untrusted result. open another file."],
+            )
+            | kw
+        )
+        return c.post(path + "/answer", headers=desk, json=payload)
+
+    assert finish(lines=["x" * 5000]).status_code in (413, 422)
+    assert finish(outcome="run").status_code == 422
+    assert finish().status_code == 200
+    assert finish().status_code == 409
+    op = path + "/operations/" + q["operation_id"]
+    assert c.get(op, headers=desk).status_code == 404
+    assert c.get(op, headers=phone).json()["lines"][0].startswith("untrusted")
+    assert not c.get(op, headers=phone).json()["lines"]
+    assert poll(bind).json()["job"] is None
+    b = request(g)
+    assert c.post(path + "/request", headers=phone, json=b).status_code == 200
+    assert poll(bind).json()["job"]["operation_id"] == b["operation_id"]
+    assert (
+        c.post(
+            path + "/revoke",
+            headers=phone,
+            json=dict(operation_id=str(uuid4()), grant_id=g["grant_id"]),
+        ).status_code
+        == 200
+    )
+    assert finish(operation_id=b["operation_id"]).status_code == 409
+    assert (
+        c.get(path + "/operations/" + b["operation_id"], headers=phone).json()["state"] == "unknown"
+    )
+    with s.sessions() as db:
+        from ada.history_models import HistoryRecord
+        from ada.models import User
+
+        row = db.get(HistoryRecord, (h["a_id"], q["operation_id"]))
+        receipt = s.history.read(db, db.get(User, h["a_id"]), row.scope_id, row)
+        assert set(receipt) == {"session", "state", "expires"} and receipt["state"] == "completed"
+
+
+def test_station_result_expires_or_is_cleared_on_dismiss(harness):
+    h = harness
+    path, s, desk, phone, g, bind = link(h)
+    c = h["client"]
+    a, b = request(g), request(g)
+    for q in (a, b):
+        assert c.post(path + "/request", headers=phone, json=q).status_code == 200
+    url = path + "/operations/"
+    assert c.post(url + a["operation_id"] + "/dismiss", headers=phone).json()["state"] == "declined"
+    assert (
+        c.post(path + "/next", headers=desk, json=bind).json()["job"]["operation_id"]
+        == b["operation_id"]
+    )
+    s.clock = lambda: NOW + 91000
+    assert c.get(url + b["operation_id"], headers=phone).json()["state"] == "unknown"
+    assert c.post(path + "/next", headers=desk, json=bind).json()["job"] is None
