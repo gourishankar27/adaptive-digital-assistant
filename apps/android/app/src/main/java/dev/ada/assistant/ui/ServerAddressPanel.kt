@@ -56,7 +56,7 @@ fun ServerAddressPanel(server: String, change: (String) -> Unit, enabled: Boolea
                 modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Use ${profile.label}: ${profile.origin}") }
             AdaTextButton(onClick = { remove = profile }, enabled = enabled) { Text("Remove ${profile.label}") }
         }
-        OutlinedTextField(label, { label = it }, label = { Text("Server name") }, singleLine = true, enabled = enabled, modifier = Modifier.fillMaxWidth())
+        AdaField(label, { label = it }, label = { Text("Server name") }, singleLine = true, enabled = enabled, modifier = Modifier.fillMaxWidth())
         AdaTextButton(onClick = {
             val profile = ServerProfile.parse(label, server)
             if (profile == null) { feedbackError = true; feedback = "Use a short name and an HTTPS origin without credentials, path, query or fragment." }
@@ -86,7 +86,7 @@ fun ServerAddressPanel(server: String, change: (String) -> Unit, enabled: Boolea
                 }
             }
         }, enabled = enabled && server.isNotBlank() && !checking) { Text(if (checking) "Checking server…" else "Check server without signing in") }
-        OutlinedTextField(importedText, { importedText = it; imported = null }, label = { Text("Server address import (JSON)") },
+        AdaField(importedText, { importedText = it; imported = null }, label = { Text("Server address import (JSON)") },
             enabled = enabled, modifier = Modifier.fillMaxWidth())
         AdaTextButton(onClick = {
             imported = ServerProfiles.decodeImport(importedText)

@@ -113,7 +113,7 @@ class LaptopSpeechController(api:AdaApi,scope:CoroutineScope,expired:()->Unit):
                 }
                 if(result!=null) {
                     var draft by remember(result.transcript_id){mutableStateOf(result.text)}
-                    OutlinedTextField(draft,{ draft=it },label={Text("Check transcription")})
+                    AdaField(draft,{ draft=it },label={Text("Check transcription")})
                     Text("Only the approved text goes to the composer. It will be saved as a text draft. Press Send separately.")
                     AdaButton({if(vm.approveDictation(id,result,draft)) close()},enabled=draft.isNotBlank() && draft.codePointCount(0,draft.length)<=4000){Text("Approve text for draft")}
                 }

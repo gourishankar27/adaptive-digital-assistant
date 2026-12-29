@@ -66,7 +66,7 @@ class SelectionController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
             }
             AdaButton({ctrl.clear()}){Text("Stop and clear")}
             if(code==null){
-                OutlinedTextField(draft,{draft=it;problem=false},label={Text("Review up to 120 lines and 4096 characters")},
+                AdaField(draft,{draft=it;problem=false},label={Text("Review up to 120 lines and 4096 characters")},
                     keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password))
                 if(problem)Text("Select a smaller, non-sensitive excerpt.")
                 AdaButton({code=selectedCode(draft,s.start);problem=code==null;draft="";step=0}){Text("Pin this selection")}

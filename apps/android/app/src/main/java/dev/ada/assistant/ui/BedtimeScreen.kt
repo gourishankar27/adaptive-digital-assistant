@@ -77,7 +77,7 @@ class BedtimeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
             listOf("reflect" to "Reflect","listen" to "Just listen","quiet" to "Good night only").forEach{(value,label)->
                 AdaTextButton({style=value},enabled=!s.busy){Text(if(style==value)"Selected · $label" else label)}
             }
-            if(style!="quiet")OutlinedTextField(report,{report=it.take(1000)},enabled=!s.busy,label={Text("Today in my words · optional")})
+            if(style!="quiet")AdaField(report,{report=it.take(1000)},enabled=!s.busy,label={Text("Today in my words · optional")})
             if(style=="reflect"){
                 if(s.offset==0 || s.more)AdaTextButton({goal=null;ctrl.goals()},enabled=!s.busy){Text("Choose a goal · load page")}
                 s.goals.forEach{g->AdaToggle(goal==g.id,g.fields.description,{goal=if(it)g.id else null},enabled=!s.busy)}

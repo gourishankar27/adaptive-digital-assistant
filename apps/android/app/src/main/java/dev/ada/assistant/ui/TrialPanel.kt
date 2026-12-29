@@ -21,7 +21,7 @@ import java.time.LocalDate
         today.plusDays(6).toString(),today.plusDays(7).toString())}
     Text("Use the time zone above. Enter dates as YYYY-MM-DD. No goals or settings will change.")
     fields.forEachIndexed{i,label->
-        OutlinedTextField(data[i],{data[i]=it.take(if(i<4)120 else 10)},label={Text(label)})
+        AdaField(data[i],{data[i]=it.take(if(i<4)120 else 10)},label={Text(label)})
     }
     AdaTextButton({ctrl.prepareTrial(plan=Routine(data[0],zone,data[4],data[5],data[6],data[1],data[2],data[3],data[7]))},
         enabled=data.none{it.isBlank()}){Text("Review experiment")}
@@ -35,7 +35,7 @@ import java.time.LocalDate
     if(item.stopped)Text("Stopped")
     else{
         var day by remember(item.record_id){mutableStateOf(LocalDate.now().toString())}
-        OutlinedTextField(day,{day=it.take(10)},label={Text("Log or correct this day")})
+        AdaField(day,{day=it.take(10)},label={Text("Log or correct this day")})
         listOf("met","missed","unchanged","worse").forEach{result->
             AdaTextButton({ctrl.prepareTrial(item=item,day=day,outcome=result)}){Text("Review · "+result)}
         }
@@ -55,7 +55,7 @@ import java.time.LocalDate
     var minutes by remember{mutableStateOf("420")}
     var weekends by remember{mutableStateOf(false)}
     Text("Uses only reviewed feeling ratings and sleep on the dates above. Choose a comparison threshold in minutes.")
-    OutlinedTextField(minutes,{minutes=it.filter(Char::isDigit).take(4)},label={Text("Recorded interval length")})
+    AdaField(minutes,{minutes=it.filter(Char::isDigit).take(4)},label={Text("Recorded interval length")})
     AdaToggle(weekends,"Compare weekends instead of weekdays",{weekends=it})
     val b=DayPattern(q.start,q.end,q.timezone,if(weekends)"weekends" else "weekdays",minutes.toIntOrNull()?:0)
     AdaTextButton({ctrl.compare(b)},enabled=!s.busy && b.minutes in 1..1440){Text("Compare sleep and ratings")}

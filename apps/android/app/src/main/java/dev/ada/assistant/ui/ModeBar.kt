@@ -1,12 +1,17 @@
 package dev.ada.assistant.ui
 
 import android.os.SystemClock
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.Lifecycle
@@ -118,11 +123,13 @@ private fun minutes(s:String)=runCatching {
 }.getOrNull()
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable fun ModeBar(controller:ModeController,area:UUID?,owner:AccountSummary,notifications:Boolean,contextEnabled:Boolean,canFocus:Boolean,idle:Boolean) {
+@Composable fun ModeBar(controller:ModeController,area:UUID?,owner:AccountSummary,notifications:Boolean,contextEnabled:Boolean,canFocus:Boolean,idle:Boolean,showStatus:Boolean=true) {
     val panel by controller.state.collectAsStateWithLifecycle()
     val life=LocalLifecycleOwner.current.lifecycle
     val m=panel.mode
     var dialog by remember(area){mutableStateOf(false)}
+    val panels=LocalAdaPanelRequests.current
+    LaunchedEffect(panels.target){ if(panels.target==AdaPanelTarget.Modes){dialog=area!=null;panels.target=null} }
     var tick by remember{mutableLongStateOf(0)}
     var privateUntil by remember(area,m?.revision){ mutableLongStateOf(0L) }
     val declared=tick<privateUntil && !panel.conflict && panel.pending==null
@@ -151,22 +158,25 @@ private fun minutes(s:String)=runCatching {
     }
     val prompt=if(places!=null && m!=null && !panel.conflict && panel.pending==null)places.prompt(m) else null
     val inboxStatus=(if(prompt!=null)" · private inbox" else "")+(if((m?.focus_until?:0)>0)" · focus" else "")
-    AdaTextButton({dialog=true},Modifier.fillMaxWidth()) { Text(status+inboxStatus+if(declared)" · private window" else "") }
+    if(showStatus) Row(Modifier.fillMaxWidth().heightIn(min=AdaSpacing.touch).testTag("mode-status").clickable(enabled=area!=null,role=Role.Button){dialog=true}
+        .padding(horizontal=AdaSpacing.medium),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+        AdaStatusPill(if(m==null || panel.conflict)"Quiet" else m.effective.replaceFirstChar { it.uppercase() },
+            if(panel.conflict)AdaTone.Caution else if(m!=null && panel.canSpeak(tick))AdaTone.Success else AdaTone.Accent)
+        Text(status+inboxStatus+if(declared)" · private window" else "",Modifier.weight(1f),style=MaterialTheme.typography.labelMedium,
+            color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant){ AdaIconGlyph(AdaIcon.Expand,Modifier.size(18.dp)) }
+    }
     if(dialog && area!=null) Dialog(onDismissRequest={dialog=false}){
-        Surface(shape=MaterialTheme.shapes.large){
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)){
-                Text("Mode and outreach",style=MaterialTheme.typography.titleLarge)
-                Text(status)
+        AdaGlassSurface{
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(AdaSpacing.medium),verticalArrangement=Arrangement.spacedBy(12.dp)){
+                AdaFeatureHeader("Mode and outreach","Decide when ADA may speak first.",AdaIcon.Options)
+                AdaCallout(status)
                 if(panel.conflict) Text("Your change was not confirmed. Check the server choice and select again.")
                 if(panel.conflict || m==null) AdaTextButton({controller.sync(area,manual=true)}){Text("Check server choice")}
                 else {
                     val ready=panel.pending==null
                     fun change(e:ModeEdit){controller.sync(area,edit=e)}
-                    FlowRow{knownModes.forEach { choice ->
-                        AdaTextButton({ change(m.change(choice)) }, enabled=ready){
-                            Text(choice.replaceFirstChar{it.uppercase()}+if(m.selected==choice)" ✓" else "")
-                        }
-                    }}
+                    AdaOptions(knownModes.map { it to it.replaceFirstChar{c->c.uppercase()} },m.selected,ready,"Mode"){ choice -> change(m.change(choice)) }
                     if(canFocus || m.focus_until>0){
                         if(m.focus_until>0){
                             Text("Holding ADA outreach until "+java.time.Instant.ofEpochMilli(m.focus_until))
@@ -189,8 +199,8 @@ private fun minutes(s:String)=runCatching {
                         PlaceControls(places)
                     }
                     m.cause?.let {Text("Paused · "+it)}
-                    Text("Home needs a private space and safe route. Windows stays quiet. Owner requests work in every mode.")
-                    AdaTextButton({change(m.change(enabled=true,paused=m.enabled && !m.paused))},enabled=ready){
+                    AdaHint("Home needs a private space and safe route. Windows stays quiet. Owner requests work in every mode.")
+                    AdaButton({change(m.change(enabled=true,paused=m.enabled && !m.paused))},Modifier.fillMaxWidth(),enabled=ready){
                         Text(if(m.enabled && !m.paused)"Pause outreach" else "Resume outreach")
                     }
                     AdaTextButton({change(m.change(speech=!m.speech))},enabled=ready){
@@ -210,7 +220,7 @@ private fun minutes(s:String)=runCatching {
                         }
                         QuietOptions(m,owner)
                     } else Text("System notices are off. Use the inbox.")
-                    AdaTextButton({controller.inbox(m)} ,enabled=ready){Text("Check outreach inbox")}
+                    AdaOutlinedButton({controller.inbox(m)} ,Modifier.fillMaxWidth(),enabled=ready){Text("Check outreach inbox")}
                     panel.inbox?.takeIf{it.valid(m)}?.let { page ->
                         val waiting=page.items.count{it.expires_at>System.currentTimeMillis() && it.state=="waiting"}
                         Text((if(m.focus_until>0)"Focus queue" else "Current inbox")+" · $waiting waiting in this view")
@@ -220,25 +230,24 @@ private fun minutes(s:String)=runCatching {
                         }
                         Text("Open Reminders for scheduled details. Topic choices apply across devices.")
                         var selected by remember {mutableStateOf("goal")}
-                        FlowRow { topics.forEach{topic ->
-                            AdaTextButton({selected=topic}){Text(topic+if(selected==topic)" ✓" else "")}
-                        }}
+                        AdaOptions(topics.map { it to it.replaceFirstChar{c->c.uppercase()} },selected,label="Topic"){selected=it}
                         Text(selected+" · "+when(page.holds[selected]){ null->"Available";-1L->"Stopped";else->"Deferred" })
-                        FlowRow{
+                        AdaActions{
                             AdaTextButton({controller.topic(m,selected,"today")}){Text("Not today")}
                             AdaTextButton({controller.topic(m,selected,"stop")}){Text("Stop topic")}
                             AdaTextButton({controller.topic(m,selected,"resume")}){Text("Resume topic")}
                         }
                     }
+                    AdaSettingsHeading("Quiet hours")
                     key(m.revision){
                         var zone by remember { mutableStateOf(m.zone) }
                         var first by remember { mutableStateOf(clockText(m.quiet_start)) }
                         var end by remember { mutableStateOf(clockText(m.quiet_end)) }
-                        OutlinedTextField(zone,{zone=it},label={Text("IANA time zone")},singleLine=true)
+                        AdaField(zone,{zone=it},label={Text("IANA time zone")},singleLine=true)
                         AdaTextButton({zone=java.time.ZoneId.systemDefault().id}){Text("Use this device’s zone")}
-                        OutlinedTextField(first,{first=it},label={Text("Quiet from HH:mm")},singleLine=true)
-                        OutlinedTextField(end,{end=it},label={Text("Until HH:mm")},singleLine=true)
-                        AdaTextButton({change(m.change(zone=zone,start=minutes(first)!!,end=minutes(end)!!))},
+                        AdaField(first,{first=it},label={Text("Quiet from HH:mm")},singleLine=true)
+                        AdaField(end,{end=it},label={Text("Until HH:mm")},singleLine=true)
+                        AdaOutlinedButton({change(m.change(zone=zone,start=minutes(first)!!,end=minutes(end)!!))},
                             enabled=ready && minutes(first)!=null && minutes(end)!=null && zone.isNotBlank()){
                             Text("Save quiet hours")
                         }

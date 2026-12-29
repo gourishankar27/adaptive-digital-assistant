@@ -41,7 +41,7 @@ import java.util.UUID
             AdaSettingsGroup("Choose a personal or project scope", "work-scopes") {
                 s.scopes.forEach { row -> AdaChoice(s.scope==row.id,"${row.name} · ${row.kind}",{ controller.selectScope(row.id) },Modifier.testTag("work-scope-${row.id}")) }
                 Text("Up to 100 owned scopes are shown.")
-                OutlinedTextField(project,{ project=it },label={ Text("New project name") },modifier=Modifier.fillMaxWidth().testTag("work-project-name"))
+                AdaField(project,{ project=it },label={ Text("New project name") },modifier=Modifier.fillMaxWidth().testTag("work-project-name"))
                 AdaButton({ controller.project(project); project="" },enabled=project.isNotBlank() && project.length<=120 && !s.busy,modifier=Modifier.testTag("work-project-create")) { Text("Create project") }
             }
             if (s.scope!=null) FlowRow {
@@ -61,15 +61,15 @@ import java.util.UUID
                 val f=draft.body.fields
                 AdaSectionHeading(if (draft.body.expected_revision==0) "Review new ${f.kind}" else "Revise ${f.kind}")
                 Text("Scope: ${s.scopes.firstOrNull { it.id==draft.scope }?.name ?: "Selected chat scope"}. Revision: ${draft.body.expected_revision}. Nothing is saved by editing.")
-                OutlinedTextField(f.description,{ controller.fields(f.copy(description=it)) },label={ Text("Next action or goal") },modifier=Modifier.fillMaxWidth().testTag("work-description"))
+                AdaField(f.description,{ controller.fields(f.copy(description=it)) },label={ Text("Next action or goal") },modifier=Modifier.fillMaxWidth().testTag("work-description"))
                 FlowRow { listOf("planned","done","deferred","unknown","dismissed").forEach { value -> AdaChoiceChip(f.status==value,value,{ controller.fields(f.copy(status=value)) }) } }
                 if (f.kind=="task") {
                     Text("Optional parent goal (goals on this page)")
                     AdaChoice(f.goal_id==null,"No parent goal",{ controller.fields(f.copy(goal_id=null)) })
                     s.items.filter { it.fields.kind=="goal" && it.fields.status!="dismissed" }.forEach { g -> AdaChoice(f.goal_id==g.id,g.fields.description,{ controller.fields(f.copy(goal_id=g.id)) }) }
                 }
-                OutlinedTextField(f.due_local.orEmpty(),{ controller.fields(f.copy(due_local=it.ifBlank { null })) },label={ Text("Optional due time: YYYY-MM-DDTHH:mm") },modifier=Modifier.fillMaxWidth().testTag("work-due"))
-                OutlinedTextField(f.timezone.orEmpty(),{ controller.fields(f.copy(timezone=it.ifBlank { null })) },label={ Text("Due timezone (IANA), or leave both blank") },modifier=Modifier.fillMaxWidth().testTag("work-timezone"))
+                AdaField(f.due_local.orEmpty(),{ controller.fields(f.copy(due_local=it.ifBlank { null })) },label={ Text("Optional due time: YYYY-MM-DDTHH:mm") },modifier=Modifier.fillMaxWidth().testTag("work-due"))
+                AdaField(f.timezone.orEmpty(),{ controller.fields(f.copy(timezone=it.ifBlank { null })) },label={ Text("Due timezone (IANA), or leave both blank") },modifier=Modifier.fillMaxWidth().testTag("work-timezone"))
                 FlowRow { listOf("reject","first","second").forEach { value -> AdaChoiceChip(f.fold==value,"Repeated time: $value",{ controller.fields(f.copy(fold=value)) }) } }
                 if (f.pins.isNotEmpty()) Text("${f.pins.size} exact original source link(s). Generated/imported material does not establish a fact or agreed commitment.")
                 AdaToggle(draft.body.reminder_choice=="review_after_save","Review a reminder after Save (separate confirmation)",{ controller.reminderChoice(if(it) "review_after_save" else "none") })
@@ -118,9 +118,9 @@ import java.util.UUID
         reminder?.let { row -> item { AdaSettingsGroup("Reminder preview for selected task", "work-reminder-editor") {
             Text(row.fields.description)
             Text("Uses separate Reminders consent. Only explicit confirmation schedules foreground-inbox delivery; no push/email/calendar action.")
-            OutlinedTextField(timezone,{ timezone=it },label={ Text("Reminder IANA timezone") },modifier=Modifier.fillMaxWidth())
-            OutlinedTextField(reminderTime,{ reminderTime=it },label={ Text("Start YYYY-MM-DDTHH:mm") },modifier=Modifier.fillMaxWidth())
-            OutlinedTextField(reminderExpiry,{ reminderExpiry=it },label={ Text("Expiry ISO instant with offset") },modifier=Modifier.fillMaxWidth())
+            AdaField(timezone,{ timezone=it },label={ Text("Reminder IANA timezone") },modifier=Modifier.fillMaxWidth())
+            AdaField(reminderTime,{ reminderTime=it },label={ Text("Start YYYY-MM-DDTHH:mm") },modifier=Modifier.fillMaxWidth())
+            AdaField(reminderExpiry,{ reminderExpiry=it },label={ Text("Expiry ISO instant with offset") },modifier=Modifier.fillMaxWidth())
             FlowRow { listOf("reject","first","second").forEach { value -> AdaChoiceChip(reminderFold==value,"Repeated time: $value",{ reminderFold=value }) } }
             AdaButton({ controller.reminder(row,ScheduleDefinitionDto(text=row.fields.description,timezone=timezone,start_local=reminderTime,expires_at=reminderExpiry,fold=reminderFold,allowed_start=0,allowed_end=1440)) },enabled=!s.busy) { Text("Preview reminder time") }
             AdaTextButton({ reminder=null }) { Text("Close reminder editor") }
@@ -134,8 +134,8 @@ import java.util.UUID
         } } }
         item { AdaSettingsGroup("Balanced project/day brief", "work-brief-editor") {
             Text("${s.selected.size} selected items across ${s.selected.values.toSet().size} scopes; maximum 30 items/4 scopes. Select items across personal and project scopes above.")
-            OutlinedTextField(day,{ day=it },label={ Text("Day YYYY-MM-DD") },modifier=Modifier.fillMaxWidth())
-            OutlinedTextField(timezone,{ timezone=it },label={ Text("Day timezone (IANA)") },modifier=Modifier.fillMaxWidth())
+            AdaField(day,{ day=it },label={ Text("Day YYYY-MM-DD") },modifier=Modifier.fillMaxWidth())
+            AdaField(timezone,{ timezone=it },label={ Text("Day timezone (IANA)") },modifier=Modifier.fillMaxWidth())
             AdaButton({ controller.brief(day,timezone) },enabled=!s.busy && s.selected.isNotEmpty(),modifier=Modifier.testTag("work-create-brief")) { Text("Generate selected-work brief") }
             AdaTextButton(openReminders) { Text("Reminders & inbox") }; AdaTextButton(openCuriosity) { Text("Questions consent & inbox") }
         } }

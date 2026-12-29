@@ -25,8 +25,8 @@ fun AgentScreen(controller: AgentController, conversation: ConversationDto?, acc
         if (s.busy) { AdaLoading("Checking the tool session"); Text("Checking the tool session…") }
         val p = s.journal
         if (p == null) {
-            OutlinedTextField(s.task, controller::task, Modifier.fillMaxWidth().testTag("agent-task"), label = { Text("Task") }, enabled = s.enabled && !s.busy)
-            OutlinedTextField(s.asOf, controller::asOf, Modifier.fillMaxWidth(), label = { Text("As of (optional ISO time)") }, enabled = s.enabled && !s.busy)
+            AdaField(s.task, controller::task, Modifier.fillMaxWidth().testTag("agent-task"), label = { Text("Task") }, enabled = s.enabled && !s.busy)
+            AdaField(s.asOf, controller::asOf, Modifier.fillMaxWidth(), label = { Text("As of (optional ISO time)") }, enabled = s.enabled && !s.busy)
             selectedAgentTools.forEach { name -> AdaToggle(name in s.tools, toolLabel(name), { controller.toggleTool(name) }, enabled = s.enabled && !s.busy) }
             Text(conversation?.let { "Scope: ${scopeName ?: "Saved conversation scope"}" } ?: "Open a conversation first")
             AdaButton({ conversation?.let(controller::start) }, enabled = s.enabled && !s.busy && conversation?.prompt_version in setOf("ada-baseline-v3", "ada-baseline-v4"), modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("agent-start")) { Text("Request tool session") }

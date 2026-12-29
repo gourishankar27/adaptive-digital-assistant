@@ -91,7 +91,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
                 Text("Choose a style to start a conversation. Opening creates no user message.")
                 profiles.forEach { p -> AdaOutlinedButton({ controller.open(q, p.id) }, modifier = Modifier.testTag("curiosity-open")) { Text("Open with ${p.name}") } }
             } else if (!answerPending && !answerCompleted) {
-                OutlinedTextField(answer, { answer = it }, label = { Text("Your answer (ordinary chat, no automatic memory)") }, modifier = Modifier.fillMaxWidth().testTag("curiosity-answer-text"))
+                AdaField(answer, { answer = it }, label = { Text("Your answer (ordinary chat, no automatic memory)") }, modifier = Modifier.fillMaxWidth().testTag("curiosity-answer-text"))
                 AdaButton({ controller.answer(q, answer) }, enabled = answer.isNotBlank(), modifier = Modifier.testTag("curiosity-answer")) { Text("Send my answer") }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(AdaSpacing.small)) { AdaTextButton({ controller.action(q, "skip") }) { Text("Skip") }; AdaTextButton({ controller.action(q, "not_now") }) { Text("Not now (one hour)") } }

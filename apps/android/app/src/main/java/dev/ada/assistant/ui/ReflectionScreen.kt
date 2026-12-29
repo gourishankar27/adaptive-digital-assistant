@@ -99,7 +99,7 @@ import java.util.UUID
         if (key != "summary" || policy.summary_generation) AdaToggle(key in draft.job_kinds, label, { checked -> draft = draft.copy(job_kinds = if (checked) draft.job_kinds + key else draft.job_kinds - key) })
     }
     if (!policy.summary_generation) Text("Model summary generation is disabled until this provider passes cancellation and usefulness verification.")
-    OutlinedTextField(draft.timezone, { draft = draft.copy(timezone = it) }, label = { Text("IANA timezone (e.g. America/Phoenix)") }, modifier = Modifier.fillMaxWidth())
+    AdaField(draft.timezone, { draft = draft.copy(timezone = it) }, label = { Text("IANA timezone (e.g. America/Phoenix)") }, modifier = Modifier.fillMaxWidth())
     AdaSettingsGroup("Question topic", "reflection-topic") { listOf("interests", "work", "routines", "relationships", "reflection").forEach { topic -> AdaChoice(draft.question_topic == topic, topic.replaceFirstChar { it.uppercase() }, { draft = draft.copy(question_topic = topic) }) } }
     ReflectionNumber("Lookback days (1–30)", draft.lookback_days, validity) { draft = draft.copy(lookback_days = it) }
     ReflectionNumber("Allowed start minute (0–1439)", draft.allowed_start, validity) { draft = draft.copy(allowed_start = it) }
@@ -119,5 +119,5 @@ import java.util.UUID
 }
 @Composable private fun ReflectionNumber(label: String, value: Int, validity: (String, Boolean) -> Unit, change: (Int) -> Unit) {
     var text by remember(value) { mutableStateOf(value.toString()) }
-    OutlinedTextField(text, { text = it; val parsed = it.toIntOrNull(); validity(label, parsed != null); parsed?.let(change) }, label = { Text(label) }, modifier = Modifier.fillMaxWidth(), singleLine = true, isError = text.toIntOrNull() == null)
+    AdaField(text, { text = it; val parsed = it.toIntOrNull(); validity(label, parsed != null); parsed?.let(change) }, label = { Text(label) }, modifier = Modifier.fillMaxWidth(), singleLine = true, isError = text.toIntOrNull() == null)
 }

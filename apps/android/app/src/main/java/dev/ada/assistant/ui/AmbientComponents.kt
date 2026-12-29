@@ -15,7 +15,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -60,9 +66,13 @@ fun AdaBackground(modifier: Modifier = Modifier, quiet: Boolean = false, content
     val colors = MaterialTheme.colorScheme
     val visuals = LocalAdaVisuals.current
     Box(modifier.fillMaxSize().background(colors.background).drawBehind {
-        val strength = if (quiet) .045f else .10f
-        drawRect(Brush.radialGradient(listOf(colors.primary.copy(alpha = strength), Color.Transparent), center = Offset(size.width * .1f, 0f), radius = size.maxDimension * .8f))
-        if (!quiet) drawRect(Brush.radialGradient(listOf(visuals.listening.copy(alpha = .035f), Color.Transparent), center = Offset(size.width, size.height * .55f), radius = size.maxDimension * .65f))
+        val base = (if (visuals.dark) .20f else .13f) * if (quiet) .8f else 1.35f
+        fun light(color: Color, x: Float, y: Float, reach: Float, strength: Float) =
+            drawRect(Brush.radialGradient(listOf(color.copy(alpha = strength), color.copy(alpha = strength * .35f), Color.Transparent),
+                center = Offset(size.width * x, size.height * y), radius = size.maxDimension * reach))
+        light(visuals.aurora[0], .05f, -.02f, .55f, base)
+        light(visuals.aurora[1], 1.05f, .10f, .42f, base * .7f)
+        light(visuals.aurora[2], .95f, 1.02f, .45f, base * .42f)
     }, content = content)
 }
 
@@ -79,8 +89,11 @@ fun AdaAppFrame(content: @Composable () -> Unit) {
 @Composable
 fun AdaGlassSurface(modifier: Modifier = Modifier, boundary: Boolean = false, content: @Composable () -> Unit) {
     val visuals = LocalAdaVisuals.current
-    Surface(modifier, shape = MaterialTheme.shapes.large, color = visuals.glass,
-        contentColor = MaterialTheme.colorScheme.onSurface, border = BorderStroke(AdaLayout.border, if (boundary) MaterialTheme.colorScheme.outline else visuals.edge), content = content)
+    val shape = MaterialTheme.shapes.extraLarge
+    Surface(modifier.shadow(if (visuals.dark) 18.dp else 10.dp, shape, ambientColor = visuals.glow, spotColor = visuals.glow), shape = shape,
+        color = visuals.glass.compositeOver(MaterialTheme.colorScheme.background), contentColor = MaterialTheme.colorScheme.onSurface,
+        border = if (boundary) BorderStroke(AdaLayout.border, MaterialTheme.colorScheme.outline)
+            else BorderStroke(AdaLayout.border, Brush.verticalGradient(listOf(visuals.highlight, visuals.edge))), content = content)
 }
 
 @Composable
@@ -136,16 +149,28 @@ fun AdaPresence(state: AdaPresenceState, modifier: Modifier = Modifier, motion: 
         val bounds = coordinates.boundsInWindow()
         onScreen = bounds.width > 0 && bounds.height > 0 && bounds.bottom > 0 && bounds.top < view.height && bounds.right > 0 && bounds.left < view.width
     }.then(semantics).testTag("ada-presence-${state.name}")) {
-        val radius = size.minDimension * (.27f + breath * if (state == AdaPresenceState.Listening) .018f else .007f)
-        drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = if (reduced) .08f else .18f), Color.Transparent), radius = size.minDimension * .49f))
-        rotate(orbit + -24f) {
-            drawOval(accent.copy(alpha = .30f), topLeft = Offset(size.width * .09f, size.height * .34f), size = Size(size.width * .82f, size.height * .32f), style = Stroke(1.dp.toPx()))
+        val unit = size.minDimension
+        val radius = unit * (.27f + breath * if (state == AdaPresenceState.Listening) .018f else .009f)
+        val dim = if (reduced) .35f else 1f
+        val deep = visuals.gradient.first()
+        val magenta = if (state in setOf(AdaPresenceState.Listening, AdaPresenceState.Speaking)) accent else visuals.gradient.last()
+        // Halo, then the ring's far side, the sphere, and the ring's near side.
+        drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = .34f * dim), visuals.glow.copy(alpha = .14f * dim), Color.Transparent), radius = unit * .5f))
+        val ringSize = Size(unit * .86f, unit * .30f)
+        val ringTop = Offset(center.x - ringSize.width / 2, center.y - ringSize.height / 2)
+        val ring = Brush.linearGradient(listOf(visuals.listening.copy(alpha = .75f * dim), accent.copy(alpha = .55f * dim), magenta.copy(alpha = .2f * dim)))
+        rotate(orbit - 24f) { drawArc(ring, 180f, 180f, false, ringTop, ringSize, style = Stroke(1.25.dp.toPx(), cap = StrokeCap.Round)) }
+        drawCircle(Brush.linearGradient(listOf(accent, deep, magenta), start = center - Offset(radius, radius), end = center + Offset(radius, radius)), radius, alpha = if (reduced) .45f else 1f)
+        drawCircle(Brush.radialGradient(listOf(Color.Transparent, colors.background.copy(alpha = if (visuals.dark) .55f else .18f)), center = center - Offset(radius * .25f, radius * .3f), radius = radius * 1.55f), radius)
+        drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = .62f * dim), Color.Transparent), center = center - Offset(radius * .38f, radius * .46f), radius = radius * .62f), radius)
+        drawCircle(Brush.verticalGradient(listOf(Color.White.copy(alpha = .55f * dim), Color.Transparent, magenta.copy(alpha = .5f * dim)), startY = center.y - radius, endY = center.y + radius), radius, style = Stroke(1.dp.toPx()))
+        rotate(orbit - 24f) { drawArc(ring, 0f, 180f, false, ringTop, ringSize, style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round)) }
+        rotate(orbit - 24f) {
+            val angle = 22f * PI / 180
+            val moon = center + Offset((cos(angle) * ringSize.width / 2).toFloat(), (sin(angle) * ringSize.height / 2).toFloat())
+            drawCircle(Brush.radialGradient(listOf(visuals.listening.copy(alpha = .6f * dim), Color.Transparent), center = moon, radius = unit * .07f), unit * .07f, moon)
+            drawCircle(Color.White.copy(alpha = if (reduced) .4f else .95f), unit * .017f, moon)
         }
-        drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = .78f), colors.primary.copy(alpha = .42f), colors.surface), center = center - Offset(radius * .38f, radius * .44f), radius = radius * 1.8f), radius = radius)
-        drawCircle(accent.copy(alpha = .4f), radius, style = Stroke(.75.dp.toPx()))
-        drawArc(colors.onSurface.copy(alpha = .32f), 205f, 90f, false, topLeft = center - Offset(radius * .78f, radius * .78f), size = Size(radius * 1.56f, radius * 1.56f), style = Stroke(1.dp.toPx()))
-        val angle = (orbit + 22f) * PI / 180
-        drawCircle(visuals.listening.copy(alpha = if (reduced) .25f else .8f), radius = 2.dp.toPx(), center = center + Offset((cos(angle) * radius * 1.38f).toFloat(), (sin(angle) * radius * .62f).toFloat()))
     }
 }
 
@@ -153,8 +178,8 @@ fun AdaPresence(state: AdaPresenceState, modifier: Modifier = Modifier, motion: 
 fun AdaPresenceHeading(title: String, explanation: String, state: AdaPresenceState = AdaPresenceState.Idle, compact: Boolean = false) {
     Column(Modifier.fillMaxWidth().padding(vertical = AdaSpacing.medium), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
         AdaPresence(state, Modifier.size(if (compact) AdaLayout.presence else AdaLayout.orb))
-        Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
-        Text(explanation, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(title, style = if (compact) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
+        Text(explanation, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -162,10 +187,14 @@ fun AdaPresenceHeading(title: String, explanation: String, state: AdaPresenceSta
 @Composable
 fun AdaMessageSurface(user: Boolean, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.fillMaxWidth(), horizontalAlignment = if (user) Alignment.End else Alignment.Start) {
-        Surface(Modifier.widthIn(max = AdaLayout.reading).fillMaxWidth(if (user) .94f else 1f),
-            shape = MaterialTheme.shapes.medium,
-            color = if (user) MaterialTheme.colorScheme.primaryContainer.copy(alpha = .65f) else Color.Transparent,
-            contentColor = MaterialTheme.colorScheme.onSurface) {
+        val visuals = LocalAdaVisuals.current
+        val shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomStart = 22.dp, bottomEnd = 6.dp)
+        val tint = MaterialTheme.colorScheme.primaryContainer
+        Surface(Modifier.widthIn(max = AdaLayout.reading).fillMaxWidth(if (user) .88f else 1f)
+            .then(if (user) Modifier.background(Brush.linearGradient(listOf(tint, visuals.gradient.last().copy(alpha = if (visuals.dark) .34f else .10f).compositeOver(tint))), shape) else Modifier),
+            shape = if (user) shape else RectangleShape, color = Color.Transparent,
+            border = if (user) BorderStroke(AdaLayout.border, visuals.edge) else null,
+            contentColor = if (user) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface) {
             Column(verticalArrangement = Arrangement.spacedBy(AdaSpacing.small), content = content)
         }
     }
@@ -174,7 +203,7 @@ fun AdaMessageSurface(user: Boolean, modifier: Modifier = Modifier, content: @Co
 @Composable
 fun AdaSectionHeading(title: String, explanation: String? = null) {
     Column(Modifier.padding(vertical = AdaSpacing.small), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
-        Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
         explanation?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }

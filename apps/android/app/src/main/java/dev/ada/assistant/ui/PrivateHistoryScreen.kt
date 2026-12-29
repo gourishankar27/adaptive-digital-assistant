@@ -31,7 +31,7 @@ fun PrivateHistoryScreen(controller:PrivateHistoryController,scopes:List<ScopeDt
                 AdaSectionHeading(recordSources.getValue(a.source))
                 Text(a.warning)
                 var days by remember { mutableStateOf(a.retention_days?.toString().orEmpty()) }
-                OutlinedTextField(days,{days=it.filter(Char::isDigit).take(5)},label={Text("Days for new notes · blank until erased")})
+                AdaField(days,{days=it.filter(Char::isDigit).take(5)},label={Text("Days for new notes · blank until erased")})
                 AdaTextButton({controller.consent(true,days.toIntOrNull())},enabled=!state.busy &&
                     (days.isEmpty() || (days.toIntOrNull() ?: 0) in 1..36500)){
                     Text(if(a.enabled) "Apply retention to new notes" else "Enable this source")
@@ -77,13 +77,13 @@ fun PrivateHistoryScreen(controller:PrivateHistoryController,scopes:List<ScopeDt
                     if(a.source=="projects") Text("Review and save project samples from Windows actions. Seven-day windows overlap. Avoid adding them together.")
                     else if(pending==null) {
                         if(term) Text("Only the latest 32 terms guide laptop recognition. Remove a term to correct it, then add its replacement.")
-                        OutlinedTextField(title,{title=it.take(if(term) 48 else 120)},label={Text(if(term) "Term or name" else if(objects) "What did you put away?" else "Name or title")})
-                        OutlinedTextField(note,{note=it.take(4000)},label={Text(if(term) "Meaning for your reference only" else if(objects) "Where did you see it?" else "Your note")})
+                        AdaField(title,{title=it.take(if(term) 48 else 120)},label={Text(if(term) "Term or name" else if(objects) "What did you put away?" else "Name or title")})
+                        AdaField(note,{note=it.take(4000)},label={Text(if(term) "Meaning for your reference only" else if(objects) "Where did you see it?" else "Your note")})
                         if(objects) {
                             Text("Record · $event. Use the same label for the same object. A newer report takes precedence.")
                             AdaTextButton({event="seen"}){Text("New sighting")}
                         }
-                        if(a.source=="people") OutlinedTextField(aliases,{aliases=it},label={Text("Aliases separated by commas")})
+                        if(a.source=="people") AdaField(aliases,{aliases=it},label={Text("Aliases separated by commas")})
                         else if(!term) {
                             AdaTextButton({controller.references(false)}) { Text("Choose a person from enabled people memory") }
                             state.people.forEach { item ->
@@ -109,7 +109,7 @@ fun PrivateHistoryScreen(controller:PrivateHistoryController,scopes:List<ScopeDt
                         AdaTextButton(controller::cancel) { Text("Back to edit") }
                     }
                     var query by remember { mutableStateOf("") }
-                    OutlinedTextField(query,{query=it.take(160)},label={Text(if(objects) "Find an object" else "Search this source")})
+                    AdaField(query,{query=it.take(160)},label={Text(if(objects) "Find an object" else "Search this source")})
                     AdaTextButton({controller.search(query)}) { Text("Search") }
                     if(objects) {
                         AdaButton({controller.latest(query)},enabled=query.trim().length in 1..120 && !state.busy){Text("Where was it last seen?")}

@@ -30,11 +30,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
     state.notice?.let { AdaNotice(it) }
     if (state.busy) AdaLoading("Checking devices and saved content")
     AdaOutlinedButton(controller::refresh, enabled = !state.busy, modifier = Modifier.testTag("security-refresh")) { Text("Refresh devices and deletion status") }
-    OutlinedTextField(label, { label = it.take(80) }, label = { Text("Device label") }, singleLine = true, modifier = Modifier.testTag("security-label"))
+    AdaField(label, { label = it.take(80) }, label = { Text("Device label") }, singleLine = true, modifier = Modifier.testTag("security-label"))
     AdaButton({ controller.enroll(label) }, enabled = !state.busy && state.pending == null && state.status?.enrollment_enabled == true && label.isNotBlank()) { Text("Enroll device (30 days)") }
     state.issued?.let { issued ->
         issued.token?.let { token ->
-            OutlinedTextField(token, {}, readOnly = true, visualTransformation = PasswordVisualTransformation(), label = { Text("One-time bearer token") })
+            AdaField(token, {}, readOnly = true, visualTransformation = PasswordVisualTransformation(), label = { Text("One-time bearer token") })
             AdaTextButton({
                 val clip = ClipData.newPlainText("ADA device credential", token)
                 clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }

@@ -232,7 +232,7 @@ class LifeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
     var name by remember{mutableStateOf("")}
     AdaSectionHeading("Before meeting someone")
     Text("Add a person and enable reviewed notes in Private history. No Calendar lookup.")
-    OutlinedTextField(name,{name=it.take(120)},label={Text("Name or alias")})
+    AdaField(name,{name=it.take(120)},label={Text("Name or alias")})
     AdaButton({ctrl.people(name)},enabled=name.isNotBlank() && !s.busy){Text("Find people")}
     val card=s.card
     if(card!=null && name==s.query) {
@@ -255,7 +255,7 @@ class LifeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
                     if(d==null)AdaTextButton({ctrl.preview("resolved","Resolved · "+item.record_id,item)}){Text("Review marking this resolved")}
                 }
                 if(d==null){
-                    OutlinedTextField(words,{words=it.take(1000)},label={Text("What you discussed or committed to")})
+                    AdaField(words,{words=it.take(1000)},label={Text("What you discussed or committed to")})
                     AdaTextButton({ctrl.preview("conversation",words)},enabled=words.isNotBlank()){Text("Review conversation note")}
                     AdaTextButton({ctrl.preview("open",words)},enabled=words.isNotBlank()){Text("Review open commitment")}
                 }else{
@@ -314,8 +314,8 @@ class LifeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
         AdaButton({ctrl.saveRating(note);words="";feeling=""}){Text("Save my report")}
         AdaTextButton(ctrl::cancel){Text("Cancel")}
     }else{
-        OutlinedTextField(feeling,{feeling=it.filter{ch->ch in '1'..'5'}.take(1)},label={Text("Rating 1–5")})
-        OutlinedTextField(words,{words=it.take(1000)},label={Text("My words")})
+        AdaField(feeling,{feeling=it.filter{ch->ch in '1'..'5'}.take(1)},label={Text("Rating 1–5")})
+        AdaField(words,{words=it.take(1000)},label={Text("My words")})
         AdaTextButton({ctrl.rating(feeling.toIntOrNull()?:0,words)},enabled=words.isNotBlank() && feeling.isNotEmpty()){
             Text("Review report")
         }
@@ -329,13 +329,13 @@ class LifeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
     var term by remember{mutableStateOf("")}
     var score by remember{mutableStateOf("")}
     var compare by remember{mutableStateOf(false)}
-    OutlinedTextField(start,{start=it.take(10)},label={Text("Start YYYY-MM-DD")})
-    OutlinedTextField(end,{end=it.take(10)},label={Text("End YYYY-MM-DD")})
-    OutlinedTextField(zone,{zone=it.take(80)},label={Text("Time zone")})
+    AdaField(start,{start=it.take(10)},label={Text("Start YYYY-MM-DD")})
+    AdaField(end,{end=it.take(10)},label={Text("End YYYY-MM-DD")})
+    AdaField(zone,{zone=it.take(80)},label={Text("Time zone")})
     lifeSources.forEach{v->AdaToggle(v in selected,v.replace('_',' '),{selected=if(it)selected+v else selected-v})}
-    OutlinedTextField(term,{term=it.take(120)},label={Text("Find words on the same day")})
+    AdaField(term,{term=it.take(120)},label={Text("Find words on the same day")})
     AdaToggle(compare,"Compare days by how I felt",{compare=it})
-    if(compare)OutlinedTextField(score,{score=it.filter{ch->ch in '1'..'5'}.take(1)},label={Text("My rating to match")})
+    if(compare)AdaField(score,{score=it.filter{ch->ch in '1'..'5'}.take(1)},label={Text("My rating to match")})
     val request=LifeQuery(start,end,zone,selected,term,compare,if(compare)score.toIntOrNull() else null)
     AdaButton({ctrl.search(request)},enabled=!s.busy && selected.isNotEmpty()){Text("Find days")}
     val page=s.results

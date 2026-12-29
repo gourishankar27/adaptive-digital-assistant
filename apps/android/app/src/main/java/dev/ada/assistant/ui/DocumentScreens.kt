@@ -117,17 +117,17 @@ fun DocumentScreens(controller: DocumentController) {
                     AdaOutlinedButton(onClick = {
                         controller.beginFileSelection()?.let { selection -> fileSelection = selection; focus.clearFocus(); picker.launch(if(state.pdfEnabled) arrayOf("application/pdf", "text/plain", "text/markdown") else arrayOf("text/plain", "text/markdown", "text/x-markdown", "application/octet-stream")) }
                     }, enabled = !state.saving && fileSelection == null, modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).testTag("document-file")) { Text(if(state.pdfEnabled) "Choose text / Markdown / PDF file" else "Choose text / Markdown file") }
-                    OutlinedTextField(draft.filename, { controller.updateDraft(draft.copy(filename = it)) }, label = { Text("Display filename") }, singleLine = true,
+                    AdaField(draft.filename, { controller.updateDraft(draft.copy(filename = it)) }, label = { Text("Display filename") }, singleLine = true,
                         modifier = Modifier.fillMaxWidth().testTag("document-filename"))
                     Row {
                         AdaChoiceChip(draft.mediaType == "text/plain", "Text", { controller.updateDraft(draft.copy(mediaType = "text/plain")) })
                         AdaChoiceChip(draft.mediaType == "text/markdown", "Markdown", { controller.updateDraft(draft.copy(mediaType = "text/markdown")) })
                     }
-                    if(draft.mediaType != "application/pdf") OutlinedTextField(draft.text, { controller.updateDraft(draft.copy(text = it)) }, label = { Text("Exact UTF-8 document text") }, minLines = 4, maxLines = 10,
+                    if(draft.mediaType != "application/pdf") AdaField(draft.text, { controller.updateDraft(draft.copy(text = it)) }, label = { Text("Exact UTF-8 document text") }, minLines = 4, maxLines = 10,
                         supportingText = { Text("File content or pasted text is preserved literally, including line endings and Unicode.") }, modifier = Modifier.fillMaxWidth().testTag("document-text"))
-                    OutlinedTextField(draft.availableFrom, { controller.updateDraft(draft.copy(availableFrom = it)) }, label = { Text("Available from (optional)") }, singleLine = true,
+                    AdaField(draft.availableFrom, { controller.updateDraft(draft.copy(availableFrom = it)) }, label = { Text("Available from (optional)") }, singleLine = true,
                         supportingText = { Text("Timezone-bearing instant. Blank uses the upload time.") }, modifier = Modifier.fillMaxWidth().testTag("document-from"))
-                    OutlinedTextField(draft.availableTo, { controller.updateDraft(draft.copy(availableTo = it)) }, label = { Text("Available until (optional, exclusive)") }, singleLine = true,
+                    AdaField(draft.availableTo, { controller.updateDraft(draft.copy(availableTo = it)) }, label = { Text("Available until (optional, exclusive)") }, singleLine = true,
                         modifier = Modifier.fillMaxWidth().testTag("document-to"))
                     AdaButton(onClick = { controller.preview(); focus.clearFocus() }, enabled = !state.saving && (draft.text.isNotBlank() || draft.binaryBase64 != null),
                         modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).testTag("document-preview")) { Text("Review upload") }

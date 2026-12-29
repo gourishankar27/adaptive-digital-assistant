@@ -48,12 +48,12 @@ fun ProposalScreens(controller: ProposalController, back: () -> Unit) {
             if (d.proposal.conflicts.any { it.value == c.value }) Text("An overlapping saved assertion has the same value. Compare its dates and original support before deciding whether another endorsement is useful.")
             if (d.proposal.conflicts.any { it.value != c.value }) Text("Overlapping saved assertions have different values. Keep the conflict visible or explicitly review a dated correction; model confidence cannot settle it.")
             fun change(next: ProposalCandidateDto) = controller.draft(candidate = next)
-            OutlinedTextField(c.subject, { change(c.copy(subject = it)) }, label = { Text("Subject") }, enabled = editable, modifier = Modifier.fillMaxWidth().testTag("proposal-subject"))
-            OutlinedTextField(c.predicate, { change(c.copy(predicate = it)) }, label = { Text("Predicate") }, enabled = editable, modifier = Modifier.fillMaxWidth().testTag("proposal-predicate"))
-            OutlinedTextField(c.value, { change(c.copy(value = it)) }, label = { Text("Value") }, enabled = editable, modifier = Modifier.fillMaxWidth().testTag("proposal-value"))
+            AdaField(c.subject, { change(c.copy(subject = it)) }, label = { Text("Subject") }, enabled = editable, modifier = Modifier.fillMaxWidth().testTag("proposal-subject"))
+            AdaField(c.predicate, { change(c.copy(predicate = it)) }, label = { Text("Predicate") }, enabled = editable, modifier = Modifier.fillMaxWidth().testTag("proposal-predicate"))
+            AdaField(c.value, { change(c.copy(value = it)) }, label = { Text("Value") }, enabled = editable, modifier = Modifier.fillMaxWidth().testTag("proposal-value"))
             listOf("fact", "preference", "decision").forEach { kind -> AdaChoice(c.kind == kind, kind.replaceFirstChar(Char::titlecase), { change(c.copy(kind = kind)) }, enabled = editable) }
-            OutlinedTextField(c.valid_from.orEmpty(), { change(c.copy(valid_from = it)) }, label = { Text("Effective from (ISO time with offset)") }, enabled = editable, modifier = Modifier.fillMaxWidth().testTag("proposal-from"))
-            OutlinedTextField(c.valid_to.orEmpty(), { change(c.copy(valid_to = it.takeIf(String::isNotEmpty))) }, label = { Text("Effective until (optional, exclusive)") }, enabled = editable, modifier = Modifier.fillMaxWidth().testTag("proposal-until"))
+            AdaField(c.valid_from.orEmpty(), { change(c.copy(valid_from = it)) }, label = { Text("Effective from (ISO time with offset)") }, enabled = editable, modifier = Modifier.fillMaxWidth().testTag("proposal-from"))
+            AdaField(c.valid_to.orEmpty(), { change(c.copy(valid_to = it.takeIf(String::isNotEmpty))) }, label = { Text("Effective until (optional, exclusive)") }, enabled = editable, modifier = Modifier.fillMaxWidth().testTag("proposal-until"))
             AdaTextButton({ change(c.copy(subject_entity_id = null)) }, enabled = editable) { Text("Keep the raw subject without a canonical link") }
             s.entities.forEach { entity -> AdaChoice(c.subject_entity_id == entity.id, "Link to ${entity.label}", { change(c.copy(subject_entity_id = entity.id)) }, enabled = editable) }
             if (d.proposal.conflicts.isNotEmpty()) {
@@ -65,7 +65,7 @@ fun ProposalScreens(controller: ProposalController, back: () -> Unit) {
                     if (old.status == "active") AdaChoice(d.replaceClaimId == old.id, "Replace this assertion", { controller.draft(replacement = old.id, setReplacement = true) }, enabled = editable)
                 }
             }
-            OutlinedTextField(d.annotation, { controller.draft(annotation = it) }, label = { Text("Your decision annotation / rejection reason") }, enabled = editable, modifier = Modifier.fillMaxWidth().testTag("proposal-annotation"))
+            AdaField(d.annotation, { controller.draft(annotation = it) }, label = { Text("Your decision annotation / rejection reason") }, enabled = editable, modifier = Modifier.fillMaxWidth().testTag("proposal-annotation"))
             Text(if (s.draftSaved) "Draft encrypted on this device." else "Saving the private draft…", style = MaterialTheme.typography.bodySmall)
             if (c != d.proposal.candidate) AdaButton({ focus.clearFocus(); controller.previewEdits() }, enabled = editable, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("proposal-preview")) { Text("Save edits and preview exact revision") }
             AdaButton({ focus.clearFocus(); confirmDecision = "accept" }, enabled = editable && c == d.proposal.candidate && d.annotation.isNotBlank(), modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("proposal-accept")) { Text("Accept reviewed annotation") }

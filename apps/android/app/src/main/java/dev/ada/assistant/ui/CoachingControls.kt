@@ -74,10 +74,10 @@ internal fun CoachingControls(controller: WorkController, goal: WorkItemDto, pol
                 AdaToggle(id in tactics, label, { on -> tactics = if (on) (tactics + id).distinct() else tactics - id })
             }
             AdaToggle(direct, "Allow a more direct tone instead of supportive wording", { direct = it })
-            OutlinedTextField(start, { start = it }, label = { Text("From (HH:mm)") }, singleLine = true)
-            OutlinedTextField(end, { end = it }, label = { Text("Until (HH:mm)") }, singleLine = true)
-            OutlinedTextField(timezone, { timezone = it }, label = { Text("IANA time zone") }, singleLine = true)
-            OutlinedTextField(avoid, { avoid = it }, label = { Text("Topics to avoid, separated by commas") })
+            AdaField(start, { start = it }, label = { Text("From (HH:mm)") }, singleLine = true)
+            AdaField(end, { end = it }, label = { Text("Until (HH:mm)") }, singleLine = true)
+            AdaField(timezone, { timezone = it }, label = { Text("IANA time zone") }, singleLine = true)
+            AdaField(avoid, { avoid = it }, label = { Text("Topics to avoid, separated by commas") })
             if (!choice.valid()) Text("Check the tactics, topics, time zone and same-day hours.")
             AdaButton({ review = if (policy.revision == 0) "enroll" else "update" },
                 enabled = choice.valid() && !busy, modifier = Modifier.testTag("coach-review")) {

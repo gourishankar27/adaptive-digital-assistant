@@ -158,19 +158,19 @@ import java.util.UUID
     Column(verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
         Text(if (editing == null) "New schedule" else "Edit schedule", style = MaterialTheme.typography.titleMedium)
         FlowRow { listOf("reminder" to "Reminder", "curiosity_question" to "Optional question").forEach { (value, label) -> AdaChoiceChip(kind == value, label, { kind = value; changed() }) } }
-        if (kind == "reminder") OutlinedTextField(message, { message = it; changed() }, label = { Text("Reminder text") }, modifier = Modifier.fillMaxWidth().testTag("schedule-text"))
+        if (kind == "reminder") AdaField(message, { message = it; changed() }, label = { Text("Reminder text") }, modifier = Modifier.fillMaxWidth().testTag("schedule-text"))
         else {
             Text("Existing curiosity topic/depth consent and daily limits still apply. Enable those separately in Questions & curiosity.")
             FlowRow { curiosityTopics.forEach { value -> AdaChoiceChip(topic == value, value.replaceFirstChar(Char::titlecase), { topic = value; changed() }) } }
         }
-        OutlinedTextField(timezone, { timezone = it; changed() }, label = { Text("IANA timezone, e.g. America/Phoenix") }, modifier = Modifier.fillMaxWidth().testTag("schedule-timezone"))
-        OutlinedTextField(local, { local = it; changed() }, label = { Text("Local start: YYYY-MM-DDTHH:mm") }, modifier = Modifier.fillMaxWidth().testTag("schedule-local"))
+        AdaField(timezone, { timezone = it; changed() }, label = { Text("IANA timezone, e.g. America/Phoenix") }, modifier = Modifier.fillMaxWidth().testTag("schedule-timezone"))
+        AdaField(local, { local = it; changed() }, label = { Text("Local start: YYYY-MM-DDTHH:mm") }, modifier = Modifier.fillMaxWidth().testTag("schedule-local"))
         FlowRow { listOf("once", "daily", "weekly").forEach { value -> AdaChoiceChip(frequency == value, value.replaceFirstChar(Char::titlecase), { frequency = value; changed() }) } }
-        if (frequency != "once") OutlinedTextField(count, { count = it; changed() }, label = { Text("Occurrences, 1–100") }, modifier = Modifier.fillMaxWidth())
+        if (frequency != "once") AdaField(count, { count = it; changed() }, label = { Text("Occurrences, 1–100") }, modifier = Modifier.fillMaxWidth())
         AdaSettingsGroup("Allowed hours, expiry and DST", "schedule-calendar-options") {
-            OutlinedTextField(start, { start = it; changed() }, label = { Text("Allowed from (HH:mm)") }, modifier = Modifier.fillMaxWidth().testTag("schedule-hours-start"))
-            OutlinedTextField(end, { end = it; changed() }, label = { Text("Allowed until, exclusive (HH:mm)") }, modifier = Modifier.fillMaxWidth().testTag("schedule-hours-end"))
-            OutlinedTextField(expiry, { expiry = it; changed() }, label = { Text("Expiry, ISO 8601 with timezone") }, modifier = Modifier.fillMaxWidth())
+            AdaField(start, { start = it; changed() }, label = { Text("Allowed from (HH:mm)") }, modifier = Modifier.fillMaxWidth().testTag("schedule-hours-start"))
+            AdaField(end, { end = it; changed() }, label = { Text("Allowed until, exclusive (HH:mm)") }, modifier = Modifier.fillMaxWidth().testTag("schedule-hours-end"))
+            AdaField(expiry, { expiry = it; changed() }, label = { Text("Expiry, ISO 8601 with timezone") }, modifier = Modifier.fillMaxWidth())
             Text("Repeated autumn time")
             listOf("reject" to "Ask me to choose", "first" to "First occurrence", "second" to "Second occurrence").forEach { (value, label) -> AdaChoice(fold == value, label, { fold = value; changed() }) }
             Text("Missing spring time")

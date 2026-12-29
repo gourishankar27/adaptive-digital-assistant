@@ -46,6 +46,8 @@ import dev.ada.assistant.audio.WakeProfile
     val state by vm.voice.state.collectAsStateWithLifecycle()
     val chat by vm.state.collectAsStateWithLifecycle()
     var expanded by remember { mutableStateOf(false) }
+    val panels = LocalAdaPanelRequests.current
+    LaunchedEffect(panels.target) { if (panels.target == AdaPanelTarget.Voice) { expanded = true; panels.target = null } }
     val context = LocalContext.current
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val permanent = !granted && (context as? Activity)?.shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO) == false
@@ -149,7 +151,7 @@ import dev.ada.assistant.audio.WakeProfile
         if(chat.capabilities?.hasVoiceInput()==true) AdaOutlinedButton(onClick={vm.voice.longForm(false)},modifier=Modifier.testTag("voice-choose-platform")) {Text("Choose Android short recording")}
     }
     else if (state.draft == null && !vm.voice.captureActive) {
-        OutlinedTextField(state.language, vm.voice::language, label = { Text("Recognition language") }, supportingText = { Text("Installed on-device language, such as en-US") }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("voice-language"))
+        AdaField(state.language, vm.voice::language, label = { Text("Recognition language") }, supportingText = { Text("Installed on-device language, such as en-US") }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("voice-language"))
         if (state.availability != SpeechAvailability.Available) Text(when(state.availability) {
             SpeechAvailability.UnsupportedDevice -> "On-device recording requires Android 12 or later. Text entry remains available."
             SpeechAvailability.NoMicrophone -> "This device has no microphone. Text entry remains available."
@@ -171,8 +173,8 @@ import dev.ada.assistant.audio.WakeProfile
             var start by remember(draft.transcript.transcript_id) { mutableStateOf("0") }
             var end by remember(draft.transcript.transcript_id) { mutableStateOf("4000") }
             Text("Choose an exact excerpt for this reply. Send retains the full reviewed story; only the selected excerpt enters model context. Positions count Unicode characters from zero.")
-            OutlinedTextField(start,{start=it},label={Text("Context start")},modifier=Modifier.testTag("voice-context-start"))
-            OutlinedTextField(end,{end=it},label={Text("Context end (exclusive)")},modifier=Modifier.testTag("voice-context-end"))
+            AdaField(start,{start=it},label={Text("Context start")},modifier=Modifier.testTag("voice-context-start"))
+            AdaField(end,{end=it},label={Text("Context end (exclusive)")},modifier=Modifier.testTag("voice-context-end"))
             AdaOutlinedButton(onClick={ val a=start.toIntOrNull(); val b=end.toIntOrNull(); if(a!=null && b!=null) vm.voice.chooseContext(a,b) },modifier=Modifier.testTag("voice-context-select")) { Text("Review this excerpt") }
             draft.contextText()?.let { Text("Exact reply context:"); SafeChatText(it,links=false) }
         }
@@ -182,7 +184,7 @@ import dev.ada.assistant.audio.WakeProfile
         var showOriginal by remember(draft.transcript.transcript_id) { mutableStateOf(false) }
         AdaTextButton(onClick = { showOriginal = !showOriginal }, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text(if (showOriginal) "Hide original ASR words" else "Original ASR words (generated)") }
         if (showOriginal) SafeChatText(draft.transcript.original_text, links = false)
-        OutlinedTextField(draft.reviewedText, vm.voice::edit, label = { Text("Reviewed wording") }, supportingText = { Text("${draft.reviewedText.codePointCount(0, draft.reviewedText.length)}/4000 characters") }, enabled = chat.pending == null, modifier = Modifier.fillMaxWidth().testTag("voice-review"))
+        AdaField(draft.reviewedText, vm.voice::edit, label = { Text("Reviewed wording") }, supportingText = { Text("${draft.reviewedText.codePointCount(0, draft.reviewedText.length)}/4000 characters") }, enabled = chat.pending == null, modifier = Modifier.fillMaxWidth().testTag("voice-review"))
         AdaToggle(draft.approved, "I approve this wording for this conversation", vm.voice::approve, Modifier.testTag("voice-approve"), enabled = chat.pending == null && voiceTextValid(draft.reviewedText))
         if (state.saving) Text("Saving encrypted review draft…")
         if (state.fault != null && !state.saving) AdaOutlinedButton(onClick = vm.voice::saveAgain, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Try saving draft again") }

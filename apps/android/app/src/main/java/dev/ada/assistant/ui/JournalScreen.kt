@@ -56,8 +56,8 @@ internal fun JournalScreen(controller:JournalController, scopes:List<ScopeDto>) 
                     val active = s.selected
                     AdaSectionHeading(active?.filename ?: "New entry")
                     if (active?.reviewed == false) Text("Unreviewed file. Read it before approving any change.")
-                    OutlinedTextField(s.day,{controller.edit(s.text,it)},label={Text("Date · YYYY-MM-DD")},enabled=!s.busy)
-                    OutlinedTextField(s.text,{controller.edit(it)},modifier=Modifier.fillMaxWidth().testTag("journal-text"),
+                    AdaField(s.day,{controller.edit(s.text,it)},label={Text("Date · YYYY-MM-DD")},enabled=!s.busy)
+                    AdaField(s.text,{controller.edit(it)},modifier=Modifier.fillMaxWidth().testTag("journal-text"),
                         label={Text("Your entry")},minLines=4,enabled=!s.busy)
                     JournalDictation(controller,s)
                     AdaTextButton(controller::clean,enabled=s.text.isNotBlank() && !s.busy) { Text("Preview cleanup") }
@@ -86,7 +86,7 @@ internal fun JournalScreen(controller:JournalController, scopes:List<ScopeDto>) 
                         plan.files.forEach { Text("${it.day} · ${it.filename}") }
                         if (plan.diff.isNotBlank()) Text(plan.diff)
                         if (plan.content.isNotEmpty()) Text(plan.content)
-                        if(secure) OutlinedTextField(pass,{pass=it.take(256)},
+                        if(secure) AdaField(pass,{pass=it.take(256)},
                             label={Text("Transport passphrase · at least 16 characters")},
                             visualTransformation=PasswordVisualTransformation(),
                             keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password))
@@ -100,9 +100,9 @@ internal fun JournalScreen(controller:JournalController, scopes:List<ScopeDto>) 
                     var query by remember { mutableStateOf("") }
                     var from by remember { mutableStateOf("") }
                     var to by remember { mutableStateOf("") }
-                    OutlinedTextField(query,{query=it.take(160)},label={Text("Find in files")})
-                    OutlinedTextField(from,{from=it.take(10)},label={Text("From · YYYY-MM-DD")})
-                    OutlinedTextField(to,{to=it.take(10)},label={Text("Through · YYYY-MM-DD")})
+                    AdaField(query,{query=it.take(160)},label={Text("Find in files")})
+                    AdaField(from,{from=it.take(10)},label={Text("From · YYYY-MM-DD")})
+                    AdaField(to,{to=it.take(10)},label={Text("Through · YYYY-MM-DD")})
                     AdaTextButton({controller.search(JournalSearch(query,from.ifBlank { null },to.ifBlank { null }))},
                         enabled=!s.busy) { Text("Search") }
                     s.page?.let { page ->

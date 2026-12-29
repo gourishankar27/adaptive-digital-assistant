@@ -48,7 +48,7 @@ private fun clocks(context:Context,seconds:Int):List<ComponentName> = runCatchin
     }
     if(expanded) {
         Text("ADA counts only while this view stays open. No background alarm or notification. For a persistent timer, use a clock app.")
-        OutlinedTextField(minutes,{minutes=it.take(5)},singleLine=true,label={Text("Minutes · 1 to 1440")})
+        AdaField(minutes,{minutes=it.take(5)},singleLine=true,label={Text("Minutes · 1 to 1440")})
         if(running!=null) AdaButton({running=null;notice="Countdown stopped."}) { Text("Stop countdown") }
         else if(seconds!=null) AdaButton({
             notice="";remaining=seconds;running=ForegroundTimer(SystemClock.elapsedRealtime(),seconds)
@@ -89,7 +89,7 @@ private fun clocks(context:Context,seconds:Int):List<ComponentName> = runCatchin
                 AdaButton({close();vm.openConversation(draft.target.conversation)}) {Text("Open the chat with your saved question")}
             } else {
                 Text("Save one question locally for 24 hours. No memory, documents, email, calendar or actions. Only Send submits it to this chat.")
-                OutlinedTextField(text,{text=it.take(8000)},label={Text("Question for this chat")},enabled=free)
+                AdaField(text,{text=it.take(8000)},label={Text("Question for this chat")},enabled=free)
                 if(text.isNotEmpty() && !offlineTextAllowed(text)) Text("Use a plain question of up to 4,000 characters. Commands and approvals are unavailable.")
                 if(text!=draft?.text) AdaButton({vm.editOffline(draft,text)},enabled=free && offlineTextAllowed(text)) {
                     Text(if(draft==null)"Save on device" else "Save edit on device")

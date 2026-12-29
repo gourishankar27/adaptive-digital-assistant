@@ -19,15 +19,15 @@ fun MemoryWindowPanel(state: MemoryState, controller: MemoryController) {
     if (!expanded) return
     Column(verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
         Text("Read-only lookup of saved assertions over a whole interval. Nothing is sent to chat or saved as new memory.")
-        OutlinedTextField(query, { query = it }, label = { Text("Memory question") }, modifier = Modifier.fillMaxWidth().testTag("window-query"))
+        AdaField(query, { query = it }, label = { Text("Memory question") }, modifier = Modifier.fillMaxWidth().testTag("window-query"))
         Row {
             listOf("yesterday", "last week").forEach { option ->
                 AdaChoiceChip(expression == option, option.replaceFirstChar(Char::titlecase), { expression = option })
             }
         }
         Text("Last week means the previous Monday-to-Monday calendar week.")
-        OutlinedTextField(timezone, { timezone = it }, label = { Text("Timezone (IANA name)") }, modifier = Modifier.fillMaxWidth().testTag("window-timezone"))
-        OutlinedTextField(reference, { reference = it }, label = { Text("Reference date/time with offset") }, modifier = Modifier.fillMaxWidth().testTag("window-reference"))
+        AdaField(timezone, { timezone = it }, label = { Text("Timezone (IANA name)") }, modifier = Modifier.fillMaxWidth().testTag("window-timezone"))
+        AdaField(reference, { reference = it }, label = { Text("Reference date/time with offset") }, modifier = Modifier.fillMaxWidth().testTag("window-reference"))
         AdaButton({ controller.retrieveWindow(query, expression, timezone, reference) }, enabled = query.isNotBlank() && !state.windowLoading,
             modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("window-search")) { Text("Resolve and find assertions") }
         if (state.windowLoading) AdaLoading("Resolving the memory interval")

@@ -60,10 +60,10 @@ class DebateController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
             if(s.error)Text("Could not verify the evidence. Start a fresh review.")
             Text("Current conversation · typed owner messages only · $zone")
             if(s.result==null){
-                OutlinedTextField(decision,{decision=it.take(400)},label={Text("Proposed decision")})
+                AdaField(decision,{decision=it.take(400)},label={Text("Proposed decision")})
                 Text("Challenge on $tradeoff")
                 listOf("time","cost","reversibility").forEach{option->AdaTextButton({tradeoff=option}){Text(option)}}
-                OutlinedTextField(query,{query=it.take(80)},label={Text("Optional exact text to find")})
+                AdaField(query,{query=it.take(80)},label={Text("Optional exact text to find")})
                 AdaTextButton({against=null;support=null;ctrl.find(row,query,zone)},enabled=!s.busy){Text("Review my words")}
                 s.lines?.let{lines->
                     if(lines.isEmpty())Text("No matching typed evidence.")

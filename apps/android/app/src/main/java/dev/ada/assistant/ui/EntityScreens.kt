@@ -48,7 +48,7 @@ fun EntityScreens(controller: EntityController, back: () -> Unit) {
             AdaTextButton(controller::refresh, enabled = s.scopeId != null && !s.busy, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Refresh") }
         }
         item {
-            OutlinedTextField(s.label, controller::label, label = { Text("Name or alias") }, enabled = editable, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("entity-label"))
+            AdaField(s.label, controller::label, label = { Text("Name or alias") }, enabled = editable, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("entity-label"))
             FlowRow { listOf("person", "project", "object", "other").forEach { kind -> AdaChoiceChip(s.kind == kind, kind.replaceFirstChar(Char::titlecase), { controller.kind(kind) }, enabled = editable) } }
             AdaOutlinedButton({ focus.clearFocus(); controller.resolve() }, enabled = editable && s.label.isNotBlank(), modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).testTag("entity-resolve")) { Text("Check this name") }
             s.resolution?.let { resolution ->

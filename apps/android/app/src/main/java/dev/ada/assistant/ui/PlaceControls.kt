@@ -215,13 +215,13 @@ internal class PlaceSession(
     var x by remember{mutableStateOf(editing?.lat?.toString().orEmpty())}
     var y by remember{mutableStateOf(editing?.lon?.toString().orEmpty())}
     if(editing!=null)Text("Replacing this place clears its saved arrivals.")
-    OutlinedTextField(label,{label=it.take(48)},label={Text("New place label")})
+    AdaField(label,{label=it.take(48)},label={Text("New place label")})
     placeKinds.forEach{item->AdaTextButton({kind=item}){Text(item+if(item==kind)" ✓" else "")}}
-    if(kind in listOf("shop","travel"))OutlinedTextField(list,{list=it.take(776)},label={Text("Up to eight short checklist items · one per line")})
+    if(kind in listOf("shop","travel"))AdaField(list,{list=it.take(776)},label={Text("Up to eight short checklist items · one per line")})
     if(kind=="sensitive")AdaToggle(neutral,"Offer only a neutral check-in here",{neutral=it})
     Text("Optional local boundary · 125 metres. Device location checks are disabled.")
-    OutlinedTextField(x,{x=it.take(16)},label={Text("Latitude (optional)")})
-    OutlinedTextField(y,{y=it.take(16)},label={Text("Longitude (optional)")})
+    AdaField(x,{x=it.take(16)},label={Text("Latitude (optional)")})
+    AdaField(y,{y=it.take(16)},label={Text("Longitude (optional)")})
     AdaButton({
         val next=runCatching {
             val p=NamedPlace(UUID.randomUUID().toString(),label.trim(),kind,x.takeIf{it.isNotBlank()}?.toDouble(),y.takeIf{it.isNotBlank()}?.toDouble(),

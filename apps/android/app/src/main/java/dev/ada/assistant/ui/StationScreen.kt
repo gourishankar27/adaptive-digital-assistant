@@ -134,7 +134,7 @@ class StationController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
             if(g.grant_id!=null) AdaTextButton({if(safe())ctrl.stop(g)}){Text("Stop sharing")}
             if(g.online && s.result?.preview==null)key(g.grant_id){
                 var target by remember{mutableStateOf("")}
-                OutlinedTextField(target,{target=it.take(220)},singleLine=true,label={Text("Query or relative path")})
+                AdaField(target,{target=it.take(220)},singleLine=true,label={Text("Query or relative path")})
                 Text("Use forward slashes for a path. Find checks names, search checks text. Leave blank for Workspace or Calculator.")
                 Text(if(g.private_display)"Private desktop · View and Calculator can open immediately" else "Shared desktop · visible actions need review")
                 g.actions.forEach{a->

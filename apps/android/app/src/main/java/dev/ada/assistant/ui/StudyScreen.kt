@@ -123,9 +123,9 @@ class StudyController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
     }
     Text("Lines ${selected.line_start}–${selected.line_end}")
     Text(selected.quote)
-    OutlinedTextField(topic,{topic=it.take(60)},label={Text("Topic")})
-    OutlinedTextField(days,{days=it.filter(Char::isDigit).take(2)},label={Text("Study days · 1 to 90")})
-    OutlinedTextField(answer,{answer=it.take(80)},label={Text("Exact missing term · unique in excerpt")})
+    AdaField(topic,{topic=it.take(60)},label={Text("Topic")})
+    AdaField(days,{days=it.filter(Char::isDigit).take(2)},label={Text("Study days · 1 to 90")})
+    AdaField(answer,{answer=it.take(80)},label={Text("Exact missing term · unique in excerpt")})
     AdaToggle(breaks,"Offer on a typed study break at home",{breaks=it})
     if(breaks)Text("Try “I have five minutes free to study.” in a current chat with memory and outreach on.")
     AdaButton({ctrl.add(a,selected,topic,days.toInt(),answer,breaks)},enabled=topic.isNotBlank() &&
@@ -135,7 +135,7 @@ class StudyController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
     result.card?.takeIf{it.active}?.let{card->
         var reply by remember(card.record_id){mutableStateOf("")}
         Text(card.question.orEmpty())
-        OutlinedTextField(reply,{reply=it.take(1000)},label={Text("Your answer · not retained")})
+        AdaField(reply,{reply=it.take(1000)},label={Text("Your answer · not retained")})
         AdaButton({ctrl.practice(a,card,"check",reply)},enabled=reply.isNotBlank()){Text("Check against rubric")}
         result.clue?.let{Text(it)}
         result.rubric?.let{Text("${result.check} · $it")}

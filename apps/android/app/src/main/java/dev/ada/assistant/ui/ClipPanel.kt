@@ -58,7 +58,7 @@ import kotlinx.coroutines.*
             if(preview==null){
                 PrivateCapture("I am alone · record a new message",::allowed){bytes,_->preview=bytes.copyOf()}
             }else{
-                OutlinedTextField(minutes,{minutes=it.filter(Char::isDigit).take(6);due=0},label={Text("Minutes from now")})
+                AdaField(minutes,{minutes=it.filter(Char::isDigit).take(6);due=0},label={Text("Minutes from now")})
                 AdaTextButton({minutes.toLongOrNull()?.takeIf{it in 1L..527040L}?.let{due=System.currentTimeMillis()+it*60000}}){Text("Preview reminder")}
                 if(!tapOnly)AdaTextButton({
                     val id=privateRoute(context)

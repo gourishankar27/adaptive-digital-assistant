@@ -730,11 +730,15 @@ class ChatViewModel(
             if (mutableState.value.capabilities?.let { it.memory_review && it.memory_proposals == "selected_sources_v1" && it.memory_provenance == "review-v1" } != true) return
             proposals.activate()
         }
+        openedFromExplore = destination.takeIf { mutableState.value.destination == ChatDestination.Explore }
         update { it.copy(destination = destination, fault = null) }
     }
+    /** The screen reached directly from Explore, so Back returns to the list it was opened from. */
+    private var openedFromExplore: ChatDestination? = null
     fun back() {
         if (mutableState.value.destination == ChatDestination.Memory && memory.back()) return
         if (mutableState.value.destination == ChatDestination.Documents && documents.back()) return
+        if (mutableState.value.destination == openedFromExplore) { navigate(ChatDestination.Explore); return }
         navigate(when (mutableState.value.destination) {
         ChatDestination.Retrieval -> ChatDestination.Sources
         ChatDestination.Entities -> ChatDestination.Memory

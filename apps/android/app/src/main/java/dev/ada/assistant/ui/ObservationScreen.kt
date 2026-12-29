@@ -86,7 +86,7 @@ private fun describeReading(source:String,r:SensorReading):String {
     var automatic by remember {mutableStateOf(false)}
     if(!a.enabled) {
         if(a.source=="listening") Text("Allow only ADA’s local test player and invented archive.") else {
-        OutlinedTextField(origin,{origin=it.take(151)},label={Text("Approved source app package")},singleLine=true)
+        AdaField(origin,{origin=it.take(151)},label={Text("Approved source app package")},singleLine=true)
         Text("Use the exact source package shown by your provider. Access covers this type only.")
         }
         if(allowAuto)AdaToggle(automatic,"Store foreground imports without individual review",{automatic=it})
@@ -154,7 +154,7 @@ private fun describeReading(source:String,r:SensorReading):String {
     Text("${row.origin} · received ${whenLocal(row.received_at)} · "+if(row.automatic)"automatic" else "reviewed")
     if(row.source=="sleep" && on){
         row.correction?.let {Text("Reported wake · ${whenLocal(it.wake)}. Left bed · ${whenLocal(it.out_of_bed)}. Alarm · ${whenLocal(it.alarm)}.")}
-        OutlinedTextField(reported,{reported=it.take(40)},singleLine=true,label={Text("Reported time · ISO with UTC offset")})
+        AdaField(reported,{reported=it.take(40)},singleLine=true,label={Text("Reported time · ISO with UTC offset")})
         val t=runCatching{OffsetDateTime.parse(reported).toInstant().toEpochMilli()}.getOrNull()
         if(t!=null){
             Text("Replace this record’s report with ${whenLocal(t)} for the selected event.")
@@ -169,8 +169,8 @@ private fun describeReading(source:String,r:SensorReading):String {
         if(on){
             var title by remember{mutableStateOf((correction?.title ?: row.item.title).orEmpty())}
             var artist by remember{mutableStateOf((correction?.artist ?: row.item.artist).orEmpty())}
-            OutlinedTextField(title,{title=it.take(120)},singleLine=true,label={Text("Corrected title")})
-            OutlinedTextField(artist,{artist=it.take(120)},singleLine=true,label={Text("Corrected artist")})
+            AdaField(title,{title=it.take(120)},singleLine=true,label={Text("Corrected title")})
+            AdaField(artist,{artist=it.take(120)},singleLine=true,label={Text("Corrected artist")})
             AdaTextButton({ctrl.change(row,SensorCorrection(title=title,artist=artist))},
                 enabled=!busy && title.isNotBlank() && artist.isNotBlank()){Text("Confirm corrected labels")}
         }

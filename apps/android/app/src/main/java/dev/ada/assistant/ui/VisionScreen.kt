@@ -165,7 +165,7 @@ private fun reduceImage(input:ImageProxy):PreviewRGB{
     Image(bitmap.asImageBitmap(),"Selected private frame",Modifier.fillMaxWidth().height(240.dp))
     var bounds by remember(img){mutableStateOf("0,0,${img.width/2},${img.height/2}")}
     Text("Pixels · ${img.width} × ${img.height}. Adjust the rectangle from the top left.")
-    OutlinedTextField(bounds,{bounds=it.take(28)},label={Text("Left, top, right, bottom")})
+    AdaField(bounds,{bounds=it.take(28)},label={Text("Left, top, right, bottom")})
     val parts=bounds.split(",").map{it.trim().toIntOrNull()?:-1}
     if(parts.size==4){
         val (x,y,r,b)=parts
@@ -240,15 +240,15 @@ private fun reduceImage(input:ImageProxy):PreviewRGB{
             }
         }else{
             FramePreview(frame){image=it}
-            OutlinedTextField(text,{text=it.take(300)},label={Text("One question")})
+            AdaField(text,{text=it.take(300)},label={Text("One question")})
             AdaButton({if(safe()){ctrl.submit(id,frame,text,processor,::safe);image=null;text=""}},enabled=text.isNotBlank()){Text(if(processor=="asu") "Send one frame to ASU" else "Send reviewed frame once")}
             key(frame){
                 var name by remember{mutableStateOf("")}
                 var place by remember{mutableStateOf("")}
                 var crop by remember{mutableStateOf(false)}
                 Text("Or write a separate observation. Enable Where I left it in Private history first.")
-                OutlinedTextField(name,{name=it.take(120)},label={Text("Object label")})
-                OutlinedTextField(place,{place=it.take(500)},label={Text("Where you saw it")})
+                AdaField(name,{name=it.take(120)},label={Text("Object label")})
+                AdaField(place,{place=it.take(500)},label={Text("Where you saw it")})
                 if(frame.width>=32 && frame.height>=32)
                     AdaToggle(crop,"Keep an encrypted 32 × 32 center crop with this note",{crop=it})
                 AdaTextButton({if(safe()){

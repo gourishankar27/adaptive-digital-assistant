@@ -22,8 +22,8 @@ fun PasswordSessionPanel(vm: ChatViewModel) {
                 AdaTextButton(onClick = { revoke = session.id }, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Revoke") }
             }
         }
-        OutlinedTextField(old, { old = it }, label = { Text("Current password") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
-        OutlinedTextField(replacement, { replacement = it }, label = { Text("New password (15–1024 characters)") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+        AdaField(old, { old = it }, label = { Text("Current password") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+        AdaField(replacement, { replacement = it }, label = { Text("New password (15–1024 characters)") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
         AdaOutlinedButton(onClick = { vm.changePassword(old, replacement); old = ""; replacement = "" }, enabled = old.isNotEmpty() && replacement.codePointCount(0, replacement.length) in 15..1024) { Text("Change password and sign out") }
     }
     revoke?.let { id -> AdaConfirmation("Revoke this password session?", "That signed-in device will need to sign in again. Revoking this session may sign you out. Saved server content remains.", "Revoke session", { revoke = null }, { revoke = null; vm.revokePasswordSession(id) }, "password-revoke") }

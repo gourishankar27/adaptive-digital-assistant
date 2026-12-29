@@ -30,13 +30,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
         if (s.journal == null) {
             if (!s.enabled) Text("The server has not enabled an isolated web broker.")
             else {
-                OutlinedTextField(s.question, { controller.edit(it, s.target, s.kind) }, label = { Text("Public research question") }, modifier = Modifier.fillMaxWidth().testTag("research-question"))
+                AdaField(s.question, { controller.edit(it, s.target, s.kind) }, label = { Text("Public research question") }, modifier = Modifier.fillMaxWidth().testTag("research-question"))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
                     AdaChoiceChip(s.kind == "fetch", "Public page URL", { controller.edit(s.question, s.target, "fetch") })
                     if (s.searchEnabled) AdaChoiceChip(s.kind == "search", "Wikipedia search", { controller.edit(s.question, s.target, "search") })
                 }
                 Text("Pilot: static Python documentation and English Wikipedia. Every page and redirect needs a separate approval; at most three outbound calls.")
-                OutlinedTextField(s.target, { controller.edit(s.question, it, s.kind) }, label = { Text(if (s.kind == "fetch") "Exact HTTPS page URL" else "Exact outgoing search query") }, modifier = Modifier.fillMaxWidth().testTag("research-target"))
+                AdaField(s.target, { controller.edit(s.question, it, s.kind) }, label = { Text(if (s.kind == "fetch") "Exact HTTPS page URL" else "Exact outgoing search query") }, modifier = Modifier.fillMaxWidth().testTag("research-target"))
                 AdaButton({ conversation?.let(controller::start) }, enabled = conversation != null && !s.busy && s.question.isNotBlank() && s.target.isNotBlank(), modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("research-preview")) { Text("Create preview without fetching") }
             }
         } else {

@@ -121,7 +121,7 @@ private fun MemoryBrowse(state: MemoryState, controller: MemoryController) {
                     }
                 }
                 if (state.mode == MemoryMode.AsOf) {
-                    OutlinedTextField(state.asOf, controller::updateAsOf, label = { Text("Memory valid at") }, singleLine = true,
+                    AdaField(state.asOf, controller::updateAsOf, label = { Text("Memory valid at") }, singleLine = true,
                         supportingText = { Text("Include a timezone and at most millisecond precision, for example 2026-10-09T12:00:00.000Z.") },
                         modifier = Modifier.fillMaxWidth().testTag("memory-asof"))
                     AdaButton(onClick = { focus.clearFocus(); controller.applyQuery() }, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("memory-apply-query")) { Text("Apply date") }
@@ -228,7 +228,7 @@ private fun MemoryEdit(state: MemoryState, controller: MemoryController) {
             AdaOutlinedButton(onClick = controller::loadSources, enabled = canEdit, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("memory-choose-source")) { Text("Choose user source") }
         }
         if (draft.selectedSource == null) {
-            OutlinedTextField(draft.note, { controller.updateDraft(draft.copy(note = it)) }, enabled = canEdit,
+            AdaField(draft.note, { controller.updateDraft(draft.copy(note = it)) }, enabled = canEdit,
                 label = { Text("Your supporting statement") }, minLines = 3, maxLines = 10,
                 isError = draft.note.codePointCount(0, draft.note.length) > 4000,
                 supportingText = { Text("${draft.note.codePointCount(0, draft.note.length)} / 4,000 Unicode characters") },
@@ -237,7 +237,7 @@ private fun MemoryEdit(state: MemoryState, controller: MemoryController) {
         } else {
             val source = draft.selectedSource
             Text("Original version ${source.version} · ${sourceTrustLabel(source)}")
-            OutlinedTextField(
+            AdaField(
                 value = TextFieldValue(source.content, TextRange(draft.startUtf16, draft.endUtf16)),
                 onValueChange = { value -> controller.updateSelection(value.selection.start, value.selection.end) },
                 readOnly = true, enabled = canEdit, label = { Text("Select exact supporting text") }, minLines = 6, maxLines = 12,
@@ -329,7 +329,7 @@ private fun MemoryFeedback(state: MemoryState) {
 
 @Composable
 private fun MemoryInput(label: String, value: String, tag: String, enabled: Boolean, update: (String) -> Unit) {
-    OutlinedTextField(value, update, label = { Text(label) }, enabled = enabled, singleLine = true, modifier = Modifier.fillMaxWidth().testTag(tag))
+    AdaField(value, update, label = { Text(label) }, enabled = enabled, singleLine = true, modifier = Modifier.fillMaxWidth().testTag(tag))
 }
 
 @Composable

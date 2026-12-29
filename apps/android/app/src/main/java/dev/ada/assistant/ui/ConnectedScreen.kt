@@ -106,10 +106,10 @@ import kotlinx.coroutines.delay
     var zone by remember{mutableStateOf(ZoneId.systemDefault().id)}
     var days by remember{mutableStateOf("1")}
     var words by remember{mutableStateOf("")}
-    OutlinedTextField(day,{day=it.take(10)},label={Text("Starting day · YYYY-MM-DD")},enabled=!s.busy)
-    OutlinedTextField(zone,{zone=it.take(80)},label={Text("Time zone")},enabled=!s.busy)
-    OutlinedTextField(days,{days=it.take(2)},label={Text("Days · 1 to ${a.days}")},enabled=!s.busy)
-    OutlinedTextField(words,{words=it.take(96)},label={Text(if(mail)"Required subject phrase" else "Optional search words")},enabled=!s.busy)
+    AdaField(day,{day=it.take(10)},label={Text("Starting day · YYYY-MM-DD")},enabled=!s.busy)
+    AdaField(zone,{zone=it.take(80)},label={Text("Time zone")},enabled=!s.busy)
+    AdaField(days,{days=it.take(2)},label={Text("Days · 1 to ${a.days}")},enabled=!s.busy)
+    AdaField(words,{words=it.take(96)},label={Text(if(mail)"Required subject phrase" else "Optional search words")},enabled=!s.busy)
     AdaButton({if(safe())ctrl.readDay(day,zone,days.toIntOrNull()?:0,words,false)},
         enabled=!s.busy && (!mail || words.isNotBlank()) && (days.toIntOrNull() ?: 0) in 1..a.days){Text(if(mail)"Read inbox extracts" else "Check this calendar")}
     if(a.voice && !s.busy && mail){
@@ -202,10 +202,10 @@ import kotlinx.coroutines.delay
             var start by remember{mutableStateOf("")}
             var zone by remember{mutableStateOf(ZoneId.systemDefault().id)}
             var duration by remember{mutableStateOf("30")}
-            OutlinedTextField(title,{title=it.take(120)},enabled=!s.busy,label={Text("Event title")})
-            OutlinedTextField(start,{start=it.take(16)},enabled=!s.busy,label={Text("Start · YYYY-MM-DDTHH:MM")})
-            OutlinedTextField(zone,{zone=it.take(80)},enabled=!s.busy,label={Text("IANA time zone")})
-            OutlinedTextField(duration,{duration=it.take(3)},enabled=!s.busy,label={Text("Minutes")})
+            AdaField(title,{title=it.take(120)},enabled=!s.busy,label={Text("Event title")})
+            AdaField(start,{start=it.take(16)},enabled=!s.busy,label={Text("Start · YYYY-MM-DDTHH:MM")})
+            AdaField(zone,{zone=it.take(80)},enabled=!s.busy,label={Text("IANA time zone")})
+            AdaField(duration,{duration=it.take(3)},enabled=!s.busy,label={Text("Minutes")})
             AdaButton({if(safe())ctrl.previewEvent(title,start,zone,duration.toIntOrNull()?:0)},
                 enabled=!s.busy && title.isNotBlank() && (duration.toIntOrNull()?:0) in 1..720){Text("Preview only")}
             AdaTextButton({choose(requireNotNull(g.account_id),false,false)},enabled=!s.busy){Text("Turn off creation")}
@@ -242,11 +242,11 @@ import kotlinx.coroutines.delay
             var minutes by remember{mutableStateOf("30")}
             var next by remember{mutableStateOf("")}
             Text("Private events only. If unavailable, check and change the event directly in Calendar.")
-            OutlinedTextField(title,{title=it.take(120)},enabled=!s.busy,label={Text("Exact title")})
-            OutlinedTextField(zone,{zone=it.take(80)},enabled=!s.busy,label={Text("Time zone")})
-            OutlinedTextField(old,{old=it.take(16)},enabled=!s.busy,label={Text("Current start · YYYY-MM-DDTHH:MM")})
-            OutlinedTextField(minutes,{minutes=it.take(3)},enabled=!s.busy,label={Text("Length in minutes")})
-            if(!deleting)OutlinedTextField(next,{next=it.take(16)},enabled=!s.busy,label={Text("New start · YYYY-MM-DDTHH:MM")})
+            AdaField(title,{title=it.take(120)},enabled=!s.busy,label={Text("Exact title")})
+            AdaField(zone,{zone=it.take(80)},enabled=!s.busy,label={Text("Time zone")})
+            AdaField(old,{old=it.take(16)},enabled=!s.busy,label={Text("Current start · YYYY-MM-DDTHH:MM")})
+            AdaField(minutes,{minutes=it.take(3)},enabled=!s.busy,label={Text("Length in minutes")})
+            if(!deleting)AdaField(next,{next=it.take(16)},enabled=!s.busy,label={Text("New start · YYYY-MM-DDTHH:MM")})
             AdaButton({if(safe())ctrl.previewChange(title,old,zone,minutes.toIntOrNull()?:0,if(deleting)null else next,if(deleting)"delete" else "move")},enabled=!s.busy){Text(if(deleting)"Review deletion" else "Review move")}
         }
     }
