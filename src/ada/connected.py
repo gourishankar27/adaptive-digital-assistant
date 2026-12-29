@@ -136,6 +136,10 @@ class Connected(PrivateSources):
     def __init__(self, scheduler, settings):
         super().__init__(scheduler, settings)
         self.accounts = NoAccounts()
+        if settings.connected_enabled and settings.workspace_root:
+            from ada.workspace import Workspace
+
+            self.accounts = Workspace(settings.workspace_root)
 
     def available(self, source):
         return self.settings.connected_enabled and source == READ

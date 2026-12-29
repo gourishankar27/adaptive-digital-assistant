@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 40 B · built and checked
+
+Added separate Windows enrollment, identity verification on refresh, local disconnect and a stateless Workspace transport. Rejects unsupported versions, overbroad tokens and mismatched continuation state.
+39 Python passed, 3 PostgreSQL skips, plus 3 enrollment and Windows DPAPI tests passed. Ruff and formatting passed. Synthetic transport only. Live setup, billing tier and provider annotation compatibility remain unverified.
+
 ## 2026-12-29 · Phase 40 A · built and checked
 
 Added opt-in Calendar grant checks, bounded date and query authority, deterministic paging and content-free receipts. Terminal data-bearing results now end tool access.

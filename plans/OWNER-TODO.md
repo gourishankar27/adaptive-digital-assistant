@@ -241,6 +241,8 @@ These switches remain off. Permission to test with fixtures does not enable them
 
 ## Setup only I can do
 
+- Phase 40 B — review Google’s account policy and free quota, then follow [separate enrollment](../docs/GOOGLE-CALENDAR.md#separate-desktop-enrollment) only with an isolated desktop client and disposable calendar. Check disconnect and fresh authorization. No credentials belong in the repository or results.
+
 - Phase 39 C — with a validation account, try the [bedtime screen](../docs/OBSERVATIONS.md#bedtime) with all sensors off. Check your local date, Stop, quiet mode and the optional draft. No live data or permission is needed.
 
 - Phase 38 D — use an isolated interactive Windows profile for the [desktop validation](../apps/desktop-voice/README.md). Check actual tray, credential renewal, privacy on lock and manual startup after sign-in. Task creation remains optional. Disable voice until clipping and false wakes are resolved.

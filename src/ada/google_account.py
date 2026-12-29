@@ -191,6 +191,23 @@ class _CallbackHandler(BaseHTTPRequestHandler):
 def connect(client, store, open_url, transport=None, wait_seconds=SIGN_IN_SECONDS):
     """Run one browser sign-in and save it only when the grant is read-only."""
     store.ready()
+    status, body = authorize(client, open_url, SCOPES, transport, wait_seconds)
+    refresh, scope = body.get("refresh_token"), body.get("scope")
+    if status != 200 or not isinstance(refresh, str) or not refresh or not isinstance(scope, str):
+        raise GoogleError("google_sign_in_failed")
+    try:
+        require_read_only(scope.split())
+        store.save({**client, "refresh_token": refresh, "scopes": sorted(scope.split())})
+    except GoogleError:
+        try:
+            revoke(refresh, transport)
+        except GoogleError:
+            pass
+        raise
+
+
+def authorize(client, open_url, scopes, transport=None, wait_seconds=SIGN_IN_SECONDS):
+    """Exchange an isolated desktop PKCE callback. Each caller checks its exact scope set."""
     verifier, state = secrets.token_urlsafe(64), secrets.token_urlsafe(32)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode("ascii")).digest())
     with _Callback(state) as server:
@@ -203,7 +220,7 @@ def connect(client, store, open_url, transport=None, wait_seconds=SIGN_IN_SECOND
                     "client_id": client["client_id"],
                     "redirect_uri": redirect,
                     "response_type": "code",
-                    "scope": " ".join(SCOPES),
+                    "scope": " ".join(scopes),
                     "code_challenge": challenge.rstrip(b"=").decode("ascii"),
                     "code_challenge_method": "S256",
                     "state": state,
@@ -222,7 +239,7 @@ def connect(client, store, open_url, transport=None, wait_seconds=SIGN_IN_SECOND
         if server.error:
             raise GoogleError(server.error)
         code = server.code
-    status, body = _post(
+    return _post(
         transport,
         TOKEN_URL,
         {
@@ -233,19 +250,6 @@ def connect(client, store, open_url, transport=None, wait_seconds=SIGN_IN_SECOND
             "redirect_uri": redirect,
         },
     )
-    refresh, scope = body.get("refresh_token"), body.get("scope")
-    if status != 200 or not isinstance(refresh, str) or not refresh or not isinstance(scope, str):
-        raise GoogleError("google_sign_in_failed")
-    try:
-        require_read_only(scope.split())
-        store.save({**client, "refresh_token": refresh, "scopes": sorted(scope.split())})
-    except GoogleError:
-        # Do not leave an unused or over-broad grant active at Google.
-        try:
-            revoke(refresh, transport)
-        except GoogleError:
-            pass
-        raise
 
 
 def disconnect(store, transport=None):

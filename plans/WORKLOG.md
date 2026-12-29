@@ -5243,3 +5243,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - A hostile result reproduced a second terminal call before the fix. Synthetic same-source and cross-source lookups now stop. A test initially used revision zero for a stale revision. Verified zero separately as invalid input and a different positive revision as stale. The 28 historical evaluator fixtures remain unchanged.
 - Read-only protocol verified against invented fixtures. Live provider, PostgreSQL concurrency and emulator validation remain unavailable.
 - Next checkpoint — 40 B.
+
+### 2026-12-29 — Phase 40 B — Bind Workspace credentials and one-time provider approval to the owner
+
+- Added separate Windows enrollment, identity verification on refresh, local disconnect and a stateless Workspace transport. Rejects unsupported versions, overbroad tokens and mismatched continuation state.
+- The original two-scope validator is unchanged. Legacy and scoped enrollment share only the desktop PKCE exchange. The new transport requests the documented 2026-07-28 version and refuses incompatible discovery or headers. No API shape or database change.
+- MockTransport and actual loopback PKCE callbacks covered enrollment, changed subject, expired session, malformed or oversized response, quota, approval alterations, duplicate responses, disconnect and failed revocation. Synthetic DPAPI round trip on Windows passed. Reviewed the official configuration, identity, form and pricing references linked in Google Calendar documentation.
+- An actual Google connection cannot be certified in this run. The new transport is off without separate settings and credentials. No live endpoint was called.
+- Next checkpoint — 40 C.
