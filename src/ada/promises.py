@@ -58,7 +58,12 @@ def missing():
 def review(service, owner, scope, p, source):
     with service.authority(owner, scope, p) as (db, user, key, m, cfg):
         now = service.clock()
-        if not cfg["enabled"] or cfg["paused"] or "promise" in holds(cfg, now):
+        if (
+            not cfg["enabled"]
+            or cfg["paused"]
+            or cfg.get("focus_until", 0) > now
+            or "promise" in holds(cfg, now)
+        ):
             missing()
         item = uuid5(UUID(scope), "promise:" + source)
         if db.get(WorkItem, (owner, str(item))):

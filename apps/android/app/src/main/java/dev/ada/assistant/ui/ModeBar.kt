@@ -60,6 +60,19 @@ class ModeController(api:AdaApi,tasks:CoroutineScope,val store:SessionStore,expi
             if(ok() && deliverChecked(api,c,result,"speech"){ok()}!=null && ok())play()
         }
     }
+    fun focus(m:ModeChoice,minutes:Int,allowDue:Boolean=false){
+        if(m!=s.mode || minutes !in 0..180 || s.pending!=null || s.conflict)return
+        hold()
+        s=s.copy(pending="focus")
+        request{c,n->
+            val updated=read(n,api.focusWindow(c,m.scope_id,FocusWindow(UUID.randomUUID(),m.epoch,m.revision,minutes,allowDue)))
+            require(updated.valid(m.scope_id,m) && updated.revision==m.revision+1 && (updated.focus_until>0)==(minutes>0))
+            s=ModePanel(updated)
+            val queue=read(n,api.quietInbox(c,m.scope_id))
+            require(queue.valid(updated))
+            s=s.copy(inbox=queue)
+        }
+    }
     fun inbox(m:ModeChoice){
         request { c,n->
             val result=read(n,api.quietInbox(c,m.scope_id))
@@ -87,7 +100,13 @@ class ModeController(api:AdaApi,tasks:CoroutineScope,val store:SessionStore,expi
             val result=read(n,if(check==null)api.outreachMode(c,area,edit) else api.checkPresence(c,area,check))
             require(result.valid(area,s.mode))
             if(edit!=null)require(result.revision==edit.expected_revision+1 && result.selected==edit.selected)
+            val released=(s.mode?.focus_until?:0)>0 && result.focus_until==0L
             s=ModePanel(result,if(check!=null && result.speech_allowed) start+12000 else 0,inbox=s.inbox?.takeIf{it.valid(result)})
+            if(released){
+                val queue=read(n,api.quietInbox(c,area))
+                require(queue.valid(result))
+                s=s.copy(inbox=queue)
+            }
         }
     }
 }
@@ -99,7 +118,7 @@ private fun minutes(s:String)=runCatching {
 }.getOrNull()
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable fun ModeBar(controller:ModeController,area:UUID?,owner:AccountSummary,notifications:Boolean,contextEnabled:Boolean,idle:Boolean) {
+@Composable fun ModeBar(controller:ModeController,area:UUID?,owner:AccountSummary,notifications:Boolean,contextEnabled:Boolean,canFocus:Boolean,idle:Boolean) {
     val panel by controller.state.collectAsStateWithLifecycle()
     val life=LocalLifecycleOwner.current.lifecycle
     val m=panel.mode
@@ -131,7 +150,7 @@ private fun minutes(s:String)=runCatching {
             if(panel.canSpeak(tick)) " · opener allowed" else " · quiet"
     }
     val prompt=if(places!=null && m!=null && !panel.conflict && panel.pending==null)places.prompt(m) else null
-    val inboxStatus=if(prompt!=null)" · private inbox" else ""
+    val inboxStatus=(if(prompt!=null)" · private inbox" else "")+(if((m?.focus_until?:0)>0)" · focus" else "")
     AdaTextButton({dialog=true},Modifier.fillMaxWidth()) { Text(status+inboxStatus+if(declared)" · private window" else "") }
     if(dialog && area!=null) Dialog(onDismissRequest={dialog=false}){
         Surface(shape=MaterialTheme.shapes.large){
@@ -148,6 +167,17 @@ private fun minutes(s:String)=runCatching {
                             Text(choice.replaceFirstChar{it.uppercase()}+if(m.selected==choice)" ✓" else "")
                         }
                     }}
+                    if(canFocus || m.focus_until>0){
+                        if(m.focus_until>0){
+                            Text("Holding ADA outreach until "+java.time.Instant.ofEpochMilli(m.focus_until))
+                            if(m.focus_due)Text("Only due reminder notices may pass other checks.")
+                            if(canFocus)AdaTextButton({controller.focus(m,0)},enabled=ready){Text("End focus and show waiting items")}
+                        }else{
+                            var due by remember{mutableStateOf(false)}
+                            if(notifications && m.notices)AdaToggle(due,"Let scheduled reminders through quietly",{due=it})
+                            AdaTextButton({controller.focus(m,25,due && notifications && m.notices)},enabled=ready){Text("Focus for 25 minutes · ADA only")}
+                        }
+                    }
                     if(places!=null){
                         if(prompt!=null){
                             Text("Place inbox · this visit only")
@@ -182,6 +212,8 @@ private fun minutes(s:String)=runCatching {
                     } else Text("System notices are off. Use the inbox.")
                     AdaTextButton({controller.inbox(m)} ,enabled=ready){Text("Check outreach inbox")}
                     panel.inbox?.takeIf{it.valid(m)}?.let { page ->
+                        val waiting=page.items.count{it.expires_at>System.currentTimeMillis() && it.state=="waiting"}
+                        Text((if(m.focus_until>0)"Focus queue" else "Current inbox")+" · $waiting waiting in this view")
                         if(page.items.none { it.expires_at>System.currentTimeMillis() })Text("No active suggestions")
                         page.items.filter{it.expires_at>System.currentTimeMillis()}.forEach {
                             Text(it.topic.replaceFirstChar{v->v.uppercase()}+" · "+it.reason.replace('_',' ')+" · "+it.state)

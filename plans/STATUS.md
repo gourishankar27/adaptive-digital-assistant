@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 44 C · built, phone test pending
+
+Focus has a shared end time, waiting list and release summary. Only a separately chosen due-reminder notice can qualify during a hold. A local desktop opt-in can suggest focus. Android offers explicit activity choices and a local title-only player handoff.
+13 Python checks passed, 11 native skips. Seven JVM passes, hidden Tk and real HTTP, Ruff and contracts clean. Interactive Windows category and phone test 26. Android emulator unavailable.
+
 ## 2026-12-29 · Phase 44 B · built, phone test pending
 
 A manual visit can surface one local suggestion or the next reviewed item. Dismiss, completion or exit ends it. ADA never infers a purchase, exercise session or medical situation.

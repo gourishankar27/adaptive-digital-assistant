@@ -317,6 +317,14 @@ class Outreach(Modes):
         ):
             return False
         panel = self.panel(u, scope, p, m.revision, cfg)
+        if panel.focus_until and not (
+            self.settings.outreach_focus
+            and panel.focus_due
+            and channel == "notice"
+            and v["topic"] == "reminder"
+            and v["reason"] == "requested_time"
+        ):
+            return False
         if channel == "speech":
             return panel.speech_allowed
         if (

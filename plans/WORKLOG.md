@@ -5379,3 +5379,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Missing eligibility reproduced. One API pass and one PostgreSQL skip. Android place and mode tests passed with four more place checks after tightening response freshness. Ruff and contracts clean.
 - Foreground private inbox only, no system alert or location acquisition. Real-device checks pending.
 - Next checkpoint — 44 C.
+
+### 2026-12-29 — Phase 44 C — Hold ADA outreach during focus and offer local player choices
+
+- Focus has a shared end time, waiting list and release summary. Only a separately chosen due-reminder notice can qualify during a hold. A local desktop opt-in can suggest focus. Android offers explicit activity choices and a local title-only player handoff.
+- Focus updates the existing owner mode record. Exposed focus_until, focus_due and focus_suggestion. No OS suppression or remote media provider. See docs/OUTREACH.md and docs/OBSERVATIONS.md.
+- Missing capability reproduced. Ten Python passes with nine skips, then three additional passes with two skips for the scheduled exception, desktop client and hidden Tk. Real HTTP cross-session hold and release passed. Seven JVM passes, Ruff and generated web contracts clean.
+- No actual foreground monitoring, phone audio or operating-system policy changes during validation. Two silent synthetic samples only. End-of-phase checks follow the excluded study boundary.
+- Next checkpoint — 44 D.

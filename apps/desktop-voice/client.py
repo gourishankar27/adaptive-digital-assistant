@@ -72,7 +72,7 @@ class Https:
 
     def __call__(self, path, data, token):
         if not re.fullmatch(
-            r"(?:me|capabilities|auth/(?:login|refresh|logout)|conversations(?:/[a-f0-9-]{36}(?:/(?:messages|hands-free|events|expression))?)?|requests/[a-f0-9-]{36}|scopes/[a-f0-9-]{36}/(?:station/(?:grant|revoke|next|answer|request|decision|check|operations/[a-f0-9-]{36}(?:/dismiss)?)|outreach/(?:mode|inbox|topic|promises/[a-f0-9-]{36})|connected/(?:accounts|calendar/(?:access|read|create-access|preview|confirm)|turns/[a-f0-9-]{36}/(?:answer|dismiss))|wake-lease|work(?:/[a-f0-9-]{36}(?:/preview)?)?|journal/(?:access|search|entries/[a-f0-9-]{36}|preview|confirm)))",
+            r"(?:me|capabilities|auth/(?:login|refresh|logout)|conversations(?:/[a-f0-9-]{36}(?:/(?:messages|hands-free|events|expression))?)?|requests/[a-f0-9-]{36}|scopes/[a-f0-9-]{36}/(?:station/(?:grant|revoke|next|answer|request|decision|check|operations/[a-f0-9-]{36}(?:/dismiss)?)|outreach/(?:mode|inbox|focus|topic|promises/[a-f0-9-]{36})|connected/(?:accounts|calendar/(?:access|read|create-access|preview|confirm)|turns/[a-f0-9-]{36}/(?:answer|dismiss))|wake-lease|work(?:/[a-f0-9-]{36}(?:/preview)?)?|journal/(?:access|search|entries/[a-f0-9-]{36}|preview|confirm)))",
             path,
         ):
             raise ValueError("Unknown owner route")
@@ -270,6 +270,30 @@ class Owner:
             and (not data or m["revision"] == data["expected_revision"] + 1)
         )
         return m
+
+    def focus(self, current, minutes):
+        require(
+            self.caps.get("outreach_focus") is True
+            and current["scope_id"] == self.scope
+            and current["epoch"] == self.epoch
+            and minutes in (0, 25)
+        )
+        result = self.call(
+            self.path("outreach/focus"),
+            dict(
+                operation_id=uid(),
+                expected_epoch=self.epoch,
+                expected_revision=current["revision"],
+                minutes=minutes,
+            ),
+        )
+        require(
+            result["scope_id"] == self.scope
+            and result["epoch"] == self.epoch
+            and result["revision"] == current["revision"] + 1
+            and (result["focus_until"] > 0) == bool(minutes)
+        )
+        return result
 
     def inbox(self, current):
         require(current["scope_id"] == self.scope and current["epoch"] == self.epoch)

@@ -13,6 +13,7 @@ from tkinter import ttk
 
 from audio import Speech
 from client import Https, Owner, Refused, tray_event
+from focus_local import Suggestion
 from native import Credentials, Tray, microphone, unlocked
 
 
@@ -111,6 +112,21 @@ class Window:
                 ("Inbox", self.outreach_inbox),
             ],
         )
+        self.focus_suggestion = Suggestion()
+        self.focus_tick = 0
+        self.category_enabled = tk.BooleanVar(value=False)
+        self.suggested_until = 0
+        focus_row = ttk.Frame(root)
+        focus_row.pack(fill="x", padx=12)
+        ttk.Button(focus_row, text="Focus 25 min", command=lambda: self.set_focus(25)).pack(
+            side="left"
+        )
+        ttk.Button(focus_row, text="End focus", command=lambda: self.set_focus(0)).pack(side="left")
+        ttk.Checkbutton(
+            focus_row,
+            text="Suggest focus using local app category while visible",
+            variable=self.category_enabled,
+        ).pack(side="left")
         self.promise_card = None
         self.topic_mode = None
         self.bar(
@@ -193,6 +209,9 @@ class Window:
         return self.input.get("1.0", "end-1c")
 
     def clear(self):
+        self.category_enabled.set(False)
+        self.focus_suggestion = Suggestion()
+        self.suggested_until = 0
         self.promise_card = None
         self.preview = None
         self.input.delete("1.0", "end")
@@ -223,6 +242,68 @@ class Window:
                 self.outputs.put((stamp, None, None, exc.status if isinstance(exc, Refused) else 0))
 
         threading.Thread(target=worker, daemon=True).start()
+
+    def set_focus(self, minutes):
+        m = self.mode_panel
+        c = self.client
+        if (
+            not m
+            or self.mode_pending
+            or self.mode_busy
+            or not c
+            or not c.caps.get("outreach_focus")
+            or m["scope_id"] != c.scope
+        ):
+            self.state.set("Check mode and server focus availability first.")
+            return
+
+        def change():
+            result = c.focus(m, minutes)
+            rows = c.inbox(result)
+            return result, sum(
+                1
+                for x in rows["items"]
+                if x["state"] == "waiting" and x["expires_at"] > time.time() * 1000
+            )
+
+        def done(pair):
+            self.mode_panel, count = pair
+            self.mode_next = 0
+            self.state.set(
+                ("Holding ADA outreach" if minutes else "Focus ended")
+                + f" · {count} waiting in the current inbox"
+            )
+
+        self.run(change, done)
+
+    def check_focus(self):
+        now = time.monotonic()
+        if now < self.focus_tick:
+            return
+        self.focus_tick = now + 5
+        c = self.client
+        m = self.mode_panel
+        active = bool(
+            c
+            and c.token
+            and not c.locked
+            and self.category_enabled.get()
+            and self.root.winfo_viewable()
+            and unlocked()
+            and c.caps.get("outreach_focus")
+            and m
+            and m["scope_id"] == c.scope
+            and m["enabled"]
+            and not m["paused"]
+            and not self.mode_pending
+            and m["effective"] in ("home", "work")
+            and m.get("focus_until", 0) == 0
+            and m.get("focus_suggestion", False)
+        )
+        if not active:
+            self.suggested_until = 0
+        if self.focus_suggestion.sample(now, active):
+            self.suggested_until = now + 90
 
     def outreach_inbox(self):
         m = self.mode_panel
@@ -323,10 +404,23 @@ class Window:
                 self.status.set("Offline or changed · quiet · Check mode to reconcile")
                 continue
             self.mode_pending = False
+            released = (
+                self.mode_panel
+                and self.mode_panel.get("focus_until", 0) > 0
+                and not m.get("focus_until", 0)
+            )
             self.mode_panel = m
             text = f"{m['selected'].title()} → {m['effective'].title()} · {m['reason']} · desktop quiet"
             if not m["enabled"] or m["paused"]:
                 text += " · paused"
+            if m.get("focus_until", 0) > 0:
+                text += " · focus until " + time.strftime(
+                    "%H:%M", time.localtime(m["focus_until"] / 1000)
+                )
+            elif released:
+                text += " · focus ended, check Inbox"
+            elif self.suggested_until > time.monotonic() and m.get("focus_suggestion"):
+                text += " · Try focus?"
             self.status.set(text + (" · " + m["cause"] if m["cause"] else ""))
         if (
             not self.mode_pending
@@ -376,6 +470,7 @@ class Window:
             else:
                 self.state.set("Ready · listening off")
                 done(answer)
+        self.check_focus()
         self.check_mode()
         self.root.after(120, self.tick)
 

@@ -32,6 +32,15 @@ private class FixturePlayer(private val ctx:Context) {
         private set
     var failed by mutableStateOf(false)
         private set
+    /** Deliberately handle the search within this app. Never resolve external players. */
+    fun search(intent:android.content.Intent):Boolean {
+        if(intent.action!=android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH ||
+            intent.`package`!=ctx.packageName || intent.data!=null || intent.component!=null ||
+            intent.extras?.keySet()!=setOf(android.app.SearchManager.QUERY))return false
+        val chosen=localSearch(intent.getStringExtra(android.app.SearchManager.QUERY))?:return false
+        play(chosen)
+        return !failed
+    }
     fun play(t:LocalTrack){
         pause()
         failed=false
@@ -106,6 +115,7 @@ private class FixturePlayer(private val ctx:Context) {
     }
     Text("Local test player only. Each clip contains 30 seconds of silence. Other players, casting and notifications are excluded.")
     if(s.page==null && !s.busy) {
+        MusicChoices(player,s,a,::allowed)
         if(player.failed) Text("Local audio unavailable. Session discarded.")
         Text(if(player.active)"Measuring · ${player.selected?.title}" else "Stopped or paused")
         listOf("First sample","Second sample").forEachIndexed { i,label->
@@ -122,4 +132,41 @@ private class FixturePlayer(private val ctx:Context) {
         }){Text("Preview invented local archive")}
     }
     ReviewSensorPage(ctrl,s,a,::allowed)
+}
+
+@Composable private fun MusicChoices(player:FixturePlayer,s:SensorState,a:SensorAccess,allowed:()->Boolean){
+    val ctx=LocalContext.current
+    var goal by remember{mutableStateOf("")}
+    var favorite by remember{mutableStateOf<String?>(null)}
+    var history by remember{mutableStateOf(false)}
+    var pick by remember{mutableStateOf<MusicPick?>(null)}
+    var handoff by remember{mutableStateOf("")}
+    var engine by remember{mutableStateOf(MusicChoice())}
+    val recent=s.timeline?.takeIf{it.source=="listening" && it.scope_id==a.scope_id && s.query?.manage!=true}
+        ?.items.orEmpty().filter{it.source=="listening" && it.origin==LOCAL_PLAYER && it.item.artist=="ADA fixture" &&
+            it.correction==null && it.item.input_kind=="session"}.mapNotNull{it.item.track_id}
+    fun offer(){
+        handoff=""
+        pick=engine.select(goal,favorite,if(history)recent else emptyList())
+        if(pick==null)handoff="No other permitted sample. Choose another activity."
+    }
+    Text("Pick for an activity · invented silent tracks only")
+    if(recent.isNotEmpty())AdaToggle(history,"Use this page of local plays",{history=it;pick=null})
+    fixtureChoices.forEach{t->
+        AdaTextButton({favorite=if(favorite==t.id)null else t.id;pick=null}){Text(t.title+if(favorite==t.id)" · favorite ✓" else " · prefer for this session")}
+    }
+    listOf("calm","focus","workout").forEach{value->
+        AdaTextButton({goal=value;engine=MusicChoice();offer()}){Text("Suggest for "+value)}
+    }
+    pick?.let{option->
+        Text(option.track.title+" · "+option.reason)
+        AdaTextButton({engine.reject(option);offer()}){Text("Different choice")}
+        AdaTextButton({engine.reject(option);favorite=null;pick=null;handoff="Excluded for this request."}){Text("Wrong fit · clear preference")}
+        AdaButton({
+            val request=android.content.Intent(android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)
+                .setPackage(ctx.packageName).putExtra(android.app.SearchManager.QUERY,option.query)
+            handoff=if(allowed() && player.search(request))"Search accepted locally. Only measured progress counts." else "No playback confirmed."
+        }){Text("Request this sample from the local player")}
+    }
+    if(handoff.isNotEmpty())Text(handoff)
 }

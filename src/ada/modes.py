@@ -42,6 +42,12 @@ class Change(Preferences, Expected):
     operation_id: UUID
 
 
+class Focus(Expected):
+    operation_id: UUID
+    minutes: int = Field(strict=True, ge=0, le=180)
+    allow_due: StrictBool = False
+
+
 class ContextHint(Expected):
     operation_id: UUID
     observed_at: int = Field(strict=True, ge=0, json_schema_extra={"format": "int64"})
@@ -86,6 +92,9 @@ class Panel(Preferences):
     revision: int
     cause: str | None
     speech_allowed: bool
+    focus_until: int = Field(default=0, json_schema_extra={"format": "int64"})
+    focus_due: bool = False
+    focus_suggestion: bool = False
     place_inbox: bool = False
     promise_offer: bool
     expires_at: int
@@ -206,8 +215,11 @@ class Modes(PrivateSources):
         ident = (user.id, user.data_epoch, actor(p))
         self.live = {k: v for k, v in self.live.items() if v[0] <= now < v[0] + 15000}
         lease = self.live.get(ident)
+        until = cfg.get("focus_until", 0)
+        focused = until > now
         allowed = bool(
-            effective == "home"
+            not focused
+            and effective == "home"
             and all(v.resolved == "home" for v in self.active(user.id, now))
             and (
                 cfg["selected"] != "auto"
@@ -237,8 +249,21 @@ class Modes(PrivateSources):
             reason=reason,
             cause=cfg.get("cause"),
             speech_allowed=allowed,
+            focus_until=until if focused else 0,
+            focus_suggestion=bool(
+                self.settings.outreach_focus
+                and not focused
+                and cfg["enabled"]
+                and not cfg["paused"]
+                and not quiet(cfg, now)
+                and effective in ("home", "work")
+                and 0 <= cfg.get("holds", {}).get("work", 0) <= now
+                and all(not h.interrupted for h in self.active(user.id, now))
+            ),
+            focus_due=focused and cfg.get("focus_due", False),
             place_inbox=bool(
-                self.settings.outreach_context
+                not focused
+                and self.settings.outreach_context
                 and cfg["enabled"]
                 and not cfg["paused"]
                 and effective != "work"
@@ -248,7 +273,8 @@ class Modes(PrivateSources):
                 and self.contexts[ident][0].mode != "clear"
                 and all(not h.interrupted and h.mode != "work" for h in self.active(user.id, now))
             ),
-            promise_offer=cfg["enabled"]
+            promise_offer=not focused
+            and cfg["enabled"]
             and not cfg["paused"]
             and 0 <= cfg.get("holds", {}).get("promise", 0) <= now,
             expires_at=lease[0] + 15000 if allowed else 0,
@@ -257,9 +283,15 @@ class Modes(PrivateSources):
     def mode(self, owner, scope, p, body=None):
         with self.authority(owner, scope, p) as (db, user, key, row, cfg):
             revision = row.revision if row else 0
-            if isinstance(body, Change):
+            if isinstance(body, (Change, Focus)):
                 now = self.clock()
-                local(now, body.zone)
+                if isinstance(body, Focus):
+                    if not self.settings.outreach_focus:
+                        raise ServiceError(409, "outreach_disabled")
+                    if row and row.quarantined:
+                        conflict()
+                else:
+                    local(now, body.zone)
                 op = str(body.operation_id)
                 binding = fingerprint([owner, scope, actor(p), body.model_dump(mode="json")])
                 receipt = db.get(HistoryRecord, (owner, op))
@@ -274,7 +306,17 @@ class Modes(PrivateSources):
                         conflict()
                 else:
                     compare(user, revision, body)
-                    cfg = body.model_dump(include=set(Preferences.model_fields)) | {
+                    if isinstance(body, Focus):
+                        cfg.update(
+                            focus_until=now + body.minutes * MINUTE if body.minutes else 0,
+                            focus_due=bool(body.minutes and body.allow_due),
+                        )
+                        values = cfg.copy()
+                    else:
+                        values = body.model_dump(include=set(Preferences.model_fields))
+                    cfg = values | {
+                        "focus_until": cfg.get("focus_until", 0),
+                        "focus_due": cfg.get("focus_due", False),
                         "op": op,
                         "since": now
                         if cfg["paused"] or not cfg["enabled"]
@@ -339,6 +381,12 @@ def mode_router(service, current_user, errors):
     @r.put("/mode", response_model=Panel)
     def change_mode(
         scope_id: UUID, request: Request, body: Change, owner: str = Depends(current_user)
+    ):
+        return service.mode(owner, str(scope_id), request.scope["ada.principal"], body)
+
+    @r.post("/focus", response_model=Panel)
+    def focus_window(
+        scope_id: UUID, request: Request, body: Focus, owner: str = Depends(current_user)
     ):
         return service.mode(owner, str(scope_id), request.scope["ada.principal"], body)
 

@@ -3358,6 +3358,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/scopes/{scope_id}/outreach/focus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Focus Window */
+        post: operations["focus_window_v1_scopes__scope_id__outreach_focus_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/scopes/{scope_id}/outreach/context": {
         parameters: {
             query?: never;
@@ -5131,6 +5148,11 @@ export interface components {
              * @default false
              */
             outreach_context: boolean;
+            /**
+             * Outreach Focus
+             * @default false
+             */
+            outreach_focus: boolean;
             /**
              * Hands Free Voice
              * @default disabled
@@ -7791,6 +7813,25 @@ export interface components {
              * @default false
              */
             progress: boolean;
+        };
+        /** Focus */
+        Focus: {
+            /** Expected Epoch */
+            expected_epoch: number;
+            /** Expected Revision */
+            expected_revision: number;
+            /**
+             * Operation Id
+             * Format: uuid
+             */
+            operation_id: string;
+            /** Minutes */
+            minutes: number;
+            /**
+             * Allow Due
+             * @default false
+             */
+            allow_due: boolean;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -12553,6 +12594,22 @@ export interface components {
             cause: string | null;
             /** Speech Allowed */
             speech_allowed: boolean;
+            /**
+             * Focus Until
+             * Format: int64
+             * @default 0
+             */
+            focus_until: bigint;
+            /**
+             * Focus Due
+             * @default false
+             */
+            focus_due: boolean;
+            /**
+             * Focus Suggestion
+             * @default false
+             */
+            focus_suggestion: boolean;
             /**
              * Place Inbox
              * @default false
@@ -38143,6 +38200,122 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ada__modes__Change"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ada__modes__Panel"];
+                };
+            };
+            /** @description Sanitized error code */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized validation issues or error code; input is omitted */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+        };
+    };
+    focus_window_v1_scopes__scope_id__outreach_focus_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Focus"];
             };
         };
         responses: {

@@ -342,6 +342,18 @@ Expected — no repeat after dismissal during a visit, no completed item shown, 
 
 Result and build ____________________
 
+### 26. Phase 44 C · focus and local sample player
+
+Build to install — validation Android debug APK and corresponding Windows client. Enable [ADA focus](../docs/OUTREACH.md#focus) and the isolated local player only. No commercial accounts.
+
+1. Start focus on the desktop, check the phone end time and queue. Change modes, then let one synthetic suggestion expire. End focus on Android. Check that the release count matches the remaining items. Leave generic notices off.
+2. In the local test player pick an activity, change the preference, reject an option, request a different sample and pause it. Use review and discard. Test focus loss, background, a call and a headset disconnect.
+3. Leave the player and check the inbox and system notification settings. Observe a full timed focus release after an app restart.
+
+Expected — no outreach slips through an active hold. Expired entries stay absent. Only local silent fixtures can play. No claim of playback until position advances. The system-wide silence setting stays unchanged.
+
+Result and build ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.
@@ -352,6 +364,8 @@ These switches remain off. Permission to test with fixtures does not enable them
 - Phase 45 — allow correctable voice mood estimates. These are non-medical guesses.
 
 ## Setup only I can do
+
+- Phase 44 C — in the isolated Windows client, opt into local category suggestions only if desired. Check ten minutes of uninterrupted development-tool activity, interruption, lock, opt-out and the disabled control. Only the category may affect a visible suggestion. No app title should be recorded.
 
 - Phase 44 A — keep acquisition off. Verify device-only provider behavior separately before considering any live boundary trial. With consent for that later trial, compare repeated real crossings, overlaps, drift and matched battery runs against manual mode using counts only.
 

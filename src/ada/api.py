@@ -627,6 +627,7 @@ def create_app(settings=None, provider=None, sessions=None):
             and settings.calendar_changes_enabled
             and settings.calendar_deletion_enabled,
             "outreach_context": settings.outreach_enabled and settings.outreach_context,
+            "outreach_focus": settings.outreach_enabled and settings.outreach_focus,
             "hands_free_voice": "ada-hands-free-v1"
             if settings.hands_free_enabled and app.state.streaming.available
             else "disabled",
