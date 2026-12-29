@@ -499,6 +499,9 @@ def create_app(settings=None, provider=None, sessions=None):
 
     app.state.temporary = Temporary(app.state.connected)
     app.include_router(temporary_router(app.state.temporary, current_user, error_responses))
+    from ada.calendar_changes import change_router
+
+    app.include_router(change_router(app.state.temporary, current_user, error_responses))
     from ada.event_creation import creation_router
 
     app.include_router(creation_router(app.state.temporary, current_user, error_responses))
@@ -608,6 +611,9 @@ def create_app(settings=None, provider=None, sessions=None):
             "outreach_notifications": settings.outreach_enabled and settings.outreach_notifications,
             "station_protocol": "ada-station-v1" if settings.station_enabled else "disabled",
             "station_measure": settings.station_enabled and settings.station_measure,
+            "calendar_changes": settings.connected_enabled
+            and settings.calendar_creation_enabled
+            and settings.calendar_changes_enabled,
             "hands_free_voice": "ada-hands-free-v1"
             if settings.hands_free_enabled and app.state.streaming.available
             else "disabled",

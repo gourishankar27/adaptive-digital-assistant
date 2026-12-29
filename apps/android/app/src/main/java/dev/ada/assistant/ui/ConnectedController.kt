@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 
 data class ConnectedState(
     val busy:Boolean=false,val accounts:List<ConnectedAccount> = emptyList(),val grant:ConnectedGrant?=null,
+    val change:ConnectedGrant?=null,val edit:CalendarReview?=null,val hold:CalendarHold?=null,
     val creation:ConnectedGrant?=null,val preview:EventPreview?=null,
     val card:PrivateCard?=null,val notice:String?=null
 ){override fun toString()="ConnectedState(redacted)"}
@@ -23,7 +24,7 @@ class ConnectedController(api:AdaApi,private val tasks:CoroutineScope,expired:()
         cancel?.invoke()
     }
     override fun busy(value:Boolean){s=s.copy(busy=value)}
-    override fun failed(){s=ConnectedState(notice=if(s.creation!=null)"Change unconfirmed. Check Calendar before starting another request." else "Result unavailable. Coverage is unknown. Reopen to check access.")}
+    override fun failed(){s=ConnectedState(notice=if(s.creation!=null || s.change!=null)"Change unconfirmed. Check Calendar before starting another request." else "Result unavailable. Coverage is unknown. Reopen to check access.")}
     fun open(id:UUID){
         clear()
         request{c,n->load(c,n,id)}
@@ -44,6 +45,54 @@ class ConnectedController(api:AdaApi,private val tasks:CoroutineScope,expired:()
             days,voice && on,System.currentTimeMillis()+30*OBS_DAY)
         clear()
         request{c,n->load(c,n,a.scope_id,body)}
+    }
+    fun changes(choice:ConnectedChoice?=null){
+        val a=s.grant ?: return
+        if(s.busy || s.card!=null)return
+        request{c,n->
+            val g=read(n,api.changeAccess(c,a.scope_id,choice))
+            require(g.version==CONNECTED && g.scope_id==a.scope_id && g.epoch==a.epoch && g.source=="calendar_change" &&
+                (!g.enabled || !g.voice && s.accounts.any{it.account_id==g.account_id && it.purpose==g.source && it.label==g.label}) &&
+                (choice==null || g.last_operation==choice.operation_id && g.enabled==choice.enabled))
+            val hold=read(n,api.calendarHold(c,a.scope_id))
+            require(if(hold.state=="clear")hold.operation_id==null else hold.state=="check_calendar" && hold.operation_id!=null)
+            s=s.copy(change=g,edit=null,hold=hold)
+        }
+    }
+    fun reconcile(safe:()->Boolean){
+        val a=s.change?:return
+        val op=s.hold?.operation_id?:return
+        if(s.busy || !safe())return
+        request{c,n->
+            require(safe())
+            val hold=read(n,api.calendarChecked(c,a.scope_id,CalendarChecked(op)))
+            require(hold.state=="clear" && hold.operation_id==null)
+            s=s.copy(hold=hold,notice="Check recorded. No automatic retry.")
+        }
+    }
+    fun previewChange(title:String,start:String,zone:String,minutes:Int,newStart:String?,action:String="move"){
+        val a=s.change?:return
+        if(!a.enabled || s.busy || s.hold?.state!="clear" || s.edit!=null || minutes !in 1..720)return
+        val b=CalendarEdit(UUID.randomUUID(),a.epoch,a.revision,a.account_id?:return,title,start,zone,minutes,action,newStart)
+        request{c,n->
+            watch(c,a.scope_id,b.operation_id)
+            val v=read(n,api.changePreview(c,a.scope_id,b))
+            require(v.matches(b,a.scope_id,System.currentTimeMillis()) && v.label==a.label)
+            s=s.copy(edit=v)
+        }
+    }
+    fun confirmChange(v:CalendarReview,safe:()->Boolean){
+        val a=s.change?:return
+        if(!a.enabled || s.busy || v!==s.edit || !safe())return
+        val decision=v.tap(safe(),System.currentTimeMillis())?:return
+        request{c,n->
+            require(safe() && v.expires_at>System.currentTimeMillis())
+            val r=read(n,api.changeConfirm(c,a.scope_id,decision))
+            require(safe() && r.scope_id==a.scope_id && r.account_id==a.account_id && r.operation_id==v.operation_id &&
+                r.state in setOf("moved","unknown","stale") && r.expires_at>System.currentTimeMillis() && r.challenge==null)
+            cancelRemote=null
+            s=s.copy(edit=null,card=r)
+        }
     }
     fun creation(choice:ConnectedChoice?=null){
         val a=s.grant ?: return

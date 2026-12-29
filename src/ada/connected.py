@@ -20,6 +20,7 @@ from ada.work_contracts import WorkInput
 VERSION = "ada-connected-v1"
 READ = "calendar"
 CREATE = "calendar_create"
+CHANGE = "calendar_change"
 
 
 class Account(WorkInput):
@@ -144,7 +145,9 @@ class Connected(PrivateSources):
 
     def available(self, source):
         return self.settings.connected_enabled and (
-            source == READ or source == CREATE and self.settings.calendar_creation_enabled
+            source == READ
+            or self.settings.calendar_creation_enabled
+            and (source == CREATE or source == CHANGE and self.settings.calendar_changes_enabled)
         )
 
     def list_accounts(self, owner, scope, p):
@@ -157,12 +160,12 @@ class Connected(PrivateSources):
             None,
         )
 
-    def same_subject(self, owner, read_id, write_id):
+    def same_subject(self, owner, read_id, write_id, purpose=CREATE):
         from ada.google_account import GoogleError
 
         try:
             first = self.accounts.check(owner, READ, read_id)
-            second = self.accounts.check(owner, CREATE, write_id)
+            second = self.accounts.check(owner, purpose, write_id)
             return first["subject"] == second["subject"]
         except (GoogleError, AttributeError, KeyError):
             return False
@@ -174,6 +177,18 @@ class Connected(PrivateSources):
         match = self.account(user.id, key_id, source) if key_id else None
         until = data.get("expires_at", 0)
         enabled = bool(access.enabled and match and self.clock() < until)
+        if source == CHANGE:
+            access.warning = "Separate primary calendar permission to check times and reschedule one private event per tap. No spoken changes."
+            if enabled:
+                _, _, creation = self.panel(db, user, scope, CREATE)
+                enabled = bool(
+                    creation.checked
+                    and creation.revision == data.get("creation_revision")
+                    and self.same_subject(
+                        user.id, self.panel(db, user, scope, READ)[2].account_id, key_id, CHANGE
+                    )
+                )
+                until = min(until, creation.expires_at)
         if source == CREATE:
             access.warning = "Allow separate event creation on the enrolled primary calendar only. Every event needs one fresh confirmation."
             if enabled:
@@ -243,6 +258,16 @@ class Connected(PrivateSources):
                     ):
                         denied()
                     data["read_revision"] = read.revision
+                if source == CHANGE:
+                    _, _, creation = self.panel(db, user, scope, CREATE)
+                    read = self.panel(db, user, scope, READ)[2]
+                    if (
+                        body.voice
+                        or not creation.checked
+                        or not self.same_subject(owner, read.account_id, body.account_id, CHANGE)
+                    ):
+                        denied()
+                    data["creation_revision"] = creation.revision
             elif access.account_id != body.account_id:
                 denied()
             data.update(operation=op, source=source)
@@ -332,7 +357,11 @@ class Connected(PrivateSources):
             if state:
                 data = self.history.read(db, user, b.scope, receipt)
                 self.history.replace(db, user, b.scope, receipt, data | dict(state=state))
-                if state == "read" and not a.checked:
+                if (b.source, state) in {
+                    (READ, "read"),
+                    (CREATE, "created"),
+                    (CHANGE, "moved"),
+                } and not a.checked:
                     self.history.add(
                         db,
                         user,

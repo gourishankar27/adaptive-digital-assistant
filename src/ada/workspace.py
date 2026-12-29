@@ -29,6 +29,7 @@ AUTH = "https://www.googleapis.com/auth/"
 ENDPOINTS = {"calendar": "https://calendarmcp.googleapis.com/mcp/v1"}
 ENDPOINTS["calendar_create"] = ENDPOINTS["calendar"]
 PERMISSIONS = {"calendar": "calendar.events.readonly", "calendar_create": "calendar.events"}
+PERMISSIONS["calendar_change"] = "calendar.events"
 TOOLS = {"calendar": {"list_events": True}, "calendar_create": {"create_event": False}}
 PREFIX = "io.modelcontextprotocol/"
 META = {
@@ -350,7 +351,7 @@ class WorkspaceSession:
             raise GoogleError("google_response_invalid") from None
 
     def verify(self, tool):
-        permitted = TOOLS[self.purpose]
+        permitted = TOOLS.get(self.purpose, {})
         if tool not in permitted:
             raise GoogleError("google_tool_not_allowed")
         if tool in self.verified:

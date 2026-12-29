@@ -58,3 +58,24 @@ fun parseSpokenDate(phrase:String):Int?{
 }
 @Serializable data class EventConfirm(val operation_id:UUID,val preview_id:UUID,val unlocked:Boolean,val foreground:Boolean,
     val method:String,val response:String?=null) {override fun toString()="EventConfirm(redacted)"}
+
+@Serializable data class CalendarEdit(val operation_id:UUID,val expected_epoch:Long,val expected_revision:Int,
+    val account_id:UUID,val title:String,val start_local:String,val timezone:String,val minutes:Int,val action:String,val new_start_local:String?){
+    override fun toString()="CalendarEdit(redacted)"
+}
+@Serializable data class CalendarReview(val preview_id:UUID,val operation_id:UUID,val scope_id:UUID,val account_id:UUID,
+    val label:String,val title:String,val start_local:String,val end_local:String,val timezone:String,val effects:String,
+    val expires_at:Long,val action:String,val new_start_local:String?,val new_end_local:String?){
+    override fun toString()="CalendarReview(redacted)"
+    fun matches(d:CalendarEdit,scope:UUID,now:Long)=runCatching{
+        fun end(start:String?)=java.time.LocalDateTime.parse(start).plusMinutes(d.minutes.toLong())
+        action==d.action && action=="move" && d.account_id==account_id && d.operation_id==operation_id &&
+            scope_id==scope && d.title==title && d.timezone==timezone && effects.isNotBlank() &&
+            start_local==d.start_local && new_start_local==d.new_start_local && expires_at-now in 1L..65000L &&
+            end(start_local)==java.time.LocalDateTime.parse(end_local) && end(new_start_local)==java.time.LocalDateTime.parse(new_end_local)
+    }.getOrDefault(false)
+    fun tap(safe:Boolean,now:Long)=if(safe && expires_at>now)ChangeTap(operation_id,preview_id) else null
+}
+@Serializable data class ChangeTap(val operation_id:UUID,val preview_id:UUID,val unlocked:Boolean=true,val foreground:Boolean=true,val method:String="tap")
+@Serializable data class CalendarHold(val operation_id:UUID?=null,val state:String)
+@Serializable data class CalendarChecked(val operation_id:UUID,val checked:Boolean=true,val unlocked:Boolean=true,val foreground:Boolean=true,val method:String="tap")

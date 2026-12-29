@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 43 A · built, phone test pending
+
+Android now previews a reschedule with conflict checks and a separate, off-by-default enrollment after verified creation. A tap spends the operation once. Unknown outcomes require manual reconciliation.
+14 Python passes across focused runs including concurrent HTTP. CalendarChangeTest and ConnectedTest passed. Contracts and Ruff clean. PostgreSQL, emulator, owner setup and phone test 20 pending.
+
 ## 2026-12-29 · Phase 42 D · built, phone test pending
 
 Added a separately disabled MCP extension measuring an approved text buffer inside the desktop helper. The server rechecks the enrollment and live switch before disclosure.

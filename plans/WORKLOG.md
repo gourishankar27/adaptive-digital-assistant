@@ -5331,3 +5331,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Missing extension reproduced first. Then 13 synthetic checks passed and one PostgreSQL case skipped. Real Windows loopback with the enrolled helper and emergency disable passed. Full Python 1013 passed and 774 skipped across eight shards balanced using Phase 40 timings. Both Android profiles 411 passes with lint and APKs. Web 73 passed plus build, types, contracts and lint. Ruff clean. No identifier hits.
 - Trusted in-process extension only. Deadline checks surround calls and cannot preempt untrusted binaries. Native database gate unavailable, browser requires it and emulator launch remains denied.
 - Next checkpoint — 43 A.
+
+### 2026-12-29 — Phase 43 A — Reschedule one owned event with a provider version check
+
+- Android now previews a reschedule with conflict checks and a separate, off-by-default enrollment after verified creation. A tap spends the operation once. Unknown outcomes require manual reconciliation.
+- MCP update lacks If-Match. Corrected the plan to use the separately granted Calendar REST conditional PATCH with sendUpdates=none. Kept unsupported operations manual. Opaque owner interlock and creation proof on 0024. See docs/GOOGLE-CALENDAR.md.
+- Red absent setting, then 12 passes and 12 skips with a wrong-owner status failure. Reordered preview scope and confirmation lookup before interactive checks. Failed case passed, one skip. Real loopback double tap passed, one skip. JVM 3 checks, Ruff and OpenAPI web comparison clean.
+- Only invented calendars. Another conflict can appear after the final check. Unknown replies stay held. No actual sign-in or phone test.
+- Next checkpoint — 43 B.

@@ -168,6 +168,16 @@ interface AdaApi {
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun decideStation(c:ConnectionCredential,id:UUID, b:StationDecision):ApiResult<StationResult> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun changeAccess(c:ConnectionCredential,id:UUID, b:ConnectedChoice?):ApiResult<ConnectedGrant> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun changePreview(c:ConnectionCredential,id:UUID, b:CalendarEdit):ApiResult<CalendarReview> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun changeConfirm(c:ConnectionCredential,id:UUID, b:ChangeTap):ApiResult<PrivateCard> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun calendarHold(c:ConnectionCredential,id:UUID):ApiResult<CalendarHold> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun calendarChecked(c:ConnectionCredential,id:UUID, b:CalendarChecked):ApiResult<CalendarHold> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =
@@ -398,6 +408,16 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         call(c,"scopes/$id/station/operations/$op/dismiss","{}")
     override suspend fun decideStation(c:ConnectionCredential,id:UUID, b:StationDecision):ApiResult<StationResult> =
         call(c,"scopes/$id/station/decision",adaJson.encodeToString(b))
+    override suspend fun changeAccess(c:ConnectionCredential,id:UUID, b:ConnectedChoice?):ApiResult<ConnectedGrant> =
+        call(c,"scopes/$id/connected/calendar/change-access",b?.let { adaJson.encodeToString(it) },put=b!=null)
+    override suspend fun changePreview(c:ConnectionCredential,id:UUID, b:CalendarEdit):ApiResult<CalendarReview> =
+        call(c,"scopes/$id/connected/calendar/change-preview",adaJson.encodeToString(b))
+    override suspend fun changeConfirm(c:ConnectionCredential,id:UUID, b:ChangeTap):ApiResult<PrivateCard> =
+        call(c,"scopes/$id/connected/calendar/change-confirm",adaJson.encodeToString(b))
+    override suspend fun calendarHold(c:ConnectionCredential,id:UUID):ApiResult<CalendarHold> =
+        call(c,"scopes/$id/connected/calendar/interlock")
+    override suspend fun calendarChecked(c:ConnectionCredential,id:UUID, b:CalendarChecked):ApiResult<CalendarHold> =
+        call(c,"scopes/$id/connected/calendar/reconcile",adaJson.encodeToString(b))
     override suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         call(c, "scopes/$id/journal/access",body?.let { adaJson.encodeToString(it) },put=body!=null)
     override suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =

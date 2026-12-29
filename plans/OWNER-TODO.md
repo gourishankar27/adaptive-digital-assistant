@@ -270,6 +270,18 @@ Expected — no outside access, hidden content, unapproved launch or repeat effe
 
 Result and build ____________________
 
+### 20. Phase 43 A · conditional Calendar moves
+
+Build to install — validation Android debug APK with the matching isolated server. Use the [conditional move setup](../docs/GOOGLE-CALENDAR.md#conditional-moves).
+
+1. Use a disposable, guest-free, private event after test 17. Select Temporary Calendar, enroll rescheduling and review both dates, duration, zone and effects. Lock the phone before confirming.
+2. Reopen, preview and change the test event elsewhere. Tap once and verify refusal. Preview an occupied slot and an ambiguous time. Check that neither can be used.
+3. Choose a vacant time and tap twice quickly. Check the calendar once. Try a lost reply with the fixture server and confirm that a manual check is needed. Revoke the grant.
+
+Expected — no effect on lock, stale details, conflict or revoked access. One move without notices. No voice approval or replay. Private details disappear on exit.
+
+Result and build ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.
@@ -280,6 +292,8 @@ These switches remain off. Permission to test with fixtures does not enable them
 - Phase 45 — allow correctable voice mood estimates. These are non-medical guesses.
 
 ## Setup only I can do
+
+- Phase 43 A — only after test 17 verify a separate calendar_change enrollment against a disposable owner account. Keep changes disabled until test 20 confirms versioning and no notifications.
 
 - Phase 40 D — review the [write credential and validation procedure](../docs/GOOGLE-CALENDAR.md#one-owned-creation) with a disposable calendar. Check the actual schema, owner role, no-notification support and separate provider challenge. Verify interactive Windows controls and phone test 17 before enabling daily use.
 
