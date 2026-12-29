@@ -143,7 +143,10 @@ fun ChatApp(vm: ChatViewModel, openSettings: () -> Unit) {
         contentWindowInsets = WindowInsets(0, 0, 0, 0), // MainActivity supplies system bar insets.
         topBar = {
             Column {
-            if(state.account!=null && state.capabilities?.outreach_protocol==dev.ada.assistant.data.OUTREACH) ModeBar(vm.modes,state.conversation?.scope_id ?: state.scopes.items.firstOrNull()?.id ?: state.conversations.items.firstOrNull()?.scope_id)
+            val modeOwner=state.account
+            val modeFeatures=state.capabilities
+            if(modeOwner!=null && modeFeatures?.outreach_protocol==dev.ada.assistant.data.OUTREACH) ModeBar(vm.modes,state.conversation?.scope_id ?: state.scopes.items.firstOrNull()?.id ?: state.conversations.items.firstOrNull()?.scope_id,modeOwner,modeFeatures.outreach_notifications,
+                !typing && state.destination in setOf(ChatDestination.Chat,ChatDestination.Conversations) && state.pending==null && state.draft.isBlank() && voice.phase==VoicePhase.Idle && !voice.playing)
             if (!typing && state.destination == ChatDestination.Chat && state.conversation != null) ConversationToolbar(state, vm)
             else if (!typing) Surface(color = MaterialTheme.colorScheme.background.copy(alpha = .82f)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = AdaSpacing.medium), verticalAlignment = Alignment.CenterVertically) {

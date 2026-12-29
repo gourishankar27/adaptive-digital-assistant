@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 41 C · built, switched off, needs my decision
+
+Added generic, local-only expiring notices and a separately approved neutral opener. Android notification deployment, owner and device settings all default off. No microphone starts. Sensitive details remain in the authenticated app.
+4 targeted JVM passes, lint and debug APK passed. Static notification and route review. Decide whether to enable posting. Phone test 18 for route loss, Doze, lock, pairing and battery. Emulator unavailable.
+
 ## 2026-12-29 · Phase 41 B · built, phone test pending
 
 The durable inbox references approved recent reminders without copying payloads. Android and Windows can inspect topics, defer through local midnight, stop and resume. A server-held five-second lease is spent before one delivery.

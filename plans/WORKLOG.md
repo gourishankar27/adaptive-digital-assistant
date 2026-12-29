@@ -5283,3 +5283,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Started with a failing claim test. Checked two competing clients, revoked schedule item, held guest, stale lease, restart after lost acknowledgement, 23 and 25 hour days, public and work restrictions, retry loop, faulty duplicate producer, fifth-in-ten pause and seven spaced prompts in one day. Two Kotlin checks passed. Built controls in withdrawn Tk with fake tray.
 - Only the server can propose changes. The first producer uses Phase 27 scheduled reminders, with approved task and goal links. Maximum active display is 100. No live background or notification tests.
 - Next checkpoint — 41 C.
+
+### 2026-12-29 — Phase 41 C — Gate quiet Android delivery and short private openers
+
+- Added generic, local-only expiring notices and a separately approved neutral opener. Android notification deployment, owner and device settings all default off. No microphone starts. Sensitive details remain in the authenticated app.
+- Used the Phase 41 B claim and delivery contracts, protected JobScheduler extras, the current password rotation coordinator and the existing offline audio adapter. No new permission beyond the existing manifest. See docs/OUTREACH.md for linked Android platform limits.
+- DeliveryTest covers refused or expired opportunities, permission or route loss at each dispatch boundary, wrong response ID, delay, fixed payload and no cross-channel fallback. After a Kotlin delegated-property compilation failure, used stable local values. Two delivery and two mode cases, lint and debug assembly passed.
+- No live notice, physical speech, Doze, call, idle battery or emulator certification. Android 13 or newer and a single verified headset are required for the opener. Job checks can be delayed and must be enabled again after reboot.
+- Next checkpoint — 41 D.

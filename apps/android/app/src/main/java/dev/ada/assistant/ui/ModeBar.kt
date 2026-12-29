@@ -36,6 +36,18 @@ class ModeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
         super.clear()
         s=before.copy(inbox=null,until=0,busy=false,conflict=before.conflict || before.pending!=null)
     }
+    fun opportunity(m:ModeChoice,safe:()->Boolean,play:()->Unit){
+        if(s.mode?.revision!=m.revision || s.mode?.scope_id!=m.scope_id || s.conflict || s.pending!=null || !safe())return
+        request { c,n->
+            val start=SystemClock.elapsedRealtime()
+            val result=read(n,api.checkPresence(c,m.scope_id,PresenceCheck(m.epoch,m.revision,true,true,true,true,false,false,false,false)))
+            require(result.valid(m.scope_id,m) && result.revision==m.revision)
+            val until=if(result.speech_allowed)start+12000 else 0L
+            s=s.copy(mode=result,until=until)
+            fun ok()=SystemClock.elapsedRealtime()<until && safe() && !s.conflict && s.pending==null && s.mode==result
+            if(ok() && deliverChecked(api,c,result,"speech"){ok()}!=null && ok())play()
+        }
+    }
     fun inbox(m:ModeChoice){
         request { c,n->
             val result=read(n,api.quietInbox(c,m.scope_id))
@@ -75,12 +87,16 @@ private fun minutes(s:String)=runCatching {
 }.getOrNull()
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable fun ModeBar(controller:ModeController,area:UUID?) {
+@Composable fun ModeBar(controller:ModeController,area:UUID?,owner:AccountSummary,notifications:Boolean,idle:Boolean) {
     val panel by controller.state.collectAsStateWithLifecycle()
     val life=LocalLifecycleOwner.current.lifecycle
     val m=panel.mode
     var dialog by remember(area){mutableStateOf(false)}
     var tick by remember{mutableLongStateOf(0)}
+    var privateUntil by remember(area,m?.revision){ mutableLongStateOf(0L) }
+    val declared=tick<privateUntil && !panel.conflict && panel.pending==null
+    Opener(controller,m,declared,idle && !dialog)
+    ForegroundNotices(m,notifications && !panel.conflict && panel.pending==null)
     LaunchedEffect(life,area) {
         if(area!=null)life.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             try {
@@ -88,7 +104,7 @@ private fun minutes(s:String)=runCatching {
                     controller.sync(area)
                     repeat(12){ tick=SystemClock.elapsedRealtime();delay(1000) }
                 }
-            } finally {controller.hold();dialog=false}
+            } finally {privateUntil=0L;controller.hold();dialog=false}
         }
     }
     val status=when{
@@ -99,7 +115,7 @@ private fun minutes(s:String)=runCatching {
         else->m.selected.replaceFirstChar { it.uppercase() }+" → "+m.effective+" · "+m.reason+
             if(panel.canSpeak(tick)) " · opener allowed" else " · quiet"
     }
-    AdaTextButton({dialog=true},Modifier.fillMaxWidth()) { Text(status) }
+    AdaTextButton({dialog=true},Modifier.fillMaxWidth()) { Text(status+if(declared)" · private window" else "") }
     if(dialog && area!=null) Dialog(onDismissRequest={dialog=false}){
         Surface(shape=MaterialTheme.shapes.large){
             Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)){
@@ -123,7 +139,21 @@ private fun minutes(s:String)=runCatching {
                     AdaTextButton({change(m.change(speech=!m.speech))},enabled=ready){
                         Text(if(m.speech)"Disable neutral opener" else "Allow a neutral opener in private")
                     }
-                    AdaTextButton({controller.inbox(m)},enabled=ready){Text("Check outreach inbox")}
+                    if(m.speech && m.effective=="home" && m.enabled && !m.paused){
+                        Text("Only when alone in your own space with a private headset. End this if anyone arrives.")
+                        AdaTextButton({
+                            privateUntil=if(declared)0L else SystemClock.elapsedRealtime()+120000
+                            if(declared)controller.hold()
+                            dialog=false
+                        }){Text(if(declared)"End private time" else "I am alone here for two minutes")}
+                    }
+                    if(notifications){
+                        AdaTextButton({change(m.change(notices=!m.notices))},enabled=ready){
+                            Text(if(m.notices)"Disallow system notices" else "Allow generic notices")
+                        }
+                        QuietOptions(m,owner)
+                    } else Text("System notices are off. Use the inbox.")
+                    AdaTextButton({controller.inbox(m)} ,enabled=ready){Text("Check outreach inbox")}
                     panel.inbox?.takeIf{it.valid(m)}?.let { page ->
                         if(page.items.none { it.expires_at>System.currentTimeMillis() })Text("No active suggestions")
                         page.items.filter{it.expires_at>System.currentTimeMillis()}.forEach {
