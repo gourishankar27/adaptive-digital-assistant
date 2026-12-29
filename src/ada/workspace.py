@@ -31,6 +31,9 @@ ENDPOINTS["calendar_create"] = ENDPOINTS["calendar"]
 PERMISSIONS = {"calendar": "calendar.events.readonly", "calendar_create": "calendar.events"}
 PERMISSIONS["calendar_change"] = "calendar.events"
 TOOLS = {"calendar": {"list_events": True}, "calendar_create": {"create_event": False}}
+PERMISSIONS["gmail"] = "gmail.readonly"
+ENDPOINTS["gmail"] = "https://gmailmcp.googleapis.com/mcp/v1"
+TOOLS["gmail"] = {"search_threads": True, "get_message": True}
 PREFIX = "io.modelcontextprotocol/"
 META = {
     PREFIX + "protocolVersion": PROTOCOL,

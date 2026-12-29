@@ -49,3 +49,38 @@ class ConnectedTest {
         assertNull(parseSpokenDate("this summer"))
     }
 }
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class MailGrantTest {
+    @Test fun isolatedMailAndExplicitVoicePermission()=runTest{
+        val id=UUID.randomUUID()
+        val key=UUID.randomUUID()
+        val grant=ConnectedGrant(CONNECTED,id,"gmail",0,0,1,true,"Private",key,7,false,System.currentTimeMillis()+180000,"Fixture")
+        var calls=0
+        val api=object:AdaApi by noConnectedCalls(){
+            override suspend fun accounts(c:ConnectionCredential,id:UUID)=ApiResult.Success(listOf(ConnectedAccount(key,"gmail","Fixture")))
+            override suspend fun mailGrant(c:ConnectionCredential,id:UUID,b:ConnectedChoice?)=ApiResult.Success(grant)
+            override suspend fun mailRead(c:ConnectionCredential,id:UUID,b:CalendarRead):ApiResult<PrivateCard>{
+                val now=System.currentTimeMillis()
+                calls++
+                return ApiResult.Success(PrivateCard(id,b.operation_id,key,"partial","Fixture",b.timezone,now,now+91000,listOf("Marker"),true))
+            }
+        }
+        val ctrl=ConnectedController(api,this){fail()}
+        val c=ConnectionCredential.parse("https://cards.example/","fixture",false)!!
+        c.dataEpoch=0
+        ctrl.bind(c,true)
+        ctrl.open(id,true);runCurrent()
+        ctrl.readDay("2026-07-01","UTC",1,"",false)
+        ctrl.readDay("2026-07-01","UTC",1,"topic",true)
+        runCurrent()
+        assertEquals(0,calls)
+        ctrl.readDay("2026-07-01","UTC",1,"topic",false)
+        runCurrent()
+        assertEquals(1,calls)
+        assertTrue(ctrl.state.value.card?.partial==true)
+        assertFalse(ctrl.state.value.toString().contains("Marker"))
+        ctrl.clear()
+        assertNull(ctrl.state.value.card)
+    }
+}

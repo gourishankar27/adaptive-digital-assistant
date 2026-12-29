@@ -5339,3 +5339,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Red absent setting, then 12 passes and 12 skips with a wrong-owner status failure. Reordered preview scope and confirmation lookup before interactive checks. Failed case passed, one skip. Real loopback double tap passed, one skip. JVM 3 checks, Ruff and OpenAPI web comparison clean.
 - Only invented calendars. Another conflict can appear after the final check. Unknown replies stay held. No actual sign-in or phone test.
 - Next checkpoint — 43 B.
+
+### 2026-12-29 — Phase 43 B — Read scoped Gmail extracts without keeping mail
+
+- A Gmail-only desktop enrollment and Android temporary screen support typed or opt-in spoken subject queries. A fixed local sentence ranker produces attributed extracts. No new model or durable mail.
+- Reused the connected grant, receipt and Google approval flow with a separate permission and capability. Frozen subject, date and inbox restrict message selection. See docs/GOOGLE-CALENDAR.md.
+- Reproduced absent gmail permission. Ten focused tests passed and three PostgreSQL variants skipped. Real loopback and synthetic provider. Rechecked immediate challenge erasure after revocation, one pass and one skip. Three Android JVM passes, contract generation and Ruff clean.
+- No real OAuth. Epoch query syntax, returned fields and account restrictions require validation. Shared upstream consent may fail on later refresh. Excerpts can omit context.
+- Next checkpoint — 43 C.

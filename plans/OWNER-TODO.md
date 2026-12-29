@@ -282,6 +282,18 @@ Expected — no effect on lock, stale details, conflict or revoked access. One m
 
 Result and build ____________________
 
+### 21. Phase 43 B · temporary inbox
+
+Build to install — validation Android debug APK against an isolated server with [Gmail extracts](../docs/GOOGLE-CALENDAR.md#gmail-extracts) enabled for a disposable account only.
+
+1. In the temporary screen enable mail, leave voice off and search a short date range for an invented subject. Check the sender, date, limits and text. Switch apps and return.
+2. Enable direct voice reads, speak the same phrase and deny a provider approval if presented. Check an allowed read. Revoke while a fixture challenge is open.
+3. Check chat history, restart and try the old request. Disconnect Gmail separately and recheck Calendar with its own disposable account.
+
+Expected — screen only, no stored query or excerpts, no link or attachment activity, no permission after revocation. Other consent stays separate. A revoked project credential fails on use.
+
+Result and build ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.
@@ -292,6 +304,8 @@ These switches remain off. Permission to test with fixtures does not enable them
 - Phase 45 — allow correctable voice mood estimates. These are non-medical guesses.
 
 ## Setup only I can do
+
+- Phase 43 B — review the restricted mail permission with a separate project before making any real connection. Check test 21 using only invented messages. Leave this off for ordinary accounts until provider behavior is verified.
 
 - Phase 43 A — only after test 17 verify a separate calendar_change enrollment against a disposable owner account. Keep changes disabled until test 20 confirms versioning and no notifications.
 

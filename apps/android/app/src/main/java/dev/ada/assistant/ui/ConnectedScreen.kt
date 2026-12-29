@@ -23,7 +23,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.delay
 
-@Composable internal fun ConnectedScreen(ctrl:ConnectedController,scopes:List<ScopeDto>,allowCreate:Boolean,allowChanges:Boolean=false){
+@Composable internal fun ConnectedScreen(ctrl:ConnectedController,scopes:List<ScopeDto>,allowCreate:Boolean,allowChanges:Boolean=false,allowMail:Boolean=false){
     val s by ctrl.state.collectAsStateWithLifecycle()
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     val lock=LocalContext.current.getSystemService(KeyguardManager::class.java)
@@ -41,16 +41,20 @@ import kotlinx.coroutines.delay
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.medium),
         verticalArrangement=Arrangement.spacedBy(AdaSpacing.small)){
-        AdaSectionHeading("Temporary Calendar")
+        AdaSectionHeading(if(allowMail)"Temporary Calendar and Gmail" else "Temporary Calendar")
         Text("Use this screen before entering a private lookup. No chat history or spoken results. Close to clear.")
-        scopes.forEach{area->AdaTextButton({ctrl.open(area.id)},enabled=!s.busy){Text(area.name)}}
+        scopes.forEach{area->
+            AdaTextButton({ctrl.open(area.id)},enabled=!s.busy){Text("Calendar · ${area.name}")}
+            if(allowMail)AdaTextButton({ctrl.open(area.id,true)},enabled=!s.busy){Text("Gmail · ${area.name}")}
+        }
         s.notice?.let{Text(it)}
         if(s.busy)LinearProgressIndicator()
         val a=s.grant
-        if(a!=null)key(a.scope_id,a.revision){
+        if(a!=null)key(a.scope_id,a.source,a.revision){
+            val mail=a.source=="gmail"
             Text(a.warning)
             if(!a.enabled){
-                val options=s.accounts.filter{it.purpose=="calendar"}
+                val options=s.accounts.filter{it.purpose==a.source}
                 if(options.isEmpty())Text("Enroll an account on the laptop first.")
                 var voice by remember{mutableStateOf(false)}
                 AdaToggle(voice,"Also allow direct voice requests",{voice=it})
@@ -59,15 +63,15 @@ import kotlinx.coroutines.delay
                         Text("Allow ${account.label} for 30 days · up to 7 days per read")}
                 }
             } else {
-                Text("${a.label} · primary calendar · through ${Instant.ofEpochMilli(a.expires_at)}")
+                Text("${a.label} · ${if(mail)"Gmail" else "primary calendar"} · through ${Instant.ofEpochMilli(a.expires_at)}")
                 val card=s.card
                 if(card==null){
                     if(s.change!=null)ChangePanel(ctrl,s,requireNotNull(s.change),::safe)
                     else if(s.creation==null){
                         CalendarForm(ctrl,s,a,::safe)
-                        if(allowChanges)AdaTextButton({ctrl.changes()},enabled=!s.busy){Text("Reschedule a private event")}
-                        if(allowCreate && a.checked)AdaTextButton({ctrl.creation()},enabled=!s.busy){Text("Create on my calendar")}
-                        else if(allowCreate)Text("Complete a primary calendar read and reopen to check ownership.")
+                        if(!mail && allowChanges)AdaTextButton({ctrl.changes()},enabled=!s.busy){Text("Reschedule a private event")}
+                        if(!mail && allowCreate && a.checked)AdaTextButton({ctrl.creation()},enabled=!s.busy){Text("Create on my calendar")}
+                        else if(!mail && allowCreate)Text("Complete a primary calendar read and reopen to check ownership.")
                     }else CreationPanel(ctrl,s,requireNotNull(s.creation),::safe)
                 }
                 else {
@@ -88,13 +92,14 @@ import kotlinx.coroutines.delay
                         AdaTextButton({ctrl.answer(card,false,::safe)},enabled=!s.busy){Text("Deny once")}
                     }
                 }
-                AdaTextButton({ctrl.consent(requireNotNull(a.account_id),false,false)},enabled=!s.busy){Text("Turn off Calendar reads")}
+                AdaTextButton({ctrl.consent(requireNotNull(a.account_id),false,false)},enabled=!s.busy){Text(if(mail)"Turn off Gmail reads" else "Turn off Calendar reads")}
             }
         }
         AdaTextButton(ctrl::clear){Text("Stop and clear")}
     }
 }
 @Composable private fun CalendarForm(ctrl:ConnectedController,s:ConnectedState,a:ConnectedGrant,safe:()->Boolean){
+    val mail=a.source=="gmail"
     var day by remember{mutableStateOf(LocalDate.now().toString())}
     var zone by remember{mutableStateOf(ZoneId.systemDefault().id)}
     var days by remember{mutableStateOf("1")}
@@ -102,10 +107,18 @@ import kotlinx.coroutines.delay
     OutlinedTextField(day,{day=it.take(10)},label={Text("Starting day · YYYY-MM-DD")},enabled=!s.busy)
     OutlinedTextField(zone,{zone=it.take(80)},label={Text("Time zone")},enabled=!s.busy)
     OutlinedTextField(days,{days=it.take(2)},label={Text("Days · 1 to ${a.days}")},enabled=!s.busy)
-    OutlinedTextField(words,{words=it.take(96)},label={Text("Optional search words")},enabled=!s.busy)
+    OutlinedTextField(words,{words=it.take(96)},label={Text(if(mail)"Required subject phrase" else "Optional search words")},enabled=!s.busy)
     AdaButton({if(safe())ctrl.readDay(day,zone,days.toIntOrNull()?:0,words,false)},
-        enabled=!s.busy && (days.toIntOrNull() ?: 0) in 1..a.days){Text("Check this calendar")}
-    if(a.voice && !s.busy){
+        enabled=!s.busy && (!mail || words.isNotBlank()) && (days.toIntOrNull() ?: 0) in 1..a.days){Text(if(mail)"Read inbox extracts" else "Check this calendar")}
+    if(a.voice && !s.busy && mail){
+        Text("Say only the subject words. This searches the displayed date range immediately.")
+        ShortLocalInput("Speak subject",safe){phrase->
+            val value=phrase.trim().trimEnd('.','?','!')
+            if(value.length in 1..96)ctrl.readDay(day,zone,days.toIntOrNull()?:0,value,true)
+            value.length in 1..96
+        }
+    }
+    if(a.voice && !s.busy && !mail){
         Text("Say today or tomorrow for one day without a filter. Your voice request runs immediately.")
         ShortLocalInput("Ask by voice",safe){phrase->
             val offset=parseSpokenDate(phrase)

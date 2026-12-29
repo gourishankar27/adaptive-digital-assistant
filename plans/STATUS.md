@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 43 B · built, phone test pending
+
+A Gmail-only desktop enrollment and Android temporary screen support typed or opt-in spoken subject queries. A fixed local sentence ranker produces attributed extracts. No new model or durable mail.
+10 focused Python passed, 3 skipped plus 1 revocation pass and 1 skip. Android 3 focused passed. Contracts and Ruff clean. Real provider preconditions, emulator and phone test 21.
+
 ## 2026-12-29 · Phase 43 A · built, phone test pending
 
 Android now previews a reschedule with conflict checks and a separate, off-by-default enrollment after verified creation. A tap spends the operation once. Unknown outcomes require manual reconciliation.

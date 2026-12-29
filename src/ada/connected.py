@@ -146,6 +146,8 @@ class Connected(PrivateSources):
     def available(self, source):
         return self.settings.connected_enabled and (
             source == READ
+            or source == "gmail"
+            and self.settings.gmail_enabled
             or self.settings.calendar_creation_enabled
             and (source == CREATE or source == CHANGE and self.settings.calendar_changes_enabled)
         )
@@ -177,6 +179,8 @@ class Connected(PrivateSources):
         match = self.account(user.id, key_id, source) if key_id else None
         until = data.get("expires_at", 0)
         enabled = bool(access.enabled and match and self.clock() < until)
+        if source == "gmail":
+            access.warning = "Read-only Gmail. Send literal subject and time range to Google. Up to three inbox message excerpts, on screen only. Content-free receipts."
         if source == CHANGE:
             access.warning = "Separate primary calendar permission to check times and reschedule one private event per tap. No spoken changes."
             if enabled:
@@ -278,9 +282,11 @@ class Connected(PrivateSources):
             self.history.add(db, user, scope, op, "source_receipt", dict(binding=digest), group=key)
             return self.panel(db, user, scope, source)[2]
 
-    def issue(self, owner, scope, p, b):
-        with self.locked(owner, scope, p, READ) as (db, user, _):
-            key, _, grant = self.panel(db, user, scope, READ)
+    def issue(self, owner, scope, p, b, source=READ):
+        if source not in {READ, "gmail"}:
+            denied()
+        with self.locked(owner, scope, p, source) as (db, user, _):
+            key, _, grant = self.panel(db, user, scope, source)
             if b.expected_epoch != user.data_epoch:
                 raise ServiceError(410, "connected_erased")
             if (
@@ -301,7 +307,7 @@ class Connected(PrivateSources):
                 b.account_id,
                 user.data_epoch,
                 grant.revision,
-                READ,
+                source,
                 b.origin,
                 now,
                 min(grant.expires_at, now + 120000),

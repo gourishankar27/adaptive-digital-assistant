@@ -137,6 +137,8 @@ class Temporary:
             ):
                 self.drop(t)
                 expired()
+            if t.state == "revoked":
+                denied()
 
     def find(self, owner, scope, p, op, *, dismiss=False):
         with self.lock:

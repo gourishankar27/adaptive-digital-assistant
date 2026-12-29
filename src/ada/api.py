@@ -499,6 +499,9 @@ def create_app(settings=None, provider=None, sessions=None):
 
     app.state.temporary = Temporary(app.state.connected)
     app.include_router(temporary_router(app.state.temporary, current_user, error_responses))
+    from ada.mail import mail_router
+
+    app.include_router(mail_router(app.state.temporary, current_user, error_responses))
     from ada.calendar_changes import change_router
 
     app.include_router(change_router(app.state.temporary, current_user, error_responses))
@@ -614,6 +617,7 @@ def create_app(settings=None, provider=None, sessions=None):
             "calendar_changes": settings.connected_enabled
             and settings.calendar_creation_enabled
             and settings.calendar_changes_enabled,
+            "gmail_read": settings.connected_enabled and settings.gmail_enabled,
             "hands_free_voice": "ada-hands-free-v1"
             if settings.hands_free_enabled and app.state.streaming.available
             else "disabled",

@@ -197,7 +197,7 @@ fun ChatApp(vm: ChatViewModel, openSettings: () -> Unit) {
                     vm.navigate(ChatDestination.Journal)
                     if(vm.state.value.destination==ChatDestination.Journal) vm.journal.fromBedtime(scope,day,text)
                 }
-                ChatDestination.Connected -> ConnectedScreen(vm.connected,state.scopes.items,state.capabilities?.calendar_creation==true,state.capabilities?.calendar_changes==true)
+                ChatDestination.Connected -> ConnectedScreen(vm.connected,state.scopes.items,state.capabilities?.calendar_creation==true,state.capabilities?.calendar_changes==true,state.capabilities?.gmail_read==true)
                 ChatDestination.Station -> StationScreen(vm.station,state.scopes.items)
                 ChatDestination.Journal -> JournalScreen(vm.journal, state.scopes.items)
                 ChatDestination.Work -> WorkScreen(vm.work, vm::openConversation, { vm.navigate(ChatDestination.Schedules) }, { vm.navigate(ChatDestination.Curiosity) })
@@ -806,7 +806,7 @@ private fun Composer(state: ChatState, vm: ChatViewModel, maximumHeight: Dp) {
                     AdaIconButton(AdaIcon.Attach, "Add or message options", { addMenu = true }, Modifier.testTag("composer-menu").semantics { stateDescription = if (addMenu) "Expanded" else "Collapsed" })
                     DropdownMenu(addMenu, { addMenu = false }) {
                         if(state.capabilities?.connected_protocol==CONNECTED && scope!=null)
-                            DropdownMenuItem(text={Text("Temporary Calendar")},enabled=!reserved && !vm.voice.captureActive,
+                            DropdownMenuItem(text={Text(if(state.capabilities?.gmail_read==true)"Temporary Calendar and Gmail" else "Temporary Calendar")},enabled=!reserved && !vm.voice.captureActive,
                                 onClick={addMenu=false;focus.clearFocus();vm.navigate(ChatDestination.Connected);vm.connected.open(scope)})
                         DropdownMenuItem(text={Text("Offline question or timer")},onClick={ addMenu=false; focus.clearFocus(); offline=true })
                         if (state.capabilities?.let { it.document_uploads && it.document_ingestion == "text_markdown_v1" } == true) DropdownMenuItem(
@@ -983,7 +983,7 @@ private fun AccountSettingsScreen(state: ChatState, vm: ChatViewModel, openSetti
         if (state.capabilities?.history_protocol == PRIVATE_HISTORY) AdaTextButton({ vm.navigate(ChatDestination.PrivateHistory) }) { Text("Private history") }
         if (state.capabilities?.observation_protocol == OBSERVATIONS) AdaTextButton({ vm.navigate(ChatDestination.Observations) }) { Text("Health and listening") }
         if (state.capabilities?.bedtime_protocol == BEDTIME) AdaTextButton({ vm.navigate(ChatDestination.Bedtime) }) { Text("Bedtime") }
-        if (state.capabilities?.connected_protocol == CONNECTED) AdaTextButton({ vm.navigate(ChatDestination.Connected) }) { Text("Temporary Calendar") }
+        if (state.capabilities?.connected_protocol == CONNECTED) AdaTextButton({ vm.navigate(ChatDestination.Connected) }) { Text(if(state.capabilities?.gmail_read==true)"Temporary Calendar and Gmail" else "Temporary Calendar") }
         if (state.capabilities?.station_protocol==STATION) AdaTextButton({ vm.navigate(ChatDestination.Station) }) { Text("Windows actions") }
         if (state.capabilities?.journal_protocol == JOURNAL) AdaTextButton({ vm.navigate(ChatDestination.Journal) }, modifier = Modifier.testTag("settings-journal")) { Text("Journal") }
         if (state.capabilities?.work_protocol == WORK_PROTOCOL) AdaTextButton({ vm.navigate(ChatDestination.Work) }, modifier = Modifier.testTag("settings-work")) { Text("Projects & next actions") }
