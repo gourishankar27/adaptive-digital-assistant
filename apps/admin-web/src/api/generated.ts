@@ -2944,6 +2944,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/scopes/{scope_id}/bedtime": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Bedtime */
+        post: operations["start_bedtime_v1_scopes__scope_id__bedtime_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/scopes/{scope_id}/wake-lease": {
         parameters: {
             query?: never;
@@ -4196,6 +4213,55 @@ export interface components {
              */
             backfill: boolean;
         };
+        /** BedtimeInput */
+        BedtimeInput: {
+            /** Expected Epoch */
+            expected_epoch: number;
+            /** Day */
+            day: string;
+            /** Timezone */
+            timezone: string;
+            /** Report */
+            report?: string | null;
+            /** Goal Id */
+            goal_id?: string | null;
+            /**
+             * Use Sleep
+             * @default false
+             */
+            use_sleep: boolean;
+            /**
+             * Wind Down
+             * @default false
+             */
+            wind_down: boolean;
+            /**
+             * Style
+             * @default reflect
+             * @enum {string}
+             */
+            style: "reflect" | "quiet" | "listen";
+        };
+        /** BedtimeReply */
+        BedtimeReply: {
+            /**
+             * Scope Id
+             * Format: uuid
+             */
+            scope_id: string;
+            /** Day */
+            day: string;
+            /** Line */
+            line: string;
+            /** Observation */
+            observation: string | null;
+            /** Missing */
+            missing: string[];
+            /** Wind Down */
+            wind_down: string | null;
+            /** Closing */
+            closing: string;
+        };
         /** Binding */
         Binding: {
             /**
@@ -4347,6 +4413,11 @@ export interface components {
              * @default false
              */
             automatic_observations: boolean;
+            /**
+             * Bedtime Protocol
+             * @default disabled
+             */
+            bedtime_protocol: string;
             /**
              * Hands Free Voice
              * @default disabled
@@ -32925,6 +32996,122 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Timeline"];
+                };
+            };
+            /** @description Sanitized error code */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized validation issues or error code; input is omitted */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+        };
+    };
+    start_bedtime_v1_scopes__scope_id__bedtime_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BedtimeInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BedtimeReply"];
                 };
             };
             /** @description Sanitized error code */

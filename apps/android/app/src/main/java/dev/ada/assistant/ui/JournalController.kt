@@ -66,6 +66,16 @@ class JournalController(private val api: AdaApi, private val scope: CoroutineSco
         mutable.value = JournalState(access = a,busy = true)
         if (a.enabled) page(c,id,a,JournalSearch())
     }
+    fun fromBedtime(area:UUID,day:String,text:String) {
+        if(text.isBlank() || text.length>1000)return
+        clear()
+        run { c,id ->
+            load(c,id,area)
+            if(current.access?.enabled==true)
+                mutable.value=current.copy(text=text,day=day,label="typed",notice="Review your words before previewing the file.")
+            else mutable.value=current.copy(notice="Journal is off. No draft saved.")
+        }
+    }
     fun open(area: UUID) {
         clear()
         run { c,id -> load(c,id,area) }

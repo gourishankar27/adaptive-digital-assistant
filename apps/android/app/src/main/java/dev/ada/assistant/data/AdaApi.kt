@@ -124,6 +124,8 @@ interface AdaApi {
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun sensorReview(c:ConnectionCredential,id:UUID, source:String,body:SensorReview):ApiResult<SensorReceipt> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun bedtime(c:ConnectionCredential,id:UUID, body:BedtimeInput):ApiResult<BedtimeReply> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =
@@ -310,6 +312,8 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         call(c,"scopes/$id/observations/$source/sync",adaJson.encodeToString(body))
     override suspend fun sensorReview(c:ConnectionCredential,id:UUID, source:String,body:SensorReview):ApiResult<SensorReceipt> =
         call(c,"scopes/$id/observations/$source/review",adaJson.encodeToString(body))
+    override suspend fun bedtime(c:ConnectionCredential,id:UUID, body:BedtimeInput):ApiResult<BedtimeReply> =
+        call(c,"scopes/$id/bedtime",adaJson.encodeToString(body))
     override suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         call(c, "scopes/$id/journal/access",body?.let { adaJson.encodeToString(it) },put=body!=null)
     override suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =

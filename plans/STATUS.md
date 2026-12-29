@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 39 C · built and checked
+
+The optional bedtime surface uses an owner statement, selected goal or fresh sleep interval and can offer a short wind-down. Listen and quiet modes suppress advice. Only the owner's words can move into a separately reviewed journal draft.
+Full Python 949 passed, 735 skipped. Ruff and format clean. Core and private builds 399 JVM tests each, lint and debug and test APK builds passed. Web 73 passed, contracts, lint, types and build clean. PostgreSQL and browser integration gates unavailable. Emulator launch denied. The bedtime capability defaults off.
+
 ## 2026-12-29 · Phase 39 B · built, switched off, needs my decision
 
 A foreground local player measures only active intervals. A separate invented archive preview drops unrelated fields. The encrypted timeline distinguishes exact matches from ambiguous overlaps and allows label correction and deletion.

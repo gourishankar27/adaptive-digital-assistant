@@ -5227,3 +5227,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Two missing behaviors reproduced on SQLite before implementation. Rechecked access, duration, overlap, replay, deletion and existing history protections. JVM tests cover discontinuities, source isolation, clearing and archive minimization.
 - Foreground only. Incomplete overlap groups are conservative lower bounds. Device routing and actual elapsed error still need measurement.
 - Next checkpoint — 39 C.
+
+### 2026-12-29 — Phase 39 C — Keep owner-started bedtime transient and screen only
+
+- The optional bedtime surface uses an owner statement, selected goal or fresh sleep interval and can offer a short wind-down. Listen and quiet modes suppress advice. Only the owner's words can move into a separately reviewed journal draft.
+- Added the independent ada-bedtime-v1 capability and authenticated scoped POST. Uses the existing current owner, goal and opt-in history checks. No writes, schedule triggers, inference, migration or background audio.
+- Three focused SQLite cases passed and three PostgreSQL fixtures skipped. Fixed a Kotlin request serialization compile failure and passed four focused JVM cases. Separate real HTTP loopback with native Windows protection, two synthetic logins, a sleep interval and an overlapping archive pair passed. Checked no-store headers and absence of the ephemeral report canary in the disposable database. Full suites passed where available. No known private identifiers matched.
+- The dedicated PostgreSQL gate refused to prepare a database and Playwright stopped at its corresponding preflight. The full skip list also includes the optional PDF image and live agent probes. No real device or carrier measurements.
+- Next checkpoint — 40 A.

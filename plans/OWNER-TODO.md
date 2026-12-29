@@ -239,6 +239,8 @@ These switches remain off. Permission to test with fixtures does not enable them
 
 ## Setup only I can do
 
+- Phase 39 C — with a validation account, try the [bedtime screen](../docs/OBSERVATIONS.md#bedtime) with all sensors off. Check your local date, Stop, quiet mode and the optional draft. No live data or permission is needed.
+
 - Phase 38 D — use an isolated interactive Windows profile for the [desktop validation](../apps/desktop-voice/README.md). Check actual tray, credential renewal, privacy on lock and manual startup after sign-in. Task creation remains optional. Disable voice until clipping and false wakes are resolved.
 
 - Phase 38 A — if tuning fails on your actual phone, decide whether to provide independent target and near-phrase recordings for a temporary offline comparison. See [the enrollment format](../docs/PRIVATE-VOICE-CONVERSATIONS.md#optional-personal-comparison). No trained detector is installed by the comparison.
