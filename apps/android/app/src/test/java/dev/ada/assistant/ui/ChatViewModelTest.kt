@@ -626,6 +626,20 @@ class ChatViewModelTest {
         return Triple(vm, api, store)
     }
 
+    @Test fun backReturnsToExploreOnlyForTheScreenOpenedFromIt() = runTest {
+        val (vm, _, _) = ready()
+        vm.navigate(ChatDestination.Explore); runCurrent()
+        assertEquals(ChatDestination.Explore, vm.state.value.destination)
+        vm.navigate(ChatDestination.Settings); runCurrent()
+        vm.back(); runCurrent()
+        assertEquals(ChatDestination.Explore, vm.state.value.destination)
+        vm.navigate(ChatDestination.Chat); runCurrent()
+        vm.navigate(ChatDestination.Settings); runCurrent()
+        vm.back(); runCurrent()
+        assertNotEquals(ChatDestination.Explore, vm.state.value.destination)
+        vm.disconnect(); advanceUntilIdle()
+    }
+
     @Test fun closingLineBelongsOnlyToTheCurrentCompletedTurn() = runTest {
         val (vm, api, _) = ready(coaching = true)
         vm.updateDraft("I have ten minutes free."); vm.send(); advanceUntilIdle()
