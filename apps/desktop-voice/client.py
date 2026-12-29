@@ -346,7 +346,9 @@ class Owner:
         import base64
         from hashlib import sha256
 
-        require(reviewed is True and self.caps.get("frame_protocol") == "ada-frame-v1" and live())
+        protocol = self.caps.get("frame_protocol")
+        require(reviewed is True and protocol in ("ada-frame-v1", "ada-frame-asu-v1") and live())
+        remote = protocol == "ada-frame-asu-v1"
         require(0 < len(question.strip()) <= 300 and question.isprintable())
         w, h, pixels = frame
         require(16 <= w <= 320 and 16 <= h <= 320 and w * h <= 55296 and len(pixels) == 3 * w * h)
@@ -360,6 +362,7 @@ class Owner:
                     expected_epoch=self.epoch,
                     reviewed=True,
                     source="selected_png",
+                    **({"processor": "asu"} if remote else {}),
                     media_type="application/vnd.ada.rgb8",
                     width=w,
                     height=h,
@@ -389,7 +392,7 @@ class Owner:
             )
             require(
                 result["capture_id"] == t["capture_id"]
-                and result["basis"] == "pixels"
+                and result["basis"] == ("asu" if remote else "pixels")
                 and result["uncertain"] is True
                 and live()
                 and time.monotonic() - started < 30

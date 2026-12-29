@@ -2,6 +2,12 @@ package dev.ada.assistant.data
 import org.junit.Assert.*
 import org.junit.Test
 class FrameTest{
+    @Test fun processorMustMatchNegotiatedProtocol(){
+        assertEquals("pixels", frameProcessor(FRAME))
+        assertEquals("asu", frameProcessor("ada-frame-asu-v1"))
+        assertEquals(null, frameProcessor("disabled"))
+        assertEquals(null, frameProcessor("ada-frame-future"))
+    }
     @Test fun oneShutterAndFreshApproval(){
         val gate=Shutter()
         assertFalse(gate.fire(false,true))

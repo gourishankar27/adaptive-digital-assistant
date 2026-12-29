@@ -19,6 +19,10 @@ from ada.config import Settings
 )
 @pytest.mark.parametrize("tool", ["calculator", "memory_lookup", "source_lookup"])
 def test_real_native_tool_flow_has_an_owned_durable_receipt(harness, tool):
+    check_tool_flow(harness, tool, OllamaAgentProvider(Settings(provider="ollama")))
+
+
+def check_tool_flow(harness, tool, provider):
     h = harness
     if h["sessions"].kw["bind"].dialect.name != "postgresql":
         pytest.skip("real probe runs once with PostgreSQL")
@@ -36,7 +40,6 @@ def test_real_native_tool_flow_has_an_owned_durable_receipt(harness, tool):
         "source_lookup": "Use source_lookup with these exact arguments, then report its exact recorded quote: "
         + __import__("json").dumps(pin(source)),
     }
-    provider = OllamaAgentProvider(Settings(provider="ollama"))
     at = time.monotonic()
     run = start(h, conversation, provider, [tool], task=tasks[tool])
     assert run["status"] == "pending_approval", run["error_code"]

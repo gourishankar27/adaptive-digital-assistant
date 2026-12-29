@@ -1,15 +1,15 @@
 # Read-only Google Calendar connection
 
-This first step connects one personal Google account to the laptop that hosts ADA
-and lets the local model answer calendar questions **from the terminal**. It is not
-yet available in Android chat, voice or the agent API. Gmail is not included.
+This section covers the original **terminal** reader for a personal Google account.
+It uses the configured tool model. When [ASU](ASU.md) is selected, ASU receives
+the question and the retrieved event details needed to answer it.
 
 ADA can list calendars, list or search events, and read one event's details. It
 cannot create, change, delete or send anything.
 
 ## Connect your account
 
-You need the updated source, its Python environment and Ollama with your model.
+You need the updated source, its Python environment and a configured model provider.
 
 1. Open [Google's setup page for a personal desktop app](https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp,tasksmcp&clientType=desktop&isAgent=true)
    with the Google account whose calendar ADA should read. Only the account that
@@ -45,7 +45,7 @@ This uses 28 synthetic questions and never contacts Google:
 .\.venv\Scripts\python.exe scripts\evaluate_calendar_tools.py
 ```
 
-It tests the model named in `ADA_OLLAMA_MODEL`. A failed case shows what went wrong,
+It tests `ADA_OLLAMA_MODEL` or `ADA_ASU_TOOL_MODEL` according to the provider. A failed case shows what went wrong,
 such as `wrong_period`. A custom model build can behave differently from the standard one.
 
 ## How access stays read-only
@@ -58,8 +58,9 @@ such as `wrong_period`. A custom model build can behave differently from the sta
   `%LOCALAPPDATA%\ADA\google`. It is not in the database, `.env`, logs or ADA backups.
 - **Event text:** other people can write it, so the model is told to treat it as
   information. The model can still misread an event; no write tool exists here.
-- **Privacy:** the question and answer stay on the laptop. Google receives the dates,
-  search words or event ID that ADA looks up. Nothing is saved to ADA memory or history.
+- Google receives the dates, search words or event ID that ADA looks up. The chosen
+  inference provider receives the model prompt. The terminal reader saves nothing
+  to ADA memory or history.
 
 ## Limits
 

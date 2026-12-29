@@ -23,7 +23,6 @@ from sqlalchemy.engine import make_url
 from ada.api import create_app
 from ada.auth import create_user
 from ada.config import Settings
-from ada.consolidation_provider import OllamaConsolidator
 from ada.db import connect
 from ada.evidence import content_hash
 from ada.models import Claim
@@ -52,7 +51,9 @@ def transaction_observer(engine):
 
 
 def run_benchmark(sessions, mode="fixture"):
-    settings = Settings(provider="fake", consolidation_worker_enabled=False)
+    settings = Settings(
+        provider="fake" if mode == "fixture" else mode, consolidation_worker_enabled=False
+    )
     app = create_app(settings, FakeProvider(), sessions)
     owner, token = create_user(sessions, "Episode-" + uuid4().hex[:12])
     headers = {"Authorization": "Bearer " + token}
@@ -60,6 +61,17 @@ def run_benchmark(sessions, mode="fixture"):
     outcomes, exact, expected, covered = [], 0, 0, 0
     service = app.state.consolidation
     with transaction_observer(sessions.kw["bind"]) as held, TestClient(app) as client:
+        if mode != "fixture":
+            configured = service.provider
+
+            class ObservedProvider:
+                id, model = configured.id, configured.model
+
+                def complete(self, messages, schema):
+                    assert getattr(held, "connections", 0) == 0
+                    return configured.complete(messages, schema)
+
+            service.provider = ObservedProvider()
         for case in corpus["cases"]:
             scope = client.post(
                 "/v1/scopes", headers=headers, json={"name": "Synthetic " + case["key"]}
@@ -128,15 +140,7 @@ def run_benchmark(sessions, mode="fixture"):
                         "span_end": len(version["content"]),
                     }
                 )
-            if mode == "ollama":
-
-                class ObservedOllama(OllamaConsolidator):
-                    def complete(self, messages, schema):
-                        assert getattr(held, "connections", 0) == 0
-                        return super().complete(messages, schema)
-
-                service.provider = ObservedOllama(settings)
-            else:
+            if mode == "fixture":
 
                 class Fixture:
                     id, model = "fixture", "explicit-gold-summary-v1"
@@ -287,7 +291,7 @@ def evaluate(output, mode="fixture", postgres=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--provider", choices=("fixture", "ollama"), default="fixture")
+    parser.add_argument("--provider", choices=("fixture", "ollama", "asu"), default="fixture")
     parser.add_argument("--postgres", action="store_true")
     parser.add_argument(
         "--output", type=Path, default=Path(".pytest_cache/episode-evaluation.json")

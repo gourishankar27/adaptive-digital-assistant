@@ -213,6 +213,7 @@ class Window:
         return self.input.get("1.0", "end-1c")
 
     def clear(self):
+        self.root.title("ADA  /  Owner")
         self.category_enabled.set(False)
         self.focus_suggestion = Suggestion()
         self.suggested_until = 0
@@ -503,6 +504,8 @@ class Window:
 
     def list_chats(self):
         def loaded(rows):
+            if self.client.caps.get("provider") == "asu":
+                self.root.title("ADA  /  ASU Research Computing · remote inference")
             self.chats = rows
             self.drop["values"] = [row["title"] + " · " + row["id"][:8] for row in rows]
             self.state.set(
@@ -610,7 +613,7 @@ class Window:
     def picture(self):
         if self.busy or self.private or not self.selected() or not unlocked():
             return
-        if self.client.caps.get("frame_protocol") != "ada-frame-v1":
+        if self.client.caps.get("frame_protocol") not in ("ada-frame-v1", "ada-frame-asu-v1"):
             self.state.set("One-image review is off.")
             return
         from picture import show

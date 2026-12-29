@@ -1,6 +1,10 @@
 # One image, one question
 
-## Existing model gate
+## ASU native vision
+
+With [ASU](ASU.md) selected and `ADA_ONE_SHOT=true`, Android and Windows can inspect one reviewed picture using `qwen38-27b`. The client displays ASU as the destination. The server advertises `ada-frame-asu-v1` and requires `processor=asu` on the opening request. A client using the older pixel-only protocol cannot open an ASU capture. The host encodes only the reviewed RGB buffer as a metadata-free PNG and sends it with the question. The reply has `basis=asu` and `uncertain=true`. No model answer can save an observation or trigger a tool. [Synthetic evaluation](../plans/VALIDATION-FOLLOWUP.md#asu-inference) found errors in small labels and spatial descriptions. Check the source yourself.
+
+## Local model gate
 
 The [installed manifest review](LOCAL-COMPARISON.md) identified qwen4:latest, a matching digest and a 902,822,112-byte projector. The [listing](https://ollama.com/library/qwen4:latest) advertises vision. Use [model details](https://docs.ollama.com/api/show) to check local capabilities and the [REST image format](https://docs.ollama.com/capabilities/vision) to exercise the actual package. Metadata cannot establish correctness or that image generation requests will fit the budget.
 
@@ -12,13 +16,13 @@ The synthetic test server returned predefined answers on all 24 images and 24 in
 
 ## One-shot validation
 
-ADA_ONE_SHOT is off. The only enabled adapter when switched on is a local pixel checker. It reports image size, color balance, brightness and left/right contrast. It cannot answer an object or OCR question. No question, frame, model output or photo is retained by the application. An inspection is separate from saving a manual observation. There is no model, cloud or tool fallback. Owner sessions and enrolled credentials only.
+`ADA_ONE_SHOT` defaults off. With Ollama or the test provider, switching it on enables a local pixel checker using `ada-frame-v1`. It reports image size, color balance, brightness and left/right contrast. It cannot answer an object or OCR question. The application does not retain the question, frame, reply or photo from an inspection. Saving a manual observation is a separate operation. Neither route falls back to the other. Owner sessions and enrolled credentials only.
 
 On Android select Settings → One camera frame. Confirm the camera permission, choose the scope and use the visible shutter. The app binds [CameraX 1.5.3](https://developer.android.com/jetpack/androidx/releases/camera#1.5.3) in the foreground. [Still capture](https://developer.android.com/media/camera/camerax/take-photo) and [in-memory conversion](https://developer.android.com/reference/androidx/camera/core/ImageProxy#toBitmap()) supply the preview. Only one saved-in-memory result is accepted per shutter session. Retake discards first. Review the adjusted preview after each crop or opaque mask. Coordinates use pixels from the top left, with right and bottom excluded. Cancel or leave the screen to clear. Android screen sharing is optional and omitted. There is no projection service.
 
 On Windows prepare a small reviewed, opaque, non-interlaced RGB or RGBA PNG without metadata, at most 64 KiB. The Image control uses the [station folder boundary](WINDOWS-ACTIONS.md) with a separate single-file picker. The [Windows capture picker](https://learn.microsoft.com/en-us/windows/apps/develop/media-authoring-processing/screen-capture) cannot establish the absence of private credentials inside arbitrary windows. This implementation takes the plan's manual fallback. It cannot take a remote screenshot, watch a window or capture a protected target. Check and redact the image before selecting it. It rejects unknown chunks, animations, secondary data, excess expansion, transparency and mismatched integrity checks. The local child decodes through standard input. Review the resulting snapshot before sending. No change of file after preview can switch the object sent.
 
-Both paths send only reviewed, bounded RGB bytes to the configured authenticated HTTPS server. Longest edge 320 pixels, at least 16 per dimension, 55,296 pixels maximum. The raw frame is three bytes per pixel, row-major RGB, no padding or extra fields inside the image. The server reserves a single-use 30-second ticket with digest. It verifies dimensions and encoding and runs measurements in a time-limited child outside the transaction. A cancellation cannot retract bytes already sent. Late results are suppressed. An abandoned ticket holds only binding metadata and expires without opening a second frame. No claim of secure physical memory erasure is made.
+Both clients send only reviewed, bounded RGB bytes to the configured authenticated ADA server. Longest edge 320 pixels, at least 16 per dimension, 55,296 pixels maximum. The raw frame is three bytes per pixel, row-major RGB, no padding or extra fields inside the image. The server reserves a single-use 30-second ticket with digest. It verifies dimensions and encoding. Local measurements use a time-limited child. ASU inspection shares the normal generation slot. Both operate outside the transaction. A cancellation cannot retract bytes already sent. Late results are suppressed. An abandoned ticket holds only binding metadata and expires without opening a second frame. No claim of secure physical memory erasure is made.
 
 ## Remembering an object
 

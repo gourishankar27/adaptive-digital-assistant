@@ -4,6 +4,8 @@ The Windows host owns the assistant and memory. Android and the Windows client u
 
 **Validation only.** Keep this branch away from personal installations and data. The [checkpoint results](plans/RUN-PROGRESS.md) and [validation follow-up](plans/VALIDATION-FOLLOWUP.md) cover isolated database, browser, emulator and local model results. The tested models have no qualified winner. Follow the [owner checklist](plans/OWNER-TODO.md) for the remaining gates. The release label still identifies the private baseline. Publication remains [on hold](docs/release/RIGHTS.md).
 
+**ASU inference.** The [server configuration guide](docs/ASU.md) covers ASU chat, voice transcripts, tools, structured memory and reviewed images. Selecting this provider sends normal prompts and their personal context to ASU automatically. The [synthetic results](plans/VALIDATION-FOLLOWUP.md#asu-inference) are separate from local GPU qualification.
+
 - [Documentation index](docs/README.md)
 - [v1.0 release scope and signing](docs/RELEASE-READINESS.md)
 - [Release notes](CHANGELOG.md)

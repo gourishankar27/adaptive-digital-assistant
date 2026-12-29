@@ -78,7 +78,6 @@ def serve(config, root, settings, run):
 
     from ada.api import create_app
     from ada.monitoring import ProviderProbe
-    from ada.providers import FakeProvider, OllamaProvider
     from ada.service import recover_stale
 
     parent = os.getppid()
@@ -87,9 +86,7 @@ def serve(config, root, settings, run):
         # Safe only under the installation's API singleton, before accepting HTTP.
         # Active streaming is reconciled by its existing instance fences at startup.
         recover_stale(app.state.sessions, timestamp() + 1)
-        probe = ProviderProbe(
-            OllamaProvider(settings) if settings.provider == "ollama" else FakeProvider()
-        )
+        probe = ProviderProbe(app.state.chat.provider)
         latest, foreground = {"value": None}, {"at": time.monotonic()}
         stop = threading.Event()
 

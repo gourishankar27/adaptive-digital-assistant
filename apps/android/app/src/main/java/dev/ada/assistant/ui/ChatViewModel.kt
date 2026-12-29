@@ -570,7 +570,7 @@ class ChatViewModel(
         study.bind(connection, features.study_protocol==STUDY)
         codeSession.bind(connection, features.selection_protocol==SELECTION)
         debate.bind(connection, features.debate_protocol==DEBATE)
-        vision.bind(connection, features.frame_protocol==FRAME)
+        vision.bind(connection, frameProcessor(features.frame_protocol)!=null)
         life.bind(connection, features.life_protocol==LIFE)
         journal.bind(connection, features.journal_protocol == JOURNAL)
         edge.setVerifiedSession(connection, verified, features)
@@ -696,7 +696,7 @@ class ChatViewModel(
         if (destination == ChatDestination.Study && (!foreground || !(state.value.capabilities?.study_protocol==STUDY))) return
         if (destination == ChatDestination.Selection && (!foreground || !(state.value.capabilities?.selection_protocol==SELECTION))) return
         if (destination == ChatDestination.Debate && (!foreground || !(state.value.capabilities?.debate_protocol==DEBATE))) return
-        if (destination == ChatDestination.Vision && (!foreground || !(state.value.capabilities?.frame_protocol==FRAME))) return
+        if (destination == ChatDestination.Vision && (!foreground || frameProcessor(state.value.capabilities?.frame_protocol)==null)) return
         if (destination == ChatDestination.Life && (!foreground || !(state.value.capabilities?.life_protocol==LIFE))) return
         if (destination == ChatDestination.Journal && (!foreground || state.value.capabilities?.journal_protocol != JOURNAL)) return
         if (destination == ChatDestination.Work && mutableState.value.capabilities?.work_protocol != WORK_PROTOCOL) return

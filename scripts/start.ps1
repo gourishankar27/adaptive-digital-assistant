@@ -12,8 +12,15 @@ try {
 } finally {
     if ($null -ne $adaPortProbe) { $adaPortProbe.Stop() }
 }
-# Exactly one worker: GPU capacity control is process-local.
+# Exactly one worker. Generation admission control is process-local.
 Write-Host 'Starting ADA. Loading Python and checking the protected runtime/database gate...'
 Write-Host 'Startup progress will appear below. Leave this window open; Ctrl+C stops ADA.'
-& .\.venv\Scripts\python.exe -u -m ada.host_ops foreground --listen $ListenAddress --port $Port
-if ($LASTEXITCODE -ne 0) { throw "ADA exited with code $LASTEXITCODE" }
+$previousPythonPath = $env:PYTHONPATH
+try {
+    # Use the server code beside this launcher, even without an editable install.
+    $env:PYTHONPATH = (Resolve-Path -LiteralPath 'src').Path
+    & .\.venv\Scripts\python.exe -u -m ada.host_ops foreground --listen $ListenAddress --port $Port
+    if ($LASTEXITCODE -ne 0) { throw "ADA exited with code $LASTEXITCODE" }
+} finally {
+    $env:PYTHONPATH = $previousPythonPath
+}

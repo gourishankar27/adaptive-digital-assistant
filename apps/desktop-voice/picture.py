@@ -128,7 +128,8 @@ def show(win):
     end = time.monotonic() + 60
     box = win.private = tk.Toplevel(win.root)
     win.private_expiry = time.time() * 1000 + 60000
-    box.title("One frame · no recognition")
+    remote = client.caps.get("frame_protocol") == "ada-frame-asu-v1"
+    box.title("One frame · ASU native vision" if remote else "One frame · pixel measurements")
     box.transient(win.root)
     box.grab_set()
     closed = threading.Event()
@@ -147,7 +148,9 @@ def show(win):
     box.protocol("WM_DELETE_WINDOW", win.close_private)
     ttk.Label(
         box,
-        text="Send these exact pixels for measurements. Never share credentials or protected content.",
+        text="ASU will receive the reviewed image and question. Check the answer for errors."
+        if remote
+        else "Send these exact pixels for measurements. Never share credentials or protected content.",
     ).pack()
     image = tk.PhotoImage(data=f"P6\n{w} {h}\n255\n".encode() + raw, format="ppm")
     preview = ttk.Label(box, image=image)
@@ -159,6 +162,8 @@ def show(win):
     def done(result):
         for child in box.winfo_children():
             child.destroy()
+        if remote:
+            ttk.Label(box, text="ASU vision · unverified answer").pack()
         ttk.Label(box, text=result["answer"], wraplength=440).pack()
         ttk.Button(box, text="Close", command=win.close_private).pack()
 

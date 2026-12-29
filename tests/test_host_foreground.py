@@ -75,6 +75,8 @@ def test_foreground_free_port_reaches_database_gate(tmp_path, shell, address, fa
         ADA_PROVIDER="fake",
         ADA_WEB_RESEARCH_ENABLED="false",
     )
+    # A stock terminal has no development PYTHONPATH. Use this checkout's src.
+    environment.pop("PYTHONPATH", None)
     repository = Path(__file__).resolve().parents[1]
     with socket.socket(family) as probe:
         probe.bind((address, 0))

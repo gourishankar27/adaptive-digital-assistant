@@ -6,7 +6,7 @@ Begin with the [isolated setup](release/SETUP.md), [demo](release/DEMO.md), [com
 
 | Area | Development guides |
 |---|---|
-| Local reasoning and speech | [Model evidence](LOCAL-COMPARISON.md), [laptop speech](LAPTOP-SPEECH.md), [Windows client](../apps/desktop-voice/README.md) |
+| Reasoning and speech | [ASU provider](ASU.md), [local model evidence](LOCAL-COMPARISON.md), [laptop speech](LAPTOP-SPEECH.md), [Windows client](../apps/desktop-voice/README.md) |
 | Personal history | [Goal coaching](COACHING.md), [journal](JOURNAL.md), [observations](OBSERVATIONS.md), [life search and recaps](LIFE.md) |
 | Connected actions | [Calendar and Gmail](GOOGLE-CALENDAR.md), [Windows and project tools](WINDOWS-ACTIONS.md) |
 | Contact and privacy | [Modes, focus and outreach](OUTREACH.md), [acoustic and watch experiments](PERSONAL.md) |

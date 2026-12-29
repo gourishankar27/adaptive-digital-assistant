@@ -4,6 +4,8 @@ This guide is for an isolated developer rehearsal. Read the [distribution hold](
 
 ## Toolchain and measured scope
 
+The default rehearsal uses a deterministic fixture. For a separate development run with real inference, see [ASU setup and data handling](../ASU.md). Explicit session variables take precedence over the ignored host configuration.
+
 | Layer | Evidence from this run | Still required |
 |---|---|---|
 | Windows x64 and Python | Windows build 10.0.26300, Python 3.12.10. A new virtual environment installed the applicable 43 pinned Windows packages from [requirements.lock](../../requirements.lock) without extra dependency resolution. | Another tester and a separate clean Windows account. The server lock pins versions without wheel hashes. Archive verified packages separately for offline reproduction. |

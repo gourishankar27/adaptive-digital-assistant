@@ -13,7 +13,7 @@ from sqlalchemy import case, select, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from ada.agent_api import agent_router
-from ada.agent_provider import OllamaAgentProvider
+from ada.agent_provider import agent_provider
 from ada.agents import AgentService, UnavailableAgentProvider
 from ada.config import Settings
 from ada.consolidation import ConsolidationService, UnavailableConsolidator
@@ -76,7 +76,7 @@ from ada.passwords import PasswordSessions
 from ada.personality import IDENTITY_PROMPT_VERSION, PROMPT_VERSION, build_prompt
 from ada.proposal_api import proposal_router
 from ada.proposals import ProposalService
-from ada.providers import FakeProvider
+from ada.providers import chat_provider
 from ada.quality_api import quality_router
 from ada.reflection import ReflectionService
 from ada.reflection_api import reflection_router
@@ -224,9 +224,7 @@ def create_app(settings=None, provider=None, sessions=None):
     engine = None
     if sessions is None:
         engine, sessions = connect(settings.database_url)
-    provider = provider or (
-        FakeProvider() if settings.provider == "fake" else StreamingOllamaProvider(settings)
-    )
+    provider = provider or chat_provider(settings)
     service = ChatService(sessions, provider, settings)
     memory = MemoryService(sessions)
 
@@ -292,23 +290,19 @@ def create_app(settings=None, provider=None, sessions=None):
     )
     app.state.streaming = StreamingService(service)
     app.state.expression = service.expression
-    app.state.proposals = ProposalService(
-        sessions,
-        OllamaExtractor(settings) if settings.provider == "ollama" else provider,
-        service.capacity,
-    )
-    app.state.agents = AgentService(
-        sessions,
-        OllamaAgentProvider(settings)
-        if settings.provider == "ollama"
-        else UnavailableAgentProvider(),
-        service.capacity,
-    )
+    if settings.provider == "asu":
+        from ada.asu import AsuConsolidator, AsuExtractor, AsuReflection
+
+        extractor, consolidator = AsuExtractor(settings), AsuConsolidator(settings)
+    elif settings.provider == "ollama":
+        extractor, consolidator = OllamaExtractor(settings), OllamaConsolidator(settings)
+    else:
+        extractor, consolidator = provider, UnavailableConsolidator()
+    app.state.proposals = ProposalService(sessions, extractor, service.capacity)
+    app.state.agents = AgentService(sessions, agent_provider(settings), service.capacity)
     app.state.consolidation = ConsolidationService(
         sessions,
-        OllamaConsolidator(settings)
-        if settings.provider == "ollama"
-        else UnavailableConsolidator(),
+        consolidator,
         app.state.proposals,
         service.capacity,
     )
@@ -317,6 +311,8 @@ def create_app(settings=None, provider=None, sessions=None):
     )
     if settings.provider == "ollama" and settings.reflection_model_digest:
         app.state.reflection.provider = OllamaReflectionProvider(settings)
+    elif settings.provider == "asu":
+        app.state.reflection.provider = AsuReflection(settings)
     app.state.scheduling.idle_dispatch = app.state.reflection.queue_once
     app.state.consolidation.idle_work = app.state.reflection.run_once
     service.reflection = app.state.reflection
@@ -537,7 +533,7 @@ def create_app(settings=None, provider=None, sessions=None):
     app.include_router(study_router(app.state.study, current_user, error_responses))
     from ada.frame import Frames, frame_router
 
-    app.state.frames = Frames(app.state.scheduling, settings)
+    app.state.frames = Frames(app.state.scheduling, settings, service.capacity)
     app.include_router(frame_router(app.state.frames, current_user, error_responses))
     from ada.life import Life, life_router
 
@@ -661,7 +657,7 @@ def create_app(settings=None, provider=None, sessions=None):
             "study_protocol": "ada-study-v1" if settings.study_enabled else "disabled",
             "selection_protocol": "ada-selection-v1" if settings.debug_selection else "disabled",
             "debate_protocol": "ada-debate-v1" if settings.debate else "disabled",
-            "frame_protocol": "ada-frame-v1" if settings.one_shot else "disabled",
+            "frame_protocol": app.state.frames.protocol,
             "life_protocol": "ada-life-v1" if app.state.life.available("life") else "disabled",
             "hands_free_voice": "ada-hands-free-v1"
             if settings.hands_free_enabled and app.state.streaming.available

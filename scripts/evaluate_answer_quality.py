@@ -26,7 +26,7 @@ from ada.db import connect
 from ada.evidence import content_hash
 from ada.memory import ClaimInput, MemoryService, NoteInput, SupersedeInput
 from ada.models import Claim, ClaimSearch, DocumentChunk, Event, Request, Scope, SourceVersion
-from ada.providers import FakeProvider, OllamaProvider
+from ada.providers import FakeProvider, chat_provider
 from ada.schema import SCHEMA_HEAD
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -174,7 +174,7 @@ def run(sessions, settings, mode):
                 )
                 if r.status_code != 200:
                     raise ValueError("Synthetic history seed failed")
-        app.state.chat.provider = OllamaProvider(settings) if mode == "ollama" else FakeProvider()
+        app.state.chat.provider = chat_provider(settings)
         for case in data["cases"]:
             for version in ("ada-baseline-v4", "ada-baseline-v5"):
                 cid = histories[version] if case.get("history") else conversation()
@@ -286,7 +286,7 @@ def run(sessions, settings, mode):
         corpus_sha256=digest(CORPUS),
         schema_head=SCHEMA_HEAD,
         provider=mode,
-        model=settings.ollama_model if mode == "ollama" else "explicit_fake_provider",
+        model=app.state.chat.provider.model if mode != "fixture" else "explicit_fake_provider",
         summary=summary,
         cases=rows,
         ownership_or_deleted_source_leaks=0,
@@ -298,6 +298,7 @@ def evaluate(output, mode="fixture", postgres=False):
     prior = os.environ.get("ADA_DATABASE_URL")
     engine = admin = schema = None
     settings = Settings(
+        provider="fake" if mode == "fixture" else mode,
         consolidation_worker_enabled=False,
         deletion_worker_enabled=False,
         embedding_enabled=False,
@@ -373,7 +374,7 @@ def evaluate(output, mode="fixture", postgres=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--provider", choices=("fixture", "ollama"), default="fixture")
+    parser.add_argument("--provider", choices=("fixture", "ollama", "asu"), default="fixture")
     parser.add_argument("--postgres", action="store_true")
     parser.add_argument(
         "--output", type=Path, default=Path(".pytest_cache/answer-quality-phase23.json")

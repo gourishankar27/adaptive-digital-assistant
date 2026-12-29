@@ -1,6 +1,6 @@
 # Local model decision record
 
-**No winner.** The [isolated tests](../../plans/VALIDATION-FOLLOWUP.md#ollama-and-resource-limits) ran after launch permission was granted. The two primary packages failed memory checks. Both smaller diagnostics missed the Calendar thresholds. Keep the active selection unchanged and the demo on the deterministic provider.
+**No local winner.** The [isolated tests](../../plans/VALIDATION-FOLLOWUP.md#ollama-and-resource-limits) ran after launch permission was granted. The two primary packages failed memory checks. Both smaller diagnostics missed the Calendar thresholds. Keep the demo on the deterministic provider. The separately selected [ASU adapter](../ASU.md) uses remote compute and its own validation.
 
 ## Operator worksheet
 
@@ -22,7 +22,7 @@ The operator alone can configure the server. The example starts with ADA_PROVIDE
 
 1. Stop new work and preserve request IDs, prompt snapshots, provider identity and completed replay. Confirm the previous model and build can still be restored. Verify a separate local candidate and exact digest on identical fixtures.
 2. Keep model-dependent switches off. In an isolated evaluation configuration only, change the tag to the exact qualified local package. Check the configured name with doctor, then check real output and capability gates. Doctor alone checks inventory. It does not certify digest or quality.
-3. Require an explicit operator choice before changing the active instance. A missing provider must fail visibly. Never silently pull, switch to a different model, or forward a question to a remote service. The current provider setting accepts only fake or ollama. A local tag check alone cannot enforce runtime network isolation.
+3. Require an explicit operator choice before changing the active instance. A missing provider must fail visibly. Never silently pull or switch providers. The host accepts `fake`, `ollama` and `asu`. Choosing ASU sends the usual prompt context to that service. A local tag check alone cannot enforce runtime network isolation.
 4. If quality regresses, stop the candidate, restore the previous configuration and verified model bytes and repeat the checks. Do not generate new answers for completed request IDs. Preserve earlier prompt versions. Handle interrupted requests through existing recovery.
 
-No cloud adapter, user-key store, live switch, automatic benchmark dispatch or publication is included.
+The ASU credential belongs to the server environment. There is no client key store, live provider switch, automatic benchmark dispatch or publication.

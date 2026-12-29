@@ -8840,9 +8840,9 @@ export interface components {
             /**
              * Basis
              * @default pixels
-             * @constant
+             * @enum {string}
              */
-            basis: "pixels";
+            basis: "pixels" | "asu";
             /**
              * Uncertain
              * @default true
@@ -9724,6 +9724,12 @@ export interface components {
         };
         /** Opening */
         Opening: {
+            /**
+             * Processor
+             * @default pixels
+             * @enum {string}
+             */
+            processor: "pixels" | "asu";
             /**
              * Device Id
              * Format: uuid

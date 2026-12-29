@@ -13,7 +13,7 @@ from sqlalchemy import create_engine, text
 from ada.host_security import timestamp
 from ada.monitoring import ProviderProbe, _probe_logging, model_key
 from ada.operations import MAX_BYTES
-from ada.providers import FakeProvider, OllamaProvider
+from ada.providers import chat_provider
 from ada.schema import SCHEMA_HEAD
 
 
@@ -248,9 +248,7 @@ def backup_state(root, fresh_hours):
 
 
 def observe(config, root, settings, provider_probe=None):
-    probe = provider_probe or ProviderProbe(
-        OllamaProvider(settings) if settings.provider == "ollama" else FakeProvider()
-    )
+    probe = provider_probe or ProviderProbe(chat_provider(settings))
     provider = probe.get()
     state = (
         "synthetic"

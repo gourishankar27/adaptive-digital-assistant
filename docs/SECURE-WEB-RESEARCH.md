@@ -21,10 +21,11 @@ key or a purchased service. This is a closed pilot, not general internet browsin
 There are no authenticated sites, uploads, external writes, JavaScript,
 subresources, crawling, automatic follow-up searches or automatic redirects.
 
-Private conversations, history, memories, personality and files are not copied
-into an outgoing request. The separately entered question stays on the ADA server
-and local model. The approved URL/query and displayed request headers leave the
-server; the recipient and network/DNS infrastructure also observe network metadata.
+Private conversations, history, memories, personality and files are excluded
+from the Wikimedia request. Its recipient sees the approved URL, query and
+displayed request headers. The network and DNS infrastructure can observe
+metadata. The separate question and selected evidence go to the configured
+model provider for generation, including [ASU](ASU.md) when selected.
 Text that you manually copy into a query will be disclosed exactly as approved.
 There is no anonymization guarantee.
 

@@ -69,7 +69,7 @@ class VisionController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
             s=VisionState(notice="Reviewed observation saved in Where I left it.")
         }
     }
-    internal fun submit(id:UUID,img:PreviewRGB,text:String,safe:()->Boolean){
+    internal fun submit(id:UUID,img:PreviewRGB,text:String,processor:String,safe:()->Boolean){
         if(!safe() || s.id!=id || s.busy)return
         val copy=img.rgb.copyOf()
         img.clear()
@@ -78,13 +78,13 @@ class VisionController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
                 val started=SystemClock.elapsedRealtime()
                 check(safe() && c.server.isHttps)
                 val t=read(n,api.openFrame(c,id,FrameOpening(device,requireNotNull(c.dataEpoch),"camera",
-                    img.width,img.height,clipDigest(copy),true,true,true)))
+                    img.width,img.height,clipDigest(copy),true,true,true,processor=processor.takeIf{it=="asu"})))
                 val binding=FrameBinding(device,t.capture_id)
                 val scope=CoroutineScope(currentCoroutineContext()+NonCancellable)
                 cancel={scope.launch{runCatching{api.cancelFrame(c,id,binding)}}}
                 require(t.device_id==device && t.ttl_ms==30000L && safe() && SystemClock.elapsedRealtime()-started<t.ttl_ms)
                 val answer=read(n,api.inspectFrame(c,id,FrameUpload(device,t.capture_id,text,Base64.getEncoder().encodeToString(copy),true,true)))
-                require(answer.capture_id==t.capture_id && answer.uncertain && answer.basis=="pixels" && safe() &&
+                require(answer.capture_id==t.capture_id && answer.uncertain && answer.basis==processor && safe() &&
                     SystemClock.elapsedRealtime()-started<t.ttl_ms)
                 cancel=null
                 s=VisionState(answer=answer)
@@ -176,7 +176,7 @@ private fun reduceImage(input:ImageProxy):PreviewRGB{
     }
 }
 
-@Composable internal fun VisionScreen(ctrl:VisionController,scopes:List<ScopeDto>){
+@Composable internal fun VisionScreen(ctrl:VisionController,scopes:List<ScopeDto>,processor:String){
     val s by ctrl.state.collectAsStateWithLifecycle()
     val context=LocalContext.current
     val owner=LocalLifecycleOwner.current
@@ -205,7 +205,8 @@ private fun reduceImage(input:ImageProxy):PreviewRGB{
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.medium),
         verticalArrangement=Arrangement.spacedBy(AdaSpacing.small)){
         AdaSectionHeading("One frame")
-        Text("Review before sending. Pixel measurements only. No object or text recognition. No gallery copy.")
+        Text(if(processor=="asu") "ASU receives the reviewed frame and question for native vision. Check its answer for errors. No gallery copy."
+            else "Review before sending. Pixel measurements only. No object or text recognition. No gallery copy.")
         Text(s.notice?:notice)
         s.answer?.let{Text(it.answer)}
         AdaButton({clear()}){Text("Cancel and clear")}
@@ -240,7 +241,7 @@ private fun reduceImage(input:ImageProxy):PreviewRGB{
         }else{
             FramePreview(frame){image=it}
             OutlinedTextField(text,{text=it.take(300)},label={Text("One question")})
-            AdaButton({if(safe()){ctrl.submit(id,frame,text,::safe);image=null;text=""}},enabled=text.isNotBlank()){Text("Send reviewed frame once")}
+            AdaButton({if(safe()){ctrl.submit(id,frame,text,processor,::safe);image=null;text=""}},enabled=text.isNotBlank()){Text(if(processor=="asu") "Send one frame to ASU" else "Send reviewed frame once")}
             key(frame){
                 var name by remember{mutableStateOf("")}
                 var place by remember{mutableStateOf("")}

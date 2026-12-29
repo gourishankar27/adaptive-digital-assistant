@@ -94,16 +94,16 @@ def run(args, settings):
         if args.google_command == "check":
             print(json.dumps(check(google, now), indent=2))
             return
-        if settings.provider != "ollama":
-            raise SystemExit("Set ADA_PROVIDER=ollama to ask a question.")
-        from ada.agent_provider import OllamaAgentProvider
+        if settings.provider == "fake":
+            raise SystemExit("Choose an inference provider to ask a question.")
+        from ada.agent_provider import agent_provider
         from ada.calendar_tools import answer
 
         google.verify("calendar")
         print(
             answer(
                 args.question,
-                OllamaAgentProvider(settings, max_seconds=180),
+                agent_provider(settings, max_seconds=180),
                 google,
                 now,
                 on_read=lambda name, arguments: print(
@@ -116,4 +116,4 @@ def run(args, settings):
             f"{HELP.get(error.code, 'Google Calendar request failed.')} [{error.code}]"
         )
     except ProviderError as error:
-        raise SystemExit(f"The local model could not answer. [{error.code}]")
+        raise SystemExit(f"The model could not answer. [{error.code}]")

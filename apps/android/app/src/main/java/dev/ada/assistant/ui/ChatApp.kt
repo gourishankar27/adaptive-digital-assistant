@@ -12,7 +12,7 @@ import dev.ada.assistant.data.PERSONAL
 import dev.ada.assistant.data.STUDY
 import dev.ada.assistant.data.SELECTION
 import dev.ada.assistant.data.DEBATE
-import dev.ada.assistant.data.FRAME
+import dev.ada.assistant.data.frameProcessor
 import dev.ada.assistant.data.LIFE
 import dev.ada.assistant.data.JOURNAL
 import dev.ada.assistant.data.coachRatings
@@ -160,7 +160,7 @@ fun ChatApp(vm: ChatViewModel, openSettings: () -> Unit) {
                     AdaPresence(presence, Modifier.size(AdaSpacing.touch), motion = presence in setOf(AdaPresenceState.Thinking, AdaPresenceState.Acting), describe = presence != AdaPresenceState.Idle)
                     Column(Modifier.weight(1f).padding(vertical = AdaSpacing.small)) {
                         Text("ADA", style = MaterialTheme.typography.titleLarge)
-                        Text(if (state.account == null) "A private space to think" else "Your private workspace", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(if (state.account == null) "A private space to think" else if(modeFeatures?.provider=="asu") "ASU · remote inference" else "Your private workspace", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     AdaIconButton(AdaIcon.Settings, "Settings",
                         onClick = { focus.clearFocus(); if (state.account == null) openSettings() else vm.navigate(ChatDestination.Settings) },
@@ -209,7 +209,9 @@ fun ChatApp(vm: ChatViewModel, openSettings: () -> Unit) {
                 ChatDestination.Study -> StudyScreen(vm.study,state.scopes.items)
                 ChatDestination.Selection -> SelectionScreen(vm.codeSession,state.scopes.items)
                 ChatDestination.Debate -> DebateScreen(vm.debate,state.conversation)
-                ChatDestination.Vision -> VisionScreen(vm.vision,state.scopes.items)
+                ChatDestination.Vision -> frameProcessor(state.capabilities?.frame_protocol)?.let {
+                    VisionScreen(vm.vision,state.scopes.items,it)
+                }
                 ChatDestination.Life -> LifeScreen(vm.life,state.scopes.items)
                 ChatDestination.Journal -> JournalScreen(vm.journal, state.scopes.items)
                 ChatDestination.Work -> WorkScreen(vm.work, vm::openConversation, { vm.navigate(ChatDestination.Schedules) }, { vm.navigate(ChatDestination.Curiosity) })
@@ -556,7 +558,8 @@ private fun ConversationToolbar(state: ChatState, vm: ChatViewModel) {
             AdaIconButton(AdaIcon.Back, "Conversations", { vm.navigate(ChatDestination.Conversations) })
             Column(Modifier.weight(1f).padding(horizontal = AdaSpacing.small, vertical = AdaSpacing.small)) {
                 Text(conversation.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
-                Text("${conversation.personality.name} · ${conversation.personality.style}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val routing = if(state.capabilities?.provider=="asu") "ASU · " else ""
+                Text("$routing${conversation.personality.name} · ${conversation.personality.style}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Box {
                 AdaIconButton(AdaIcon.More, "Conversation menu", { menu = true }, Modifier.testTag("chat-menu").semantics { stateDescription = if (menu) "Expanded" else "Collapsed" })
@@ -991,6 +994,9 @@ private fun AccountSettingsScreen(state: ChatState, vm: ChatViewModel, openSetti
                     Text("Connected account", style = MaterialTheme.typography.titleMedium)
                     SafeChatText(account.name, links = false)
                     SafeChatText(account.server, links = false)
+                    if(state.capabilities?.provider=="asu"){
+                        Text("ASU Research Computing receives model prompts, including selected personal context. ADA stores your history on the laptop.")
+                    }
                 }
             }
         }
@@ -1012,7 +1018,7 @@ private fun AccountSettingsScreen(state: ChatState, vm: ChatViewModel, openSetti
         if (state.capabilities?.study_protocol==STUDY) AdaTextButton({ vm.navigate(ChatDestination.Study) }) { Text("Study and practice") }
         if (state.capabilities?.selection_protocol==SELECTION) AdaTextButton({ vm.navigate(ChatDestination.Selection) }) { Text("Talk through code") }
         if (state.capabilities?.debate_protocol==DEBATE) AdaTextButton({ vm.navigate(ChatDestination.Debate) }) { Text("Challenge my decision") }
-        if (state.capabilities?.frame_protocol==FRAME) AdaTextButton({ vm.navigate(ChatDestination.Vision) }) { Text("One camera frame") }
+        if (frameProcessor(state.capabilities?.frame_protocol)!=null) AdaTextButton({ vm.navigate(ChatDestination.Vision) }) { Text("One camera frame") }
         if (state.capabilities?.life_protocol==LIFE) AdaTextButton({ vm.navigate(ChatDestination.Life) }) { Text("My history and people") }
         if (state.capabilities?.journal_protocol == JOURNAL) AdaTextButton({ vm.navigate(ChatDestination.Journal) }, modifier = Modifier.testTag("settings-journal")) { Text("Journal") }
         if (state.capabilities?.work_protocol == WORK_PROTOCOL) AdaTextButton({ vm.navigate(ChatDestination.Work) }, modifier = Modifier.testTag("settings-work")) { Text("Projects & next actions") }

@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -9,7 +9,14 @@ class Settings(BaseSettings):
         env_prefix="ADA_", env_file=".env", extra="ignore", hide_input_in_errors=True
     )
     database_url: str = "postgresql+psycopg://ada:ada@127.0.0.1:5432/ada"
-    provider: Literal["ollama", "fake"] = "ollama"
+    provider: Literal["ollama", "asu", "fake"] = "ollama"
+    asu_api_key: SecretStr | None = Field(
+        default=None, validation_alias="AI_MODEL_API_KEY", repr=False, exclude=True
+    )
+    asu_model: Literal["qwen4-35b-a3b", "qwen38-27b"] = "qwen4-35b-a3b"
+    asu_tool_model: Literal["qwen4-35b-a3b", "qwen38-27b"] = "qwen38-27b"
+    asu_reasoning_effort: Literal["none", "low", "medium", "high"] = "high"
+    asu_max_tokens: int = Field(default=8192, ge=512, le=32768)
     ollama_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen3.8:27b"
     ollama_keep_alive: Literal["0", "1m", "5m", "10m", "15m", "30m"] = "5m"
@@ -89,12 +96,30 @@ class Settings(BaseSettings):
     embedding_min_similarity: float = Field(default=0.7, ge=0, le=1, allow_inf_nan=False)
 
     @property
+    def chat_context_tokens(self) -> int:
+        return 262144 if self.provider == "asu" else self.context_tokens
+
+    @property
+    def chat_output_tokens(self) -> int:
+        return self.asu_max_tokens if self.provider == "asu" else self.output_tokens
+
+    @property
     def structured_context_tokens(self) -> int:
         # Existing structured schemas and output caps assume at least this window.
         return max(8192, self.context_tokens)
 
     @model_validator(mode="after")
     def fits_context(self):
+        if self.provider == "asu":
+            key = self.asu_api_key.get_secret_value() if self.asu_api_key else ""
+            if (
+                not key
+                or len(key) > 4096
+                or not key.isascii()
+                or not key.isprintable()
+                or " " in key
+            ):
+                raise ValueError("ASU requires AI_MODEL_API_KEY on the ADA server")
         if self.web_operator_contact is not None:
             from ada.web_policy import user_agent
 
@@ -114,6 +139,6 @@ class Settings(BaseSettings):
                 or self.browser_origin != f"https://{origin.netloc}"
             ):
                 raise ValueError("browser_origin must be an exact HTTPS origin without a path")
-        if self.prompt_bytes + self.output_tokens + 512 > self.context_tokens:
+        if self.prompt_bytes + self.chat_output_tokens + 512 > self.chat_context_tokens:
             raise ValueError("prompt_bytes + output_tokens + 512 must fit context_tokens")
         return self

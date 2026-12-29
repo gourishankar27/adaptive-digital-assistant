@@ -12,7 +12,8 @@ The only candidate considered here is a small, local, single-operator core with 
 | 39–41 | Reviewed observations, bedtime, temporary Calendar reads, event preview and outreach inbox | Invented accounts and samples. No real provider acceptance. |
 | 42–44 | Restricted workstation operations, Calendar changes, temporary Gmail, project sources, context and focus | Exact action approval. No ambient silence study. |
 | 45–48 | Acoustic experiments, recorded clips, study, selected code, debate, single images, people, source search, recaps and experiments | Private voice playback gate stays closed. Image semantics unverified. No medical or causal claims. |
-| 49 | Component inventory, install rehearsal, model decision record and synthetic demonstration | No general release or cloud connection. |
+| 49 | Component inventory, install rehearsal, model decision record and synthetic demonstration | No general release. The demo remains offline. |
+| After 50 | [ASU inference](../ASU.md) for the development host | Server-wide remote provider choice. The local release candidate still requires its own qualification. |
 
 For each individual result consult [checkpoint evidence](../../plans/RUN-PROGRESS.md). The [rights inventory](RIGHTS.md) covers dependencies, models, media and possible distribution restrictions.
 
@@ -34,7 +35,7 @@ The [server settings](../../src/ada/config.py) expose availability. An operator 
 - **Learning and storage.** Coaching, private history, managed journal folder, study, selected code, debate, life history, people and individual observation sources each require deliberate setup. Review derived records, links, deletion and exported copies separately.
 - **Voice and vision.** Microphone, wake, hands-free, speech transfer, laptop playback, speaker research, energy check-ins, future clips and one-shot image processing are optional. No automatic camera capture. Unreviewed speech has reduced authority. Private spoken replies stay closed.
 - **External sources.** Connect Calendar reads, creation and changes separately. Deletion has its own switch. Gmail, projects, GitHub, workstation helpers and the measurement tool have separate boundaries. Revoke provider consent as well as local access. Untrusted content cannot authorize a follow-on action.
-- **Context.** Bedtime, outreach, place hints and focus use their own controls. Use the inbox. Keep automatic observation storage, Android notification posting and voice mood estimation disabled pending the three [owner decisions](../../plans/OWNER-TODO.md). No actual third-party music processing or cloud assistant.
+- **Context.** Bedtime, outreach, place hints and focus use their own controls. Use the inbox. Keep automatic observation storage, Android notification posting and voice mood estimation disabled pending the three [owner decisions](../../plans/OWNER-TODO.md). No actual third-party music processing. With ASU selected, prompts can contain personal context.
 - **Older opt-ins.** Check device enrollment, browser origin, scheduler, reflection, summaries, deletion worker, research, draft sync, PDF parsing and embeddings independently. Consolidation defaults on in ordinary configuration. The clean demo disables it. Do not advertise every background task as off.
 
 ## Contributions and security contact

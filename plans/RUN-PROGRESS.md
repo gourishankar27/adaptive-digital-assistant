@@ -16,6 +16,8 @@ Three pending decisions cover four rows. Automatic storage spans two source type
 
 The last checkpoint's suite measures the feature tree. The final verification uses the subsequent documentation commit and separate detached checkouts, with a local report keyed to its exact hash. This avoids claiming a final result in the commit that still needs testing.
 
+After the original run, the [ASU provider evaluation](VALIDATION-FOLLOWUP.md#asu-inference) exercised generation and native vision through a remote host. It leaves the original 34 A and 47 A hardware results intact.
+
 | Checkpoint | Scope | Status | Commit | Checks run | Pending |
 |---|---|---|---|---|---|
 | [33 A](phase-33-daily-reliability.md) | Remove the lifetime limits first | built, phone test pending | `dabdcd7` | 77 targeted Python cases passed across focused runs, 97 Android JVM tests, lint and APK, Ruff, contracts and 72 web tests passed | Native PostgreSQL restore and concurrency, emulator and phone test 1 remain unverified. |

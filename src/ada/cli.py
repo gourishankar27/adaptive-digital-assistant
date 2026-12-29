@@ -177,6 +177,13 @@ def main():
                 )
             if settings.provider == "fake":
                 print("FAKE provider selected; no LLM will run.")
+            elif settings.provider == "asu":
+                from ada.monitoring import ProviderProbe
+                from ada.providers import chat_provider
+
+                if not ProviderProbe(chat_provider(settings)).get()["model_available"]:
+                    raise ValueError("ASU is unavailable or a required model is missing.")
+                print("ASU models available:", settings.asu_model, settings.asu_tool_model)
             else:
                 with httpx.Client(
                     base_url=settings.ollama_url, timeout=10, trust_env=False

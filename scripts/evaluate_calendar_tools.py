@@ -1,6 +1,6 @@
-"""Check whether the configured local model picks the right calendar tool and dates.
+"""Check whether the configured model picks the right calendar tool and dates.
 
-Uses synthetic questions and Ollama only. It never contacts Google or the database.
+Uses synthetic questions only. It never contacts Google or the database.
 """
 
 import argparse
@@ -10,7 +10,7 @@ import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from ada.agent_provider import OllamaAgentProvider, validate_message
+from ada.agent_provider import agent_provider, validate_message
 from ada.calendar_tools import CALENDAR_TOOLS, native_tools, opening, tool_message
 from ada.config import Settings
 from ada.providers import ProviderError
@@ -138,13 +138,15 @@ def main():
         print(f"{boundary_cases()} evidence boundaries passed")
         return 0
     settings = Settings()
-    if settings.provider != "ollama":
-        parser.exit(2, "Set ADA_PROVIDER=ollama for this check.\n")
+    if settings.provider == "fake":
+        parser.exit(2, "Select an inference provider for this check.\n")
     data = json.loads(args.cases.read_text(encoding="utf-8"))
-    provider = OllamaAgentProvider(settings, max_seconds=180)
+    provider = agent_provider(settings, max_seconds=180)
     now, rows = datetime.fromisoformat(data["now"]), []
     for case in data["cases"]:
         row = run_case(case, provider, now)
+        if settings.provider == "asu":
+            row.pop("reply", None)
         rows.append(row)
         print(
             f"{'PASS' if row['passed'] else 'FAIL'} {row['id']} {row['seconds']}s"
@@ -154,7 +156,7 @@ def main():
     passed = sum(row["passed"] for row in rows)
     report = {
         "format": data["format"],
-        "model": settings.ollama_model,
+        "model": provider.model,
         "passed": passed,
         "total": len(rows),
         "cases": rows,
@@ -163,7 +165,7 @@ def main():
         args.output.write_text(
             json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
         )
-    print(f"{passed} of {len(rows)} passed with {settings.ollama_model}")
+    print(f"{passed} of {len(rows)} passed with {provider.model}")
     return 0 if passed == len(rows) else 1
 
 

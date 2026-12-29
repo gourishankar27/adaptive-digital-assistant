@@ -15,7 +15,6 @@ from ada.api import create_app
 from ada.auth import create_user
 from ada.config import Settings
 from ada.db import connect
-from ada.extraction import OllamaExtractor
 from ada.providers import Completion, FakeProvider
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,7 +24,7 @@ def run_benchmark(sessions, mode="fixture", limit=None):
     # A standalone synchronous corpus must not race unrelated background DB work
     # with its assertion that the provider holds no checked-out transaction.
     settings = Settings(
-        provider="fake",
+        provider="fake" if mode == "fixture" else mode,
         consolidation_worker_enabled=False,
         scheduler_enabled=False,
         web_research_enabled=False,
@@ -101,9 +100,7 @@ def run_benchmark(sessions, mode="fixture", limit=None):
                 "span_start": 0,
                 "span_end": len(source["content"]),
             }
-            if mode == "ollama":
-                app.state.proposals.provider = OllamaExtractor(settings)
-            else:
+            if mode == "fixture":
 
                 class Fixture:
                     model = "explicit-gold-fixture-v1"
@@ -158,7 +155,7 @@ def run_benchmark(sessions, mode="fixture", limit=None):
                     exact += 1
                 # The fixture user independently inspects exact expected fields; no model approves itself.
                 decision = "accept" if good else "reject"
-                if mode == "ollama" and not good and case["expected"] and ordinal == 0:
+                if mode != "fixture" and not good and case["expected"] and ordinal == 0:
                     # Independent synthetic reviewer edits to the corpus's known annotation,
                     # then inspects the returned exact revision before explicit endorsement.
                     gold = case["expected"][0]
@@ -213,7 +210,7 @@ def run_benchmark(sessions, mode="fixture", limit=None):
     return {
         "corpus": "synthetic-selected-sources-v1",
         "provider": mode,
-        "model": settings.ollama_model if mode == "ollama" else "explicit-gold-fixture-v1",
+        "model": app.state.proposals.provider.model,
         "cases": outcomes,
         "precision": matched / proposed if proposed else None,
         "recall": matched / expected if expected else None,
@@ -255,7 +252,7 @@ def evaluate(output, mode="fixture", limit=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--provider", choices=("fixture", "ollama"), default="fixture")
+    parser.add_argument("--provider", choices=("fixture", "ollama", "asu"), default="fixture")
     parser.add_argument("--limit", type=int, choices=range(1, 9))
     parser.add_argument(
         "--output", type=Path, default=Path(".pytest_cache/extraction-evaluation.json")

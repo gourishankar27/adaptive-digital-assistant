@@ -66,6 +66,18 @@ def strict_object(pairs):
     return result
 
 
+def agent_provider(settings, max_seconds=60):
+    if settings.provider == "asu":
+        from ada.asu import AsuAgent
+
+        return AsuAgent(settings, max_seconds=max_seconds)
+    if settings.provider == "ollama":
+        return OllamaAgentProvider(settings, max_seconds=max_seconds)
+    from ada.agents import UnavailableAgentProvider
+
+    return UnavailableAgentProvider()
+
+
 class OllamaAgentProvider:
     id = "ollama"
 

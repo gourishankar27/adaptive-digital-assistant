@@ -5,9 +5,14 @@ import java.util.UUID
 import kotlinx.serialization.Serializable
 
 const val FRAME="ada-frame-v1"
+internal fun frameProcessor(protocol:String?):String? = when(protocol){
+    FRAME -> "pixels"
+    "ada-frame-asu-v1" -> "asu"
+    else -> null
+}
 @Serializable data class FrameOpening(val device_id:UUID,val expected_epoch:Long,val source:String,
     val width:Int,val height:Int,val sha256:String,val foreground:Boolean,val unlocked:Boolean,val reviewed:Boolean,
-    val media_type:String="application/vnd.ada.rgb8"){override fun toString()="FrameOpening(redacted)"}
+    val media_type:String="application/vnd.ada.rgb8",val processor:String?=null){override fun toString()="FrameOpening(redacted)"}
 @Serializable data class FrameTicket(val device_id:UUID,val capture_id:UUID,val ttl_ms:Long)
 @Serializable data class FrameBinding(val device_id:UUID,val capture_id:UUID)
 @Serializable data class FrameUpload(val device_id:UUID,val capture_id:UUID,val question:String,val rgb:String,

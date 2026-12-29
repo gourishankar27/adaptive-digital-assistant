@@ -27,6 +27,18 @@ class ChatProvider(Protocol):
     def complete(self, messages: list[dict]) -> Completion: ...
 
 
+def chat_provider(settings: Settings):
+    if settings.provider == "fake":
+        return FakeProvider()
+    if settings.provider == "asu":
+        from ada.asu import AsuProvider
+
+        return AsuProvider(settings)
+    from ada.stream_provider import StreamingOllamaProvider
+
+    return StreamingOllamaProvider(settings)
+
+
 class FakeProvider:
     id = "fake"
     model = "deterministic-test-v1"

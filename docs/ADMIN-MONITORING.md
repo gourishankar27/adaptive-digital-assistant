@@ -109,10 +109,14 @@ messages, responses, system prompts, evidence text or secret configuration.
 
 ## Health, capacity and audit bounds
 
-Provider health uses **GET `/api/tags`**, never a generation. It reports metadata
+Provider health checks the catalog without generating a reply. It reports metadata
 endpoint reachability and configured-model presence separately. Both success and
-failure results are cached for 30 seconds, with one refresh at a time, 3-second
-network timeouts, a streaming deadline check and a 256,000-byte response bound.
+failure results are cached for 30 seconds, with one refresh at a time. Ollama uses
+`GET /api/tags` with a three-second timeout and a 256,000-byte response bound.
+[ASU](ASU.md) uses authenticated `GET /v1/models` with a five-second timeout
+and a 4 MiB bound to check chat, tools, schemas and optional vision. The ASU
+context and completion counts are model and request budgets. They do not measure
+the amount of history selected for any particular question.
 HTTP client probe logging is suppressed within the probing thread to avoid URL,
 credential/header or response leakage. Network I/O happens outside DB transactions.
 Provider failures return fixed codes; the API never returns raw response bodies,

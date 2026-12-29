@@ -54736,7 +54736,10 @@
           },
           "basis": {
             "type": "string",
-            "const": "pixels",
+            "enum": [
+              "pixels",
+              "asu"
+            ],
             "title": "Basis",
             "default": "pixels"
           },
@@ -56652,6 +56655,15 @@
       },
       "Opening": {
         "properties": {
+          "processor": {
+            "type": "string",
+            "enum": [
+              "pixels",
+              "asu"
+            ],
+            "title": "Processor",
+            "default": "pixels"
+          },
           "device_id": {
             "type": "string",
             "format": "uuid",

@@ -22,6 +22,7 @@ from ada.work_contracts import WorkInput
 
 
 class Opening(WorkInput):
+    processor: Literal["pixels", "asu"] = "pixels"
     device_id: UUID
     expected_epoch: int = Field(ge=0, strict=True)
     source: Literal["camera", "selected_png"]
@@ -53,7 +54,7 @@ class Frame(Binding):
 class Inspection(WorkInput):
     capture_id: UUID
     answer: str = Field(min_length=1, max_length=1200, repr=False)
-    basis: Literal["pixels"] = "pixels"
+    basis: Literal["pixels", "asu"] = "pixels"
     uncertain: Literal[True] = True
 
 
@@ -108,13 +109,25 @@ def inspect(pixels, meta, question, stop):
 
 
 class Frames:
-    def __init__(self, scheduler, settings):
+    def __init__(self, scheduler, settings, capacity=None):
         self.scheduler = scheduler
         self.settings = settings
         self.lock = threading.RLock()
         self.current = None
         self.monotonic = time.monotonic
         self.inspect = inspect
+        self.capacity = capacity
+        self.vision = None
+        if settings.provider == "asu":
+            from ada.asu import AsuVision
+
+            self.vision = AsuVision(settings)
+
+    @property
+    def protocol(self):
+        if not self.settings.one_shot:
+            return "disabled"
+        return "ada-frame-asu-v1" if self.vision else "ada-frame-v1"
 
     def check(self, owner, scope, p, epoch=None):
         with self.scheduler.sessions.begin() as db:
@@ -142,6 +155,8 @@ class Frames:
                 self.clear(run)
                 run = None
             if isinstance(b, Opening):
+                if b.processor != ("asu" if self.vision else "pixels"):
+                    raise ServiceError(409, "frame_processor_changed")
                 if not (b.foreground and b.unlocked and b.reviewed and b.width * b.height <= 55296):
                     invalid()
                 if run:
@@ -179,9 +194,21 @@ class Frames:
             ):
                 invalid()
             try:
-                result = self.inspect(pixels, run.meta, b.question, run.stop)
+                if run.meta.processor == "asu":
+                    if not self.vision or not self.capacity.acquire(blocking=False):
+                        raise ServiceError(503, "frame_unavailable")
+                    try:
+                        if run.stop.is_set() or self.monotonic() >= run.end:
+                            expired()
+                        result = self.vision.inspect(pixels, run.meta, b.question, run.stop)
+                    finally:
+                        self.capacity.release()
+                else:
+                    result = self.inspect(pixels, run.meta, b.question, run.stop)
                 if not isinstance(result, str) or not result.strip() or len(result) > 1200:
                     raise ValueError()
+            except ServiceError:
+                raise
             except Exception:
                 if run.stop.is_set():
                     expired()
@@ -192,7 +219,7 @@ class Frames:
                 if self.current is not run or self.monotonic() >= run.end:
                     expired()
                 self.clear(run)
-            return Inspection(capture_id=b.capture_id, answer=result)
+            return Inspection(capture_id=b.capture_id, answer=result, basis=run.meta.processor)
         finally:
             pixels[:] = bytes(len(pixels))
             with self.lock:

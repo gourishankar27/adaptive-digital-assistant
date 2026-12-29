@@ -1,5 +1,11 @@
 # Phase status
 
+## 2026-12-29 · ASU Research Computing provider
+
+The [ASU host option](../docs/ASU.md) routes ordinary generation with its existing context, streaming, voice text, tool calls, proposal extraction, summaries and one reviewed image through the configured gateway. The provider choice applies across the server without extra prompts. It preserves account authorization, action approvals and completed replay. The standard template still selects Ollama. No migration or dependency change.
+
+The [validation record](VALIDATION-FOLLOWUP.md#asu-inference) covers live synthetic inference, the Windows host with PostgreSQL 18, both client builds and the test inventory. Across runs, 1,968 of 2,015 Python cases passed with 47 explained skips. A parallel SQLite cancellation failure passed twice on retry. Android passed 439 unit tests. Web passed 73 unit and eight browser tests. Ruff, contracts, types and builds passed. Extraction terminology and vision accuracy still need review. No phone acceptance, live data upgrade, unattended reflection qualification or local GPU winner is implied.
+
 ## 2026-12-29 · Validation follow-up · installed Ollama models
 
 All three environments ran in isolation. The [test report](VALIDATION-FOLLOWUP.md#ollama-and-resource-limits) supersedes the initial launch denials below. Both database health probes and three PostgreSQL tool tests passed. The two primary models failed resource thresholds, and two smaller diagnostics missed quality thresholds. The remaining two blocked checkpoints are 34 A and 47 A. No active model change, image evaluation or certification. The reconciled original suite has 1,931 passing case IDs and 33 backend-specific omissions.

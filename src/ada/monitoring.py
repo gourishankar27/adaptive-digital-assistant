@@ -34,7 +34,7 @@ from ada.learning_models import LearningReceipt
 from ada.memory import Timestamp
 from ada.models import AdminAudit, AdminGrant, Conversation, Request, RetrievalTrace, now_ms
 from ada.proposal_models import MemoryProposal
-from ada.providers import OllamaProvider
+from ada.providers import OllamaProvider, ProviderError
 from ada.reflection_contracts import ReflectionAdminOutput
 from ada.schedule_contracts import ScheduleAdminOutput
 from ada.schema import SCHEMA_HEAD
@@ -107,7 +107,17 @@ class ProviderProbe:
                 "checked_at": None,
                 "error_code": None,
             }
-            if isinstance(self.provider, OllamaProvider):
+            from ada.asu import AsuProvider
+
+            if isinstance(self.provider, AsuProvider):
+                try:
+                    result.update(
+                        reachability="reachable", model_available=self.provider.available()
+                    )
+                except ProviderError:
+                    result.update(reachability="unreachable", error_code="provider_unavailable")
+                result["checked_at"] = now_ms()
+            elif isinstance(self.provider, OllamaProvider):
                 # Streaming bounds the metadata response; no chat/inference call.
                 _probe_logging.active = True
                 try:
@@ -440,8 +450,8 @@ def admin_router(monitor, current_user):
             "model": safe_tag(monitor.provider.model),
             "health": monitor.probe.get(),
             "generation_admission": monitor.admission(),
-            "context_tokens": monitor.settings.context_tokens,
-            "output_tokens": monitor.settings.output_tokens,
+            "context_tokens": monitor.settings.chat_context_tokens,
+            "output_tokens": monitor.settings.chat_output_tokens,
             "timeout_seconds": monitor.settings.timeout_seconds,
         }
 
