@@ -8,6 +8,7 @@ import dev.ada.assistant.data.OBSERVATIONS
 import dev.ada.assistant.data.BEDTIME
 import dev.ada.assistant.data.CONNECTED
 import dev.ada.assistant.data.STATION
+import dev.ada.assistant.data.PERSONAL
 import dev.ada.assistant.data.JOURNAL
 import dev.ada.assistant.data.coachRatings
 
@@ -197,8 +198,9 @@ fun ChatApp(vm: ChatViewModel, openSettings: () -> Unit) {
                     vm.navigate(ChatDestination.Journal)
                     if(vm.state.value.destination==ChatDestination.Journal) vm.journal.fromBedtime(scope,day,text)
                 }
-                ChatDestination.Connected -> ConnectedScreen(vm.connected,state.scopes.items,state.capabilities?.calendar_creation==true,state.capabilities?.calendar_changes==true,state.capabilities?.gmail_read==true,state.capabilities?.calendar_deletion==true)
+                ChatDestination.Connected -> ConnectedScreen(vm.connected,state.scopes.items,state.capabilities?.calendar_creation==true,state.capabilities?.calendar_changes==true,state.capabilities?.gmail_read==true,state.capabilities?.calendar_deletion==true,state.capabilities?.speaker_check==true)
                 ChatDestination.Station -> StationScreen(vm.station,state.scopes.items)
+                ChatDestination.Personal -> PersonalScreen(vm.personal,state.scopes.items,requireNotNull(state.capabilities))
                 ChatDestination.Journal -> JournalScreen(vm.journal, state.scopes.items)
                 ChatDestination.Work -> WorkScreen(vm.work, vm::openConversation, { vm.navigate(ChatDestination.Schedules) }, { vm.navigate(ChatDestination.Curiosity) })
                 ChatDestination.Edge -> EdgeScreen(vm.edge)
@@ -985,6 +987,7 @@ private fun AccountSettingsScreen(state: ChatState, vm: ChatViewModel, openSetti
         if (state.capabilities?.bedtime_protocol == BEDTIME) AdaTextButton({ vm.navigate(ChatDestination.Bedtime) }) { Text("Bedtime") }
         if (state.capabilities?.connected_protocol == CONNECTED) AdaTextButton({ vm.navigate(ChatDestination.Connected) }) { Text(if(state.capabilities?.gmail_read==true)"Temporary Calendar and Gmail" else "Temporary Calendar") }
         if (state.capabilities?.station_protocol==STATION) AdaTextButton({ vm.navigate(ChatDestination.Station) }) { Text("Windows actions") }
+        if (state.capabilities?.personal_protocol==PERSONAL) AdaTextButton({ vm.navigate(ChatDestination.Personal) }) { Text("Voice privacy and check-ins") }
         if (state.capabilities?.journal_protocol == JOURNAL) AdaTextButton({ vm.navigate(ChatDestination.Journal) }, modifier = Modifier.testTag("settings-journal")) { Text("Journal") }
         if (state.capabilities?.work_protocol == WORK_PROTOCOL) AdaTextButton({ vm.navigate(ChatDestination.Work) }, modifier = Modifier.testTag("settings-work")) { Text("Projects & next actions") }
         if (state.capabilities?.device_draft_sync == EDGE_PROTOCOL) AdaTextButton({ vm.navigate(ChatDestination.Edge) }, modifier = Modifier.testTag("settings-edge")) { Text("Device drafts · study") }

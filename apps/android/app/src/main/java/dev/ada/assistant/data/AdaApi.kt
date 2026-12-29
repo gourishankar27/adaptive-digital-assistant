@@ -188,6 +188,12 @@ interface AdaApi {
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun focusWindow(c:ConnectionCredential,id:UUID, b:FocusWindow):ApiResult<ModeChoice> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun personalAccess(c:ConnectionCredential,id:UUID, source:String,b:SourceConsent?):ApiResult<SourceAccess> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun speakerStatus(c:ConnectionCredential,id:UUID):ApiResult<SpeakerStatus> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun speakerCheck(c:ConnectionCredential,id:UUID, b:VoiceCheck):ApiResult<SpeakerStatus> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =
@@ -438,6 +444,12 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         call(c,"scopes/$id/outreach/context",adaJson.encodeToString(b))
     override suspend fun focusWindow(c:ConnectionCredential,id:UUID, b:FocusWindow):ApiResult<ModeChoice> =
         call(c,"scopes/$id/outreach/focus",adaJson.encodeToString(b))
+    override suspend fun personalAccess(c:ConnectionCredential,id:UUID, source:String,b:SourceConsent?):ApiResult<SourceAccess> =
+        call(c,"scopes/$id/personal/$source/access",b?.let { adaJson.encodeToString(it) },put=b!=null)
+    override suspend fun speakerStatus(c:ConnectionCredential,id:UUID):ApiResult<SpeakerStatus> =
+        call(c,"scopes/$id/personal/speaker")
+    override suspend fun speakerCheck(c:ConnectionCredential,id:UUID, b:VoiceCheck):ApiResult<SpeakerStatus> =
+        call(c,"scopes/$id/speech/personal/speaker",adaJson.encodeToString(b))
     override suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         call(c, "scopes/$id/journal/access",body?.let { adaJson.encodeToString(it) },put=body!=null)
     override suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =

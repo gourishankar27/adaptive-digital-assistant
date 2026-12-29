@@ -354,6 +354,18 @@ Expected — no outreach slips through an active hold. Expired entries stay abse
 
 Result and build ____________________
 
+### 27. Phase 45 A · private voice comparison
+
+Build to install — validation debug APK on Android 11+ and isolated [comparison server](../docs/PERSONAL.md#speaker-comparison). Use a disposable account and the separate private ingress from Phase 37. Leave private audio off.
+
+1. Deny device and microphone prompts first. Try lock, another owner, an incoming call and a headset change. Only in private, explicitly approve three short samples over two sign-ins using one route.
+2. On held-out days compare your own fresh phrases, consented non-owner phrases and synthetic playback separately under quiet and noisy conditions. Count matches, trials, rejected samples, elapsed time and peak memory per condition. Do not store bystander recordings.
+3. Verify the Calendar tap on an invented preview. Reset and re-enroll. Disable the feature. Check access from the other session.
+
+Expected — no access from a failed prompt or revoked session. Every result stays on the screen, even a similar replay. Reset removes all samples. Keep playback and spoken confirmation with this protection disabled pending independent validation.
+
+Result and build ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.

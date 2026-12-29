@@ -32,3 +32,23 @@ Begin with short, deliberately started, resting sessions. Reject invalid interva
 ## Validation and exit
 
 Measure owner false rejects, non-owner false accepts and replay acceptance separately, with held-out days, noise and different microphones. Report denominators and uncertainty. Any test disclosure to the wrong listener blocks private speech. Compare several weeks of self-reports to simple features with a time-separated evaluation. Check that “wrong” changes the next response and linked trend. Test an invalid beat series, revoked watch permission, Bluetooth loss, local-only traffic, clipping, a deleted clip before a scheduled trigger and an older restored backup. Keep successful modules independent. Default fallback is protected text, explicit tone, no physiological claims and synced observations only.
+
+## Implementation contract
+
+Use authenticated /v1/scopes/{scope_id} with the existing scheduler owner lock, epoch, source revision and history erasure sequence. No new migration. Reuse 0024 history_records, history_keys and history_erasures, quarantine on restore. GET and PUT /personal/{source}/access use Access and Consent with version ada-personal-v1 and fixed retention. Each deployment switch and owner grant starts off. Speech payloads use the additional verified /speech/ transport of Phase 37 including the trusted proxy ingress and interactive principal. Keep bodies out of validation messages, logs and traces.
+
+Writes use operation_id, expected_revision, expected_epoch, expected_sequence, explicit review, and where applicable an exact record ID and revision. Error contract is 401 invalid_token, 403 speech_transport, 404 scope_not_found or history_not_found, 409 source_disabled, source_revision_changed, personal_changed or history_operation_reused, 410 history_erased, 413 history_too_large, 422 validation or personal_invalid and 503 history_unavailable. No private information in errors. Use test_personal.py plus Android PersonalTest.
+
+### A
+
+ADA_SPEAKER_CHECK, speaker source. The run permits only named model downloads. No specific speaker weights are named, so test a fixed 16-band local acoustic embedding (bands-v1) without downloading a model. It is a comparison baseline only. Keep the existing protected screen if a replay can match. No positive authentication or private speech on synthetic evidence. When this protection is deployed, fail closed on the optional Phase 40 spoken method if replay resistance has not passed, preserving the exact tap.
+
+GET /personal/speaker returns record_id, revision, samples, sessions, similar (nullable), replay_risk and private_audio. POST /speech/personal/speaker takes action enroll, compare or erase with model, route, sample (16 normalized integers), elapsed_ms, clean, foreground, unlocked, os_checked, private, live and review. Bind writes to the single template revision. Reject exact reused samples, poor captures, competing routes and stale clients. Require three samples in at least two sessions for comparison. Use encrypted speaker_template. No raw speech saved. Android uses an OS device prompt with a separate microphone action and a visible measured duration. Test unauthorized, cross-owner, no transport, simulated replay, erase, OS failure and guest risk. Test the event tap fallback independently.
+
+### B
+
+Separate self-report and estimation controls. Energy reports, optional quality-screened comparisons, expiry and corrections use encrypted energy_entry records. No ambient listening, diagnosis or automatic learning. Require a disabled deployment switch, a distinct tone grant and explicit confirmation per sample. Test same-route baseline, ambiguous data, refusal, corrections, expiry and trend invalidation. Specify exact input and output records before B.
+
+### C
+
+Review short resting windows on invented samples only. Enforce local-only transfer, reject invalid series, off-wrist, withdrawn permission, motion, gaps and link loss. Use synced Health Connect where the direct path cannot be verified. Use encrypted future_clip with integrity check, explicit separate opt-in, time-bound opaque outreach and deletion before playback. No ordinary speech reuse. Document exact limits and contract before C.

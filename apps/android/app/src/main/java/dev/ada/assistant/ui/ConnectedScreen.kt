@@ -23,7 +23,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.delay
 
-@Composable internal fun ConnectedScreen(ctrl:ConnectedController,scopes:List<ScopeDto>,allowCreate:Boolean,allowChanges:Boolean=false,allowMail:Boolean=false,allowDelete:Boolean=false){
+@Composable internal fun ConnectedScreen(ctrl:ConnectedController,scopes:List<ScopeDto>,allowCreate:Boolean,allowChanges:Boolean=false,allowMail:Boolean=false,allowDelete:Boolean=false,tapOnly:Boolean=false){
     val s by ctrl.state.collectAsStateWithLifecycle()
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     val lock=LocalContext.current.getSystemService(KeyguardManager::class.java)
@@ -73,7 +73,7 @@ import kotlinx.coroutines.delay
                         if(!mail && allowDelete)AdaTextButton({ctrl.changes(deletion=true)},enabled=!s.busy){Text("Review deleting a private event")}
                         if(!mail && allowCreate && a.checked)AdaTextButton({ctrl.creation()},enabled=!s.busy){Text("Create on my calendar")}
                         else if(!mail && allowCreate)Text("Complete a primary calendar read and reopen to check ownership.")
-                    }else CreationPanel(ctrl,s,requireNotNull(s.creation),::safe)
+                    }else CreationPanel(ctrl,s,requireNotNull(s.creation),::safe,tapOnly)
                 }
                 else {
                     Text("${card.label} · ${card.timezone} · observed ${Instant.ofEpochMilli(card.observed_at)}")
@@ -163,7 +163,7 @@ import kotlinx.coroutines.delay
     if(notice.isNotBlank())Text(notice)
 }
 
-@Composable private fun CreationPanel(ctrl:ConnectedController,s:ConnectedState,g:ConnectedGrant,safe:()->Boolean){
+@Composable private fun CreationPanel(ctrl:ConnectedController,s:ConnectedState,g:ConnectedGrant,safe:()->Boolean,tapOnly:Boolean){
     AdaSectionHeading("Create one event")
     val v=s.preview
     if(v!=null){
@@ -173,7 +173,8 @@ import kotlinx.coroutines.delay
         Text(v.effects)
         Text("Expires ${Instant.ofEpochMilli(v.expires_at)}")
         AdaButton({ctrl.confirmEvent(v,safe)},enabled=!s.busy){Text("Confirm this event")}
-        if(g.voice && !s.busy){
+        if(tapOnly)Text("Voice comparison cannot rule out replay. Confirm by tap.")
+        if(!tapOnly && g.voice && !s.busy){
             Text("Start a dedicated check and say yes for this preview only. A nearby voice or recording could also be recognized.")
             key(v.preview_id){ShortLocalInput("Listen for yes",safe){words->
                 val accepted=v.spoken(words,safe(),g.voice,System.currentTimeMillis())!=null
@@ -190,7 +191,7 @@ import kotlinx.coroutines.delay
         }
         if(!g.enabled){
             var spoken by remember{mutableStateOf(false)}
-            AdaToggle(spoken,"Also accept a spoken yes for the current unlocked preview",{spoken=it})
+            if(!tapOnly)AdaToggle(spoken,"Also accept a spoken yes for the current unlocked preview",{spoken=it})
             val options=s.accounts.filter{it.purpose=="calendar_create"}
             if(options.isEmpty())Text("Enroll a separate write credential on the laptop first.")
             options.forEach{account->

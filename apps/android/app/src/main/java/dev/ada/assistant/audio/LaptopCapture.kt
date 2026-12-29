@@ -26,7 +26,7 @@ internal class SpeechFrames {
 }
 
 /** The microphone is leased only during an explicit foreground capture. */
-internal class LaptopCapture(private val context:Context) {
+internal class LaptopCapture(private val context:Context, private val onRoute:((Int?)->Unit)?=null) {
     private val finish=AtomicBoolean(false)
     fun stop(){ finish.set(true) }
     suspend fun send(upload:suspend (ByteArray)->Unit) = coroutineScope {
@@ -56,6 +56,7 @@ internal class LaptopCapture(private val context:Context) {
                         if(Build.VERSION.SDK_INT>=29) check(mic.activeRecordingConfiguration?.isClientSilenced!=true)
                         val n=mic.read(data,used,minOf(640,data.size-used),AudioRecord.READ_BLOCKING)
                         check(n>0)
+                        onRoute?.invoke(mic.routedDevice?.type)
                         used+=n
                         if(used==data.size){ frames.offer(data.copyOf());data.fill(0);count++;used=0 }
                     }

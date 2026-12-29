@@ -5395,3 +5395,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - All eight Python groups ran, balanced by prior file timings without changing collection. PostgreSQL, PDF and real provider checks skipped where unavailable. Both debug profiles built, JVM tests and lint passed. Web suite green except browser preflight. No prior private identifiers matched.
 - No device sampling. Database and emulator gates unchanged. Tests 24–26 apply only to A through C.
 - Next checkpoint — 45 A.
+
+### 2026-12-29 — Phase 45 A — Measure deliberate voice similarity without granting authority
+
+- Interactive enrollment, reset and comparison use a separate OS check, trusted speech ingress and encrypted local measurements. Near replay can match. The protected profile requires Calendar tap.
+- Added ada-personal-v1. A named embedding package was absent. Used a local fixed band baseline without new downloads, logged the failure in PERSONAL.md and kept speech unavailable.
+- Red tests first. 10 passed and one failed on the assumed deletion count. Erasure includes five receipts, so the rerun now rejects stale 1 and confirms fresh 6. Both new signal tests and two existing Android checks passed. Loopback confirmed sealed enrollment and independent read.
+- One near replay resembled the original. Synthetic comparison only, no liveness or target accuracy claims. Emulator and PostgreSQL unavailable.
+- Next checkpoint — 45 B.

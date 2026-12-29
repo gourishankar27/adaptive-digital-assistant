@@ -44,6 +44,8 @@ class CapabilitiesOutput(BaseModel):
     calendar_deletion: bool = False
     outreach_context: bool = False
     outreach_focus: bool = False
+    personal_protocol: str = "disabled"
+    speaker_check: bool = False
     hands_free_voice: str = "disabled"
     speech_protocol: str = "disabled"
     history_protocol: str = "disabled"

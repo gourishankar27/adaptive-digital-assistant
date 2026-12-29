@@ -50,6 +50,7 @@ class ChatViewModel(
     val connected = ConnectedController(api, viewModelScope) { expire() }
     val modes = ModeController(api, viewModelScope,store) { expire() }
     val station = StationController(api, viewModelScope) { expire() }
+    val personal = PersonalController(api, viewModelScope) { expire() }
     val journal = JournalController(api, viewModelScope) { expire() }
     val work = WorkController(api, store, viewModelScope) { expire() }
     val edge = EdgeController(api, store, viewModelScope, edgePlatform) { expire() }
@@ -166,6 +167,7 @@ class ChatViewModel(
         if (previous == ChatDestination.Bedtime && next.destination != previous) bedtime.clear()
         if (previous == ChatDestination.Connected && next.destination != previous) connected.clear()
         if (previous == ChatDestination.Station && next.destination != previous) station.clear()
+        if (previous == ChatDestination.Personal && next.destination != previous) personal.clear()
         if (previous == ChatDestination.Journal && next.destination != previous) journal.clear()
         work.observeVisible(next.destination == ChatDestination.Work)
         edge.observeVisible(next.destination == ChatDestination.Edge)
@@ -191,6 +193,7 @@ class ChatViewModel(
         if (!visible) bedtime.clear()
         if (!visible) connected.clear()
         if (!visible) station.clear()
+        if (!visible) personal.clear()
         if (!visible) { hideCompanion(); journal.clear() }
         val resumed=visible && !foreground
         sessionRefresh.foreground(this,visible)
@@ -239,7 +242,7 @@ class ChatViewModel(
         proposals.reset()
         agents.reset()
         research.reset()
-        hideCompanion(); curiosity.reset(); curiosityTurns.clear(); scheduling.reset(); reflection.reset(); work.reset(); readAloud.stop(); readAloud.bind(null,false); dictation.bind(null,false); privateHistory.bind(null,false); observations.bind(null,false); bedtime.bind(null,false); connected.bind(null,false); modes.bind(null,false); station.bind(null,false); journal.bind(null, false); edge.reset()
+        hideCompanion(); curiosity.reset(); curiosityTurns.clear(); scheduling.reset(); reflection.reset(); work.reset(); readAloud.stop(); readAloud.bind(null,false); dictation.bind(null,false); privateHistory.bind(null,false); observations.bind(null,false); bedtime.bind(null,false); connected.bind(null,false); modes.bind(null,false); station.bind(null,false); personal.bind(null,false); journal.bind(null, false); edge.reset()
         episodes.reset()
         expression.reset()
         learning.reset()
@@ -533,6 +536,7 @@ class ChatViewModel(
         connected.bind(connection, features.connected_protocol == CONNECTED)
         modes.bind(connection, features.outreach_protocol==OUTREACH)
         station.bind(connection, features.station_protocol==STATION)
+        personal.bind(connection, features.personal_protocol==PERSONAL)
         journal.bind(connection, features.journal_protocol == JOURNAL)
         edge.setVerifiedSession(connection, verified, features)
         episodes.setVerifiedSession(connection, verified, features)
@@ -653,6 +657,7 @@ class ChatViewModel(
         if (destination == ChatDestination.Bedtime && (!foreground || !(state.value.capabilities?.bedtime_protocol == BEDTIME))) return
         if (destination == ChatDestination.Connected && (!foreground || !(state.value.capabilities?.connected_protocol == CONNECTED))) return
         if (destination == ChatDestination.Station && (!foreground || !(state.value.capabilities?.station_protocol==STATION))) return
+        if (destination == ChatDestination.Personal && (!foreground || !(state.value.capabilities?.personal_protocol==PERSONAL))) return
         if (destination == ChatDestination.Journal && (!foreground || state.value.capabilities?.journal_protocol != JOURNAL)) return
         if (destination == ChatDestination.Work && mutableState.value.capabilities?.work_protocol != WORK_PROTOCOL) return
         if (destination == ChatDestination.Reflection && mutableState.value.capabilities?.reflection_protocol != "ada-reflection-v1") return
@@ -696,7 +701,7 @@ class ChatViewModel(
         ChatDestination.Proposals -> ChatDestination.Memory
         ChatDestination.Research -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
         ChatDestination.Curiosity -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
-        ChatDestination.PrivateHistory, ChatDestination.Observations, ChatDestination.Bedtime, ChatDestination.Connected, ChatDestination.Station, ChatDestination.Journal, ChatDestination.Edge, ChatDestination.Work, ChatDestination.Reflection, ChatDestination.Schedules -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
+        ChatDestination.PrivateHistory, ChatDestination.Observations, ChatDestination.Bedtime, ChatDestination.Connected, ChatDestination.Station, ChatDestination.Personal, ChatDestination.Journal, ChatDestination.Edge, ChatDestination.Work, ChatDestination.Reflection, ChatDestination.Schedules -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
         ChatDestination.Tools -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
         ChatDestination.Episodes -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
         ChatDestination.Sources -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat

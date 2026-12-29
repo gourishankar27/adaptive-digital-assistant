@@ -521,6 +521,10 @@ def create_app(settings=None, provider=None, sessions=None):
 
     app.state.station = Broker(app.state.scheduling, settings)
     app.include_router(station_router(app.state.station, current_user, error_responses))
+    from ada.personal import Personal, personal_router
+
+    app.state.personal = Personal(app.state.scheduling, settings)
+    app.include_router(personal_router(app.state.personal, current_user, error_responses))
     from ada.spoken import HandsFree, spoken_router
 
     app.state.hands_free = HandsFree(app.state.streaming, app.state.scheduling, settings)
@@ -628,6 +632,8 @@ def create_app(settings=None, provider=None, sessions=None):
             and settings.calendar_deletion_enabled,
             "outreach_context": settings.outreach_enabled and settings.outreach_context,
             "outreach_focus": settings.outreach_enabled and settings.outreach_focus,
+            "personal_protocol": "ada-personal-v1" if app.state.personal.active() else "disabled",
+            "speaker_check": app.state.personal.available("speaker"),
             "hands_free_voice": "ada-hands-free-v1"
             if settings.hands_free_enabled and app.state.streaming.available
             else "disabled",

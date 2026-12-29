@@ -40,6 +40,7 @@ class Settings(BaseSettings):
     calendar_deletion_enabled: bool = False
     outreach_context: bool = False
     outreach_focus: bool = False
+    speaker_check: bool = False
     hands_free_enabled: bool = False
     laptop_playback_enabled: bool = False
     speech_pack: str | None = Field(default=None, repr=False)

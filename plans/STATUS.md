@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 45 A · built, phone test pending
+
+Interactive enrollment, reset and comparison use a separate OS check, trusted speech ingress and encrypted local measurements. Near replay can match. The protected profile requires Calendar tap.
+11 Python passes including one corrected reset check, 10 PostgreSQL skips. Four JVM tests, private loopback, Ruff and contracts passed. Test 27. Replay matched so private speech stays blocked. No licensed weight selected or live verification.
+
 ## 2026-12-29 · Phase 44 D · not built by design
 
 The optional monitoring study remains excluded per CODEX-RUN. No microphone sampling or trigger added.

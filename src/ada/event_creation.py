@@ -197,7 +197,7 @@ def confirm(manager, owner, scope, p, body):
             or body.method == "tap"
             and body.response is not None
             or body.method == "spoken"
-            and (not a.voice or body.response != "yes")
+            and (not a.voice or body.response != "yes" or manager.service.settings.speaker_check)
         ):
             denied()
         t.state = "working"
