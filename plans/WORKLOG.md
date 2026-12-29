@@ -5597,3 +5597,9 @@ Added a launch policy, the owner-granted overlay permission with a button to rea
 Four Gradle runs were stopped on purpose when another build started on the same computer, and were repeated. A recording guide and an offline scoring script prepare the owner's own measurement. No phone was installed to or changed, and no recording of a person was used.
 
 The emulator check found that Android 17 opens the overlay permission as a list of apps, so the button text now says to choose ADA. Writing the outage test showed that the stop reason was replaced by "Not armed" as the service closed. The reason now stays. An ordinary grant also retries at least once a minute while the server is away, so a short outage near expiry can still recover.
+
+### 2026-12-29 — Combined Android app
+
+Merged the redesign and "Hello Ada" branches, keeping both work log entries. Built the phone version with its speech files, then two emulator-only versions for the gallery and wake checks. The first build stopped itself because the memory guard mistook its own Gradle process for another build. The guard was corrected and the build repeated.
+
+Installed the previous phone build on an emulator and updated it in place to check that saved data survives. Traced the ten earlier Python failures to the worktree's location and reran them from a normally named folder. Nothing was installed on a phone.

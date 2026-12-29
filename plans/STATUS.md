@@ -1,5 +1,13 @@
 # Phase status
 
+## 2026-12-29 · Combined Android app · built and checked on an emulator, phone test pending
+
+`feature/android-combined` joins the redesign with "Hello Ada opens the app". `ChatViewModel.kt`, `VoicePanel.kt` and `MainActivity.kt` merged without conflicts. The phone build includes the speech files and keeps the installed app's ID, version code 28 and debug signature.
+
+All 454 Android unit tests passed. Lint reported 0 errors and 65 warnings. On an API 37 emulator, all six gallery tests passed, including every Explore entry, and so did every part of [the "Hello Ada" check](../scripts/verify_hello_ada_android.py). The phone build of 66f99c8 was installed there and updated in place with this one: a saved file, the app's Android user ID and its permissions stayed, and the new version opened its sign-in screen. Not run: that update with a signed-in account, and any test on a phone. The code that stores the sign-in did not change.
+
+The ten Python failures recorded for the "Hello Ada" worktree came from its location. The folder helpers refuse a path containing a name that starts with a dot, such as `.claude`, and four host tests need a virtual environment inside the checkout. All ten passed from a normally named folder with one.
+
 ## 2026-12-29 · Hello Ada opens the app · built and checked on an emulator, phone test pending
 
 A detected phrase opens ADA on an unlocked phone once the owner allows **Display over other apps**. Without that permission it shows a pop-up to tap. A locked phone, or one with its screen off, only vibrates. Before this change nothing in the app opened its own screen, so a heard phrase only vibrated. The microphone notification now records when a phrase was heard and what happened next. Listening re-arms without an open chat, survives a short server outage until the grant's verified expiry, and posts a notice when it ends by itself. The everyday detector moved to four blanks at 0.25. See the [synthetic comparison](../docs/PRIVATE-VOICE-CONVERSATIONS.md#everyday-wake-setting) and the [recording guide](../docs/HELLO-ADA-RECORDING.md).
