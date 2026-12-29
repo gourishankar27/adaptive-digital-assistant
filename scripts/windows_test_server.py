@@ -124,10 +124,12 @@ def serve(folder, port, password, reminders):
     command.upgrade(config, "head")
     engine, sessions = connect(url)
     journal = folder / "journal"
-    if os.name == "nt":
-        private_directory(journal)  # The journal refuses a folder that other accounts can open.
-    else:
-        journal.mkdir(mode=0o700, exist_ok=True)
+    if not journal.exists():
+        # The journal refuses a folder that other accounts can open. Protecting twice needs an admin.
+        if os.name == "nt":
+            private_directory(journal)
+        else:
+            journal.mkdir(mode=0o700)
     settings = Settings(
         database_url=url,
         provider="fake",
