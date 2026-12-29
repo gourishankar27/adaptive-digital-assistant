@@ -5443,3 +5443,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Two red owner-boundary tests preceded code. Six targeted Python passes, six native skips. Study JVM checks and actual two-session HTTP passage, challenge and withdrawal passed. Full run clean where available, identifier scan zero matches.
 - Current typed conversation and bounded excerpts only. No unsupported inference. Skipped dedicated PG, PDF and local real-model probes. Browser requires PG. Emulator permission unavailable.
 - Next checkpoint — 47 A.
+
+### 2026-12-29 — Phase 47 A — Exercise synthetic vision cases and retain the model gate
+
+- Added a pinned, synthetic illustrated vision benchmark with separate evidence, location, text and uncertainty scores. No certified image inference.
+- No application API or new data. Retained the exclusive Phase 34 pin and resource limits. Checked official Ollama documentation. Existing projection and local package metadata are distinct from actual generation.
+- A failing collection preceded the harness. All 20 comparison checks passed after implementation, including a fake transport, injected actions and malformed labels. No measured model results.
+- No new attempt to start the denied provider. Independent capture, bounded decoding and manual notes can proceed without an approved model.
+- Next checkpoint — 47 B.

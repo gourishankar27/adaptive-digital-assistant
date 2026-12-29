@@ -437,6 +437,8 @@ These switches remain off. Permission to test with fixtures does not enable them
 
 ## Setup only I can do
 
+- Phase 47 A — the Phase 34 isolated service gate also blocks image measurements. Keep vision off. In a later authorized validation session only, follow [the synthetic scene protocol](../docs/VISION.md#existing-model-gate) on the verified existing package before enabling any image model. Do not substitute a live endpoint.
+
 - Phase 45 C — verify the target watch firmware, development access, quality flags and distribution requirements before any direct integration. Keep it off unless an authenticated device-only route is demonstrated without cloud relay. A later target trial needs consented short resting sessions, interval loss, matched latency and battery measurements. See [watch feasibility](../docs/PERSONAL.md#watch-feasibility).
 
 - Phase 44 C — in the isolated Windows client, opt into local category suggestions only if desired. Check ten minutes of uninterrupted development-tool activity, interruption, lock, opt-out and the disabled control. Only the category may affect a visible suggestion. No app title should be recorded.

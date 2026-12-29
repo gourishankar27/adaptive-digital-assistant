@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 47 A · blocked
+
+Added a pinned, synthetic illustrated vision benchmark with separate evidence, location, text and uncertainty scores. No certified image inference.
+20 isolated Python passes including 24 mock images and 24 interleaved chat requests, Ruff clean. No model samples. Isolated model launch previously denied by automatic approval review. No substitute endpoint or live settings used.
+
 ## 2026-12-29 · Phase 46 C · built, phone test pending
 
 One-decision structured counterarguments with optional current typed evidence, opposing context, time zone, exact range and disputed-message exclusion. No stored decision or generated quote.

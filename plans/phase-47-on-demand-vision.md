@@ -31,3 +31,13 @@ When asked later, report where and when the object was last seen. If two similar
 ## Tests and exit
 
 Exercise denial, cancel, lock, occlusion, protected content, oversized and malformed images, multiple clients, expired upload, embedded instructions, interrupted transfer, model crash and the possibility of a second frame. Inspect fixtures for zero leftover image bytes or text after cleanup. On a phone and laptop show a known household object, ask about a selected window, save and correct one last-seen observation and delete it. Verify the camera closes, the answer stays qualified, the workspace stays unchanged and the old observation cannot return on restore.
+
+## Implementation contract
+
+### A · synthetic validation only
+
+No new tables, capability or owner route. Use scripts/vision_cases.py and the Phase 34 harness, isolated endpoint and existing qwen4:latest digest only. Do not retry the denied model-server launch. Require local package verification and declared vision support before evaluation. Add 24 deterministic illustrated PNG scenes, each with one inert user message, one base64 image and a bounded answer tuple (object, evidence, horizontal position, visible label, uncertainty). Test altered evidence, invented text, uncertainty, injected text, spatial errors, 24 unique synthetic inputs, unapproved target, missing capability and tool responses. Use test_vision_cases.py. Report aggregate outcomes only, chat interleaved on the same serialized slot, memory minima and latency. A fake-response pass cannot certify vision. No model selection or download.
+
+### B and C
+
+One-shot capture requires a device-scoped, foreground, digest-bound transaction on a dedicated authenticated route. Untrusted pixels remain outside chat. Preserve the manually entered path even if A is blocked. Keep the optional crop off. Specify exact wire fields, controls and tests before each checkpoint.

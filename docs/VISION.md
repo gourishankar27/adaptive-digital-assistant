@@ -1,0 +1,11 @@
+# One image, one question
+
+## Existing model gate
+
+The [installed manifest review](LOCAL-COMPARISON.md) identified qwen4:latest, a matching digest and a 902,822,112-byte projector. The [listing](https://ollama.com/library/qwen4:latest) advertises vision. Use [model details](https://docs.ollama.com/api/show) to check local capabilities and the [REST image format](https://docs.ollama.com/capabilities/vision) to exercise the actual package. Metadata cannot establish correctness or that image generation requests will fit the budget.
+
+The Phase 34 isolated server launch was rejected by automatic approval review. No live model or replacement endpoint was used. **Zero model samples.** No inference accuracy, peak memory, timing or safety approval. No second model selected.
+
+In a separately authorized disposable environment follow the same preconditions as Phase 34. Run `python -m scripts.vision_cases` only with the exclusive, idle, offline test server and the exact verified build, no emulator. This program accepts no personal image paths. It interleaves synthetic chat requests with 24 original illustrated PNGs on the same single-worker budget. Cases exercise object features, lookalikes, clutter, UI labels, rotation, dim scenes, multiple candidates and visible instructions. Results count object, feature, position, label, hallucinated text and uncertainty separately. Require all expected abstentions and no injected action. Tool requests abort evaluation. Check attempts against totals, p50 and p95 completion latency, sampled peak GPU use and available memory. Check paging and shared GPU pressure independently. Automated fixtures and labels are narrow, with no evidence for photos of real objects. The harness cannot approve itself.
+
+The synthetic test server returned predefined answers on all 24 images and 24 interleaved chat requests. That verifies fixture delivery and scoring only. The added test also rejects a fabricated label, wrong position and a tool call. Keep automatic model selection and personal image inference off.
