@@ -310,15 +310,19 @@ def tool_message(name, result):
 def answer(question, provider, google, now, on_read=lambda name, arguments: None):
     """Bounded read-only question loop. Nothing is stored and no write tool exists here."""
     messages, tools = opening(question, now), native_tools()
+    sealed = False
+    empty_list = False
     for step in range(MAX_STEPS):
         if size(messages) + size(tools) > CONTEXT_LIMIT:
             raise GoogleError("calendar_context_limit")
         message = validate_message(provider.complete(messages, tools))
         if not message.get("tool_calls"):
             return message["content"]
-        if step == MAX_STEPS - 1:
+        if sealed or step == MAX_STEPS - 1:
             break
         function = message["tool_calls"][0]["function"]
+        if empty_list and (function["name"] != "calendar_list" or function["arguments"] != {}):
+            break
         on_read(function["name"], function["arguments"])
         try:
             result = run_tool(google, function["name"], function["arguments"])
@@ -331,5 +335,14 @@ def answer(question, provider, google, now, on_read=lambda name, arguments: None
             ):
                 raise
             result = {"error": error.code}
+        # Legacy retries are confined to the same empty calendar-list
+        # operation. No data-bearing result can authorize another call.
+        empty_list = function["name"] == "calendar_list" and result == {
+            "calendars": [],
+            "more": False,
+        }
+        if not empty_list:
+            sealed = True
+        tools = []
         messages += [message, tool_message(function["name"], result)]
     raise GoogleError("calendar_step_limit")

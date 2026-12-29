@@ -65,7 +65,7 @@ such as `wrong_period`. A custom model build can behave differently from the sta
 
 - `calendar_events` reads up to 25 events per request and `calendar_search` up to 10,
   in the main calendar. Longer lists are marked incomplete.
-- One question can make at most three calendar reads.
+- The legacy client drops the tool catalog after a provider reply. No data-bearing result may trigger a second lookup. The old three-call ceiling applies only to identical retries of an empty calendar list. Offline regression checks run with `scripts/evaluate_calendar_tools.py --boundary`.
 - Meeting links and attachments are left out of what the model sees.
 
 Google requires AI agents to use its MCP servers or command-line tool instead of its
@@ -81,3 +81,9 @@ and [usage tiers](https://developers.google.com/workspace/guides/quota-pricing).
 | `google_access_rejected` | The client is probably not marked for an AI-powered agent. Create a new one with that box ticked. |
 | `google_permission_missing` | Connect again and leave both permission boxes ticked. |
 | `google_sign_in_expired` | Run `ada.exe google disconnect`, then connect again. |
+
+## Scoped connected requests
+
+The original terminal account stays separate. The connected service starts disabled. Its calendar grant is per authenticated ADA owner and scope and references an independently enrolled account ID. A voice request needs explicit inclusion in that grant. The server accepts a specific local day, IANA zone, number of days and optional literal filter before fetching anything. Change access to expand a grant. Start a fresh request to expand a query. The maximum is 31 days within roughly a year of today. A zone with an ambiguous or missing midnight needs clarification.
+
+The only permitted continuation is a bounded token for the same [list events](https://developers.google.com/workspace/calendar/api/v3/reference/mcp/tools_list/list_events) request. Two pages of ten are the absolute ceiling. Each item must overlap the requested interval. The end date of an all-day event is exclusive. Late, stale or malformed responses cannot become a claim that a date is free. Source text has no executable tools, memory, URL fetch or speech path. An encrypted receipt can retain operation, status, origin and expiry. A separate encrypted marker records an accepted read for that grant revision. Provider content, questions and search terms are absent from both.

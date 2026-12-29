@@ -6,6 +6,8 @@ private copy, with no credentials, conversation text or personal identifiers.
 
 ## Phone tests
 
+Phase 40 A — Existing terminal credentials grant no access to the connected interface.
+
 Phase 36 C — Include an alias collision, one mixed journal link and a changed file during cleanup in the deletion drill.
 
 Phase 36 B — For the Phase 36 D phone procedure, verify source-off hides linked notes and an externally edited journal file invalidates its summary.

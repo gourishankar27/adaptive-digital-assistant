@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     observations_enabled: bool = False
     automatic_observations: bool = False
     bedtime_enabled: bool = False
+    connected_enabled: bool = False
     hands_free_enabled: bool = False
     laptop_playback_enabled: bool = False
     speech_pack: str | None = Field(default=None, repr=False)

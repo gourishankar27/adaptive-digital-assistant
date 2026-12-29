@@ -491,6 +491,10 @@ def create_app(settings=None, provider=None, sessions=None):
 
     app.state.bedtime = Bedtime(app.state.scheduling, settings, app.state.observations)
     app.include_router(bedtime_router(app.state.bedtime, current_user, error_responses))
+    from ada.connected import Connected, connected_router
+
+    app.state.connected = Connected(app.state.scheduling, settings)
+    app.include_router(connected_router(app.state.connected, current_user, error_responses))
     from ada.spoken import HandsFree, spoken_router
 
     app.state.hands_free = HandsFree(app.state.streaming, app.state.scheduling, settings)

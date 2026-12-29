@@ -5235,3 +5235,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Three focused SQLite cases passed and three PostgreSQL fixtures skipped. Fixed a Kotlin request serialization compile failure and passed four focused JVM cases. Separate real HTTP loopback with native Windows protection, two synthetic logins, a sleep interval and an overlapping archive pair passed. Checked no-store headers and absence of the ephemeral report canary in the disposable database. Full suites passed where available. No known private identifiers matched.
 - The dedicated PostgreSQL gate refused to prepare a database and Playwright stopped at its corresponding preflight. The full skip list also includes the optional PDF image and live agent probes. No real device or carrier measurements.
 - Next checkpoint — 40 A.
+
+### 2026-12-29 — Phase 40 A — Freeze owner authority before consulting connected sources
+
+- Added opt-in Calendar grant checks, bounded date and query authority, deterministic paging and content-free receipts. Terminal data-bearing results now end tool access.
+- Recorded request, challenge and operation fields in the phase file. Corrected 40, 42 and 45 to allow one narrow spoken confirmation after tap support in Phase 40. Sending, file changes and deletion remain tap-only. Uses the shared encrypted history without a migration.
+- A hostile result reproduced a second terminal call before the fix. Synthetic same-source and cross-source lookups now stop. A test initially used revision zero for a stale revision. Verified zero separately as invalid input and a different positive revision as stale. The 28 historical evaluator fixtures remain unchanged.
+- Read-only protocol verified against invented fixtures. Live provider, PostgreSQL concurrency and emulator validation remain unavailable.
+- Next checkpoint — 40 B.

@@ -23,7 +23,7 @@ From a phone or the Windows client, find a document, ask for a local summary or 
 
 ## C. Make confirmation enforceable
 
-Use a server-generated preview and a short-lived, single-use operation ID bound to owner, session, target version, validated argument digest and side effects. Recheck permissions on execution. Reject stale or modified requests and ask for a new preview. Confirmation only covers the displayed operation. Lower-risk reversible changes may later accept a dedicated, exact spoken confirmation during an authenticated unlocked session after Phase 45. Generic yes, ambient speech and a model-generated transcript are inadequate. An explicit high-risk tap remains mandatory.
+Use a server-generated preview and a short-lived, single-use operation ID bound to owner, session, target version, validated argument digest and side effects. Recheck permissions on execution. Reject stale or modified requests and ask for a new preview. Confirmation only covers the displayed operation. Phase 40 already accepts a dedicated spoken yes for the one visible owner-only Calendar creation preview in an unlocked, signed-in session. This grants no Windows action. Sending, deleting and changing files always require a tap. Ambient speech and model output are inadequate.
 
 Record requested, approved, executing, completed, declined, failed or unknown states and minimal redacted error categories. Persist the one-use decision before side effects. After timeout or crash reconcile against the target. Never replay an unknown effect. Show what is known and let the owner decide. Never run helper or network I/O in a database transaction.
 

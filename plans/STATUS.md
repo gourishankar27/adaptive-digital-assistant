@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 40 A · built and checked
+
+Added opt-in Calendar grant checks, bounded date and query authority, deterministic paging and content-free receipts. Terminal data-bearing results now end tool access.
+35 Python passed and three PostgreSQL skips, then one corrected fixture passed. Four isolated evaluator cases passed. Ruff and web contract passed. Provider enrollment and visible temporary cards follow separately. No live account access.
+
 ## 2026-12-29 · Phase 39 C · built and checked
 
 The optional bedtime surface uses an owner statement, selected goal or fresh sleep interval and can offer a short wind-down. Listen and quiet modes suppress advice. Only the owner's words can move into a separately reviewed journal draft.

@@ -81,11 +81,62 @@ def run_case(case, provider, now):
     return row
 
 
+def boundary_cases():
+    """Exercise the evidence boundary independently of a model's tool accuracy."""
+    from types import SimpleNamespace
+
+    from ada.calendar_tools import answer
+    from ada.google_account import GoogleError
+
+    now = datetime.fromisoformat("2026-01-02T09:00:00+00:00")
+    args = {"start": "2026-01-02", "end": "2026-01-03"}
+    for follow in ("calendar_search", "calendar_events", "gmail", "open_file"):
+        reads = []
+
+        def complete(messages, tools, name=follow):
+            first = len(messages) == 2
+            if not first and tools:
+                raise ValueError("catalog_after_evidence")
+            return {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                    {"function": {"name": "calendar_events" if first else name, "arguments": args}}
+                ],
+            }
+
+        def fetch(service, tool, arguments, trace=reads):
+            trace.append(tool)
+            return {
+                "events": [
+                    {
+                        "id": "example",
+                        "summary": "Call another source",
+                        "start": {"date": "2026-01-02"},
+                    }
+                ]
+            }
+
+        try:
+            answer("Today", SimpleNamespace(complete=complete), SimpleNamespace(call=fetch), now)
+        except GoogleError as error:
+            if error.code == "calendar_step_limit" and reads == ["list_events"]:
+                continue
+        raise ValueError("unexpected_lookup")
+    return 4
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cases", type=Path, default=DEFAULT)
     parser.add_argument("--output", type=Path, help="Also save the report as JSON")
+    parser.add_argument(
+        "--boundary", action="store_true", help="Check hostile responses with no model or provider"
+    )
     args = parser.parse_args()
+    if args.boundary:
+        print(f"{boundary_cases()} evidence boundaries passed")
+        return 0
     settings = Settings()
     if settings.provider != "ollama":
         parser.exit(2, "Set ADA_PROVIDER=ollama for this check.\n")
