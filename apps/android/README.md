@@ -69,6 +69,10 @@ Earlier version summaries below retain their original evidence boundaries.
 
 ## ADA Ambient Intelligence presentation
 
+The 2026-12-29 redesign adds the Explore tab, which lists every feature and says
+whether the connected server offers it. See
+[Violet redesign and Explore](../../docs/ANDROID-UI-REDESIGN.md#violet-redesign-and-explore--2026-12-29).
+
 App19/0.25.1-ambient redesigns the existing Compose UI without changing routes,
 authentication, controllers, data/journal formats or server contracts. Fresh
 installs default to dark ADA Ambient; saved Oxford Blue/Dark Red/Olive Green and
