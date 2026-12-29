@@ -34,7 +34,7 @@ private fun sampleApi(offered: () -> CapabilitiesDto): AdaApi {
     fun note(n: Int, source: String, title: String, text: String) = HistoryObservation(id(n), source, NOW - n * HOUR, title, text, true, 1)
     fun task(n: Int, kind: String, text: String, status: String, due: Long?) = WorkItemDto(WORK_PROTOCOL, id(n), area, 1,
         WorkFieldsDto(kind, text, status), due_at = due, overdue = false, provenance = "owner_created", sources = emptyList(), created_at = NOW - 48 * HOUR, updated_at = NOW - HOUR)
-    fun access(version: String, source: String) = SourceAccess(version, source, area, 0, 1, 1, true, "Entries stay on your laptop, encrypted, until you delete them. Turning this off keeps what you already saved.")
+    fun access(version: String, source: String) = SourceAccess(version, source, area, 0, 1, 1, true, "Sample notice. Your own server supplies the real privacy text shown here.")
     fun event(n: Int, role: String, text: String, request: Int) = EventDto(id(n), role, text, if (role == "user") "user_explicit" else "model_generated", id(request), "completed", NOW - (60 - n) * 60_000L, id(n + 500))
     fun claim(n: Int, subject: String, predicate: String, value: String, kind: String) = ClaimDto(id(n), area, subject, predicate, value, kind, "active", NOW - n * HOUR,
         created_at = NOW - n * HOUR, origin = "user_asserted", evidence = EvidenceDto(id(n + 500), 0, value.length, value, hash))
@@ -81,9 +81,9 @@ private fun sampleApi(offered: () -> CapabilitiesDto): AdaApi {
         "voiceInputs" to { emptyList<VoiceLineageDto>() },
         "documentUploads" to { emptyList<DocumentUploadDto>() },
         "reflectionPolicy" to { ReflectionPolicyDto("ada-reflection-v1", 1, ReflectionSettingsDto(), globally_enabled = false, scheduling_consent = false, summary_generation = false, foreground_idle_seconds = 0) },
-        "curiosityPolicy" to { CuriosityPolicyDto("ada-curiosity-v1", 1, CuriositySettingsDto(), "UTC", 2, 1, 30, 0) },
+        "curiosityPolicy" to { CuriosityPolicyDto("ada-curiosity-v1", 1, CuriositySettingsDto(), "UTC", 2, 10, 30, 0) },
         "entities" to { listOf(EntityDto(id(95), area, "Robin", "person", "robin", 1, created_at = NOW - 40 * HOUR, is_self = false), EntityDto(id(96), area, "Raised bed", "project", "raised bed", 1, created_at = NOW - 30 * HOUR, is_self = false)) },
-        "sensorAccess" to { args -> SensorAccess(OBSERVATIONS, args[2] as String, area, 0, 1, 1, true, "Only the records you confirm are kept, encrypted, on your laptop.", origin = "dev.ada.sample") },
+        "sensorAccess" to { args -> SensorAccess(OBSERVATIONS, args[2] as String, area, 0, 1, 1, true, "Sample notice. Your own server supplies the real text.", origin = "dev.ada.sample") },
         "sensorTimeline" to { args -> SensorTimeline(area, args[2] as String, emptyList(), 0, 7, 0, 0, 0, 0, false) },
     )
     return java.lang.reflect.Proxy.newProxyInstance(AdaApi::class.java.classLoader, arrayOf(AdaApi::class.java)) { _, method, args ->
@@ -138,9 +138,9 @@ class RedesignGalleryTest {
     }
     @After fun leave() { if (::vm.isInitialized) compose.runOnIdle { vm.disconnect() } }
 
-    private fun shot(name: String) {
+    private fun shot(name: String, last: Boolean = false) {
         closeSoftKeyboard(); compose.waitForIdle()
-        val picture = compose.onAllNodes(isRoot()).onFirst().captureToImage().asAndroidBitmap()
+        val picture = compose.onAllNodes(isRoot()).let { if (last) it.onLast() else it.onFirst() }.captureToImage().asAndroidBitmap()
         File(compose.activity.filesDir, "gallery-${if (dark) "dark" else "light"}-$name.png").outputStream().use { assertTrue(picture.compress(Bitmap.CompressFormat.PNG, 100, it)) }
     }
     private fun signIn() {
@@ -178,11 +178,33 @@ class RedesignGalleryTest {
         assertTrue(problems.joinToString("; "), problems.isEmpty())
     }
 
+    /** Features that open inside a chat or over the app, instead of on a screen of their own. */
+    @Test fun chatToolsOpenFromExplore() {
+        signIn(); openChat()
+        val problems = mutableListOf<String>()
+        val inside = adaFeatures.filter { it.destination in setOf(ChatDestination.Chat, ChatDestination.Conversations) }
+        assertEquals(setOf("voice", "hands-free", "laptop-dictation", "laptop-voice", "offline", "modes"), inside.map { it.key }.toSet())
+        inside.forEach { feature ->
+            compose.runOnIdle { vm.navigate(ChatDestination.Explore) }; compose.waitForIdle()
+            compose.onNodeWithTag("explore-list").performScrollToNode(hasTestTag("feature-${feature.key}"))
+            compose.onNodeWithTag("feature-${feature.key}").performClick(); compose.waitForIdle()
+            if (feature.panel == null) {
+                if (vm.state.value.destination != ChatDestination.Chat || compose.onAllNodesWithText("Laptop", substring = true).fetchSemanticsNodes().isEmpty()) problems += "${feature.key} shows no control in the chat"
+                shot("chat-${feature.key}")
+            } else {
+                if (compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty()) problems += "${feature.key} opened no panel"
+                else { shot("chat-${feature.key}", last = true); androidx.test.espresso.Espresso.pressBack(); compose.waitForIdle() }
+                if (compose.onAllNodes(isDialog()).fetchSemanticsNodes().isNotEmpty()) problems += "${feature.key} did not close"
+            }
+        }
+        assertTrue(problems.joinToString("; "), problems.isEmpty())
+    }
+
     /** Past the first card: picks a scope and shows what each private feature then offers. */
     @Test fun openedFeaturesShowTheirContent() {
         signIn(); openChat()
         val problems = mutableListOf<String>()
-        listOf("journal" to null, "life" to null, "study" to null, "station" to null, "selection" to null, "bedtime" to null,
+        listOf("journal" to null, "life" to null, "study" to null, "station" to null, "selection" to null, "bedtime" to null, "work" to null,
             "private-history" to "Where I left it", "personal" to "My energy", "observations" to "Steps").forEach { (key, source) ->
             compose.runOnIdle { vm.navigate(ChatDestination.Explore) }
             compose.onNodeWithTag("explore-list").performScrollToNode(hasTestTag("feature-$key"))

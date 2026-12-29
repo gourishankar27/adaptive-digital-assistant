@@ -39,7 +39,9 @@ import java.util.UUID
             AdaHint("Due dates never imply completion or a scheduled reminder. Briefs show current work; saved chat answers remain unchanged.")
             s.notice?.let { AdaNotice(it,Modifier.testTag("work-notice")) }
             if (s.busy) AdaLoading("Checking work")
-            AdaSettingsGroup("Choose a personal or project scope", "work-scopes") {
+            if (s.scope==null) AdaScopePicker(s.scopes,null,!s.busy,explanation="Choose where your work belongs. Scopes stay separate.",
+                preview=listOf(AdaIcon.Tasks to "Add goals and next actions, and mark them done.",AdaIcon.Bell to "Preview a reminder for a task before you confirm it.",AdaIcon.Timeline to "Make a short brief of your project or day.")) { controller.selectScope(it) }
+            AdaSettingsGroup(if (s.scope==null) "Create a project" else "Change scope or create a project", "work-scopes") {
                 s.scopes.forEach { row -> AdaChoice(s.scope==row.id,"${row.name} · ${row.kind}",{ controller.selectScope(row.id) },Modifier.testTag("work-scope-${row.id}")) }
                 Text("Up to 100 owned scopes are shown.")
                 AdaField(project,{ project=it },label={ Text("New project name") },modifier=Modifier.fillMaxWidth().testTag("work-project-name"))

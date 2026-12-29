@@ -288,7 +288,7 @@ fails if a new feature screen has no entry.
 | Group | Feature in Explore | Needs an open chat | Server setting it checks |
 |---|---|---|---|
 | Talk and think | Voice controls | Yes | None |
-| Talk and think | Hello Ada, hands-free | Yes | `hands_free_voice` |
+| Talk and think | Hello Ada, hands-free | Yes | None (needs the speech files installed on the phone) |
 | Talk and think | Laptop dictation | Yes | `speech_protocol` |
 | Talk and think | ADA's laptop voice | Yes | `playback_protocol` |
 | Talk and think | Challenge my decision | Yes | `debate_protocol` |

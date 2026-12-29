@@ -199,10 +199,12 @@ import dev.ada.assistant.audio.WakeProfile
     Text("Reply playback", style = MaterialTheme.typography.titleMedium)
     AdaToggle(state.conversationPlayback,"Conversation mode · read completed replies aloud",vm.voice::conversationPlayback,Modifier.testTag("voice-conversation-mode"))
     Text("Reply playback stops on leaving ADA or locking the screen. Sources and the full saved reply remain on screen.",style=MaterialTheme.typography.bodySmall)
+    if(!state.localModelsIncluded) AdaHint("This version of the app does not include the phone's speech files, so Hello Ada and long recordings are not available.")
     if(state.localModelsIncluded) {
         Text("Private speech models",style=MaterialTheme.typography.titleMedium)
         Text("Local evaluation: about 400 MiB plus runtime. Installation copies verified data from this APK; it makes no network request. Native quality, battery and redistribution gates are recorded separately.",style=MaterialTheme.typography.bodySmall)
         AdaOutlinedButton(onClick={ vm.voice.installModels() },enabled=!state.modelWork && !vm.voice.captureActive,modifier=Modifier.testTag("voice-install-local")) { Text(if(state.localModelsInstalled) "Verify local speech files" else "Install bundled local speech files") }
+        if(!state.localModelsInstalled) AdaHint("Install these files to turn on Hello Ada and long recordings here.")
         if(state.localModelsInstalled) {
             AdaOutlinedButton(onClick={ vm.voice.installModels(true) },enabled=!state.modelWork && !vm.voice.captureActive,modifier=Modifier.testTag("voice-remove-local")) { Text("Remove local speech files") }
             if(state.longFormSupported) AdaToggle(state.longFormEnabled,"Long-form local recording · silence keeps recording",vm.voice::longForm,Modifier.testTag("voice-long-form"),enabled=!vm.voice.captureActive && state.draft==null)

@@ -5128,6 +5128,13 @@ open after both failed quality trials; PDF completion does not change that gate.
   had 439 before this work. Android lint found 0 errors and 62 warnings, four of them
   parameter-order style notes in the new components. The debug app and the emulator tests build.
   Every label and tag that the existing emulator tests use is still in the source.
+- **Emulator.** All six `RedesignGalleryTest` tests passed on an Android 37 emulator in
+  a separate validation app with invented data and no server. All 30 Explore entries
+  opened. Nine private features showed their content after a scope was chosen, and a
+  switched-off feature stayed closed and said so. The first run also led to fixes: blank
+  first screens, touching cards, greyed-out scope chips, and a "Hello Ada" entry that led
+  to a chat with no switch. That entry now opens Voice controls, which says when the
+  phone's speech files are missing.
 - **Not run.** Backend and web suites, because this branch changes neither. The earlier
   emulator suites that need a synthetic server. TalkBack, large text and a real phone.
 - **Open.** Two Android branches changed the same files on the same night. "Hello Ada"

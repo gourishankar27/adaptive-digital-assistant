@@ -21,7 +21,6 @@ import dev.ada.assistant.data.CONNECTED
 import dev.ada.assistant.data.CapabilitiesDto
 import dev.ada.assistant.data.DEBATE
 import dev.ada.assistant.data.EDGE_PROTOCOL
-import dev.ada.assistant.data.HANDS_FREE
 import dev.ada.assistant.data.JOURNAL
 import dev.ada.assistant.data.LIFE
 import dev.ada.assistant.data.OBSERVATIONS
@@ -75,7 +74,7 @@ fun AdaFeature.stateFor(capabilities: CapabilitiesDto?, hasChat: Boolean): AdaFe
 
 val adaFeatures: List<AdaFeature> = listOf(
     AdaFeature("voice", "Voice controls", "Record a message, review the words, pick ADA's reading voice.", AdaIcon.Microphone, AdaFeatureGroup.Talk, ChatDestination.Chat, AdaPanelTarget.Voice, needsChat = true),
-    AdaFeature("hands-free", "Hello Ada, hands-free", "The hands-free controls sit under the message box in a chat.", AdaIcon.Wave, AdaFeatureGroup.Talk, ChatDestination.Chat, needsChat = true, setting = "hands_free_voice") { it.hands_free_voice == HANDS_FREE },
+    AdaFeature("hands-free", "Hello Ada, hands-free", "Turn on Always listen in Voice controls. It needs the phone's speech files.", AdaIcon.Wave, AdaFeatureGroup.Talk, ChatDestination.Chat, AdaPanelTarget.Voice, needsChat = true),
     AdaFeature("laptop-dictation", "Laptop dictation", "Let the laptop turn longer speech into text.", AdaIcon.Monitor, AdaFeatureGroup.Talk, ChatDestination.Chat, AdaPanelTarget.LaptopDictation, needsChat = true, setting = "speech_protocol") { it.speech_protocol == "ada-speech-v1" },
     AdaFeature("laptop-voice", "ADA's laptop voice", "Hear replies in the laptop's voice. Controls sit under the message box.", AdaIcon.Music, AdaFeatureGroup.Talk, ChatDestination.Chat, needsChat = true, setting = "playback_protocol") { it.playback_protocol == "ada-speech-v1" },
     AdaFeature("debate", "Challenge my decision", "Test a choice against your own words and a set of standard objections.", AdaIcon.Debate, AdaFeatureGroup.Talk, ChatDestination.Debate, needsChat = true, setting = "debate_protocol") { it.debate_protocol == DEBATE },

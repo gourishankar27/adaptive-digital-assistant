@@ -145,8 +145,9 @@ import dev.ada.assistant.data.ApiFailure
     val scheme = MaterialTheme.colorScheme
     FilterChip(selected, onClick, label = { Text(label) }, enabled = enabled, shape = CircleShape,
         colors = FilterChipDefaults.filterChipColors(containerColor = scheme.surfaceVariant.copy(alpha = .35f), labelColor = scheme.onSurfaceVariant,
-            selectedContainerColor = scheme.primaryContainer, selectedLabelColor = scheme.onPrimaryContainer),
-        border = FilterChipDefaults.filterChipBorder(enabled, selected, borderColor = LocalAdaVisuals.current.edge, selectedBorderColor = scheme.primary.copy(alpha = .7f), selectedBorderWidth = AdaLayout.border),
+            selectedContainerColor = scheme.primaryContainer, selectedLabelColor = scheme.onPrimaryContainer,
+            disabledSelectedContainerColor = scheme.primaryContainer, disabledLabelColor = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant.copy(alpha = .55f)),
+        border = FilterChipDefaults.filterChipBorder(enabled, selected, borderColor = LocalAdaVisuals.current.edge, disabledBorderColor = LocalAdaVisuals.current.edge, selectedBorderColor = scheme.primary.copy(alpha = .7f), selectedBorderWidth = AdaLayout.border),
         modifier = modifier.heightIn(min = AdaSpacing.touch).semantics { role = Role.RadioButton })
 }
 
