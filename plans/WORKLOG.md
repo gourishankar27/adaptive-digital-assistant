@@ -5267,3 +5267,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Added tap tests first. Fixed read acceptance using the grant tuple, then Kotlin nullable handling. Added simultaneous spoken confirmations, device and changed-account refusals, uncertain effects and hostile attendee tests. Real HTTP with synthetic providers and four withdrawn Tk configurations checked. A first synthetic audio run used the prior isolated copy. In the synchronized copy manual Whisper accepted one of one and zero of seven alternatives. The streaming decoder missed the positive, with five unavailable. Full checks above exclude native PostgreSQL, isolated PDF and opt-in real agent fixtures.
 - No real account, hardware, notification delivery or authentication by sound was tested. The server depends on honest client reports of lock and foreground state. Keep voice off until calibrated.
 - Next checkpoint — 41 A.
+
+### 2026-12-29 — Phase 41 A — Share manual modes and veto unsafe outreach
+
+- Added capability-gated owner-wide modes, compare-and-replace controls and a short session-bound private-space lease. Both clients display selection and hold speech on uncertainty. Windows remains quiet.
+- Documented exact Phase 41 contracts before code. Reused encrypted history in 0024, with permission reset after restore. Home is never itself evidence of privacy. See docs/OUTREACH.md.
+- A red missing-service test preceded the access path. Tested replay, competing revisions, epoch, changed zone, stale presence, guest, lock, focus, explicit pause, shared-room veto across two password sessions and Android local state. Three SQLite checks and one JVM check passed alongside OpenAPI generation and web contract comparison.
+- No emitter in this checkpoint. One process coordinates ephemeral leases. Private presence needs client evidence. An offline local choice cannot inform other devices until reconnect.
+- Next checkpoint — 41 B.

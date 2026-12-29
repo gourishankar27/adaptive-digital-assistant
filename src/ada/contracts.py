@@ -33,6 +33,7 @@ class CapabilitiesOutput(BaseModel):
     bedtime_protocol: str = "disabled"
     connected_protocol: str = "disabled"
     calendar_creation: bool = False
+    outreach_protocol: str = "disabled"
     hands_free_voice: str = "disabled"
     speech_protocol: str = "disabled"
     history_protocol: str = "disabled"

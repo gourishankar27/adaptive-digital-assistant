@@ -142,6 +142,8 @@ fun ChatApp(vm: ChatViewModel, openSettings: () -> Unit) {
         modifier = Modifier.fillMaxSize(), containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground,
         contentWindowInsets = WindowInsets(0, 0, 0, 0), // MainActivity supplies system bar insets.
         topBar = {
+            Column {
+            if(state.account!=null && state.capabilities?.outreach_protocol==dev.ada.assistant.data.OUTREACH) ModeBar(vm.modes,state.conversation?.scope_id ?: state.scopes.items.firstOrNull()?.id ?: state.conversations.items.firstOrNull()?.scope_id)
             if (!typing && state.destination == ChatDestination.Chat && state.conversation != null) ConversationToolbar(state, vm)
             else if (!typing) Surface(color = MaterialTheme.colorScheme.background.copy(alpha = .82f)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = AdaSpacing.medium), verticalAlignment = Alignment.CenterVertically) {
@@ -154,6 +156,7 @@ fun ChatApp(vm: ChatViewModel, openSettings: () -> Unit) {
                         onClick = { focus.clearFocus(); if (state.account == null) openSettings() else vm.navigate(ChatDestination.Settings) },
                         modifier = Modifier.testTag("top-settings"))
                 }
+            }
             }
         },
         bottomBar = {

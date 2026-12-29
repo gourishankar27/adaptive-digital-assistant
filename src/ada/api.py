@@ -502,6 +502,10 @@ def create_app(settings=None, provider=None, sessions=None):
     from ada.event_creation import creation_router
 
     app.include_router(creation_router(app.state.temporary, current_user, error_responses))
+    from ada.modes import Modes, mode_router
+
+    app.state.outreach = Modes(app.state.scheduling, settings)
+    app.include_router(mode_router(app.state.outreach, current_user, error_responses))
     from ada.spoken import HandsFree, spoken_router
 
     app.state.hands_free = HandsFree(app.state.streaming, app.state.scheduling, settings)
@@ -591,6 +595,7 @@ def create_app(settings=None, provider=None, sessions=None):
             "bedtime_protocol": "ada-bedtime-v1" if settings.bedtime_enabled else "disabled",
             "connected_protocol": "ada-connected-v1" if settings.connected_enabled else "disabled",
             "calendar_creation": settings.connected_enabled and settings.calendar_creation_enabled,
+            "outreach_protocol": "ada-outreach-v1" if settings.outreach_enabled else "disabled",
             "hands_free_voice": "ada-hands-free-v1"
             if settings.hands_free_enabled and app.state.streaming.available
             else "disabled",

@@ -57,6 +57,11 @@ class Window:
         self.private = None
         self.private_expiry = 0
         self.state = tk.StringVar(value="Sign in to your ADA server. Listening is off.")
+        self.mode_panel = None
+        self.mode_next = 0
+        self.mode_pending = False
+        self.mode_busy = False
+        self.mode_updates = queue.SimpleQueue()
         self.status = tk.StringVar(value="Mode unavailable · quiet")
         root.protocol("WM_DELETE_WINDOW", self.hide)
         root.report_callback_exception = lambda *_: self.state.set(
@@ -90,6 +95,18 @@ class Window:
                 ("Work", self.work),
                 ("Journal", self.journal),
                 ("Temporary", self.temporary),
+            ],
+        )
+        self.bar(
+            root,
+            [
+                (m.title(), lambda m=m: self.update_mode(selected=m))
+                for m in ("home", "work", "public", "auto")
+            ]
+            + [
+                ("Pause", lambda: self.update_mode(paused=True)),
+                ("Resume", lambda: self.update_mode(paused=False, enabled=True)),
+                ("Check mode", lambda: self.update_mode(refresh=True)),
             ],
         )
         self.items = ttk.Combobox(root, state="readonly")
@@ -167,6 +184,8 @@ class Window:
         self.drop.set("")
         self.items.set("")
         self.drop["values"] = self.items["values"] = ()
+        self.mode_panel = None
+        self.mode_pending = False
         self.status.set("Mode unavailable · quiet")
         self.show("")
 
@@ -185,6 +204,61 @@ class Window:
                 self.outputs.put((stamp, None, None, exc.status if isinstance(exc, Refused) else 0))
 
         threading.Thread(target=worker, daemon=True).start()
+
+    def update_mode(self, refresh=False, **changes):
+        c = self.client
+        if not c or c.locked or not c.scope or c.caps.get("outreach_protocol") != "ada-outreach-v1":
+            return
+        if self.mode_busy:
+            if changes:
+                self.status.set("Checking mode · quiet · choose again after refresh")
+            return
+        current = self.mode_panel
+        if changes and (not current or current["scope_id"] != c.scope or self.mode_pending):
+            self.status.set("Quiet · check the server mode before changing it")
+            return
+        if refresh:
+            self.mode_pending = False
+        if changes:
+            self.mode_pending = True
+            self.status.set(
+                "Local quiet · pending " + str(changes.get("selected", "outreach choice"))
+            )
+        self.mode_busy = True
+        binding = (c, c.scope, c.generation)
+
+        def work():
+            try:
+                result = c.mode(current, **changes) if changes else c.mode()
+            except Exception:
+                result = None
+            self.mode_updates.put((binding, result))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def check_mode(self):
+        c = self.client
+        while not self.mode_updates.empty():
+            self.mode_busy = False
+            self.mode_next = time.monotonic() + 12
+            binding, m = self.mode_updates.get()
+            if not c or c.locked or binding != (c, c.scope, c.generation):
+                continue
+            if not m:
+                self.status.set("Offline or changed · quiet · Check mode to reconcile")
+                continue
+            self.mode_pending = False
+            self.mode_panel = m
+            text = f"{m['selected'].title()} → {m['effective'].title()} · {m['reason']} · desktop quiet"
+            if not m["enabled"] or m["paused"]:
+                text += " · paused"
+            self.status.set(text + (" · " + m["cause"] if m["cause"] else ""))
+        if (
+            not self.mode_pending
+            and time.monotonic() >= self.mode_next
+            and self.root.winfo_viewable()
+        ):
+            self.update_mode()
 
     def tick(self):
         if not self.active:
@@ -227,6 +301,7 @@ class Window:
             else:
                 self.state.set("Ready · listening off")
                 done(answer)
+        self.check_mode()
         self.root.after(120, self.tick)
 
     def login(self, resume=False):

@@ -1,0 +1,128 @@
+package dev.ada.assistant.ui
+
+import android.os.SystemClock
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import dev.ada.assistant.data.*
+import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+
+data class ModePanel(
+    val mode:ModeChoice?=null, val until:Long=0,val busy:Boolean=false,
+    val pending:String?=null,val conflict:Boolean=false,
+){
+    fun canSpeak(now:Long)= mode?.let { it.effective=="home" && it.speech_allowed && it.enabled &&
+        it.speech && !it.paused && !busy && pending==null && !conflict && now<until }==true
+    override fun toString()="ModePanel(redacted)"
+}
+
+class ModeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
+    PrivateScreen<ModePanel>(api,tasks,expired,{ModePanel()}) {
+    override fun busy(value:Boolean){s=s.copy(busy=value)}
+    override fun failed(){s=s.copy(conflict=true,until=0)}
+    fun hold(){
+        val before=s
+        super.clear()
+        s=before.copy(until=0,busy=false,conflict=before.conflict || before.pending!=null)
+    }
+    fun sync(area:UUID,manual:Boolean=false,edit:ModeEdit?=null,check:PresenceCheck?=null){
+        if(!manual && (s.conflict || s.pending!=null))return
+        if(edit!=null){
+            hold()
+            s=s.copy(pending=edit.selected,until=0)
+        }
+        request {c,n->
+            val start=SystemClock.elapsedRealtime()
+            val result=read(n,if(check==null)api.outreachMode(c,area,edit) else api.checkPresence(c,area,check))
+            require(result.valid(area,s.mode))
+            if(edit!=null)require(result.revision==edit.expected_revision+1 && result.selected==edit.selected)
+            s=ModePanel(result,if(check!=null && result.speech_allowed) start+12000 else 0)
+        }
+    }
+}
+
+private fun clockText(m:Int)="%02d:%02d".format(java.util.Locale.ROOT,m/60,m%60)
+private fun minutes(s:String)=runCatching {
+    require(Regex("([01][0-9]|2[0-3]):[0-5][0-9]").matches(s))
+    s.take(2).toInt()*60+s.takeLast(2).toInt()
+}.getOrNull()
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable fun ModeBar(controller:ModeController,area:UUID?) {
+    val panel by controller.state.collectAsStateWithLifecycle()
+    val life=LocalLifecycleOwner.current.lifecycle
+    val m=panel.mode
+    var dialog by remember(area){mutableStateOf(false)}
+    var tick by remember{mutableLongStateOf(0)}
+    LaunchedEffect(life,area) {
+        if(area!=null)life.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            try {
+                while(true){
+                    controller.sync(area)
+                    repeat(12){ tick=SystemClock.elapsedRealtime();delay(1000) }
+                }
+            } finally {controller.hold();dialog=false}
+        }
+    }
+    val status=when{
+        area==null->"Auto · select a chat · quiet"
+        panel.conflict->"Quiet · offline or changed · check mode"
+        panel.pending!=null->"Quiet · pending "+panel.pending
+        m==null->"Checking mode · quiet"
+        else->m.selected.replaceFirstChar { it.uppercase() }+" → "+m.effective+" · "+m.reason+
+            if(panel.canSpeak(tick)) " · opener allowed" else " · quiet"
+    }
+    AdaTextButton({dialog=true},Modifier.fillMaxWidth()) { Text(status) }
+    if(dialog && area!=null) Dialog(onDismissRequest={dialog=false}){
+        Surface(shape=MaterialTheme.shapes.large){
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)){
+                Text("Mode and outreach",style=MaterialTheme.typography.titleLarge)
+                Text(status)
+                if(panel.conflict) Text("Your change was not confirmed. Check the server choice and select again.")
+                if(panel.conflict || m==null) AdaTextButton({controller.sync(area,manual=true)}){Text("Check server choice")}
+                else {
+                    val ready=panel.pending==null
+                    fun change(e:ModeEdit){controller.sync(area,edit=e)}
+                    FlowRow{knownModes.forEach { choice ->
+                        AdaTextButton({ change(m.change(choice)) }, enabled=ready){
+                            Text(choice.replaceFirstChar{it.uppercase()}+if(m.selected==choice)" ✓" else "")
+                        }
+                    }}
+                    m.cause?.let {Text("Paused · "+it)}
+                    Text("Home needs a private space and safe route. Windows stays quiet. Owner requests work in every mode.")
+                    AdaTextButton({change(m.change(enabled=true,paused=m.enabled && !m.paused))},enabled=ready){
+                        Text(if(m.enabled && !m.paused)"Pause outreach" else "Resume outreach")
+                    }
+                    AdaTextButton({change(m.change(speech=!m.speech))},enabled=ready){
+                        Text(if(m.speech)"Disable neutral opener" else "Allow a neutral opener in private")
+                    }
+                    key(m.revision){
+                        var zone by remember { mutableStateOf(m.zone) }
+                        var first by remember { mutableStateOf(clockText(m.quiet_start)) }
+                        var end by remember { mutableStateOf(clockText(m.quiet_end)) }
+                        OutlinedTextField(zone,{zone=it},label={Text("IANA time zone")},singleLine=true)
+                        AdaTextButton({zone=java.time.ZoneId.systemDefault().id}){Text("Use this device’s zone")}
+                        OutlinedTextField(first,{first=it},label={Text("Quiet from HH:mm")},singleLine=true)
+                        OutlinedTextField(end,{end=it},label={Text("Until HH:mm")},singleLine=true)
+                        AdaTextButton({change(m.change(zone=zone,start=minutes(first)!!,end=minutes(end)!!))},
+                            enabled=ready && minutes(first)!=null && minutes(end)!=null && zone.isNotBlank()){
+                            Text("Save quiet hours")
+                        }
+                    }
+                }
+                AdaTextButton({dialog=false}){Text("Close")}
+            }
+        }
+    }
+}

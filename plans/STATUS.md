@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 41 A · built, phone test pending
+
+Added capability-gated owner-wide modes, compare-and-replace controls and a short session-bound private-space lease. Both clients display selection and hold speech on uncertainty. Windows remains quiet.
+Modes and desktop 3 passed, 3 PostgreSQL skipped. ModeTest passed. Real HTTP two-session veto passed. Contracts and Ruff clean. Phone test 18 and interactive Windows checks pending. Emulator unavailable.
+
 ## 2026-12-29 · Phase 40 D · built, phone test pending
 
 An accepted owner read and a matching, separately granted Calendar write now allow one exact, one-minute preview. Tap confirmation and optional dedicated yes consume the same preview. Any unverified effect stays unknown. Defaults remain off.

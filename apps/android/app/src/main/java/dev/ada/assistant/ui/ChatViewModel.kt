@@ -48,6 +48,7 @@ class ChatViewModel(
     val observations = ObservationController(api, viewModelScope) { expire() }
     val bedtime = BedtimeController(api, viewModelScope) { expire() }
     val connected = ConnectedController(api, viewModelScope) { expire() }
+    val modes = ModeController(api, viewModelScope) { expire() }
     val journal = JournalController(api, viewModelScope) { expire() }
     val work = WorkController(api, store, viewModelScope) { expire() }
     val edge = EdgeController(api, store, viewModelScope, edgePlatform) { expire() }
@@ -191,6 +192,7 @@ class ChatViewModel(
         val resumed=visible && !foreground
         sessionRefresh.foreground(this,visible)
         foreground = visible
+        if(!visible)modes.hold()
         if (!visible) {
             reconnectJob?.cancel()
             unsavedComposer?.let { queueComposer(it, immediate = true) }
@@ -234,7 +236,7 @@ class ChatViewModel(
         proposals.reset()
         agents.reset()
         research.reset()
-        hideCompanion(); curiosity.reset(); curiosityTurns.clear(); scheduling.reset(); reflection.reset(); work.reset(); readAloud.stop(); readAloud.bind(null,false); dictation.bind(null,false); privateHistory.bind(null,false); observations.bind(null,false); bedtime.bind(null,false); connected.bind(null,false); journal.bind(null, false); edge.reset()
+        hideCompanion(); curiosity.reset(); curiosityTurns.clear(); scheduling.reset(); reflection.reset(); work.reset(); readAloud.stop(); readAloud.bind(null,false); dictation.bind(null,false); privateHistory.bind(null,false); observations.bind(null,false); bedtime.bind(null,false); connected.bind(null,false); modes.bind(null,false); journal.bind(null, false); edge.reset()
         episodes.reset()
         expression.reset()
         learning.reset()
@@ -526,6 +528,7 @@ class ChatViewModel(
         observations.bind(connection, features.observation_protocol == OBSERVATIONS)
         bedtime.bind(connection, features.bedtime_protocol == BEDTIME)
         connected.bind(connection, features.connected_protocol == CONNECTED)
+        modes.bind(connection, features.outreach_protocol==OUTREACH)
         journal.bind(connection, features.journal_protocol == JOURNAL)
         edge.setVerifiedSession(connection, verified, features)
         episodes.setVerifiedSession(connection, verified, features)

@@ -38,7 +38,7 @@ def create(h):
     def transport(path, data, token):
         calls.append(path)
         response = h["client"].request(
-            "POST" if data is not None else "GET",
+            "GET" if data is None else "PUT" if path.endswith("/mode") else "POST",
             "/v1/" + path,
             headers={"Authorization": "Bearer " + token} if token else {},
             json=data if data is not None else None,
@@ -299,3 +299,24 @@ def test_desktop_never_mislabels_whisper_as_wake_and_wipes_pcm():
     assert len(data) == 2 and not any(any(frame) for frame in data)
     with pytest.raises(ValueError):
         speech.capture([sample] * 1600 + [bytes(640)] * 91, lambda: True, manual=True)
+
+
+def test_mode_confirmed_across_devices_or_pending(harness):
+    from test_modes import choose, ready
+
+    h = harness
+    path, _ = ready(h)
+    cid, _ = phone(h)
+    c, app, _, _ = create(h)
+    app.select(cid)
+    mode = app.mode()
+    assert mode["effective"] == "public"
+    assert h["client"].put(path + "/mode", json=choose(), headers=h["a"]).status_code == 200
+    with pytest.raises(c.Refused):
+        app.mode(mode, selected="work")
+    a = app.mode()
+    assert a["selected"] == "home"
+    assert app.mode(a, selected="public")["effective"] == "public"
+    app.pause(lock=True)
+    with pytest.raises(c.Refused):
+        app.mode()

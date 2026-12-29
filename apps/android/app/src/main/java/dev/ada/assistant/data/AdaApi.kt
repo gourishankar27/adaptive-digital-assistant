@@ -142,6 +142,10 @@ interface AdaApi {
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun creationConfirm(c:ConnectionCredential,id:UUID, b:EventConfirm):ApiResult<PrivateCard> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun outreachMode(c:ConnectionCredential,id:UUID, b:ModeEdit?):ApiResult<ModeChoice> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun checkPresence(c:ConnectionCredential,id:UUID, b:PresenceCheck):ApiResult<ModeChoice> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =
@@ -346,6 +350,10 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         call(c,"scopes/$id/connected/calendar/preview",adaJson.encodeToString(b))
     override suspend fun creationConfirm(c:ConnectionCredential,id:UUID, b:EventConfirm):ApiResult<PrivateCard> =
         call(c,"scopes/$id/connected/calendar/confirm",adaJson.encodeToString(b))
+    override suspend fun outreachMode(c:ConnectionCredential,id:UUID, b:ModeEdit?):ApiResult<ModeChoice> =
+        call(c,"scopes/$id/outreach/mode",b?.let { adaJson.encodeToString(it) },put=b!=null)
+    override suspend fun checkPresence(c:ConnectionCredential,id:UUID, b:PresenceCheck):ApiResult<ModeChoice> =
+        call(c,"scopes/$id/outreach/presence",adaJson.encodeToString(b))
     override suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         call(c, "scopes/$id/journal/access",body?.let { adaJson.encodeToString(it) },put=body!=null)
     override suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =

@@ -39,3 +39,25 @@ An unsolicited opener should ask whether now is a good time. Only listen through
 Detect a possible commitment only in the owner's explicit words, respecting scope and style. Offer an editable task or goal card with person, action and time if present. Create nothing on dismissal, quoted speech or ambiguous intent. Use the work preview, then a separate reminder confirmation if wanted. Follow up through the same policy. Remove stale proposals when their source is deleted.
 
 Test DST, midnight deferral, guests, disconnected clients, simultaneous acceptances, stale notifications, a network retry storm, expired reminders and stopped permissions. On phone and laptop toggle modes, reboot, change headset during speech and trigger an artificial duplicate burst. Verify exactly one eligible message, silence in Public and Work, normal user-initiated access, and successful non-burst delivery beyond five messages in a day. Roll back to inbox-only while preserving manual settings.
+
+## Phase 41 implementation contract
+
+Use the shared authenticated /v1/scopes/{scope_id}/outreach prefix, ada-outreach-v1, the existing 0024 history_keys, history_records and history_erasures and one server worker. No migration. The owner lock precedes scope and record checks. Never store audio, microphone state history, device location, calendar results or private text in an outreach receipt. 401 invalid_token, 404 scope_not_found or outreach_missing, 409 outreach_disabled, outreach_changed or outreach_conflict, 410 history_erased or outreach_expired, 422 validation or outreach_invalid, 429 outreach_capacity and 503 history_unavailable. Disabled deployments keep the preferences for rollback. Restore requires a fresh opt-in.
+
+### A · choice and safety
+
+GET and PUT /mode return scope_id, selected (auto, home, work, public), effective, reason, epoch, revision, enabled, paused, speech, notices, zone, quiet_start, quiet_end in local minutes, cause, speech_allowed and expires_at in UTC milliseconds. PUT requires operation_id, expected_epoch, expected_revision and all editable preferences. Protect owner-wide settings and replay with mode_control and mode_receipt. Settings have one home scope for encryption and can be viewed from any owned scope. A manual mode survives restart. Permissions do not follow from Home.
+
+POST /presence accepts expected_epoch, expected_revision, foreground, unlocked, safe_route, private_space, guests, shared, call and focus, with a maximum 15 second in-memory lease for this login or device. Require a fresh intentional private declaration. A conflicting, expired or lost lease holds speech. Android and Windows controls show pending or conflict and remain silent until the owner reconciles. Test stale, guest, revoked, foreign and unavailable access in test_modes.py, ModeTest and desktop checks.
+
+### B · accountable delivery
+
+Use outreach_item and outreach_guard for encrypted, expiring, deduplicated inbox state and owner-wide topic controls. Only trusted server adapters propose items. Include topic, opaque reference, reason, start, expiry, sensitivity, priority and a key bound to a real change. GET /inbox returns active entries with id, topic, reason, priority, expires_at and state, and current topic holds. POST /topic requires operation_id, expected_epoch, expected_revision, topic and action today, stop or resume. POST /claim and /deliver accept expected_epoch, expected_revision and channel (notice or speech), plus operation_id and, for delivery, item_id and lease_id. Return state, optional item_id, lease_id and expires_at. Consume before output, never retry lost acknowledgement. Freeze on a rapid producer loop or before delivery five within ten minutes, with a single silent diagnostic. Resuming holds old candidates. Verify midnight, DST, duplicate, missed, concurrent and restart behavior in test_outreach.py.
+
+### C · channels
+
+The capability separately reports Android notice availability. Start with inbox only, require deployment switch, owner choice and local permission. Never include detail or even topic in a system notification. The foreground speech path plays only a fixed neutral question through a verified offline route with continuous vetoes. JobScheduler may be delayed and never starts the microphone. Verify generic payloads, permission, expiry, route and cancellation in DeliveryTest. Recheck interactive and Doze behavior on the validation installation.
+
+### D · promises
+
+Use a foreground suggestion from the current owner's explicit input only. A transient editable offer has source, action, optional person and time, and target task or goal. Check its active source again before the standard work preview and confirmation. Use the existing separate work reminder preview and confirmation. No automatic work, reminder or evidence creation on dismissal. Verify quotes, scope, deletion, duplicate confirmation and user-triggered follow-up in PromiseTest and server tests.

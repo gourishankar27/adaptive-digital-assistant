@@ -255,6 +255,18 @@ Expected — no action from ordinary chat or a recording outside the confirmatio
 
 Result — ____________________
 
+### 18. Phase 41 A–C · shared mode, audio route and quiet notices
+
+Install the validation debug APK with local speech support and the matching isolated Windows owner build. Use a disposable account. Keep system notices off unless testing that separately approved choice.
+
+1. Open the same account on both. Choose Work, Public and Home in turn, disconnect one client, make conflicting changes, reconnect, check the server and reboot.
+2. With a headset and a safe private declaration, arrange an eligible invented prompt. Switch the route, start a call, declare guests, lock and enable quiet hours in separate trials. Verify normal initiated chat.
+3. If testing notifications, deny and revoke access, then grant and test a quiet notice with a locked screen and paired watch. Wait for expiry. Repeat in idle mode. Measure eight-hour battery cost with delivery off and on.
+
+Expected — the last confirmed choice persists. A conflict stays quiet. At most one neutral opener starts in the safe case. No private content appears outside the unlocked app. Other routes, calls and stale conditions veto audio. Expired notices disappear. Idle delivery may be late.
+
+Result ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.

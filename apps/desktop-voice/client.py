@@ -72,7 +72,7 @@ class Https:
 
     def __call__(self, path, data, token):
         if not re.fullmatch(
-            r"(?:me|capabilities|auth/(?:login|refresh|logout)|conversations(?:/[a-f0-9-]{36}(?:/(?:messages|hands-free|events|expression))?)?|requests/[a-f0-9-]{36}|scopes/[a-f0-9-]{36}/(?:connected/(?:accounts|calendar/(?:access|read|create-access|preview|confirm)|turns/[a-f0-9-]{36}/(?:answer|dismiss))|wake-lease|work(?:/[a-f0-9-]{36}(?:/preview)?)?|journal/(?:access|search|entries/[a-f0-9-]{36}|preview|confirm)))",
+            r"(?:me|capabilities|auth/(?:login|refresh|logout)|conversations(?:/[a-f0-9-]{36}(?:/(?:messages|hands-free|events|expression))?)?|requests/[a-f0-9-]{36}|scopes/[a-f0-9-]{36}/(?:outreach/(?:mode|inbox|topic)|connected/(?:accounts|calendar/(?:access|read|create-access|preview|confirm)|turns/[a-f0-9-]{36}/(?:answer|dismiss))|wake-lease|work(?:/[a-f0-9-]{36}(?:/preview)?)?|journal/(?:access|search|entries/[a-f0-9-]{36}|preview|confirm)))",
             path,
         ):
             raise ValueError("Unknown owner route")
@@ -87,7 +87,7 @@ class Https:
                 "GET"
                 if data is None
                 else "PUT"
-                if path.endswith(("/calendar/access", "/calendar/create-access"))
+                if path.endswith(("/outreach/mode", "/calendar/access", "/calendar/create-access"))
                 else "POST",
                 "/v1/" + path,
                 None if data is None else json.dumps(data, ensure_ascii=False).encode(),
@@ -225,6 +225,44 @@ class Owner:
     def events(self):
         require(self.chat)
         return self.call(f"conversations/{self.chat}/events")
+
+    def mode(self, current=None, **changes):
+        require(self.caps.get("outreach_protocol") == "ada-outreach-v1" and self.scope)
+        data = None
+        if current is not None:
+            fields = (
+                "selected",
+                "enabled",
+                "zone",
+                "quiet_start",
+                "quiet_end",
+                "paused",
+                "speech",
+                "notices",
+            )
+            require(
+                current["scope_id"] == self.scope
+                and current["epoch"] == self.epoch
+                and set(changes) <= set(fields)
+            )
+            data = (
+                dict(
+                    operation_id=uid(),
+                    expected_revision=current["revision"],
+                    expected_epoch=self.epoch,
+                    **{k: current[k] for k in fields},
+                )
+                | changes
+            )
+        m = self.call(f"scopes/{self.scope}/outreach/mode", data)
+        require(
+            m["scope_id"] == self.scope
+            and m["epoch"] == self.epoch
+            and m["selected"] in ("home", "public", "auto", "work")
+            and m["effective"] in ("home", "public", "work")
+            and (not data or m["revision"] == data["expected_revision"] + 1)
+        )
+        return m
 
     def preferences(self):
         require(self.chat and self.caps.get("interaction_preferences") == "explicit_settings_v1")

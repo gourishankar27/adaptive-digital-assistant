@@ -1,0 +1,9 @@
+# Modes and private contact
+
+For an isolated validation installation, set ADA_OUTREACH_ENABLED to true and restart the test server. Defaults are Auto, speech off, notifications off and outreach paused. Use an existing conversation scope. After sign-in select a conversation in the Windows owner window or open the mode bar on Android. Set the zone and quiet minutes on Android before resuming. Equal times mean quiet all day. No unattended device can turn on its microphone here.
+
+Home, Work, Public and Auto are shared across the owner's scopes. Each update replaces one known revision. The Android control stays quiet on an uncertain save and offers a server check. Check mode does the same on Windows. Verify the result and explicitly select again after a conflict. Private readiness is never replayed on reconnect or restart. Manual selection survives ordinary restarts. Auto initially falls back to Public. A restored control must be reviewed before outreach resumes.
+
+Android can become eligible for a neutral opener. A current session, a deliberate private-space declaration, a safe route and a fresh 15-second presence check are mandatory. A contradictory active device, call, guest, shared setting, mute, lock, quiet hours or focus overrides speech. A lease only covers this interactive session and is checked again at dispatch. The server cannot independently detect spectators or an offline change on another device. Windows is a quiet control surface. On-device presence is not recorded in history.
+
+The mode routes require authenticated scope ownership and bind writes to an operation ID, epoch and revision. One encrypted owner preference record lives in the first chosen scope. No personal content moves between scopes. Reverting the deployment switch preserves the encrypted records. A general chat or an owner alarm never requires permission to initiate.
