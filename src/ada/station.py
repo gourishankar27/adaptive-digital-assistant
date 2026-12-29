@@ -31,6 +31,11 @@ class Operation(WorkInput):
 
 
 class Enroll(Operation):
+    folder_label: str = Field(
+        default="Current enrolled folder",
+        pattern=r"^[A-Za-z0-9_][A-Za-z0-9 _.\-]{0,95}$",
+        repr=False,
+    )
     helper_id: UUID = Field(repr=False)
     actions: list[Action] = Field(min_length=1, max_length=7)
     private_display: StrictBool
@@ -119,7 +124,38 @@ class Answer(Pull):
         return self
 
 
+class Preview(WorkInput):
+    operation_id: UUID
+    preview_id: UUID
+    action: Action
+    target: str = Field(repr=False)
+    version: str
+    effects: str
+    expires_at: int
+
+
+class Decision(Revoke):
+    preview_id: UUID
+    decision: Literal["approve", "decline"]
+    method: Literal["tap"]
+    foreground: StrictBool
+    unlocked: StrictBool
+
+
+class Check(Pull):
+    operation_id: UUID
+    version: str
+
+
+EFFECTS = {
+    "workspace": "Open the approved folder in the ADA workspace on Windows. List at most 12 safe filenames and open a blank scratch editor. No save, startup tasks or network access.",
+    "calculator": "Start the enrolled Windows Calculator on the laptop, without arguments.",
+    "view": "Show this text in an inert, read-only ADA window on the laptop.",
+}
+
+
 class Report(Status):
+    preview: Preview | None = None
     lines: list[str] = Field(default_factory=list, repr=False)
     partial: bool = False
 
@@ -133,6 +169,9 @@ class Job:
     lines: list[str] = field(default_factory=list)
     partial: bool = False
     stage: str | None = None
+    preview: Preview | None = None
+    digest: str = ""
+    used: bool = False
 
 
 @dataclass(repr=False)
@@ -146,6 +185,7 @@ class Station:
     expires: int
     actions: tuple
     private: bool
+    folder_label: str
     jobs: dict = field(default_factory=dict)
 
 
@@ -164,7 +204,7 @@ class Broker(PrivateSources):
         self.live = {}
 
     def enabled(self):
-        return {"find", "search", "summary"}
+        return {"find", "search", "summary", "view", "calculator", "workspace"}
 
     def sweep(self):
         now = self.clock()
@@ -251,6 +291,7 @@ class Broker(PrivateSources):
                         now + 1800000,
                         tuple(b.actions),
                         b.private_display,
+                        b.folder_label,
                     )
                     self.claim(db, u, scope, p, b.operation_id, "enrolled", s.expires)
                 elif isinstance(b, Revoke):
@@ -321,7 +362,7 @@ class Broker(PrivateSources):
         with self.gate(owner, scope, p) as (db, u, s):
             self.helper(s, p, b)
             for op, j in s.jobs.items():
-                if j.state != "requested":
+                if j.state not in ("requested", "approved"):
                     continue
                 try:
                     self.scheduler._owner(db, owner, j.source)
@@ -332,7 +373,13 @@ class Broker(PrivateSources):
                 if req.action not in self.enabled() or req.action not in s.actions:
                     self.change(db, u, scope, j, "declined")
                     continue
-                j.stage = "read"
+                if j.state == "approved":
+                    if not self.acceptable(s, j):
+                        self.change(db, u, scope, j, "declined")
+                        continue
+                    j.stage = "apply"
+                else:
+                    j.stage = "inspect" if req.action in EFFECTS else "read"
                 self.change(db, u, scope, j, "executing")
                 return Packet(
                     job=Task(
@@ -341,7 +388,8 @@ class Broker(PrivateSources):
                         action=req.action,
                         path=req.path,
                         query=req.query,
-                        expires_at=j.expires,
+                        version=j.preview.version if j.preview else None,
+                        expires_at=min(j.expires, j.preview.expires_at) if j.preview else j.expires,
                     )
                 )
             return Packet()
@@ -355,11 +403,98 @@ class Broker(PrivateSources):
             self.scheduler._owner(db, owner, j.source)
             if j.request.action not in self.enabled():
                 deny()
+            next_state = b.outcome
+            if j.stage != "read" and b.lines:
+                deny()
             if b.outcome == "completed":
-                j.lines, j.partial = b.lines, b.partial
-            self.change(db, u, scope, j, b.outcome)
+                if j.stage == "inspect":
+                    if not b.version:
+                        deny()
+                    a = j.request.action
+                    j.preview = Preview(
+                        operation_id=b.operation_id,
+                        preview_id=uuid4(),
+                        action=a,
+                        target=j.request.path
+                        or ("Windows Calculator" if a == "calculator" else s.folder_label),
+                        version=b.version,
+                        effects=EFFECTS[a],
+                        expires_at=min(j.expires, self.clock() + 60000),
+                    )
+                    j.digest = self.binding(j)
+                    next_state = "preview" if classify(a, s.private) == "review" else "approved"
+                elif j.stage == "apply":
+                    if not j.used:
+                        deny()
+                else:
+                    j.lines, j.partial = b.lines, b.partial
+            self.change(db, u, scope, j, next_state)
             return Status(
                 scope_id=scope, operation_id=b.operation_id, state=j.state, expires_at=j.expires
+            )
+
+    @staticmethod
+    def binding(j):
+        return fingerprint(
+            [actor(j.source), j.request.model_dump(mode="json"), j.preview.model_dump(mode="json")]
+        )
+
+    def acceptable(self, s, j):
+        return bool(
+            j.preview
+            and not j.used
+            and self.clock() < j.preview.expires_at
+            and j.digest == self.binding(j)
+            and j.request.action in self.enabled()
+            and j.request.action in s.actions
+            and (s.private or j.request.action == "calculator")
+        )
+
+    def decision(self, owner, scope, p, b):
+        with self.gate(owner, scope, p) as (db, u, s):
+            self.receipt(db, u, scope, p, b.operation_id)
+            j = s.jobs.get(b.operation_id) if s else None
+            if (
+                not j
+                or s.id != b.grant_id
+                or j.state != "preview"
+                or not j.preview
+                or j.preview.preview_id != b.preview_id
+            ):
+                deny("station_changed")
+            if self.clock() >= j.preview.expires_at:
+                expired()
+            if not b.foreground or not b.unlocked:
+                deny()
+            if b.decision == "approve" and (
+                not self.acceptable(s, j) or not self.display(scope, u, s).online
+            ):
+                deny("station_changed")
+            self.change(db, u, scope, j, "approved" if b.decision == "approve" else "declined")
+            return Status(
+                operation_id=b.operation_id, scope_id=scope, state=j.state, expires_at=j.expires
+            )
+
+    def checkpoint(self, owner, scope, p, b):
+        with self.gate(owner, scope, p) as (db, u, s):
+            self.helper(s, p, b)
+            j = s.jobs.get(b.operation_id)
+            if (
+                not j
+                or j.stage != "apply"
+                or j.state != "executing"
+                or not self.acceptable(s, j)
+                or b.version != j.preview.version
+            ):
+                deny("station_changed")
+            self.scheduler._owner(db, owner, j.source)
+            self.change(db, u, scope, j, "executing")
+            j.used = True
+            return Status(
+                operation_id=b.operation_id,
+                scope_id=scope,
+                state=j.state,
+                expires_at=j.preview.expires_at,
             )
 
     def status(self, owner, scope, p, op, dismiss=False):
@@ -372,6 +507,9 @@ class Broker(PrivateSources):
                 state = "unknown"
                 self.history.replace(db, u, scope, row, data | dict(state=state))
             if j:
+                if state in ("preview", "approved") and self.clock() >= j.preview.expires_at:
+                    state = "declined"
+                    self.change(db, u, scope, j, state)
                 if dismiss and state not in TERM:
                     state = "unknown" if state == "executing" else "declined"
                     self.change(db, u, scope, j, state)
@@ -384,6 +522,7 @@ class Broker(PrivateSources):
                 operation_id=op,
                 state=state,
                 expires_at=data["expires"],
+                preview=j.preview if j and state == "preview" else None,
                 lines=lines,
                 partial=partial,
             )
@@ -443,5 +582,17 @@ def station_router(service, current_user, errors):
         return service.status(
             owner, str(scope_id), request.scope["ada.principal"], operation_id, True
         )
+
+    @r.post("/decision", response_model=Status)
+    def station_decide(
+        scope_id: UUID, request: Request, body: Decision, owner: str = Depends(current_user)
+    ):
+        return service.decision(owner, str(scope_id), request.scope["ada.principal"], body)
+
+    @r.post("/check", response_model=Status)
+    def station_check(
+        scope_id: UUID, request: Request, body: Check, owner: str = Depends(current_user)
+    ):
+        return service.checkpoint(owner, str(scope_id), request.scope["ada.principal"], body)
 
     return r

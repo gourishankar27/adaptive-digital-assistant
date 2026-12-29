@@ -239,3 +239,118 @@ def test_station_result_expires_or_is_cleared_on_dismiss(harness):
     s.clock = lambda: NOW + 91000
     assert c.get(url + b["operation_id"], headers=phone).json()["state"] == "unknown"
     assert c.post(path + "/next", headers=desk, json=bind).json()["job"] is None
+
+
+def effects(h):
+    path, s, desk, phone, g, bind = link(
+        h,
+        actions=["workspace", "calculator", "view"],
+        private_display=True,
+        folder_label="Synthetic",
+    )
+    c = h["client"]
+    q = request(g, action="workspace", path=None)
+    op = q["operation_id"]
+    addr = path + "/operations/" + op
+    assert c.post(path + "/request", headers=phone, json=q).status_code == 200
+    assert c.post(path + "/next", headers=desk, json=bind).json()["job"]["stage"] == "inspect"
+    inspected = bind | dict(stage="inspect", operation_id=op, outcome="completed", version="a" * 64)
+    assert c.post(path + "/answer", headers=desk, json=inspected).json()["state"] == "preview"
+    preview = c.get(addr, headers=phone).json()["preview"]
+    assert (
+        preview["target"] == "Synthetic"
+        and preview["action"] == "workspace"
+        and preview["version"] == "a" * 64
+        and preview["effects"]
+    )
+    decision = dict(
+        operation_id=op,
+        grant_id=g["grant_id"],
+        preview_id=preview["preview_id"],
+        decision="approve",
+        method="tap",
+        foreground=True,
+        unlocked=True,
+    )
+    return path, s, desk, phone, bind, decision, addr
+
+
+def test_only_one_bound_tap_can_authorize_desktop(harness):
+    from concurrent.futures import ThreadPoolExecutor
+
+    h = harness
+    path, s, desk, phone, bind, b, addr = effects(h)
+    c = h["client"]
+
+    def confirm(changes, who=phone):
+        return c.post(path + "/decision", headers=who, json=b | changes)
+
+    assert confirm({}, desk).status_code == 404
+    for patch in [
+        dict(foreground=False),
+        dict(unlocked=False),
+        dict(preview_id=str(uuid4())),
+        dict(grant_id=str(uuid4())),
+        dict(method="spoken"),
+        dict(path="replace.txt"),
+    ]:
+        assert confirm(patch).status_code in (409, 422)
+    with ThreadPoolExecutor(2) as pool:
+        assert sorted(pool.map(lambda _: confirm({}).status_code, range(2))) == [200, 409]
+
+    def pull():
+        return c.post(path + "/next", headers=desk, json=bind).json()["job"]
+
+    task = pull()
+    assert task["stage"] == "apply" and task["version"] == "a" * 64
+    assert pull() is None
+    assert confirm({}).status_code == 409
+    s.live.clear()
+    assert c.get(addr, headers=phone).json()["state"] == "unknown"
+    assert pull_unavailable(c, path, desk, bind)
+    assert confirm({}).status_code == 409
+
+
+def pull_unavailable(c, path, desk, bind):
+    return c.post(path + "/next", headers=desk, json=bind).status_code == 409
+
+
+def test_approved_workspace_cannot_appear_on_shared_display(harness):
+    h = harness
+    path, s, desk, phone, bind, b, addr = effects(h)
+    c = h["client"]
+    assert c.post(path + "/decision", headers=phone, json=b).status_code == 200
+    assert (
+        c.post(path + "/next", headers=desk, json=bind | dict(private_display=False)).json()["job"]
+        is None
+    )
+    assert c.get(addr, headers=phone).json()["state"] == "declined"
+
+
+def test_expired_or_declined_effect_does_nothing(harness):
+    h = harness
+    path, s, desk, phone, bind, b, addr = effects(h)
+    c = h["client"]
+    s.clock = lambda: NOW + 60000
+    assert c.post(path + "/decision", headers=phone, json=b).status_code == 410
+    assert c.post(path + "/next", headers=desk, json=bind).json()["job"] is None
+    assert not c.get(addr, headers=phone).json().get("preview")
+
+
+def test_final_permit_revalidates_version_once(harness):
+    h = harness
+    path, s, desk, phone, bind, b, addr = effects(h)
+    c = h["client"]
+    assert c.post(path + "/decision", headers=phone, json=b).status_code == 200
+    task = c.post(path + "/next", headers=desk, json=bind).json()["job"]
+    check = bind | dict(operation_id=task["operation_id"], version=task["version"])
+    ack = bind | dict(operation_id=task["operation_id"], outcome="completed", stage="apply")
+    assert c.post(path + "/answer", headers=desk, json=ack).status_code == 409
+    assert (
+        c.post(path + "/check", headers=desk, json=check | dict(version="b" * 64)).status_code
+        == 409
+    )
+    assert c.post(path + "/check", headers=desk, json=check).status_code == 200
+    assert c.post(path + "/check", headers=desk, json=check).status_code == 409
+    assert c.post(path + "/answer", headers=desk, json=ack).json()["state"] == "completed"
+    assert c.get(addr, headers=phone).json()["state"] == "completed"

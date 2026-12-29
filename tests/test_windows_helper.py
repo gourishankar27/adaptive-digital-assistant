@@ -125,3 +125,35 @@ def test_windows_owner_round_trip_no_launch_or_unapproved_words(harness):
         assert task.status(op)["state"] == "unknown"
         with pytest.raises(Exception):
             task.submit("summary", "Example.txt")
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows handles")
+def test_revalidate_contents_after_preview_and_stop_before_effect():
+    h = helper()
+    with TemporaryDirectory(dir=Path.cwd()) as folder:
+        area = h.Folder(folder)
+        src = Path(folder) / "Note.txt"
+        src.write_bytes(b"First synthetic body.")
+        task = dict(action="view", path="Note.txt", stage="inspect")
+        snapshot = h.inspect(area, task)
+        assert snapshot.version and snapshot.text == "First synthetic body."
+        with pytest.raises(h.Denied):
+            h.perform(
+                area,
+                task | dict(stage="apply", version=snapshot.version),
+                lambda: False,
+                lambda *args: pytest.fail("locked"),
+            )
+        src.write_bytes(b"Another body.")
+        with pytest.raises(h.Denied):
+            h.perform(
+                area,
+                task | dict(stage="apply", version=snapshot.version),
+                lambda: True,
+                lambda *args: pytest.fail("changed"),
+            )
+        workspace = dict(action="workspace", stage="apply")
+        ws = h.inspect(area, workspace)
+        seen = []
+        h.perform(area, workspace | dict(version=ws.version), lambda: True, seen.append)
+        assert len(seen) == 1 and "Note.txt" in seen[0].text

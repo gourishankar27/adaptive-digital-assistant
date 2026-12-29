@@ -29665,7 +29665,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Decision"
+                "$ref": "#/components/schemas/ada__temporary__Decision"
               }
             }
           }
@@ -30419,7 +30419,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Preview"
+                  "$ref": "#/components/schemas/ada__event_creation__Preview"
                 }
               }
             }
@@ -32953,6 +32953,308 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Report"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sanitized validation issues or error code; input is omitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorOutput"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/scopes/{scope_id}/station/decision": {
+      "post": {
+        "tags": [
+          "station"
+        ],
+        "summary": "Station Decide",
+        "operationId": "station_decide_v1_scopes__scope_id__station_decision_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Scope Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ada__station__Decision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sanitized validation issues or error code; input is omitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorOutput"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/scopes/{scope_id}/station/check": {
+      "post": {
+        "tags": [
+          "station"
+        ],
+        "summary": "Station Check",
+        "operationId": "station_check_v1_scopes__scope_id__station_check_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Scope Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Check"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
                 }
               }
             }
@@ -40548,6 +40850,43 @@
         ],
         "title": "ChatInput"
       },
+      "Check": {
+        "properties": {
+          "grant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Grant Id"
+          },
+          "helper_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Helper Id"
+          },
+          "private_display": {
+            "type": "boolean",
+            "title": "Private Display"
+          },
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "grant_id",
+          "helper_id",
+          "private_display",
+          "operation_id",
+          "version"
+        ],
+        "title": "Check"
+      },
       "Choice": {
         "properties": {
           "operation_id": {
@@ -42659,40 +42998,6 @@
           "created_at"
         ],
         "title": "CuriositySource"
-      },
-      "Decision": {
-        "properties": {
-          "challenge_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Challenge Id"
-          },
-          "choice": {
-            "type": "string",
-            "enum": [
-              "allow_once",
-              "deny_once"
-            ],
-            "title": "Choice"
-          },
-          "unlocked": {
-            "type": "boolean",
-            "title": "Unlocked"
-          },
-          "foreground": {
-            "type": "boolean",
-            "title": "Foreground"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "challenge_id",
-          "choice",
-          "unlocked",
-          "foreground"
-        ],
-        "title": "Decision"
       },
       "DeletionInput": {
         "properties": {
@@ -47543,74 +47848,6 @@
         ],
         "title": "Presence"
       },
-      "Preview": {
-        "properties": {
-          "preview_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Preview Id"
-          },
-          "operation_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Operation Id"
-          },
-          "scope_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Scope Id"
-          },
-          "account_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Account Id"
-          },
-          "label": {
-            "type": "string",
-            "title": "Label"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "start_local": {
-            "type": "string",
-            "title": "Start Local"
-          },
-          "end_local": {
-            "type": "string",
-            "title": "End Local"
-          },
-          "timezone": {
-            "type": "string",
-            "title": "Timezone"
-          },
-          "effects": {
-            "type": "string",
-            "title": "Effects"
-          },
-          "expires_at": {
-            "type": "integer",
-            "title": "Expires At"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "preview_id",
-          "operation_id",
-          "scope_id",
-          "account_id",
-          "label",
-          "title",
-          "start_local",
-          "end_local",
-          "timezone",
-          "effects",
-          "expires_at"
-        ],
-        "title": "Preview"
-      },
       "PromiseCard": {
         "properties": {
           "scope_id": {
@@ -49381,6 +49618,16 @@
           "expires_at": {
             "type": "integer",
             "title": "Expires At"
+          },
+          "preview": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ada__station__Preview"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "lines": {
             "items": {
@@ -55528,6 +55775,74 @@
         ],
         "title": "Draft"
       },
+      "ada__event_creation__Preview": {
+        "properties": {
+          "preview_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Preview Id"
+          },
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          },
+          "scope_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Scope Id"
+          },
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "start_local": {
+            "type": "string",
+            "title": "Start Local"
+          },
+          "end_local": {
+            "type": "string",
+            "title": "End Local"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "effects": {
+            "type": "string",
+            "title": "Effects"
+          },
+          "expires_at": {
+            "type": "integer",
+            "title": "Expires At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "preview_id",
+          "operation_id",
+          "scope_id",
+          "account_id",
+          "label",
+          "title",
+          "start_local",
+          "end_local",
+          "timezone",
+          "effects",
+          "expires_at"
+        ],
+        "title": "Preview"
+      },
       "ada__journal_contracts__Change": {
         "properties": {
           "operation_id": {
@@ -56428,6 +56743,58 @@
         ],
         "title": "Observation"
       },
+      "ada__station__Decision": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          },
+          "grant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Grant Id"
+          },
+          "preview_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Preview Id"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "decline"
+            ],
+            "title": "Decision"
+          },
+          "method": {
+            "type": "string",
+            "const": "tap",
+            "title": "Method"
+          },
+          "foreground": {
+            "type": "boolean",
+            "title": "Foreground"
+          },
+          "unlocked": {
+            "type": "boolean",
+            "title": "Unlocked"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "grant_id",
+          "preview_id",
+          "decision",
+          "method",
+          "foreground",
+          "unlocked"
+        ],
+        "title": "Decision"
+      },
       "ada__station__Enroll": {
         "properties": {
           "operation_id": {
@@ -56439,6 +56806,12 @@
             "type": "integer",
             "minimum": 0.0,
             "title": "Expected Epoch"
+          },
+          "folder_label": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_][A-Za-z0-9 _.\\-]{0,95}$",
+            "title": "Folder Label",
+            "default": "Current enrolled folder"
           },
           "helper_id": {
             "type": "string",
@@ -56548,6 +56921,95 @@
           "epoch"
         ],
         "title": "Grant"
+      },
+      "ada__station__Preview": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          },
+          "preview_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Preview Id"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "find",
+              "search",
+              "summary",
+              "view",
+              "calculator",
+              "workspace",
+              "measure"
+            ],
+            "title": "Action"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "effects": {
+            "type": "string",
+            "title": "Effects"
+          },
+          "expires_at": {
+            "type": "integer",
+            "title": "Expires At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "preview_id",
+          "action",
+          "target",
+          "version",
+          "effects",
+          "expires_at"
+        ],
+        "title": "Preview"
+      },
+      "ada__temporary__Decision": {
+        "properties": {
+          "challenge_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Challenge Id"
+          },
+          "choice": {
+            "type": "string",
+            "enum": [
+              "allow_once",
+              "deny_once"
+            ],
+            "title": "Choice"
+          },
+          "unlocked": {
+            "type": "boolean",
+            "title": "Unlocked"
+          },
+          "foreground": {
+            "type": "boolean",
+            "title": "Foreground"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "challenge_id",
+          "choice",
+          "unlocked",
+          "foreground"
+        ],
+        "title": "Decision"
       }
     },
     "securitySchemes": {

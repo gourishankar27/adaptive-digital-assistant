@@ -5315,3 +5315,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Started with a failing helper test. Synthetic NTFS fixtures covered a hard link, junction, extra stream, oversized target, changed folder, case mismatch, protected name and invalid encodings. Redacted receipt, dismissed and expired requests, helper substitution, simultaneous login separation, a real loopback with two logins, an inert Tk panel and Android scope and expiry checks passed.
 - Summary is a three-sentence local extract. The owner must choose a safe folder. The display and interactive privilege checks still need real validation. See docs/WINDOWS-ACTIONS.md.
 - Next checkpoint — 42 C.
+
+### 2026-12-29 — Phase 42 C — Spend a bound desktop preview once before a visible effect
+
+- Added a fixed calculator launcher, inert viewer and scratch workspace with no code execution or save. Workspace needs a fresh tap. The desktop checks the version twice and spends an authenticated one-time permit before display. Uncertain outcomes cannot be replayed.
+- Extended the phase contract with a selected folder label and a last-moment check. Encrypted receipts track state only. Relative inputs and inspected snapshots stay transient. No general script, external viewer, startup task or account change.
+- A failing preview test preceded approval. Simultaneous decisions led to one approval. Tested foreground loss, another session, spoken input rejection, changed file and grant, expiry, restart, lock and one-use final dispatch. A two-login HTTP fixture declined one workspace and accepted another with a simulated renderer. A substituted view failed. Built and cleared two withdrawn Tk views with no real application launch.
+- The fixed application is checked against its enrolled system executable. This cannot attest installation integrity or prove the OS displayed the application. Only a scratch workspace is supported. Check the selected folder and the real display with the isolated build.
+- Next checkpoint — 42 D.

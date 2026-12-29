@@ -62,6 +62,18 @@ class StationController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
             follow(c,n,g,b,r)
         }
     }
+    fun decide(approve:Boolean,safe:()->Boolean){
+        val g=s.g?:return
+        val b=s.input?:return
+        val card=s.result?.preview?:return
+        if(s.busy || !safe() || !card.matches(b,System.currentTimeMillis()))return
+        request { c,n->
+            require(safe() && card.matches(b,System.currentTimeMillis()))
+            s=StationState(g,b,busy=true)
+            val result=read(n,api.decideStation(c,g.scope_id,card.decision(b,approve)))
+            follow(c,n,g,b,result)
+        }
+    }
     private suspend fun follow(c:ConnectionCredential,n:Long,g:StationGrant,b:StationRequest,first:StationResult){
         var r=first
         repeat(45){
@@ -88,7 +100,7 @@ class StationController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
         onDispose{life.removeObserver(observer);ctrl.clear()}
     }
     LaunchedEffect(s.result?.expires_at,s.g?.grant_id){
-        val end=s.result?.expires_at?:s.g?.expires_at?.takeIf{it>0}?:return@LaunchedEffect
+        val end=s.result?.preview?.expires_at?:s.result?.expires_at?:s.g?.expires_at?.takeIf{it>0}?:return@LaunchedEffect
         while(System.currentTimeMillis()<end && !lock.isDeviceLocked && !lock.isKeyguardLocked)delay(250)
         ctrl.clear()
     }
@@ -101,10 +113,11 @@ class StationController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
         s.g?.let {g->
             if(!g.online)Text("No active desktop. Check the folder and connection.")
             if(g.grant_id!=null) AdaTextButton({if(safe())ctrl.stop(g)}){Text("Stop sharing")}
-            if(g.online)key(g.grant_id){
+            if(g.online && s.result?.preview==null)key(g.grant_id){
                 var target by remember{mutableStateOf("")}
                 OutlinedTextField(target,{target=it.take(220)},singleLine=true,label={Text("Query or relative path")})
-                Text("Use forward slashes for a path. Find checks names, search checks approved text.")
+                Text("Use forward slashes for a path. Find checks names, search checks text. Leave blank for Workspace or Calculator.")
+                Text(if(g.private_display)"Private desktop · View and Calculator can open immediately" else "Shared desktop · visible actions need review")
                 g.actions.forEach{a->
                     val b=g.input(a,target,System.currentTimeMillis())
                     AdaTextButton({if(safe() && b!=null)ctrl.submit(g,b)},enabled=b!=null && !s.busy){
@@ -117,6 +130,15 @@ class StationController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
         s.result?.let{r->
             Text("Desktop · "+r.state+if(r.partial)" · partial" else "")
             if(r.state=="unknown")Text("Check the desktop before making a new request.")
+            r.preview?.let{card->
+                Text("One Windows action · "+card.action)
+                Text(card.target)
+                Text(card.effects)
+                Text("Target version "+card.version)
+                Text("Expires "+java.time.Instant.ofEpochMilli(card.expires_at).toString())
+                AdaButton({ctrl.decide(true,::safe)},enabled=!s.busy){Text("Approve this action")}
+                AdaTextButton({ctrl.decide(false,::safe)},enabled=!s.busy){Text("Decline")}
+            }
             r.lines.forEach{Text(it)}
         }
     }

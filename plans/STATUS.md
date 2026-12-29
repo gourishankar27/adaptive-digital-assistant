@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 42 C · built, phone test pending
+
+Added a fixed calculator launcher, inert viewer and scratch workspace with no code execution or save. Workspace needs a fresh tap. The desktop checks the version twice and spends an authenticated one-time permit before display. Uncertain outcomes cannot be replayed.
+Five Python passes plus a label recheck. Five native PostgreSQL variants skipped across runs. StationTest 2 passed, real HTTP and hidden desktop checks, contracts and Ruff passed. Phone test 19. Actual display, user session privilege and operating-system launch remain unverified.
+
 ## 2026-12-29 · Phase 42 B · built, phone test pending
 
 Windows can now enroll a local folder and return brief extracts or matching names. One checked desktop pulls requests over the authenticated owner client. Android displays plain text once with a cancellation and revocation control.

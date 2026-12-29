@@ -9,7 +9,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 from native import unlocked
-from station_helper import Local, ensure
+from station_helper import Local, ensure, start_calculator
 
 
 def standard():
@@ -25,7 +25,9 @@ class StationPanel:
         self.stop = threading.Event()
         self.signals = queue.SimpleQueue()
         self.clear_at = 0
-        self.actions = ["find", "search", "summary"]
+        self.actions = ["find", "search", "summary", "view", "workspace", "calculator"]
+        self.pending = None
+        self.effects = queue.SimpleQueue()
         window.private = self.box = tk.Toplevel(window.root)
         window.private_expiry = time.time() * 1000 + 1800000
         box = self.box
@@ -47,6 +49,12 @@ class StationPanel:
             ttk.Checkbutton(box, text=action.title(), variable=self.options[action]).pack(
                 anchor="w", padx=12
             )
+        self.private = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            box,
+            text="This display is private. Allow direct View and Calculator.",
+            variable=self.private,
+        ).pack(anchor="w", padx=12)
         self.pick = ttk.Button(box, text="Choose folder and review", command=self.pick_folder)
         self.pick.pack()
         self.command = ttk.Combobox(box, state="readonly")
@@ -60,6 +68,10 @@ class StationPanel:
         self.ask.pack()
         self.output = tk.Text(box, width=76, height=12, wrap="word", state="disabled")
         self.output.pack(fill="both", expand=True, padx=12, pady=8)
+        row = ttk.Frame(box)
+        row.pack()
+        for label, value in (("Approve shown action", True), ("Decline", False)):
+            ttk.Button(row, text=label, command=lambda v=value: self.decide(v)).pack(side="left")
         ttk.Button(box, text="Stop sharing and clear", command=window.close_private).pack(pady=6)
         box.after(100, self.refresh)
 
@@ -104,10 +116,19 @@ class StationPanel:
         ):
             return
         self.pick.configure(state="disabled")
+        private = self.private.get()
+        if not private and any(a in selected for a in ("view", "workspace")):
+            self.note.set("View and Workspace require an explicitly private display.")
+            self.pick.configure(state="normal")
+            return
+        for widget in self.box.winfo_children():
+            if widget.winfo_class() == "TCheckbutton":
+                widget.configure(state="disabled")
 
         def open_local():
             ensure(standard() and not self.stop.is_set())
-            local = Local(self.client, folder, selected, False)
+            local = Local(self.client, folder, selected, private)
+            local.render = self.queue_effect
             local.open()
             if self.stop.is_set():
                 local.revoke()
@@ -127,6 +148,48 @@ class StationPanel:
             threading.Thread(target=self.poll, daemon=True).start()
 
         self.window.run(open_local, opened)
+
+    def queue_effect(self, snapshot, live):
+        done = threading.Event()
+        result = []
+        self.effects.put((snapshot, live, done, result))
+        if not done.wait(3) or not result:
+            raise RuntimeError("Unconfirmed effect")
+
+    def render_effect(self, snapshot, live):
+        ensure(live() and standard() and self.box.winfo_viewable() and not self.stop.is_set())
+        if snapshot.action == "calculator":
+            start_calculator(snapshot, live)
+            return
+        box = tk.Toplevel(self.box)
+        box.transient(self.box)
+        box.title("ADA · read only" if snapshot.action == "view" else "ADA · workspace")
+        text = tk.Text(box, width=78, height=16, wrap="word")
+        text.insert("1.0", snapshot.text)
+        text.config(state="disabled")
+        text.pack(fill="both", expand=True)
+        if snapshot.action == "workspace":
+            ttk.Label(box, text="Scratch editor · discarded on close · no tasks or save").pack()
+            tk.Text(box, width=78, height=8).pack(fill="both", expand=True)
+
+        def close():
+            box.destroy()
+            if self.box.winfo_exists():
+                self.box.grab_set()
+
+        box.protocol("WM_DELETE_WINDOW", close)
+        ttk.Button(box, text="Close and clear", command=close).pack()
+        box.grab_set()
+
+    def decide(self, approve):
+        if not self.pending or self.window.busy or not self.box.focus_get() or not standard():
+            return
+        card = self.pending
+        self.pending = None
+        self.show("Waiting for the desktop. Do not repeat an uncertain action.")
+        self.window.run(
+            lambda: self.local.decide(card, approve), lambda _: self.requested(card["operation_id"])
+        )
 
     def request(self):
         if self.op or not self.local or self.window.busy:
@@ -161,12 +224,39 @@ class StationPanel:
     def refresh(self):
         if self.stop.is_set():
             return
+        while not self.effects.empty():
+            snapshot, live, done, result = self.effects.get()
+            try:
+                self.render_effect(snapshot, live)
+                result.append(True)
+            except Exception:
+                pass
+            finally:
+                done.set()
+        if self.pending and time.time() * 1000 >= self.pending["expires_at"]:
+            self.pending = None
+            self.show("Preview expired.")
+            self.ask.configure(state="normal")
         while not self.signals.empty():
             result = self.signals.get()
             if not result or not unlocked():
                 self.window.close_private()
                 return
             self.clear_at = result["expires_at"]
+            if result.get("preview"):
+                card = self.pending = result["preview"]
+                self.show(
+                    "\n".join(
+                        (
+                            "Review · " + card["action"],
+                            card["target"],
+                            card["effects"],
+                            "Version " + card["version"],
+                            "This approval covers this operation only.",
+                        )
+                    )
+                )
+                continue
             self.show(
                 "Untrusted, temporary · "
                 + result["state"]

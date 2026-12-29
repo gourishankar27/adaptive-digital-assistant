@@ -5,10 +5,12 @@ import hashlib
 import importlib.util
 import os
 import re
+import subprocess
 import time
 from contextlib import ExitStack, contextmanager
 from ctypes import wintypes as w
 from pathlib import Path, PureWindowsPath
+from typing import NamedTuple
 from uuid import UUID, uuid4
 
 
@@ -226,7 +228,7 @@ class Folder:
             ).hexdigest()
 
     def search(self, query, content=False):
-        ensure(policy.valid_query(query))
+        ensure((query == "" and not content) or policy.valid_query(query))
         todo = [""]
         remaining = 256
         results = []
@@ -264,6 +266,73 @@ class Folder:
         return sorted(results), partial
 
 
+class Snapshot(NamedTuple):
+    action: str
+    version: str
+    text: str
+
+    def __repr__(self):
+        return "Snapshot(redacted)"
+
+
+def calculator():
+    # Use the protected OS directory only. Never resolve an alias or use PATH.
+    buf = ct.create_unicode_buffer(512)
+    ensure(os.name == "nt" and 0 < api.GetSystemDirectoryW(buf, len(buf)) < len(buf))
+    folder = Path(buf.value)
+    file = folder / "calc.exe"
+    ensure(
+        file.is_absolute()
+        and not folder.is_junction()
+        and not folder.is_symlink()
+        and not file.is_symlink()
+        and not file.stat().st_file_attributes & 0x400
+        and 0 < file.stat().st_size <= 4194304
+    )
+    return file, hashlib.sha256(file.read_bytes()).hexdigest()
+
+
+def inspect(area, job):
+    action = job["action"]
+    ensure(policy.valid_request(action, job.get("path"), job.get("query")))
+    if action == "view":
+        text, version = area.read(job["path"])
+        return Snapshot(action, version, text)
+    if action == "workspace":
+        names, partial = area.search("")
+        text = "\n".join(names) + ("\nPartial listing" if partial else "")
+        version = hashlib.sha256(repr((area.anchors, text)).encode()).hexdigest()
+        return Snapshot(action, version, text)
+    if action == "calculator":
+        _, version = calculator()
+        ensure(version == area.pinned_app)
+        return Snapshot(action, version, "")
+    raise Denied()
+
+
+def perform(area, job, live, show):
+    ensure(live() and job["stage"] == "apply")
+    snapshot = inspect(area, job)
+    ensure(snapshot.version == job["version"] and live())
+    show(snapshot)
+
+
+def start_calculator(snapshot, live):
+    exe, version = calculator()
+    ensure(snapshot.action == "calculator" and version == snapshot.version and live())
+    subprocess.Popen(
+        [str(exe)],
+        executable=str(exe),
+        cwd=exe.parent,
+        shell=False,
+        close_fds=True,
+        env={"SystemRoot": str(exe.parent.parent), "WINDIR": str(exe.parent.parent)},
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
 def process(folder, job, live):
     ensure(
         live()
@@ -287,6 +356,9 @@ class Local:
     def __init__(self, owner, root, actions, private_display):
         ensure(owner.caps.get("station_protocol") == "ada-station-v1" and owner.scope)
         self.area = Folder(root)
+        if "calculator" in actions:
+            self.area.pinned_app = calculator()[1]
+        self.render = None
         self.scope = owner.scope
         self.owner = owner
         self.session = owner.generation
@@ -305,6 +377,7 @@ class Local:
                 expected_epoch=self.owner.epoch,
                 actions=sorted(self.actions),
                 review="confirm",
+                folder_label=self.area.root.name,
             ),
         )
         ensure(
@@ -360,6 +433,27 @@ class Local:
                 dict(operation_id=str(uuid4()), grant_id=self.binding["grant_id"]),
             )
 
+    def decide(self, card, approve):
+        ensure(
+            self.current()
+            and time.time() * 1000 < card["expires_at"]
+            and card["action"] in self.actions
+        )
+        result = self.owner.call(
+            self.root + "decision",
+            dict(
+                grant_id=self.binding["grant_id"],
+                operation_id=card["operation_id"],
+                preview_id=card["preview_id"],
+                decision="approve" if approve else "decline",
+                method="tap",
+                unlocked=True,
+                foreground=True,
+            ),
+        )
+        ensure(result["operation_id"] == card["operation_id"])
+        return result
+
     def tick(self, active):
         if not active() or not self.current():
             return
@@ -374,9 +468,32 @@ class Local:
         op = str(UUID(job["operation_id"]))
         try:
             ensure(live() and job["action"] in self.actions)
-            result = process(self.area, job, live)
-        except Exception:
+            if job["stage"] == "inspect":
+                snapshot = inspect(self.area, job)
+                result = dict(outcome="completed", version=snapshot.version)
+            elif job["stage"] == "apply":
+                ensure(
+                    self.render
+                    and (job["action"] == "calculator" or self.binding["private_display"])
+                )
+
+                def display(snapshot):
+                    stamp = time.monotonic()
+                    check = self.owner.call(
+                        self.root + "check",
+                        self.binding | dict(operation_id=op, version=snapshot.version),
+                    )
+                    ensure(check["state"] == "executing" and check["operation_id"] == op and live())
+                    self.render(snapshot, lambda: live() and time.monotonic() - stamp < 3)
+
+                perform(self.area, job, live, display)
+                result = dict(outcome="completed")
+            else:
+                result = process(self.area, job, live)
+        except Denied:
             result = dict(outcome="failed")
+        except Exception:
+            result = dict(outcome="unknown" if job.get("stage") == "apply" else "failed")
         if live():
             self.owner.call(
                 self.root + "answer",

@@ -25,11 +25,24 @@ val stationActions=listOf("find","search","summary","view","workspace","calculat
     override fun toString()="StationRequest(redacted)"
 }
 @Serializable data class StationResult(val operation_id:UUID,val scope_id:UUID,val state:String,val expires_at:Long,
-    val lines:List<String> = emptyList(),val partial:Boolean=false){
+    val lines:List<String> = emptyList(),val partial:Boolean=false,val preview:StationPreview?=null){
     fun valid(b:StationRequest,g:StationGrant,now:Long)=operation_id==b.operation_id && scope_id==g.scope_id &&
         b.grant_id==g.grant_id && b.expected_epoch==g.epoch && now<expires_at && expires_at<=g.expires_at &&
         state in listOf("requested","approved","executing","completed","declined","failed","unknown","preview") &&
+        (if(state=="preview")preview?.matches(b,now)==true else preview==null) &&
         lines.size<=12 && lines.all{it.length<=400 && it.none{v->v.isISOControl()}} && (state=="completed" || lines.isEmpty())
     override fun toString()="StationResult(redacted)"
 }
 @Serializable data class StopStation(val operation_id:UUID,val grant_id:UUID)
+
+@Serializable data class StationPreview(val operation_id:UUID,val preview_id:UUID,val action:String,val target:String,
+    val version:String,val effects:String,val expires_at:Long){
+    fun matches(b:StationRequest,now:Long)=operation_id==b.operation_id && b.action==action &&
+        action in listOf("workspace","calculator","view") && (b.path==null || target==b.path) &&
+        now<expires_at && version.matches(Regex("[a-f0-9]{64}")) && effects.length in 1..512 && target.length in 1..220
+    fun decision(b:StationRequest,approve:Boolean)=StationDecision(operation_id,b.grant_id,preview_id,
+        if(approve)"approve" else "decline","tap",true,true)
+    override fun toString()="StationPreview(redacted)"
+}
+@Serializable data class StationDecision(val operation_id:UUID,val grant_id:UUID,val preview_id:UUID,val decision:String,
+    val method:String,val foreground:Boolean,val unlocked:Boolean)
