@@ -276,13 +276,23 @@ class Folder:
         )
         return self._bounded_file(relative)
 
-    def _bounded_file(self, relative):
+    def png(self, relative):
+        ensure(
+            re.fullmatch(r"[A-Za-z0-9 _-]{1,64}[.]png", relative, re.I)
+            and policy.segment(relative)
+            and not re.search("auth|login|account|invoice|payment|card", relative, re.I)
+        )
+        return self._bounded_file(relative, binary=True)
+
+    def _bounded_file(self, relative, binary=False):
         with self.walk(relative, False) as (handle, chain, size):
             buffer = ct.create_string_buffer(size)
             count = w.DWORD()
             ensure(read_file(handle, buffer, size, ct.byref(count), None) and count.value == size)
             ensure(info(handle, False) == (chain[-1], size))
             default_stream(str(self.root / relative))
+            if binary:
+                return buffer.raw
             return safe_text(buffer.raw), hashlib.sha256(
                 repr(chain).encode() + buffer.raw
             ).hexdigest()

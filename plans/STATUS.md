@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 47 B · built, phone test pending
+
+CameraX preview, crop, mask, retake and deliberate submission. Windows accepts a selected small PNG. Both send a metadata-free reviewed frame to a single-use checker. No object model active.
+3 Python passes and 3 skips, then 8 selected desktop passes and 2 skips. Two JVM passes, APK, lint, isolated HTTP, Ruff and contracts clean. Test 33, physical camera behavior and emulator. Object recognition remains blocked by 47 A.
+
 ## 2026-12-29 · Phase 47 A · blocked
 
 Added a pinned, synthetic illustrated vision benchmark with separate evidence, location, text and uncertainty scores. No certified image inference.

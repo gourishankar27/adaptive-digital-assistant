@@ -426,6 +426,18 @@ Expected — precise dates and text only from authorized typed messages. No alte
 
 Result and build ____________________
 
+### 33. Phase 47 B · one-shot camera
+
+Build to install — validation Android debug APK, Windows owner client and isolated [one-shot pixel checker](../docs/VISION.md#one-shot-validation).
+
+1. Deny camera access, return and grant it. Choose a scope. Aim at an invented color chart without personal content. Test double shutter, rotation, interruption, lock, cancel and retake. Confirm the camera indicator turns off.
+2. Crop and mask. Confirm that only the displayed result can be sent once. Interrupt the connection after preview. Check gallery, private inbox, chat, recovery and storage for an unintended copy.
+3. On Windows prepare one small, safe PNG with no metadata. Change the source file after preview and confirm the preview remains fixed. Try a second client during a reservation and retry after timeout.
+
+Expected — one action per reviewed frame. Only basic measurements, no recognition claim, tools, stored image, silent gallery entry or capture while locked.
+
+Result and build ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.

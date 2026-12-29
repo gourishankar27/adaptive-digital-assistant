@@ -222,6 +222,12 @@ interface AdaApi {
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun debateRemove(c:ConnectionCredential,id:UUID, b:Withdrawal):ApiResult<OwnerLines> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun openFrame(c:ConnectionCredential,id:UUID, b:FrameOpening):ApiResult<FrameTicket> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun inspectFrame(c:ConnectionCredential,id:UUID, b:FrameUpload):ApiResult<FrameAnswer> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun cancelFrame(c:ConnectionCredential,id:UUID, b:FrameBinding):ApiResult<FrameBinding> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =
@@ -506,6 +512,12 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         call(c,"scopes/$id/study/argument",adaJson.encodeToString(b))
     override suspend fun debateRemove(c:ConnectionCredential,id:UUID, b:Withdrawal):ApiResult<OwnerLines> =
         call(c,"scopes/$id/study/withdraw",adaJson.encodeToString(b))
+    override suspend fun openFrame(c:ConnectionCredential,id:UUID, b:FrameOpening):ApiResult<FrameTicket> =
+        call(c,"scopes/$id/vision/open",adaJson.encodeToString(b))
+    override suspend fun inspectFrame(c:ConnectionCredential,id:UUID, b:FrameUpload):ApiResult<FrameAnswer> =
+        call(c,"scopes/$id/vision/frame",adaJson.encodeToString(b))
+    override suspend fun cancelFrame(c:ConnectionCredential,id:UUID, b:FrameBinding):ApiResult<FrameBinding> =
+        call(c,"scopes/$id/vision/cancel",adaJson.encodeToString(b))
     override suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         call(c, "scopes/$id/journal/access",body?.let { adaJson.encodeToString(it) },put=body!=null)
     override suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =

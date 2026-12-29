@@ -52,6 +52,7 @@ class CapabilitiesOutput(BaseModel):
     study_protocol: str = "disabled"
     selection_protocol: str = "disabled"
     debate_protocol: str = "disabled"
+    frame_protocol: str = "disabled"
     hands_free_voice: str = "disabled"
     speech_protocol: str = "disabled"
     history_protocol: str = "disabled"

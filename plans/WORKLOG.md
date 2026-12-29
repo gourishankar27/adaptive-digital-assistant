@@ -5451,3 +5451,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - A failing collection preceded the harness. All 20 comparison checks passed after implementation, including a fake transport, injected actions and malformed labels. No measured model results.
 - No new attempt to start the denied provider. Independent capture, bounded decoding and manual notes can proceed without an approved model.
 - Next checkpoint — 47 B.
+
+### 2026-12-29 — Phase 47 B — Review one frame and inspect only bounded pixels
+
+- CameraX preview, crop, mask, retake and deliberate submission. Windows accepts a selected small PNG. Both send a metadata-free reviewed frame to a single-use checker. No object model active.
+- ada-frame-v1 adds open, frame and cancel with no table. AndroidX camera 1.5.3 pinned and locked. The picker alone cannot verify arbitrary window contents, so used the plan’s reviewed manual Windows input.
+- Failed before server and desktop implementation. Tested hostile PNG chunks, changed digest, second device, replay, cancellation during processing, malformed results and fixture database absence. Real HTTP passed with a synthetic injected label and a withdrawn Tk preview. Camera build and lint passed.
+- No live capture, optional projection or inference. The local feature reports only color and contrast and explicitly qualifies its limits. Native device verification remains outstanding.
+- Next checkpoint — 47 C.

@@ -72,7 +72,7 @@ class Https:
 
     def __call__(self, path, data, token):
         if not re.fullmatch(
-            r"(?:me|capabilities|auth/(?:login|refresh|logout)|conversations(?:/[a-f0-9-]{36}(?:/(?:messages|hands-free|events|expression))?)?|requests/[a-f0-9-]{36}|scopes/[a-f0-9-]{36}/(?:study/(?:access|cards|practice|selection)|station/(?:grant|revoke|next|answer|request|decision|check|operations/[a-f0-9-]{36}(?:/dismiss)?)|outreach/(?:mode|inbox|focus|topic|promises/[a-f0-9-]{36})|connected/(?:accounts|calendar/(?:access|read|create-access|preview|confirm)|turns/[a-f0-9-]{36}/(?:answer|dismiss))|wake-lease|work(?:/[a-f0-9-]{36}(?:/preview)?)?|journal/(?:access|search|entries/[a-f0-9-]{36}|preview|confirm)))",
+            r"(?:me|capabilities|auth/(?:login|refresh|logout)|conversations(?:/[a-f0-9-]{36}(?:/(?:messages|hands-free|events|expression))?)?|requests/[a-f0-9-]{36}|scopes/[a-f0-9-]{36}/(?:vision/(?:open|frame|cancel)|study/(?:access|cards|practice|selection)|station/(?:grant|revoke|next|answer|request|decision|check|operations/[a-f0-9-]{36}(?:/dismiss)?)|outreach/(?:mode|inbox|focus|topic|promises/[a-f0-9-]{36})|connected/(?:accounts|calendar/(?:access|read|create-access|preview|confirm)|turns/[a-f0-9-]{36}/(?:answer|dismiss))|wake-lease|work(?:/[a-f0-9-]{36}(?:/preview)?)?|journal/(?:access|search|entries/[a-f0-9-]{36}|preview|confirm)))",
             path,
         ):
             raise ValueError("Unknown owner route")
@@ -323,6 +323,62 @@ class Owner:
     def path(self, part):
         require(self.scope)
         return f"scopes/{self.scope}/{part}"
+
+    def frame(self, frame, question, reviewed, live):
+        import base64
+        from hashlib import sha256
+
+        require(reviewed is True and self.caps.get("frame_protocol") == "ada-frame-v1" and live())
+        require(0 < len(question.strip()) <= 300 and question.isprintable())
+        w, h, pixels = frame
+        require(16 <= w <= 320 and 16 <= h <= 320 and w * h <= 55296 and len(pixels) == 3 * w * h)
+        started = time.monotonic()
+        prefix = self.path("vision/")
+        try:
+            t = self.call(
+                prefix + "open",
+                dict(
+                    device_id=self.device,
+                    expected_epoch=self.epoch,
+                    reviewed=True,
+                    source="selected_png",
+                    media_type="application/vnd.ada.rgb8",
+                    width=w,
+                    height=h,
+                    sha256=sha256(pixels).hexdigest(),
+                    foreground=True,
+                    unlocked=True,
+                ),
+            )
+            binding = dict(device_id=self.device, capture_id=key(t["capture_id"]))
+            if (
+                t["device_id"] != self.device
+                or t["ttl_ms"] != 30000
+                or not live()
+                or time.monotonic() - started >= 30
+            ):
+                self.call(prefix + "cancel", binding)
+                raise Refused()
+            result = self.call(
+                prefix + "frame",
+                dict(
+                    **binding,
+                    foreground=True,
+                    unlocked=True,
+                    question=question,
+                    rgb=base64.b64encode(pixels).decode(),
+                ),
+            )
+            require(
+                result["capture_id"] == t["capture_id"]
+                and result["basis"] == "pixels"
+                and result["uncertain"] is True
+                and live()
+                and time.monotonic() - started < 30
+            )
+            return result
+        finally:
+            pixels[:] = bytes(len(pixels))
 
     def selection(self):
         require(self.caps.get("selection_protocol") == "ada-selection-v1")

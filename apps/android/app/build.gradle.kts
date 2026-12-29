@@ -104,6 +104,9 @@ tasks.register("resolveAndLockAll") {
 
 dependencies {
     providers.gradleProperty("adaSpeechRuntimeDir").orNull?.let { implementation(files(file(it).resolve("sherpa-onnx-1.13.8.aar"))) }
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.lifecycle)
+    implementation(libs.camera.view)
     implementation(libs.androidx.core)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel)

@@ -99,6 +99,7 @@ class Window:
                 ("Temporary", self.temporary),
                 ("Desktop", self.station),
                 ("Study", self.study),
+                ("Image", self.picture),
             ],
         )
         self.bar(
@@ -604,6 +605,19 @@ class Window:
 
                 threading.Thread(target=dismiss, daemon=True).start()
         self.state.set("Private view closed. Nothing added to chat.")
+
+    def picture(self):
+        if self.busy or self.private or not self.selected() or not unlocked():
+            return
+        if self.client.caps.get("frame_protocol") != "ada-frame-v1":
+            self.state.set("One-image review is off.")
+            return
+        from picture import show
+
+        self.run(
+            lambda: self.client.call("me"),
+            lambda m: show(self) if m["id"] == self.client.owner else None,
+        )
 
     def debug_selection(self):
         if self.busy or self.private or not self.selected() or not unlocked():
