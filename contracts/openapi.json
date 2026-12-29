@@ -58536,6 +58536,11 @@
             "type": "boolean",
             "title": "Speech Allowed"
           },
+          "place_inbox": {
+            "type": "boolean",
+            "title": "Place Inbox",
+            "default": false
+          },
           "promise_offer": {
             "type": "boolean",
             "title": "Promise Offer"

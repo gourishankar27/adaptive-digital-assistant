@@ -5371,3 +5371,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Absent capability reproduced. Four Python passes and four skips plus a two-session HTTP conflict, logout and replay pass with one skip. JVM 37 passed covering storage and signals. Final dock and edit recheck 3 passed. Ruff and web contracts clean.
 - Location processing cannot be verified as device-only. No live GPS, map service or background sampling. Synthetic drift and overlap only. Manual arrival plus verified Wi-Fi or desk mode is the usable alternative. Keep deployment off pending phone review.
 - Next checkpoint — 44 B.
+
+### 2026-12-29 — Phase 44 B — Keep arrival assistance in the private phone inbox
+
+- A manual visit can surface one local suggestion or the next reviewed item. Dismiss, completion or exit ends it. ADA never infers a purchase, exercise session or medical situation.
+- Added place_inbox eligibility to Panel. Keep the visit ID, lists and sensitive-place opt-in on the phone. Recheck the live actor, holds, mode, quiet hours and acknowledgment.
+- Missing eligibility reproduced. One API pass and one PostgreSQL skip. Android place and mode tests passed with four more place checks after tightening response freshness. Ruff and contracts clean.
+- Foreground private inbox only, no system alert or location acquisition. Real-device checks pending.
+- Next checkpoint — 44 C.

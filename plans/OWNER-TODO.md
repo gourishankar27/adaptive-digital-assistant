@@ -330,6 +330,18 @@ Expected — no confident switch with a single clue, no automatic speech in publ
 
 Result and build ____________________
 
+### 25. Phase 44 B · quiet place inbox
+
+Build to install — validation Android debug APK and the Phase 44 A isolated setup. Use invented labels and items.
+
+1. Set a shop list with two items, manually arrive and open the mode bar. Dismiss and reopen. Leave, re-enter and mark one item done. Enter again.
+2. Try Work, Meeting, quiet hours, Pause and Stop topic for place. Leave and disconnect the network. Check the private indicator expires.
+3. Check study, travel, gym before and after an explicit workout, and a sensitive area with and without neutral help. Remove the places.
+
+Expected — no repeat after dismissal during a visit, no completed item shown, no details outside the private panel, no speech, playback, external lookup or purchase.
+
+Result and build ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.

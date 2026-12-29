@@ -8,12 +8,24 @@ import kotlinx.serialization.Serializable
 val placeKinds=listOf("home","work","shop","study","travel","sensitive","gym","other")
 
 @Serializable data class NamedPlace(val id:String,val label:String,val kind:String,
-    val lat:Double?=null,val lon:Double?=null,val radius:Int=125) {
+    val lat:Double?=null,val lon:Double?=null,val radius:Int=125,
+    val items:List<String> = emptyList(),val neutral:Boolean=false) {
     init{
         require(id.isNotBlank() && id.length<=40 && label.isNotBlank() && label.length<=48 && label.none{it.isISOControl()})
+        require((items.isEmpty() || kind in listOf("shop","travel")) && items.size<=8 &&
+            items.all{it.isNotBlank() && it.length<=96 && it.none(Char::isISOControl)} && items.distinct().size==items.size)
+        require(!neutral || kind=="sensitive")
         require(kind in placeKinds && radius in 100..150 && (lat==null)==(lon==null))
         require(lat==null || lat in -90.0..90.0 && lon!! in -180.0..180.0)
     }
+    fun prompt(allowed:Boolean,workout:Boolean):String?=if(!allowed)null else when(kind){
+        "shop","travel"->items.firstOrNull()
+        "study"->"Would you like a focus window?"
+        "sensitive"->"You asked for a quiet check-in here.".takeIf{neutral}
+        "gym"->"Would you like to choose workout music?".takeIf{workout}
+        else->null
+    }
+    fun complete()=copy(items=items.drop(1))
     val mode get()=if(kind in listOf("home","work"))kind else "public"
     override fun toString()="NamedPlace(redacted)"
 }

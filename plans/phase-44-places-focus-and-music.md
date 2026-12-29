@@ -64,3 +64,7 @@ Use the Phase 39 local test player only. Suggestions take a direct mood or activ
 ### D · excluded
 
 The run instructions exclude the study. No implementation or permission. Verify manifest and source boundary and record the exclusion.
+
+### B · inbox-only refinement
+
+Keep arrival_id as a fresh phone-only UUID. An arrival remains a local foreground state, never a server history event. Extend the existing Panel response with place_inbox, a server-computed eligibility bit for the current actor only. Use a current context lease, owner outreach grant, topic place holds, quiet hours, interruption and pause state. Return false for Work and blocked situations. Use the authenticated Android mode panel as the private inbox. No new route, notice, speech, polling queue, database row or durable arrival tracking. Keep a reviewed list of up to eight short items per shop or travel label. A prompt is visible only during that active arrival until dismissal, completion or exit. A sensitive place can opt in only to a fixed neutral message. Work remains silent. Gym offers require an explicitly started workout. No automatic updates or player launch. Test stale context, holds, topic suppression, replacement, completion and exit.

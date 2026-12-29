@@ -36,7 +36,7 @@ class ModeController(api:AdaApi,tasks:CoroutineScope,val store:SessionStore,expi
         super.clear()
         s=before.copy(inbox=null,until=0,busy=false,conflict=before.conflict || before.pending!=null)
     }
-    fun signal(m:ModeChoice,v:PlaceDecision?):Boolean{
+    fun signal(m:ModeChoice,v:PlaceDecision?,accepted:()->Unit):Boolean{
         if(s.busy || s.conflict || s.mode!=m || s.pending!=null)return false
         val hint=ContextHint(UUID.randomUUID(),m.epoch,m.revision,System.currentTimeMillis(),
             v?.mode?:"clear",v?.count?:0,v?.dwell?:0,v?.interrupted?:false)
@@ -44,6 +44,7 @@ class ModeController(api:AdaApi,tasks:CoroutineScope,val store:SessionStore,expi
             val r=read(n,api.contextHint(c,m.scope_id,hint))
             require(r.valid(m.scope_id,m) && r.revision==m.revision)
             s=s.copy(mode=r,until=0)
+            if(r.place_inbox)accepted()
         }
         return true
     }
@@ -129,7 +130,9 @@ private fun minutes(s:String)=runCatching {
         else->m.selected.replaceFirstChar { it.uppercase() }+" → "+m.effective+" · "+m.reason+
             if(panel.canSpeak(tick)) " · opener allowed" else " · quiet"
     }
-    AdaTextButton({dialog=true},Modifier.fillMaxWidth()) { Text(status+if(declared)" · private window" else "") }
+    val prompt=if(places!=null && m!=null && !panel.conflict && panel.pending==null)places.prompt(m) else null
+    val inboxStatus=if(prompt!=null)" · private inbox" else ""
+    AdaTextButton({dialog=true},Modifier.fillMaxWidth()) { Text(status+inboxStatus+if(declared)" · private window" else "") }
     if(dialog && area!=null) Dialog(onDismissRequest={dialog=false}){
         Surface(shape=MaterialTheme.shapes.large){
             Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)){
@@ -145,7 +148,16 @@ private fun minutes(s:String)=runCatching {
                             Text(choice.replaceFirstChar{it.uppercase()}+if(m.selected==choice)" ✓" else "")
                         }
                     }}
-                    if(places!=null)PlaceControls(places)
+                    if(places!=null){
+                        if(prompt!=null){
+                            Text("Place inbox · this visit only")
+                            Text(prompt)
+                            val here=places.active
+                            if(here!=null && here.items.isNotEmpty())AdaTextButton({places.finishItem(here)}){Text("Mark this item done and leave")}
+                            AdaTextButton({places.dismissed=places.arrival}){Text("Dismiss for this visit")}
+                        }
+                        PlaceControls(places)
+                    }
                     m.cause?.let {Text("Paused · "+it)}
                     Text("Home needs a private space and safe route. Windows stays quiet. Owner requests work in every mode.")
                     AdaTextButton({change(m.change(enabled=true,paused=m.enabled && !m.paused))},enabled=ready){

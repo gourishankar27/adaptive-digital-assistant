@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 44 B · built, phone test pending
+
+A manual visit can surface one local suggestion or the next reviewed item. Dismiss, completion or exit ends it. ADA never infers a purchase, exercise session or medical situation.
+Arrival policy passed, 1 native skip. PlaceTest and ModeTest passed plus 4 after freshness refinement. Ruff and contracts clean. Emulator unavailable. Manual place and dismissal checks in phone test 25.
+
 ## 2026-12-29 · Phase 44 A · built, phone test pending
 
 Android now has an encrypted voluntary place book, reviewed arrivals and a foreground two-signal mode estimator. Short authenticated hints reach the shared mode display. Manual controls remain authoritative.

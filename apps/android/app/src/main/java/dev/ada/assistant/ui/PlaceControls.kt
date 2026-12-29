@@ -34,6 +34,15 @@ internal class PlaceSession(
     var busy by mutableStateOf(false)
     var note by mutableStateOf("")
     var meeting by mutableStateOf(false)
+    var workout by mutableStateOf(false)
+    var arrival by mutableStateOf<UUID?>(null)
+    var dismissed by mutableStateOf<UUID?>(null)
+    var freshness by mutableLongStateOf(0L)
+    fun prompt(m:ModeChoice):String?{
+        val allowed=arrival!=null && dismissed!=arrival && !meeting && !busy && m.place_inbox &&
+            evidence?.interrupted==false && SystemClock.elapsedRealtime()<minOf(freshness,end)
+        return active?.prompt(allowed,workout)
+    }
     var evidence by mutableStateOf<PlaceDecision?>(null)
     var dock by mutableStateOf<String?>(null)
     var network by mutableStateOf<Pair<Network,String>?>(null)
@@ -44,6 +53,10 @@ internal class PlaceSession(
     fun leave(){
         clearDue=true
         active=null
+        dismissed=null
+        arrival=null
+        workout=false
+        freshness=0
         end=0
         evidence=null
         inference=PlaceInference()
@@ -81,11 +94,17 @@ internal class PlaceSession(
                 if(saved.isSuccess){
                     book=next
                     active=arrive
+                    arrival=arrive?.let{UUID.randomUUID()}
                     end=SystemClock.elapsedRealtime()+900000
                 }else note="Change unconfirmed. Reopen and check."
                 busy=false
             }
         }
+    }
+    fun finishItem(p:NamedPlace){
+        val current=book?:return
+        if(active!=p || p.items.isEmpty())return
+        replace(current.copy(places=current.places.map{if(it==p)p.complete() else it}))
     }
     fun decide(ctx:Context,now:Long):PlaceDecision?{
         if(now>=end && active!=null)leave()
@@ -121,7 +140,10 @@ internal class PlaceSession(
                     val mode=latest
                     val changed=previous?.mode!=report?.mode || previous?.interrupted!=report?.interrupted
                     if(mode!=null && (places.clearDue || report!=null && (changed || now-sentAt>=10000L))){
-                        if(ctrl.signal(mode,report)){
+                        val visit=places.arrival
+                        if(ctrl.signal(mode,report){
+                            if(visit!=null && visit==places.arrival)places.freshness=now+18000
+                        }){
                             previous=report
                             sentAt=now
                             places.clearDue=false
@@ -156,6 +178,7 @@ internal class PlaceSession(
             val here=v.active
             if(here!=null){
                 Text("Current · "+here.label+" · "+(v.evidence?.count?:0)+" signals. Auto needs agreement for a minute.")
+                if(here.kind=="gym")AdaToggle(v.workout,"I started a workout",{v.workout=it})
                 AdaToggle(v.meeting,"Meeting or company · stay quiet",{v.meeting=it})
                 if(here.mode!="public"){
                     if(desk(ctx))AdaTextButton({v.dock=if(v.dock==null)here.mode else null}){
@@ -186,22 +209,27 @@ internal class PlaceSession(
 
 @Composable private fun PlaceEditor(v:PlaceSession,book:PlaceBook,editing:NamedPlace?){
     var label by remember{mutableStateOf(editing?.label.orEmpty())}
+    var list by remember{mutableStateOf(editing?.items?.joinToString("\n").orEmpty())}
+    var neutral by remember{mutableStateOf(editing?.neutral==true)}
     var kind by remember{mutableStateOf(editing?.kind?:"other")}
     var x by remember{mutableStateOf(editing?.lat?.toString().orEmpty())}
     var y by remember{mutableStateOf(editing?.lon?.toString().orEmpty())}
     if(editing!=null)Text("Replacing this place clears its saved arrivals.")
     OutlinedTextField(label,{label=it.take(48)},label={Text("New place label")})
     placeKinds.forEach{item->AdaTextButton({kind=item}){Text(item+if(item==kind)" ✓" else "")}}
+    if(kind in listOf("shop","travel"))OutlinedTextField(list,{list=it.take(776)},label={Text("Up to eight short checklist items · one per line")})
+    if(kind=="sensitive")AdaToggle(neutral,"Offer only a neutral check-in here",{neutral=it})
     Text("Optional local boundary · 125 metres. Device location checks are disabled.")
     OutlinedTextField(x,{x=it.take(16)},label={Text("Latitude (optional)")})
     OutlinedTextField(y,{y=it.take(16)},label={Text("Longitude (optional)")})
     AdaButton({
         val next=runCatching {
-            val p=NamedPlace(UUID.randomUUID().toString(),label.trim(),kind,x.takeIf{it.isNotBlank()}?.toDouble(),y.takeIf{it.isNotBlank()}?.toDouble())
+            val p=NamedPlace(UUID.randomUUID().toString(),label.trim(),kind,x.takeIf{it.isNotBlank()}?.toDouble(),y.takeIf{it.isNotBlank()}?.toDouble(),
+                items=if(kind=="shop" || kind=="travel")list.lines().map{it.trim()}.filter{it.isNotBlank()} else emptyList(),neutral=kind=="sensitive" && neutral)
             val base=editing?.let{book.remove(it.id)}?:book
             base.copy(places=base.places+p)
         }.getOrNull()
-        if(next==null)v.note="Use a unique name and a valid pair of coordinates, or leave both blank."
+        if(next==null)v.note="Check for duplicate names or items, long entries and invalid coordinates."
         else {v.replace(next);label="";x="";y=""}
     },enabled=!v.busy && label.isNotBlank()){Text(if(editing==null)"Save on this phone" else "Replace and clear old arrivals")}
 }

@@ -86,6 +86,7 @@ class Panel(Preferences):
     revision: int
     cause: str | None
     speech_allowed: bool
+    place_inbox: bool = False
     promise_offer: bool
     expires_at: int
 
@@ -236,6 +237,17 @@ class Modes(PrivateSources):
             reason=reason,
             cause=cfg.get("cause"),
             speech_allowed=allowed,
+            place_inbox=bool(
+                self.settings.outreach_context
+                and cfg["enabled"]
+                and not cfg["paused"]
+                and effective != "work"
+                and not quiet(cfg, now)
+                and 0 <= cfg.get("holds", {}).get("place", 0) <= now
+                and ident in self.contexts
+                and self.contexts[ident][0].mode != "clear"
+                and all(not h.interrupted and h.mode != "work" for h in self.active(user.id, now))
+            ),
             promise_offer=cfg["enabled"]
             and not cfg["paused"]
             and 0 <= cfg.get("holds", {}).get("promise", 0) <= now,

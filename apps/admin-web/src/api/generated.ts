@@ -12553,6 +12553,11 @@ export interface components {
             cause: string | null;
             /** Speech Allowed */
             speech_allowed: boolean;
+            /**
+             * Place Inbox
+             * @default false
+             */
+            place_inbox: boolean;
             /** Promise Offer */
             promise_offer: boolean;
             /** Expires At */

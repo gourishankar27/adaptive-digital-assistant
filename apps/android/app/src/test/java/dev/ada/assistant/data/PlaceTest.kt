@@ -21,6 +21,20 @@ private class PlaceKey:SessionKeys {
 }
 class PlaceTest {
     private val area=NamedPlace("A","Demo","home",0.0,0.0,125)
+    @Test fun noActionFromAnArrival(){
+        val shop=area.copy(kind="shop",items=listOf("First","Second"))
+        assertNull(shop.prompt(false,false))
+        assertEquals("First",shop.prompt(true,false))
+        assertEquals("Second",shop.complete().prompt(true,false))
+        assertNull(shop.complete().complete().prompt(true,false))
+        assertNull(area.copy(kind="sensitive").prompt(true,false))
+        assertNotNull(area.copy(kind="sensitive",neutral=true).prompt(true,false))
+        assertNull(area.copy(kind="work").prompt(true,true))
+        assertNull(area.copy(kind="gym").prompt(true,false))
+        assertNotNull(area.copy(kind="gym").prompt(true,true))
+        assertNotNull(area.copy(kind="study").prompt(true,false))
+        assertNull(area.copy(kind="travel").prompt(true,false))
+    }
     @Test fun driftOverlapAndNoSignal(){
         val only=PlaceBook(true,true,listOf(area))
         val fix=LocalFix(0.0,0.0,10.0,500)

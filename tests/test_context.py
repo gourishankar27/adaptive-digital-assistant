@@ -141,3 +141,51 @@ def test_two_sessions_conflict_logout_and_reuse(harness):
             ).status_code
             == 409
         )
+
+
+def test_arrival_control_is_current_private_and_quiet(harness):
+    h = harness
+    path, s = auto(h)
+    c = h["client"]
+
+    def panel():
+        return c.get(path + "/mode", headers=h["a"]).json()
+
+    assert not panel()["place_inbox"]
+
+    def arrive(at, rev=1, **kw):
+        s.clock = lambda: NOON + at
+        return c.post(
+            path + "/context",
+            headers=h["a"],
+            json=body(
+                mode="public",
+                evidence_count=1,
+                sustained_ms=0,
+                observed_at=NOON + at,
+                expected_revision=rev,
+                **kw,
+            ),
+        ).json()
+
+    assert arrive(1)["place_inbox"]
+    assert not arrive(2, interrupted=True)["place_inbox"]
+    assert arrive(3)["place_inbox"]
+    s.clock = lambda: NOON + 31000
+    assert not panel()["place_inbox"]
+    assert (
+        c.post(
+            path + "/topic",
+            headers=h["a"],
+            json=dict(
+                operation_id=str(uuid4()),
+                expected_epoch=0,
+                expected_revision=1,
+                topic="place",
+                action="stop",
+            ),
+        ).status_code
+        == 200
+    )
+    assert not arrive(32000, 2)["place_inbox"]
+    assert not c.get(path + "/inbox", headers=h["a"]).json()["items"]
