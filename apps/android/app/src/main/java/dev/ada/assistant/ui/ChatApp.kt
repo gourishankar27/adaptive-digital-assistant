@@ -13,6 +13,7 @@ import dev.ada.assistant.data.STUDY
 import dev.ada.assistant.data.SELECTION
 import dev.ada.assistant.data.DEBATE
 import dev.ada.assistant.data.FRAME
+import dev.ada.assistant.data.LIFE
 import dev.ada.assistant.data.JOURNAL
 import dev.ada.assistant.data.coachRatings
 
@@ -209,6 +210,7 @@ fun ChatApp(vm: ChatViewModel, openSettings: () -> Unit) {
                 ChatDestination.Selection -> SelectionScreen(vm.codeSession,state.scopes.items)
                 ChatDestination.Debate -> DebateScreen(vm.debate,state.conversation)
                 ChatDestination.Vision -> VisionScreen(vm.vision,state.scopes.items)
+                ChatDestination.Life -> LifeScreen(vm.life,state.scopes.items)
                 ChatDestination.Journal -> JournalScreen(vm.journal, state.scopes.items)
                 ChatDestination.Work -> WorkScreen(vm.work, vm::openConversation, { vm.navigate(ChatDestination.Schedules) }, { vm.navigate(ChatDestination.Curiosity) })
                 ChatDestination.Edge -> EdgeScreen(vm.edge)
@@ -1011,6 +1013,7 @@ private fun AccountSettingsScreen(state: ChatState, vm: ChatViewModel, openSetti
         if (state.capabilities?.selection_protocol==SELECTION) AdaTextButton({ vm.navigate(ChatDestination.Selection) }) { Text("Talk through code") }
         if (state.capabilities?.debate_protocol==DEBATE) AdaTextButton({ vm.navigate(ChatDestination.Debate) }) { Text("Challenge my decision") }
         if (state.capabilities?.frame_protocol==FRAME) AdaTextButton({ vm.navigate(ChatDestination.Vision) }) { Text("One camera frame") }
+        if (state.capabilities?.life_protocol==LIFE) AdaTextButton({ vm.navigate(ChatDestination.Life) }) { Text("My history and people") }
         if (state.capabilities?.journal_protocol == JOURNAL) AdaTextButton({ vm.navigate(ChatDestination.Journal) }, modifier = Modifier.testTag("settings-journal")) { Text("Journal") }
         if (state.capabilities?.work_protocol == WORK_PROTOCOL) AdaTextButton({ vm.navigate(ChatDestination.Work) }, modifier = Modifier.testTag("settings-work")) { Text("Projects & next actions") }
         if (state.capabilities?.device_draft_sync == EDGE_PROTOCOL) AdaTextButton({ vm.navigate(ChatDestination.Edge) }, modifier = Modifier.testTag("settings-edge")) { Text("Device drafts · study") }

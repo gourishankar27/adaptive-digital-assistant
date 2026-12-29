@@ -450,6 +450,18 @@ Expected — no automatic image saving or current-location claim. Masked pixels 
 
 Result and build ____________________
 
+### 35. Phase 48 A · pre-meeting privacy
+
+Build to install — validation Android debug APK, Windows validation owner window and isolated [private reviews](../docs/LIFE.md).
+
+1. Enable two invented namesakes and reviewed notes. Select by date and identifier on both devices. Record a conversation and one open commitment.
+2. Resolve the commitment. Disable notes. Lock and switch apps while the profile is open. Verify a future-message invitation never plays anything by itself.
+3. Restore access, review deletion of one profile and its links, then repeat the search on both devices. Include the old archive in test 6.
+
+Expected — separate identities, owner wording only, no private speech or unsolicited lookup, fresh results omit removed records and preserve the other profile.
+
+Result and build ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.

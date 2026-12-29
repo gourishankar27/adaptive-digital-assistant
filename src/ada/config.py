@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     debug_selection: bool = False
     debate: bool = False
     one_shot: bool = False
+    life_enabled: bool = False
     hands_free_enabled: bool = False
     laptop_playback_enabled: bool = False
     speech_pack: str | None = Field(default=None, repr=False)

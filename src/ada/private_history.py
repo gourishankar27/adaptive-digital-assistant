@@ -34,7 +34,11 @@ class ObjectCrop(WorkInput):
     crop_rgb: Sample
 
 
+MeetingEvent = Literal["conversation", "open", "resolved"]
+
+
 class ReviewedNote(SourceWrite):
+    meeting_event: MeetingEvent | None = None
     object_event: ObjectEvent | None = None
     crop_rgb: Sample | None = None
     crop_consent: Literal["retain_encrypted"] | None = None
@@ -52,6 +56,12 @@ class ReviewedNote(SourceWrite):
     @model_validator(mode="after")
     def explicit(self):
         validate_text(self.text)
+        if self.meeting_event and (
+            self.source != "notes"
+            or len(self.subject_ids) != 1
+            or len(self.parent_ids) != int(self.meeting_event == "resolved")
+        ):
+            raise ValueError("Choose one person and one open commitment to resolve")
         if self.object_event is not None and self.source != "objects":
             raise ValueError("Only for object observations")
         if self.crop_rgb is not None or self.crop_consent is not None:
@@ -103,6 +113,7 @@ class ReviewedNote(SourceWrite):
 
 
 class Observation(WorkInput):
+    meeting_event: MeetingEvent | None = None
     object_event: ObjectEvent | None = None
     has_crop: bool = False
     record_id: UUID
@@ -236,10 +247,14 @@ class PrivateHistory(PrivateSources):
                     raise ServiceError(409, "history_operation_reused")
             if body.observed_at > self.clock():
                 raise ServiceError(422, "history_future_observation")
+            if body.meeting_event and (
+                not self.settings.life_enabled or not self.grant(db, user, scope, "life")[2].enabled
+            ):
+                raise ServiceError(409, "source_disabled")
             if body.crop_rgb:
                 self.crop_access(principal)
             payload = body.model_dump(mode="json")
-            for k in ("object_event", "crop_rgb", "crop_consent"):
+            for k in ("meeting_event", "object_event", "crop_rgb", "crop_consent"):
                 if payload[k] is None:
                     del payload[k]
             digest = fingerprint([owner, scope, payload])
@@ -266,6 +281,17 @@ class PrivateHistory(PrivateSources):
                 else:
                     ref, depth = self.resolve(db, user, scope, str(link), cache)
                     if (link in body.subject_ids and ref.source != "people") or depth >= 4:
+                        dependency()
+                    if (
+                        body.meeting_event == "resolved"
+                        and link in body.parent_ids
+                        and (
+                            ref.source != "notes"
+                            or ref.meeting_event != "open"
+                            or ref.subject_ids != body.subject_ids
+                            or ref.observed_at > body.observed_at
+                        )
+                    ):
                         dependency()
                     links[str(link)] = ref.revision
             until = (

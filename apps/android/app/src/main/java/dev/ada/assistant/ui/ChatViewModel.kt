@@ -55,6 +55,7 @@ class ChatViewModel(
     val codeSession = SelectionController(api, viewModelScope) { expire() }
     val debate = DebateController(api, viewModelScope) { expire() }
     val vision = VisionController(api, viewModelScope) { expire() }
+    val life = LifeController(api, viewModelScope) { expire() }
     val journal = JournalController(api, viewModelScope) { expire() }
     val work = WorkController(api, store, viewModelScope) { expire() }
     val edge = EdgeController(api, store, viewModelScope, edgePlatform) { expire() }
@@ -191,6 +192,7 @@ class ChatViewModel(
         if (previous == ChatDestination.Selection && next.destination != previous) codeSession.clear()
         if (previous == ChatDestination.Debate && next.destination != previous) debate.clear()
         if (previous == ChatDestination.Vision && next.destination != previous) vision.clear()
+        if (previous == ChatDestination.Life && next.destination != previous) life.clear()
         if (previous == ChatDestination.Journal && next.destination != previous) journal.clear()
         work.observeVisible(next.destination == ChatDestination.Work)
         edge.observeVisible(next.destination == ChatDestination.Edge)
@@ -221,6 +223,7 @@ class ChatViewModel(
         if (!visible) codeSession.clear()
         if (!visible) debate.clear()
         if (!visible) vision.clear()
+        if (!visible) life.clear()
         if (!visible) { hideCompanion(); journal.clear() }
         val resumed=visible && !foreground
         sessionRefresh.foreground(this,visible)
@@ -269,7 +272,7 @@ class ChatViewModel(
         proposals.reset()
         agents.reset()
         research.reset()
-        hideCompanion(); curiosity.reset(); curiosityTurns.clear(); scheduling.reset(); reflection.reset(); work.reset(); readAloud.stop(); readAloud.bind(null,false); dictation.bind(null,false); privateHistory.bind(null,false); observations.bind(null,false); bedtime.bind(null,false); connected.bind(null,false); modes.bind(null,false); station.bind(null,false); personal.bind(null,false); study.bind(null,false); codeSession.bind(null,false); debate.bind(null,false); vision.bind(null,false); journal.bind(null, false); edge.reset()
+        hideCompanion(); curiosity.reset(); curiosityTurns.clear(); scheduling.reset(); reflection.reset(); work.reset(); readAloud.stop(); readAloud.bind(null,false); dictation.bind(null,false); privateHistory.bind(null,false); observations.bind(null,false); bedtime.bind(null,false); connected.bind(null,false); modes.bind(null,false); station.bind(null,false); personal.bind(null,false); study.bind(null,false); codeSession.bind(null,false); debate.bind(null,false); vision.bind(null,false); life.bind(null,false); journal.bind(null, false); edge.reset()
         episodes.reset()
         expression.reset()
         learning.reset()
@@ -568,6 +571,7 @@ class ChatViewModel(
         codeSession.bind(connection, features.selection_protocol==SELECTION)
         debate.bind(connection, features.debate_protocol==DEBATE)
         vision.bind(connection, features.frame_protocol==FRAME)
+        life.bind(connection, features.life_protocol==LIFE)
         journal.bind(connection, features.journal_protocol == JOURNAL)
         edge.setVerifiedSession(connection, verified, features)
         episodes.setVerifiedSession(connection, verified, features)
@@ -693,6 +697,7 @@ class ChatViewModel(
         if (destination == ChatDestination.Selection && (!foreground || !(state.value.capabilities?.selection_protocol==SELECTION))) return
         if (destination == ChatDestination.Debate && (!foreground || !(state.value.capabilities?.debate_protocol==DEBATE))) return
         if (destination == ChatDestination.Vision && (!foreground || !(state.value.capabilities?.frame_protocol==FRAME))) return
+        if (destination == ChatDestination.Life && (!foreground || !(state.value.capabilities?.life_protocol==LIFE))) return
         if (destination == ChatDestination.Journal && (!foreground || state.value.capabilities?.journal_protocol != JOURNAL)) return
         if (destination == ChatDestination.Work && mutableState.value.capabilities?.work_protocol != WORK_PROTOCOL) return
         if (destination == ChatDestination.Reflection && mutableState.value.capabilities?.reflection_protocol != "ada-reflection-v1") return
@@ -736,7 +741,7 @@ class ChatViewModel(
         ChatDestination.Proposals -> ChatDestination.Memory
         ChatDestination.Research -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
         ChatDestination.Curiosity -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
-        ChatDestination.PrivateHistory, ChatDestination.Observations, ChatDestination.Bedtime, ChatDestination.Connected, ChatDestination.Station, ChatDestination.Personal, ChatDestination.Study, ChatDestination.Selection, ChatDestination.Debate, ChatDestination.Vision, ChatDestination.Journal, ChatDestination.Edge, ChatDestination.Work, ChatDestination.Reflection, ChatDestination.Schedules -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
+        ChatDestination.PrivateHistory, ChatDestination.Observations, ChatDestination.Bedtime, ChatDestination.Connected, ChatDestination.Station, ChatDestination.Personal, ChatDestination.Study, ChatDestination.Selection, ChatDestination.Debate, ChatDestination.Vision, ChatDestination.Life, ChatDestination.Journal, ChatDestination.Edge, ChatDestination.Work, ChatDestination.Reflection, ChatDestination.Schedules -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
         ChatDestination.Tools -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
         ChatDestination.Episodes -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat
         ChatDestination.Sources -> if (mutableState.value.conversation == null) ChatDestination.Conversations else ChatDestination.Chat

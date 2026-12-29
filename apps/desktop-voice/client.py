@@ -324,6 +324,24 @@ class Owner:
         require(self.scope)
         return f"scopes/{self.scope}/{part}"
 
+    def life(self, part, body=None):
+        require(self.caps.get("life_protocol") == "ada-life-v1" and self.scope)
+        self.check()
+        return self.call(self.path("life/" + part), body)
+
+    def meeting(self, query, person=None):
+        data = self.life("meeting", dict(query=query, person_id=key(person) if person else None))
+        require(
+            (
+                not person
+                and data["profile"] is None
+                and not data["conversation"]
+                and not data["commitments"]
+            )
+            or (person and data["profile"]["record_id"] == person and data["profile"]["reviewed"])
+        )
+        return data
+
     def frame(self, frame, question, reviewed, live):
         import base64
         from hashlib import sha256

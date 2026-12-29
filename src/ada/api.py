@@ -539,6 +539,13 @@ def create_app(settings=None, provider=None, sessions=None):
 
     app.state.frames = Frames(app.state.scheduling, settings)
     app.include_router(frame_router(app.state.frames, current_user, error_responses))
+    from ada.life import Life, life_router
+
+    app.state.life = Life(app.state.scheduling, settings)
+    app.state.life.notes = app.state.private_history
+    app.state.life.personal = app.state.personal
+    app.state.life.sensors = app.state.observations
+    app.include_router(life_router(app.state.life, current_user, error_responses))
     from ada.spoken import HandsFree, spoken_router
 
     app.state.hands_free = HandsFree(app.state.streaming, app.state.scheduling, settings)
@@ -655,6 +662,7 @@ def create_app(settings=None, provider=None, sessions=None):
             "selection_protocol": "ada-selection-v1" if settings.debug_selection else "disabled",
             "debate_protocol": "ada-debate-v1" if settings.debate else "disabled",
             "frame_protocol": "ada-frame-v1" if settings.one_shot else "disabled",
+            "life_protocol": "ada-life-v1" if app.state.life.available("life") else "disabled",
             "hands_free_voice": "ada-hands-free-v1"
             if settings.hands_free_enabled and app.state.streaming.available
             else "disabled",

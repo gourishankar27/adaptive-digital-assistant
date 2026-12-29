@@ -5467,3 +5467,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Two new SQLite tests failed first. Ten focused passes and ten gated skips. Final phase checks covered 1881 collected Python tests, 432 JVM cases in each configuration and 73 web tests. Ruff, OpenAPI, TypeScript, web build, Android lint, app and test APKs passed. No known prior private identifier in the tracked scan.
 - Search requires a unique latest match in at most 512 observations. Replace with text and review removal to discard an attached sample. PostgreSQL preflight and browser dependency blocked by the denied dedicated service. Physical controls and emulator unverified.
 - Next checkpoint — 48 A.
+
+### 2026-12-29 — Phase 48 A — Prepare a meeting from one selected identity and reviewed notes
+
+- Optional foreground selection by alias or name on both clients. The profile includes one confirmed conversation and outstanding commitments. Review before saving a linked conversation, opening a commitment or resolving one.
+- Added ada-life-v1 access, meeting and optional typed history fields using encrypted records with existing erasure. No Calendar matching or unsolicited lookups. Independent future invitations still use the Phase 45 route. No automatic playback, clip links or embeddings.
+- Both first meeting cases failed before the implementation. Focused SQLite, clips, erasure, one Android case and real TCP Windows selection using a second signed-in writer passed. Also rechecked after including the life grant on typed note writes.
+- Requires private history, private reviews and relevant source permissions. Delete unlinked names and unrelated recordings separately. No physical sign-off.
+- Next checkpoint — 48 B.

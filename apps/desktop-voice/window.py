@@ -100,6 +100,7 @@ class Window:
                 ("Desktop", self.station),
                 ("Study", self.study),
                 ("Image", self.picture),
+                ("Review", self.life),
             ],
         )
         self.bar(
@@ -626,6 +627,13 @@ class Window:
 
         start = time.monotonic()
         self.run(self.client.selection, lambda access: selected(self, access, start))
+
+    def life(self):
+        from life_window import Review
+
+        if self.busy or self.private or not self.selected() or not unlocked():
+            return
+        self.run(lambda: self.client.life("access"), lambda data: Review(self, unlocked, data))
 
     def study(self):
         if self.busy or self.private or not self.selected() or not unlocked():

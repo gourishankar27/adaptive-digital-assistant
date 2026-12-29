@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 48 A · built, phone test pending
+
+Optional foreground selection by alias or name on both clients. The profile includes one confirmed conversation and outstanding commitments. Review before saving a linked conversation, opening a commitment or resolving one.
+8 Python passes, 8 gated skips, LifeTest, contracts, Ruff and two-session HTTP with encrypted storage passed. Test 35, lock, playback route, emulator and cross-host restore.
+
 ## 2026-12-29 · Phase 47 C · built, phone test pending
 
 Private history returns a qualified last observation, asks which label or time and supports new corrections and Found it. Camera notes have an independent opt-in encrypted center sample. No inference or automatic storage.

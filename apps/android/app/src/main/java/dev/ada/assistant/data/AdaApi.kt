@@ -232,6 +232,10 @@ interface AdaApi {
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun privateCrop(c:ConnectionCredential,id:UUID, record:UUID):ApiResult<ObjectCrop> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun lifeAccess(c:ConnectionCredential,id:UUID, b:SourceConsent?):ApiResult<SourceAccess> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun meeting(c:ConnectionCredential,id:UUID, b:MeetingRequest):ApiResult<MeetingCard> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =
@@ -526,6 +530,10 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         call(c,"scopes/$id/history/objects/find",adaJson.encodeToString(b))
     override suspend fun privateCrop(c:ConnectionCredential,id:UUID, record:UUID):ApiResult<ObjectCrop> =
         call(c,"scopes/$id/history/objects/$record/crop")
+    override suspend fun lifeAccess(c:ConnectionCredential,id:UUID, b:SourceConsent?):ApiResult<SourceAccess> =
+        call(c,"scopes/$id/life/access",b?.let { adaJson.encodeToString(it) },put=b!=null)
+    override suspend fun meeting(c:ConnectionCredential,id:UUID, b:MeetingRequest):ApiResult<MeetingCard> =
+        call(c,"scopes/$id/life/meeting",adaJson.encodeToString(b))
     override suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         call(c, "scopes/$id/journal/access",body?.let { adaJson.encodeToString(it) },put=body!=null)
     override suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =
