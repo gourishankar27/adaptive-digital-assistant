@@ -1,0 +1,83 @@
+# ADA for Windows
+
+A desktop app that stays by the clock. It is a client of your running ADA server, like the phone
+app. It does not contain a second ADA, and it never talks to the database or a model directly.
+
+## Open it
+
+1. Build it once: run `./build.ps1` in this folder. The app is written to `dist/windows/ADA.exe`
+   at the top of the repository, which Git ignores.
+2. Open `ADA.exe`. It needs the .NET 10 Desktop Runtime.
+3. Press **Find** to look for ADA on this PC, or type the same address your phone uses.
+4. Sign in with the same username and password as your phone.
+
+Closing the window keeps ADA running by the clock. To end it, right-click the icon and choose
+**Quit ADA**. Windows may first put the icon behind the small arrow. Drag it next to the clock to
+keep it visible.
+
+| Do this | To |
+| --- | --- |
+| Click the icon, or press Ctrl+Alt+A | Open quick ask from any app |
+| Double-click the icon | Open the full window |
+| Press Enter, or Shift+Enter | Send, or start a new line |
+| Press Ctrl+N, or Ctrl+1 to Ctrl+4 | Start a chat, or switch pages |
+
+**Start with Windows** is off until you turn it on in Settings or from the icon's menu. It adds one
+entry for your Windows account and removes it again when you turn it off.
+
+## What it does
+
+- **Chat** shows answers as they are written, with Stop, Try again and the sources behind an answer.
+  An answer that was still being written when the app closed is picked up again.
+- **Today** lists tasks and goals, sets Home, Work or Public, and starts a focus period.
+- **Memory** shows what ADA remembers and asks before anything new is remembered.
+- **Journal** shows the exact file before it is saved on the ADA laptop.
+- **Settings** also lists what your server has switched on. Anything off says so.
+
+Voice and "Hello Ada" are not part of this app yet. Editing or replacing a memory that conflicts
+with an older one, reminder rules and connected accounts are still done in the phone app.
+
+## Privacy and sign-in
+
+- Windows Credential Manager holds one renewal token for each server. The password is never saved.
+  The short-lived access token stays in memory.
+- A renewal token works once. The app checks that ADA is running before it spends one, so starting
+  Windows before ADA does not sign you out. If the connection breaks during the renewal itself, the
+  app asks for the password instead of sending the same token twice.
+- Locking Windows clears private text from the app. Unlocking loads it again.
+- The window is hidden from screenshots and screen sharing until you allow it in Settings.
+- Notifications never contain private text. The app writes no log.
+- `%LOCALAPPDATA%\ADA Desktop` holds only settings: the address, window size and choices, and the
+  identifier of the last open chat.
+- Addresses must use HTTPS. Plain HTTP works only for this same PC. Database and model ports are
+  refused.
+
+## Layout
+
+| Folder | Contents |
+| --- | --- |
+| `src/Ada.Client` | Connection, sign-in, live answers and typed routes. No Windows code |
+| `src/Ada.Desktop/Shell` | Clock icon, shortcut, startup, Credential Manager, settings file |
+| `src/Ada.Desktop/Models` | What each page shows and does |
+| `src/Ada.Desktop/Views` | WPF pages, the orb and the shared theme |
+| `tests/Ada.Client.Tests` | Checks for the parts above, without a network |
+
+The app uses WPF and has no third-party runtime packages. Lock files pin the test packages.
+
+## Check it without your real ADA
+
+```powershell
+dotnet test Ada.Windows.slnx
+```
+
+`scripts/windows_test_server.py` runs a separate ADA on this PC with invented content, a scripted
+model and a new SQLite file. Start it from the repository's Python environment with a throwaway
+password of your choice, then use a separate profile so your own sign-in and settings stay apart:
+
+```powershell
+$env:ADA_WINDOWS_TEST_PASSWORD = Read-Host "Throwaway password"
+python scripts/windows_test_server.py --port 18770
+dist/windows/ADA.exe --profile test
+```
+
+The username is `sam` and the address is `http://127.0.0.1:18770`.

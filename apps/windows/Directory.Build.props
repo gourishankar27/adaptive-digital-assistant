@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <Version>0.1.0</Version>
+    <Company>ADA</Company>
+    <Product>ADA for Windows</Product>
+    <Copyright></Copyright>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <PathMap>$(MSBuildThisFileDirectory)=/ada-windows/</PathMap>
+  </PropertyGroup>
+</Project>
