@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 41 B · built, phone test pending
+
+The durable inbox references approved recent reminders without copying payloads. Android and Windows can inspect topics, defer through local midnight, stop and resume. A server-held five-second lease is spent before one delivery.
+6 targeted SQLite passes, then 3 focused passes including 2 new cases. Corresponding PostgreSQL variants skipped. Two ModeTest cases, hidden Windows controls, contracts and Ruff passed. Phone test 18. Emulator and native row-lock evidence remain unavailable.
+
 ## 2026-12-29 · Phase 41 A · built, phone test pending
 
 Added capability-gated owner-wide modes, compare-and-replace controls and a short session-bound private-space lease. Both clients display selection and hold speech on uncertainty. Windows remains quiet.

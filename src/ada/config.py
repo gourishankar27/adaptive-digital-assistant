@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     workspace_root: str | None = Field(default=None, repr=False)
     calendar_creation_enabled: bool = False
     outreach_enabled: bool = False
+    outreach_notifications: bool = False
     hands_free_enabled: bool = False
     laptop_playback_enabled: bool = False
     speech_pack: str | None = Field(default=None, repr=False)

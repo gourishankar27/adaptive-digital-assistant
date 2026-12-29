@@ -8,6 +8,13 @@ import org.junit.Test
 class ModeTest {
     private val scope=UUID.randomUUID()
     private val owner=ModeChoice(scope,"home","home","manual",0,4,true,false,true,false,"UTC",1320,480,null,true,2000)
+    @Test fun inboxFollowsScopeAndRevision(){
+        val inbox=QuietInbox(scope,0,4,emptyList(),mapOf("goal" to -1L))
+        assertTrue(inbox.valid(owner))
+        assertFalse(inbox.valid(owner.copy(revision=5)))
+        assertFalse(inbox.valid(owner.copy(scope_id=UUID.randomUUID())))
+        assertFalse(inbox.copy(holds=mapOf("other" to 1L)).valid(owner))
+    }
     @Test fun localSilenceAndNoOptimisticChanges(){
         assertTrue(ModePanel(owner,until=2000).canSpeak(1000))
         assertFalse(ModePanel(owner,until=2000).canSpeak(2000))

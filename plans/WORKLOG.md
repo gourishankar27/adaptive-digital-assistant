@@ -5275,3 +5275,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - A red missing-service test preceded the access path. Tested replay, competing revisions, epoch, changed zone, stale presence, guest, lock, focus, explicit pause, shared-room veto across two password sessions and Android local state. Three SQLite checks and one JVM check passed alongside OpenAPI generation and web contract comparison.
 - No emitter in this checkpoint. One process coordinates ephemeral leases. Private presence needs client evidence. An offline local choice cannot inform other devices until reconnect.
 - Next checkpoint — 41 B.
+
+### 2026-12-29 — Phase 41 B — Claim one eligible inbox item across sessions
+
+- The durable inbox references approved recent reminders without copying payloads. Android and Windows can inspect topics, defer through local midnight, stop and resume. A server-held five-second lease is spent before one delivery.
+- Added encrypted items, claims, topic receipts, a shared guard and one silent fault diagnostic, with no new database objects. Added capability reporting for the disabled notice switch. Delivery paths have no model authority.
+- Started with a failing claim test. Checked two competing clients, revoked schedule item, held guest, stale lease, restart after lost acknowledgement, 23 and 25 hour days, public and work restrictions, retry loop, faulty duplicate producer, fifth-in-ten pause and seven spaced prompts in one day. Two Kotlin checks passed. Built controls in withdrawn Tk with fake tray.
+- Only the server can propose changes. The first producer uses Phase 27 scheduled reminders, with approved task and goal links. Maximum active display is 100. No live background or notification tests.
+- Next checkpoint — 41 C.

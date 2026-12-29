@@ -203,7 +203,11 @@ class Modes(PrivateSources):
                     compare(user, revision, body)
                     cfg = body.model_dump(include=set(Preferences.model_fields)) | {
                         "op": op,
-                        "since": now,
+                        "since": now
+                        if cfg["paused"] or not cfg["enabled"]
+                        else cfg.get("since", now),
+                        "holds": cfg.get("holds", {}),
+                        "resumed": cfg.get("resumed", {}),
                     }
                     if row:
                         self.history.replace(db, user, row.scope_id, row, cfg, reconfirm=True)

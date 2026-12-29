@@ -34,6 +34,7 @@ class CapabilitiesOutput(BaseModel):
     connected_protocol: str = "disabled"
     calendar_creation: bool = False
     outreach_protocol: str = "disabled"
+    outreach_notifications: bool = False
     hands_free_voice: str = "disabled"
     speech_protocol: str = "disabled"
     history_protocol: str = "disabled"

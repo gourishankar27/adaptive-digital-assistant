@@ -264,6 +264,25 @@ class Owner:
         )
         return m
 
+    def inbox(self, current):
+        require(current["scope_id"] == self.scope and current["epoch"] == self.epoch)
+        result = self.call(f"scopes/{self.scope}/outreach/inbox")
+        require(all(result[k] == current[k] for k in ("revision", "scope_id", "epoch")))
+        return result
+
+    def topic(self, current, topic, action):
+        require(current["scope_id"] == self.scope and current["epoch"] == self.epoch)
+        return self.call(
+            f"scopes/{self.scope}/outreach/topic",
+            dict(
+                topic=topic,
+                action=action,
+                operation_id=uid(),
+                expected_epoch=self.epoch,
+                expected_revision=current["revision"],
+            ),
+        )
+
     def preferences(self):
         require(self.chat and self.caps.get("interaction_preferences") == "explicit_settings_v1")
         snapshot = self.call(f"conversations/{self.chat}/expression")

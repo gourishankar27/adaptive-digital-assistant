@@ -146,6 +146,14 @@ interface AdaApi {
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun checkPresence(c:ConnectionCredential,id:UUID, b:PresenceCheck):ApiResult<ModeChoice> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun quietInbox(c:ConnectionCredential,id:UUID):ApiResult<QuietInbox> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun topicEdit(c:ConnectionCredential,id:UUID, b:TopicEdit):ApiResult<ModeChoice> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun claimDelivery(c:ConnectionCredential,id:UUID, b:DispatchCheck):ApiResult<DispatchResult> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun authorizeDelivery(c:ConnectionCredential,id:UUID, b:DispatchPermit):ApiResult<DispatchResult> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =
@@ -354,6 +362,14 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         call(c,"scopes/$id/outreach/mode",b?.let { adaJson.encodeToString(it) },put=b!=null)
     override suspend fun checkPresence(c:ConnectionCredential,id:UUID, b:PresenceCheck):ApiResult<ModeChoice> =
         call(c,"scopes/$id/outreach/presence",adaJson.encodeToString(b))
+    override suspend fun quietInbox(c:ConnectionCredential,id:UUID):ApiResult<QuietInbox> =
+        call(c,"scopes/$id/outreach/inbox")
+    override suspend fun topicEdit(c:ConnectionCredential,id:UUID, b:TopicEdit):ApiResult<ModeChoice> =
+        call(c,"scopes/$id/outreach/topic",adaJson.encodeToString(b))
+    override suspend fun claimDelivery(c:ConnectionCredential,id:UUID, b:DispatchCheck):ApiResult<DispatchResult> =
+        call(c,"scopes/$id/outreach/claim",adaJson.encodeToString(b))
+    override suspend fun authorizeDelivery(c:ConnectionCredential,id:UUID, b:DispatchPermit):ApiResult<DispatchResult> =
+        call(c,"scopes/$id/outreach/deliver",adaJson.encodeToString(b))
     override suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         call(c, "scopes/$id/journal/access",body?.let { adaJson.encodeToString(it) },put=body!=null)
     override suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =

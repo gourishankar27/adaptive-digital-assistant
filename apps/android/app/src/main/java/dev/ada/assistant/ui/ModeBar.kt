@@ -20,7 +20,7 @@ import kotlinx.coroutines.delay
 
 data class ModePanel(
     val mode:ModeChoice?=null, val until:Long=0,val busy:Boolean=false,
-    val pending:String?=null,val conflict:Boolean=false,
+    val pending:String?=null,val conflict:Boolean=false,val inbox:QuietInbox?=null,
 ){
     fun canSpeak(now:Long)= mode?.let { it.effective=="home" && it.speech_allowed && it.enabled &&
         it.speech && !it.paused && !busy && pending==null && !conflict && now<until }==true
@@ -34,7 +34,23 @@ class ModeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
     fun hold(){
         val before=s
         super.clear()
-        s=before.copy(until=0,busy=false,conflict=before.conflict || before.pending!=null)
+        s=before.copy(inbox=null,until=0,busy=false,conflict=before.conflict || before.pending!=null)
+    }
+    fun inbox(m:ModeChoice){
+        request { c,n->
+            val result=read(n,api.quietInbox(c,m.scope_id))
+            require(result.valid(m))
+            s=s.copy(inbox=result)
+        }
+    }
+    fun topic(m:ModeChoice,topic:String,action:String){
+        hold()
+        s=s.copy(pending="topic")
+        request { c,n->
+            val result=read(n,api.topicEdit(c,m.scope_id,TopicEdit(UUID.randomUUID(),m.epoch,m.revision,topic,action)))
+            require(result.valid(m.scope_id,m) && result.revision==m.revision+1)
+            s=ModePanel(result)
+        }
     }
     fun sync(area:UUID,manual:Boolean=false,edit:ModeEdit?=null,check:PresenceCheck?=null){
         if(!manual && (s.conflict || s.pending!=null))return
@@ -47,7 +63,7 @@ class ModeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
             val result=read(n,if(check==null)api.outreachMode(c,area,edit) else api.checkPresence(c,area,check))
             require(result.valid(area,s.mode))
             if(edit!=null)require(result.revision==edit.expected_revision+1 && result.selected==edit.selected)
-            s=ModePanel(result,if(check!=null && result.speech_allowed) start+12000 else 0)
+            s=ModePanel(result,if(check!=null && result.speech_allowed) start+12000 else 0,inbox=s.inbox?.takeIf{it.valid(result)})
         }
     }
 }
@@ -106,6 +122,24 @@ private fun minutes(s:String)=runCatching {
                     }
                     AdaTextButton({change(m.change(speech=!m.speech))},enabled=ready){
                         Text(if(m.speech)"Disable neutral opener" else "Allow a neutral opener in private")
+                    }
+                    AdaTextButton({controller.inbox(m)},enabled=ready){Text("Check outreach inbox")}
+                    panel.inbox?.takeIf{it.valid(m)}?.let { page ->
+                        if(page.items.none { it.expires_at>System.currentTimeMillis() })Text("No active suggestions")
+                        page.items.filter{it.expires_at>System.currentTimeMillis()}.forEach {
+                            Text(it.topic.replaceFirstChar{v->v.uppercase()}+" · "+it.reason.replace('_',' ')+" · "+it.state)
+                        }
+                        Text("Open Reminders for scheduled details. Topic choices apply across devices.")
+                        var selected by remember {mutableStateOf("goal")}
+                        FlowRow { topics.forEach{topic ->
+                            AdaTextButton({selected=topic}){Text(topic+if(selected==topic)" ✓" else "")}
+                        }}
+                        Text(selected+" · "+when(page.holds[selected]){ null->"Available";-1L->"Stopped";else->"Deferred" })
+                        FlowRow{
+                            AdaTextButton({controller.topic(m,selected,"today")}){Text("Not today")}
+                            AdaTextButton({controller.topic(m,selected,"stop")}){Text("Stop topic")}
+                            AdaTextButton({controller.topic(m,selected,"resume")}){Text("Resume topic")}
+                        }
                     }
                     key(m.revision){
                         var zone by remember { mutableStateOf(m.zone) }

@@ -107,6 +107,16 @@ class Window:
                 ("Pause", lambda: self.update_mode(paused=True)),
                 ("Resume", lambda: self.update_mode(paused=False, enabled=True)),
                 ("Check mode", lambda: self.update_mode(refresh=True)),
+                ("Inbox", self.outreach_inbox),
+            ],
+        )
+        self.topic_mode = None
+        self.bar(
+            root,
+            [
+                ("Not today", lambda: self.outreach_topic("today")),
+                ("Stop topic", lambda: self.outreach_topic("stop")),
+                ("Resume topic", lambda: self.outreach_topic("resume")),
             ],
         )
         self.items = ttk.Combobox(root, state="readonly")
@@ -180,6 +190,7 @@ class Window:
         self.input.delete("1.0", "end")
         self.password.delete(0, "end")
         self.name.delete(0, "end")
+        self.topic_mode = None
         self.chats = self.data = []
         self.drop.set("")
         self.items.set("")
@@ -204,6 +215,62 @@ class Window:
                 self.outputs.put((stamp, None, None, exc.status if isinstance(exc, Refused) else 0))
 
         threading.Thread(target=worker, daemon=True).start()
+
+    def outreach_inbox(self):
+        m = self.mode_panel
+        if self.mode_pending or not m or not self.client or self.client.scope != m["scope_id"]:
+            self.state.set("Check mode first.")
+            return
+
+        def show(rows):
+            self.show(
+                "\n".join(
+                    f"{v['topic'].title()} · {v['reason']} · {v['state']}" for v in rows["items"]
+                )
+                or "No active outreach."
+            )
+            self.items["values"] = (
+                "reminder",
+                "goal",
+                "work",
+                "promise",
+                "bedtime",
+                "people",
+                "quiz",
+                "music",
+                "place",
+                "recap",
+                "future",
+            )
+            self.items.set("")
+            self.data = []
+            self.topic_mode = m
+            self.state.set(
+                "Select a topic above, then Not today, Stop topic or Resume topic. Held topics · "
+                + (", ".join(rows["holds"]) or "none")
+            )
+
+        self.run(lambda: self.client.inbox(m), show)
+
+    def outreach_topic(self, action):
+        current = self.topic_mode
+        value = self.items.get()
+        if (
+            current
+            and value
+            and not self.data
+            and self.client
+            and self.client.scope == current["scope_id"]
+        ):
+
+            def done(m):
+                self.mode_panel = m
+                self.topic_mode = None
+                self.mode_next = 0
+                self.items.set("")
+                self.show("Updated this topic.")
+
+            self.run(lambda: self.client.topic(current, value, action), done)
 
     def update_mode(self, refresh=False, **changes):
         c = self.client
@@ -746,7 +813,7 @@ class Window:
 
     def open_entry(self, *_):
         i = self.items.current()
-        if i >= 0:
+        if 0 <= i < len(self.data):
             eid = self.data[i]["entry_id"]
             self.run(lambda: self.client.read_entry(eid)["text"])
 

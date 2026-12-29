@@ -320,3 +320,20 @@ def test_mode_confirmed_across_devices_or_pending(harness):
     app.pause(lock=True)
     with pytest.raises(c.Refused):
         app.mode()
+
+
+def test_quiet_inbox_in_current_scope_only(harness):
+    from test_modes import ready
+
+    h = harness
+    _, s = ready(h)
+    cid, scope = phone(h)
+    c, app, _, _ = create(h)
+    app.select(cid)
+    m = app.mode(app.mode(), enabled=True, paused=False)
+    p = h["app"].state.security.authenticate(app.token)
+    s.offer(h["a_id"], scope, p, "quiz", uuid4(), s.clock(), s.clock() + 60000)
+    assert app.inbox(m)["items"][0]["topic"] == "quiz"
+    assert app.topic(m, "quiz", "today")["revision"] == 2
+    with pytest.raises(c.Refused):
+        app.inbox(m)
