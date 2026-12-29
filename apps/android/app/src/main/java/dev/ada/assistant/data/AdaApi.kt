@@ -136,6 +136,12 @@ interface AdaApi {
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun dismissCard(c:ConnectionCredential,id:UUID, op:UUID):ApiResult<PrivateCard> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun creationGrant(c:ConnectionCredential,id:UUID, b:ConnectedChoice?):ApiResult<ConnectedGrant> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun creationPreview(c:ConnectionCredential,id:UUID, b:EventDraft):ApiResult<EventPreview> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun creationConfirm(c:ConnectionCredential,id:UUID, b:EventConfirm):ApiResult<PrivateCard> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =
@@ -334,6 +340,12 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         call(c,"scopes/$id/connected/turns/$op/answer",adaJson.encodeToString(b))
     override suspend fun dismissCard(c:ConnectionCredential,id:UUID, op:UUID):ApiResult<PrivateCard> =
         call(c,"scopes/$id/connected/turns/$op/dismiss","{}")
+    override suspend fun creationGrant(c:ConnectionCredential,id:UUID, b:ConnectedChoice?):ApiResult<ConnectedGrant> =
+        call(c,"scopes/$id/connected/calendar/create-access",b?.let { adaJson.encodeToString(it) },put=b!=null)
+    override suspend fun creationPreview(c:ConnectionCredential,id:UUID, b:EventDraft):ApiResult<EventPreview> =
+        call(c,"scopes/$id/connected/calendar/preview",adaJson.encodeToString(b))
+    override suspend fun creationConfirm(c:ConnectionCredential,id:UUID, b:EventConfirm):ApiResult<PrivateCard> =
+        call(c,"scopes/$id/connected/calendar/confirm",adaJson.encodeToString(b))
     override suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         call(c, "scopes/$id/journal/access",body?.let { adaJson.encodeToString(it) },put=body!=null)
     override suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =

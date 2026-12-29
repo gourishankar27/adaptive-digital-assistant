@@ -337,7 +337,13 @@ class Window:
             card = self.client.private_card
             client = self.client
             client.private_card = None
-            if card and card.get("challenge") and unlocked() and client.scope and client.token:
+            if (
+                card
+                and (card.get("challenge") or card.get("preview_id"))
+                and unlocked()
+                and client.scope
+                and client.token
+            ):
                 path = client.path("connected/turns/" + card["operation_id"] + "/dismiss")
                 token = client.token
 
@@ -421,7 +427,105 @@ class Window:
         show(
             a["warning"] + "\n" + (a.get("label") or "No active grant. Enroll on the laptop first.")
         )
-        if a["enabled"]:
+        write = a["source"] == "calendar_create"
+        if write and a["enabled"]:
+            row = ttk.Frame(box)
+            row.pack(fill="x")
+            name = self.field(row, "New title", 22)
+            start = self.field(row, "YYYY-MM-DDTHH:MM", 18)
+            zone = self.field(row, "IANA zone", 17)
+            zone.insert(0, "UTC")
+            minutes = self.field(row, "Minutes", 4)
+            minutes.insert(0, "30")
+
+            def preview():
+                args = (name.get(), start.get(), zone.get(), int(minutes.get()))
+                self.run(lambda: self.client.event_preview(*args), confirm)
+
+            def confirm(v):
+                self.private_expiry = min(v["expires_at"], self.private_expiry)
+                row.destroy()
+                controls.destroy()
+                show(
+                    f"{v['label']} · primary calendar\n{v['title']}\n{v['start_local']} to {v['end_local']} · {v['timezone']}\n{v['effects']}"
+                )
+
+                def tap(words=None):
+                    if (
+                        self.private is box
+                        and unlocked()
+                        and box.focus_displayof() is not None
+                        and not self.busy
+                    ):
+                        button.destroy()
+                        if voice_button:
+                            voice_button.destroy()
+                        show(
+                            "Checking the event. If the result is lost, check Google Calendar before starting again."
+                        )
+                        self.run(lambda: self.client.create_event(v, words), disclose)
+
+                button = ttk.Button(box, text="Confirm this event", command=tap)
+                button.pack()
+                voice_button = None
+                if a["voice"] and self.models:
+
+                    def listen_yes():
+                        from contextlib import closing
+
+                        if self.busy or not unlocked() or self.private is not box:
+                            return
+                        stamp = self.version
+                        stop = self.stop = threading.Event()
+                        deadline = time.monotonic() + 8
+
+                        def active():
+                            return (
+                                not stop.is_set()
+                                and stamp == self.version
+                                and unlocked()
+                                and time.monotonic() < deadline
+                                and self.client.private_card is v
+                            )
+
+                        def capture():
+                            if not self.engine:
+                                self.engine = Speech(self.models, self.whisper)
+                            with closing(microphone(active)) as frames:
+                                words, _ = self.engine.capture(frames, active, manual=True)
+                            from client import spoken_yes
+
+                            return "yes" if active() and spoken_yes(words) else ""
+
+                        def heard(words):
+                            if words and active() and box.focus_get() is not None:
+                                tap(words)
+                            else:
+                                self.state.set("No clear yes. The event was not confirmed.")
+
+                        self.run(capture, heard)
+
+                    voice_button = ttk.Button(
+                        box, text="Listen for yes on this preview", command=listen_yes
+                    )
+                    voice_button.pack()
+
+            controls = ttk.Frame(box)
+            controls.pack()
+            self.bar(
+                controls,
+                [
+                    ("Preview only", preview),
+                    (
+                        "Turn off creation",
+                        lambda: self.run(
+                            lambda: self.client.calendar_enable(False, write=True),
+                            self.private_window,
+                        ),
+                    ),
+                ],
+            )
+        elif a["enabled"]:
             row = ttk.Frame(box)
             row.pack(fill="x")
             day = self.field(row, "Date", 12)
@@ -481,6 +585,18 @@ class Window:
                     ),
                 ],
             )
+            if self.client.caps.get("calendar_creation") and a.get("checked"):
+                self.bar(
+                    box,
+                    [
+                        (
+                            "Create an event",
+                            lambda: self.run(
+                                lambda: self.client.calendar_access(write=True), self.private_window
+                            ),
+                        )
+                    ],
+                )
             if a["voice"] and self.models:
                 self.bar(box, [("Ask by voice for selected day", ask)])
         else:
@@ -497,26 +613,37 @@ class Window:
             )
 
             def review(accounts):
-                options = [v for v in accounts if v["purpose"] == "calendar"]
+                options = [v for v in accounts if v["purpose"] == a["source"]]
                 if len(options) != 1:
                     show("No eligible enrollment. Connect a Calendar account first.")
                     return
                 show(
                     options[0]["label"]
-                    + " · allow seven days per read for 30 days. Date, zone and optional search terms go to Google."
+                    + (
+                        " · allow single-event creation for 30 days. Each event requires confirmation."
+                        if write
+                        else " · allow seven days per read for 30 days. Date, zone and optional search terms go to Google."
+                    )
                 )
 
                 def enable(voice):
                     self.run(
-                        lambda: self.client.calendar_enable(True, voice, options[0]["account_id"]),
+                        lambda: self.client.calendar_enable(
+                            True, voice, options[0]["account_id"], write=write
+                        ),
                         self.private_window,
                     )
 
                 self.bar(
                     box,
                     [
-                        ("Allow typed", lambda: enable(False)),
-                        ("Allow typed and voice", lambda: enable(True)),
+                        ("Allow creation" if write else "Allow typed", lambda: enable(False)),
+                        (
+                            "Allow creation and dedicated spoken yes"
+                            if write
+                            else "Allow typed and voice",
+                            lambda: enable(True),
+                        ),
                     ],
                 )
 

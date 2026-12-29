@@ -13,6 +13,10 @@ WAKE = "ada-hands-free-v1"
 LIMIT = 4 * 1024 * 1024
 
 
+def spoken_yes(text):
+    return text.strip().lower() in ("yes", "yes.")
+
+
 class Refused(Exception):
     def __init__(self, status=409):
         self.status = status
@@ -68,7 +72,7 @@ class Https:
 
     def __call__(self, path, data, token):
         if not re.fullmatch(
-            r"(?:me|capabilities|auth/(?:login|refresh|logout)|conversations(?:/[a-f0-9-]{36}(?:/(?:messages|hands-free|events|expression))?)?|requests/[a-f0-9-]{36}|scopes/[a-f0-9-]{36}/(?:connected/(?:accounts|calendar/(?:access|read)|turns/[a-f0-9-]{36}/(?:answer|dismiss))|wake-lease|work(?:/[a-f0-9-]{36}(?:/preview)?)?|journal/(?:access|search|entries/[a-f0-9-]{36}|preview|confirm)))",
+            r"(?:me|capabilities|auth/(?:login|refresh|logout)|conversations(?:/[a-f0-9-]{36}(?:/(?:messages|hands-free|events|expression))?)?|requests/[a-f0-9-]{36}|scopes/[a-f0-9-]{36}/(?:connected/(?:accounts|calendar/(?:access|read|create-access|preview|confirm)|turns/[a-f0-9-]{36}/(?:answer|dismiss))|wake-lease|work(?:/[a-f0-9-]{36}(?:/preview)?)?|journal/(?:access|search|entries/[a-f0-9-]{36}|preview|confirm)))",
             path,
         ):
             raise ValueError("Unknown owner route")
@@ -80,7 +84,11 @@ class Https:
             headers["Authorization"] = "Bearer " + token
         try:
             conn.request(
-                "GET" if data is None else "PUT" if path.endswith("/calendar/access") else "POST",
+                "GET"
+                if data is None
+                else "PUT"
+                if path.endswith(("/calendar/access", "/calendar/create-access"))
+                else "POST",
                 "/v1/" + path,
                 None if data is None else json.dumps(data, ensure_ascii=False).encode(),
                 headers,
@@ -316,18 +324,25 @@ class Owner:
         require(self.call(path + "/preview", change) == offer)
         return self.call(path, change | dict(preview_hash=offer["preview_hash"]))
 
-    def calendar_access(self, body=None):
+    def calendar_access(self, body=None, write=False):
         require(self.caps.get("connected_protocol") == "ada-connected-v1")
-        a = self.call(self.path("connected/calendar/access"), body)
+        if write:
+            require(self.caps.get("calendar_creation"))
+        a = self.call(
+            self.path("connected/calendar/create-access" if write else "connected/calendar/access"),
+            body,
+        )
         require(
-            a["scope_id"] == self.scope and a["source"] == "calendar" and a["epoch"] == self.epoch
+            a["scope_id"] == self.scope
+            and a["source"] == ("calendar_create" if write else "calendar")
+            and a["epoch"] == self.epoch
         )
         return a
 
-    def calendar_enable(self, enabled, voice=False, confirmed=None):
-        a = self.calendar_access()
+    def calendar_enable(self, enabled, voice=False, confirmed=None, write=False):
+        a = self.calendar_access(write=write)
         accounts = self.call(self.path("connected/accounts"))
-        matches = [r for r in accounts if r["purpose"] == "calendar"]
+        matches = [r for r in accounts if r["purpose"] == a["source"]]
         require(not enabled or len(matches) == 1 and matches[0]["account_id"] == confirmed)
         account = matches[0]["account_id"] if enabled else a["account_id"]
         return self.calendar_access(
@@ -342,8 +357,57 @@ class Owner:
                 days=7,
                 expires_at=self.card_time() + 30 * 86400000,
                 review="confirm",
-            )
+            ),
+            write=write,
         )
+
+    def event_preview(self, title, start, zone, minutes):
+        from datetime import datetime, timedelta
+
+        a = self.calendar_access(write=True)
+        require(a["enabled"] and a["expires_at"] > self.card_time())
+        op = uid()
+        data = dict(
+            operation_id=op,
+            expected_epoch=self.epoch,
+            expected_revision=a["revision"],
+            account_id=a["account_id"],
+            title=title,
+            start_local=start,
+            timezone=zone,
+            minutes=minutes,
+        )
+        v = self.call(self.path("connected/calendar/preview"), data)
+        require(
+            all(
+                v[k] == data[k]
+                for k in ("operation_id", "account_id", "title", "start_local", "timezone")
+            )
+            and v["scope_id"] == self.scope
+            and v["label"] == a["label"]
+            and datetime.fromisoformat(v["end_local"])
+            == datetime.fromisoformat(start) + timedelta(minutes=minutes)
+            and 0 < v["expires_at"] - self.card_time() <= 65000
+        )
+        self.private_card = v
+        return v
+
+    def create_event(self, v, words=None):
+        require(words is None or spoken_yes(words))
+        require(
+            self.private_card is v and v.get("preview_id") and v["expires_at"] > self.card_time()
+        )
+        self.private_card = None
+        b = dict(
+            operation_id=v["operation_id"],
+            preview_id=v["preview_id"],
+            unlocked=True,
+            foreground=True,
+            method="tap" if words is None else "spoken",
+            response=None if words is None else "yes",
+        )
+        out = self.call(self.path("connected/calendar/confirm"), b)
+        return self.temporary_result(out, v["operation_id"], v["account_id"])
 
     def temporary_result(self, value, op, account):
         require(

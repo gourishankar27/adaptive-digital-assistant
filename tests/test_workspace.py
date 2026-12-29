@@ -97,6 +97,22 @@ class GoogleFixture:
             }
             if body["method"] == "tools/list":
                 data = {"tools": [{"name": self.tool, "annotations": {"readOnlyHint": True}}]}
+                if self.tool == "create_event":
+                    data = {
+                        "tools": [
+                            {
+                                "name": self.tool,
+                                "annotations": {"readOnlyHint": False},
+                                "inputSchema": {
+                                    "properties": {
+                                        "notificationLevel": {"enum": ["NONE", "ALL"]},
+                                        "useDefaultReminders": {"type": "boolean"},
+                                        "addGoogleMeetUrl": {"type": "boolean"},
+                                    }
+                                },
+                            }
+                        ]
+                    }
             else:
                 assert body["method"] == "tools/call"
                 self.calls.append(params)

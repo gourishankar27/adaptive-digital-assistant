@@ -36,3 +36,25 @@ fun parseSpokenDate(phrase:String):Int?{
     val partial:Boolean=false,val challenge:ProviderPrompt?=null){
     override fun toString()="PrivateCard(redacted)"
 }
+
+@Serializable data class EventDraft(val operation_id:UUID,val expected_epoch:Long,val expected_revision:Int,
+    val account_id:UUID,val title:String,val start_local:String,val timezone:String,val minutes:Int){
+    override fun toString()="EventDraft(redacted)"
+}
+@Serializable data class EventPreview(val preview_id:UUID,val operation_id:UUID,val scope_id:UUID,val account_id:UUID,
+    val label:String,val title:String,val start_local:String,val end_local:String,val timezone:String,val effects:String,val expires_at:Long){
+    override fun toString()="EventPreview(redacted)"
+    fun matches(d:EventDraft,scope:UUID,now:Long)=runCatching {
+        scope_id==scope && d.account_id==account_id && operation_id==d.operation_id && title==d.title && timezone==d.timezone &&
+            start_local==d.start_local && java.time.LocalDateTime.parse(start_local).plusMinutes(d.minutes.toLong())==
+            java.time.LocalDateTime.parse(end_local) && expires_at-now in 1L..65000L && effects.isNotBlank()
+    }.getOrDefault(false)
+    fun spoken(text:String,safe:Boolean,enabled:Boolean,now:Long):EventConfirm?{
+        val value=text.trim().lowercase()
+        if(!enabled || value !in setOf("yes","yes."))return null
+        return tap(safe,now)?.copy(method="spoken",response="yes")
+    }
+    fun tap(safe:Boolean,now:Long)=if(safe && expires_at>now)EventConfirm(operation_id,preview_id,true,true,"tap") else null
+}
+@Serializable data class EventConfirm(val operation_id:UUID,val preview_id:UUID,val unlocked:Boolean,val foreground:Boolean,
+    val method:String,val response:String?=null) {override fun toString()="EventConfirm(redacted)"}

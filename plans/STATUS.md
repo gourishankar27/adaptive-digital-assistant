@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 40 D · built, phone test pending
+
+An accepted owner read and a matching, separately granted Calendar write now allow one exact, one-minute preview. Tap confirmation and optional dedicated yes consume the same preview. Any unverified effect stays unknown. Defaults remain off.
+Full Python 974 passed, 752 skipped. Ruff and format clean. Android 404 tests per variant, lint and debug app and test APKs passed. Web 73 passed, types, lint, build and contracts clean. Dedicated PostgreSQL and browser unavailable. Emulator, actual provider compatibility, Windows interactive use and phone test 17 remain pending.
+
 ## 2026-12-29 · Phase 40 C · built, phone test pending
 
 Added the optional connected interface, private typed and local voice date controls on Android and Windows, separate Google decision buttons and pre-reservation routing for recognizable private requests. Inline responses are discarded on delivery.

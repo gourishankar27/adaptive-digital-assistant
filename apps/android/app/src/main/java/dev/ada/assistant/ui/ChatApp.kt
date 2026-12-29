@@ -190,7 +190,7 @@ fun ChatApp(vm: ChatViewModel, openSettings: () -> Unit) {
                     vm.navigate(ChatDestination.Journal)
                     if(vm.state.value.destination==ChatDestination.Journal) vm.journal.fromBedtime(scope,day,text)
                 }
-                ChatDestination.Connected -> ConnectedScreen(vm.connected,state.scopes.items)
+                ChatDestination.Connected -> ConnectedScreen(vm.connected,state.scopes.items,state.capabilities?.calendar_creation==true)
                 ChatDestination.Journal -> JournalScreen(vm.journal, state.scopes.items)
                 ChatDestination.Work -> WorkScreen(vm.work, vm::openConversation, { vm.navigate(ChatDestination.Schedules) }, { vm.navigate(ChatDestination.Curiosity) })
                 ChatDestination.Edge -> EdgeScreen(vm.edge)

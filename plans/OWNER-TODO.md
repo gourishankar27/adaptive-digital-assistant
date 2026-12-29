@@ -242,6 +242,19 @@ Expected — only the requested calendar window, no spoken details, links or ins
 
 Result — ____________________
 
+### 17. Phase 40 D · current event only
+
+Build to install — validation Android debug APK with local English speech, paired with a disposable server. Use only a disposable calendar after the separate setup. Exercise the loss case on a fake provider.
+
+1. With only reads allowed, check the write option is unavailable. After owner read acceptance, enroll the same test subject separately and allow creation with tap only.
+2. Preview one event. Close it, try a changed date, then check one fresh preview with no guests, messages, reminders, conference or files. Tap once and verify the calendar.
+3. Turn off creation and opt in again with the separate spoken control. Reject a longer phrase, a locked phone, a replaced preview and an expired preview. On a fresh exact preview say yes using only the dedicated button. Decline a Google challenge if one appears.
+4. Simulate losing the response on the fake provider. Reopen both clients. Check the operation count and original calendar before any new action. Turn creation off.
+
+Expected — no action from ordinary chat or a recording outside the confirmation window. At most one event per confirmed operation. No new invitation or reminder. Uncertain delivery is never retried. Record any false accept, interruption or unexpected provider effect and keep spoken creation off if this occurs.
+
+Result — ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.
@@ -252,6 +265,8 @@ These switches remain off. Permission to test with fixtures does not enable them
 - Phase 45 — allow correctable voice mood estimates. These are non-medical guesses.
 
 ## Setup only I can do
+
+- Phase 40 D — review the [write credential and validation procedure](../docs/GOOGLE-CALENDAR.md#one-owned-creation) with a disposable calendar. Check the actual schema, owner role, no-notification support and separate provider challenge. Verify interactive Windows controls and phone test 17 before enabling daily use.
 
 - Phase 40 B — review Google’s account policy and free quota, then follow [separate enrollment](../docs/GOOGLE-CALENDAR.md#separate-desktop-enrollment) only with an isolated desktop client and disposable calendar. Check disconnect and fresh authorization. No credentials belong in the repository or results.
 

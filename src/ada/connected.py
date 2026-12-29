@@ -19,6 +19,7 @@ from ada.work_contracts import WorkInput
 
 VERSION = "ada-connected-v1"
 READ = "calendar"
+CREATE = "calendar_create"
 
 
 class Account(WorkInput):
@@ -142,7 +143,9 @@ class Connected(PrivateSources):
             self.accounts = Workspace(settings.workspace_root)
 
     def available(self, source):
-        return self.settings.connected_enabled and source == READ
+        return self.settings.connected_enabled and (
+            source == READ or source == CREATE and self.settings.calendar_creation_enabled
+        )
 
     def list_accounts(self, owner, scope, p):
         with self.locked(owner, scope, p, READ, require=False):
@@ -154,6 +157,16 @@ class Connected(PrivateSources):
             None,
         )
 
+    def same_subject(self, owner, read_id, write_id):
+        from ada.google_account import GoogleError
+
+        try:
+            first = self.accounts.check(owner, READ, read_id)
+            second = self.accounts.check(owner, CREATE, write_id)
+            return first["subject"] == second["subject"]
+        except (GoogleError, AttributeError, KeyError):
+            return False
+
     def panel(self, db, user, scope, source):
         key, row, access = self.grant(db, user, scope, source)
         data = self.history.read(db, user, scope, row) if row else {}
@@ -161,6 +174,16 @@ class Connected(PrivateSources):
         match = self.account(user.id, key_id, source) if key_id else None
         until = data.get("expires_at", 0)
         enabled = bool(access.enabled and match and self.clock() < until)
+        if source == CREATE:
+            access.warning = "Allow separate event creation on the enrolled primary calendar only. Every event needs one fresh confirmation."
+            if enabled:
+                _, _, read = self.panel(db, user, scope, READ)
+                enabled = bool(
+                    read.checked
+                    and read.revision == data.get("read_revision")
+                    and self.same_subject(user.id, read.account_id, key_id)
+                )
+                until = min(until, read.expires_at)
         marker = db.get(HistoryRecord, (user.id, str(uuid5(UUID(key), f"read:{access.revision}"))))
         accepted = bool(
             enabled
@@ -213,6 +236,13 @@ class Connected(PrivateSources):
                     invalid()
                 if not self.account(owner, body.account_id, source):
                     raise ServiceError(404, "connected_account_unknown")
+                if source == CREATE:
+                    _, _, read = self.panel(db, user, scope, READ)
+                    if not read.checked or not self.same_subject(
+                        owner, read.account_id, body.account_id
+                    ):
+                        denied()
+                    data["read_revision"] = read.revision
             elif access.account_id != body.account_id:
                 denied()
             data.update(operation=op, source=source)
@@ -323,6 +353,7 @@ class CalendarPages:
     cursor: str | None = None
     count: int = 0
     done: bool = False
+    owned: bool = True
     seen: set[str] = field(default_factory=set)
 
     def arguments(self):
@@ -380,6 +411,7 @@ class CalendarPages:
             denied()
         try:
             rows = data["events"]
+            self.owned = self.owned and data.get("accessRole") == "owner"
             cursor = data.get("nextPageToken") or None
             if not isinstance(rows, list) or len(rows) > 10:
                 raise ValueError

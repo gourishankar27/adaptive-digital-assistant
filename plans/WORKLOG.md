@@ -5259,3 +5259,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Synthetic Google and real loopback HTTP checked account, permission, expiry, duplicate, disconnect, challenge, quota, stream and revoke behavior. Scanned an in-memory SQLite backup including trace tables for text and hex canaries. Desktop vault unchanged. Added a short and long voice original-transcript gate.
 - Only specific English cues trigger the ordinary-chat hint. The separate no-save surface is required for arbitrary private text. The Windows UI and real routing are not physically certified.
 - Next checkpoint — 40 D.
+
+### 2026-12-29 — Phase 40 D — Require one live preview for owner-only Calendar creation
+
+- An accepted owner read and a matching, separately granted Calendar write now allow one exact, one-minute preview. Tap confirmation and optional dedicated yes consume the same preview. Any unverified effect stays unknown. Defaults remain off.
+- Extended connected capabilities and temporary card routes on Android, Windows and the API. No persistent event text or schema change. Confirmations recheck session, revision, device, foreground, lock and active preview. Google approval is separate.
+- Added tap tests first. Fixed read acceptance using the grant tuple, then Kotlin nullable handling. Added simultaneous spoken confirmations, device and changed-account refusals, uncertain effects and hostile attendee tests. Real HTTP with synthetic providers and four withdrawn Tk configurations checked. A first synthetic audio run used the prior isolated copy. In the synchronized copy manual Whisper accepted one of one and zero of seven alternatives. The streaming decoder missed the positive, with five unavailable. Full checks above exclude native PostgreSQL, isolated PDF and opt-in real agent fixtures.
+- No real account, hardware, notification delivery or authentication by sound was tested. The server depends on honest client reports of lock and foreground state. Keep voice off until calibrated.
+- Next checkpoint — 41 A.

@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 
 data class ConnectedState(
     val busy:Boolean=false,val accounts:List<ConnectedAccount> = emptyList(),val grant:ConnectedGrant?=null,
+    val creation:ConnectedGrant?=null,val preview:EventPreview?=null,
     val card:PrivateCard?=null,val notice:String?=null
 ){override fun toString()="ConnectedState(redacted)"}
 
@@ -22,7 +23,7 @@ class ConnectedController(api:AdaApi,private val tasks:CoroutineScope,expired:()
         cancel?.invoke()
     }
     override fun busy(value:Boolean){s=s.copy(busy=value)}
-    override fun failed(){s=ConnectedState(notice="Result unavailable. Coverage is unknown. Reopen to check access.")}
+    override fun failed(){s=ConnectedState(notice=if(s.creation!=null)"Change unconfirmed. Check Calendar before starting another request." else "Result unavailable. Coverage is unknown. Reopen to check access.")}
     fun open(id:UUID){
         clear()
         request{c,n->load(c,n,id)}
@@ -44,6 +45,39 @@ class ConnectedController(api:AdaApi,private val tasks:CoroutineScope,expired:()
         clear()
         request{c,n->load(c,n,a.scope_id,body)}
     }
+    fun creation(choice:ConnectedChoice?=null){
+        val a=s.grant ?: return
+        if(!a.checked || s.busy || s.card!=null)return
+        request{c,n->
+            val g=read(n,api.creationGrant(c,a.scope_id,choice))
+            require(g.version==CONNECTED && g.scope_id==a.scope_id && g.epoch==a.epoch && g.source=="calendar_create" &&
+                (!g.enabled || s.accounts.any{it.account_id==g.account_id && it.purpose==g.source && it.label==g.label}) &&
+                (choice==null || g.last_operation==choice.operation_id && g.enabled==choice.enabled))
+            s=s.copy(creation=g,preview=null)
+        }
+    }
+    fun previewEvent(title:String,start:String,zone:String,minutes:Int){
+        val a=s.creation ?: return
+        if(!a.enabled || s.busy || s.preview!=null || s.card!=null || minutes !in 1..720)return
+        val b=EventDraft(UUID.randomUUID(),a.epoch,a.revision,a.account_id ?: return,title,start,zone,minutes)
+        request{c,n->
+            watch(c,a.scope_id,b.operation_id)
+            val preview=read(n,api.creationPreview(c,a.scope_id,b))
+            require(preview.matches(b,a.scope_id,System.currentTimeMillis()) && preview.label==a.label)
+            s=s.copy(preview=preview)
+        }
+    }
+    fun confirmEvent(v:EventPreview,safe:()->Boolean,words:String?=null){
+        val a=s.creation ?: return
+        if(s.busy || s.preview!==v || !a.enabled || !safe())return
+        val decision=(if(words==null)v.tap(safe(),System.currentTimeMillis()) else v.spoken(words,safe(),a.voice,System.currentTimeMillis())) ?: return
+        request{c,n->
+            require(safe() && v.expires_at>System.currentTimeMillis())
+            val out=read(n,api.creationConfirm(c,a.scope_id,decision))
+            require(safe())
+            accept(a,v.operation_id,out)
+        }
+    }
     fun readDay(day:String,zone:String,days:Int,filter:String,voice:Boolean){
         val a=s.grant ?: return
         if(s.busy || s.card!=null || !a.enabled || a.expires_at<=System.currentTimeMillis() ||
@@ -64,13 +98,13 @@ class ConnectedController(api:AdaApi,private val tasks:CoroutineScope,expired:()
     private fun accept(a:ConnectedGrant,op:UUID,r:PrivateCard){
         require(r.scope_id==a.scope_id && r.account_id==a.account_id && r.operation_id==op &&
             r.expires_at>System.currentTimeMillis() && r.expires_at-r.observed_at in 1L..120000L &&
-            r.state in setOf("approval","read","partial","denied") &&
+            r.state in (if(a.source=="calendar_create")setOf("approval","created","unknown","denied") else setOf("approval","read","partial","denied")) &&
             (r.challenge!=null)==(r.state=="approval") && r.lines.size<=20 && r.lines.all{it.length<=1024})
         if(r.challenge==null)cancelRemote=null
         s=s.copy(card=r,notice=null)
     }
     fun answer(card:PrivateCard,allow:Boolean,safe:()->Boolean){
-        val a=s.grant ?: return
+        val a=s.creation ?: s.grant ?: return
         val prompt=card.challenge ?: return
         if(s.busy || card!==s.card || !safe() || System.currentTimeMillis()>=card.expires_at)return
         request {c,n->

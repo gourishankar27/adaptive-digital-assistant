@@ -70,6 +70,9 @@ class Turn:
         if self.timer:
             self.timer.cancel()
 
+    def dispatch(self, manager, p, choice):
+        manager.service.guard(self.bound, p)
+
     def arguments(self):
         return "list_events", self.job.arguments()
 
@@ -79,7 +82,7 @@ class Turn:
     def finish(self, manager, p):
         b = self.bound
         state = "partial" if self.job.partial else "read"
-        manager.service.guard(b, p, state)
+        manager.service.guard(b, p, state if self.job.owned else "read_limited")
         lines = self.job.lines or ["No matching events in the returned data."]
         return manager.card(self, state, lines=lines, partial=self.job.partial)
 
@@ -110,6 +113,14 @@ class Temporary:
     def remember(self, t):
         b = t.bound
         with self.lock:
+            if t.state == "preview":
+                for prior in list(self.turns.values()):
+                    if (
+                        prior.state == "preview"
+                        and prior.bound.owner == b.owner
+                        and prior.bound.actor == b.actor
+                    ):
+                        self.drop(prior)
             if len(self.turns) >= 32:
                 raise ServiceError(429, "temporary_capacity")
             self.turns[b.owner, b.op] = t
@@ -182,6 +193,8 @@ class Temporary:
             self.drop(t)
             if choice == "deny_once":
                 return self.card(t, "denied")
+            if getattr(t, "dispatched", False):
+                return self.card(t, "unknown")
             if exc.code == "google_rate_limited":
                 raise ServiceError(429, "connected_quota") from None
             raise ServiceError(503, "connected_unconfirmed") from None
@@ -209,7 +222,13 @@ class Temporary:
                 self.current(t)
                 name, arguments = t.arguments()
                 session, pending = t.session, t.challenge
-            result = session.call(name, arguments, pending, choice, authorize_effect=check)
+
+            def before_effect():
+                self.current(t)
+                t.dispatch(self, p, choice)
+                self.current(t)
+
+            result = session.call(name, arguments, pending, choice, authorize_effect=before_effect)
             check()
             with self.lock:
                 self.current(t)

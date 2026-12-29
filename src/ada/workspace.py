@@ -27,8 +27,9 @@ PROTOCOL = "2026-07-28"
 USERINFO = "https://openidconnect.googleapis.com/v1/userinfo"
 AUTH = "https://www.googleapis.com/auth/"
 ENDPOINTS = {"calendar": "https://calendarmcp.googleapis.com/mcp/v1"}
-PERMISSIONS = {"calendar": "calendar.events.readonly"}
-TOOLS = {"calendar": {"list_events": True}}
+ENDPOINTS["calendar_create"] = ENDPOINTS["calendar"]
+PERMISSIONS = {"calendar": "calendar.events.readonly", "calendar_create": "calendar.events"}
+TOOLS = {"calendar": {"list_events": True}, "calendar_create": {"create_event": False}}
 PREFIX = "io.modelcontextprotocol/"
 META = {
     PREFIX + "protocolVersion": PROTOCOL,
@@ -368,10 +369,23 @@ class WorkspaceSession:
             or (permitted[tool] and hints.get("destructiveHint") is True)
         ):
             raise GoogleError("google_tool_changed")
+        if tool == "create_event":
+            try:
+                schema = matching[0]["inputSchema"]["properties"]
+                supported = "NONE" in schema["notificationLevel"]["enum"] and all(
+                    schema[k]["type"] == "boolean"
+                    for k in ("useDefaultReminders", "addGoogleMeetUrl")
+                )
+            except (KeyError, TypeError):
+                supported = False
+            if not supported:
+                raise GoogleError("google_tool_changed")
         self.verified.add(tool)
 
     def call(self, tool, arguments, pending=None, choice=None, *, authorize_effect=None):
         self.verify(tool)
+        if not TOOLS[self.purpose][tool] and authorize_effect is None:
+            raise GoogleError("google_confirmation_required")
         binding = fingerprint([self.serial, tool, arguments])
         params = {"name": tool, "arguments": arguments}
         if pending:

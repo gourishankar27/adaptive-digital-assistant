@@ -23,18 +23,19 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.delay
 
-@Composable internal fun ConnectedScreen(ctrl:ConnectedController,scopes:List<ScopeDto>){
+@Composable internal fun ConnectedScreen(ctrl:ConnectedController,scopes:List<ScopeDto>,allowCreate:Boolean){
     val s by ctrl.state.collectAsStateWithLifecycle()
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     val lock=LocalContext.current.getSystemService(KeyguardManager::class.java)
-    fun safe()=lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && !lock.isDeviceLocked && !lock.isKeyguardLocked
+    val view=androidx.compose.ui.platform.LocalView.current
+    fun safe()=view.isShown && view.hasWindowFocus() && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && !lock.isDeviceLocked && !lock.isKeyguardLocked
     DisposableEffect(ctrl,lifecycle){
         val observer=LifecycleEventObserver{_,event->if(event==Lifecycle.Event.ON_PAUSE)ctrl.clear()}
         lifecycle.addObserver(observer)
         onDispose{lifecycle.removeObserver(observer);ctrl.clear()}
     }
-    LaunchedEffect(s.card,s.grant){
-        val end=s.card?.expires_at ?: s.grant?.expires_at?.takeIf{s.grant?.enabled==true} ?: return@LaunchedEffect
+    LaunchedEffect(s.card,s.grant,s.preview){
+        val end=s.card?.expires_at ?: s.preview?.expires_at ?: s.grant?.expires_at?.takeIf{s.grant?.enabled==true} ?: return@LaunchedEffect
         while(System.currentTimeMillis()<end && !lock.isDeviceLocked && !lock.isKeyguardLocked)delay(250)
         ctrl.clear()
     }
@@ -60,9 +61,17 @@ import kotlinx.coroutines.delay
             } else {
                 Text("${a.label} · primary calendar · through ${Instant.ofEpochMilli(a.expires_at)}")
                 val card=s.card
-                if(card==null)CalendarForm(ctrl,s,a,::safe)
+                if(card==null){
+                    if(s.creation==null){
+                        CalendarForm(ctrl,s,a,::safe)
+                        if(allowCreate && a.checked)AdaTextButton({ctrl.creation()},enabled=!s.busy){Text("Create on my calendar")}
+                        else if(allowCreate)Text("Complete a primary calendar read and reopen to check ownership.")
+                    }else CreationPanel(ctrl,s,requireNotNull(s.creation),::safe)
+                }
                 else {
                     Text("${card.label} · ${card.timezone} · observed ${Instant.ofEpochMilli(card.observed_at)}")
+                    if(card.state=="created")Text("Event created and checked.")
+                    if(card.state=="unknown")Text("Result unknown. Check your calendar. Do not retry.")
                     if(card.partial)Text("Incomplete coverage. Request a narrower range.")
                     if(card.state=="denied")Text("Provider request declined.")
                     card.lines.forEach{Text(it)}
@@ -133,4 +142,53 @@ import kotlinx.coroutines.delay
         }
     }){Text(if(recording)"Cancel listening" else label)}
     if(notice.isNotBlank())Text(notice)
+}
+
+@Composable private fun CreationPanel(ctrl:ConnectedController,s:ConnectedState,g:ConnectedGrant,safe:()->Boolean){
+    AdaSectionHeading("Create one event")
+    val v=s.preview
+    if(v!=null){
+        Text("${v.label} · primary calendar")
+        Text("New event · ${v.title}")
+        Text("${v.start_local} to ${v.end_local} · ${v.timezone}")
+        Text(v.effects)
+        Text("Expires ${Instant.ofEpochMilli(v.expires_at)}")
+        AdaButton({ctrl.confirmEvent(v,safe)},enabled=!s.busy){Text("Confirm this event")}
+        if(g.voice && !s.busy){
+            Text("Start a dedicated check and say yes for this preview only. A nearby voice or recording could also be recognized.")
+            key(v.preview_id){ShortLocalInput("Listen for yes",safe){words->
+                val accepted=v.spoken(words,safe(),g.voice,System.currentTimeMillis())!=null
+                if(accepted)ctrl.confirmEvent(v,safe,words)
+                accepted
+            }}
+        }
+        AdaTextButton(ctrl::clear){Text("Cancel preview")}
+    } else {
+        Text(g.warning)
+        fun choose(id:java.util.UUID,on:Boolean,voice:Boolean){
+            if(safe())ctrl.creation(ConnectedChoice(java.util.UUID.randomUUID(),g.epoch,g.sequence,g.revision,
+                on,id,7,voice,System.currentTimeMillis()+30*OBS_DAY))
+        }
+        if(!g.enabled){
+            var spoken by remember{mutableStateOf(false)}
+            AdaToggle(spoken,"Also accept a spoken yes for the current unlocked preview",{spoken=it})
+            val options=s.accounts.filter{it.purpose=="calendar_create"}
+            if(options.isEmpty())Text("Enroll a separate write credential on the laptop first.")
+            options.forEach{account->
+                AdaButton({choose(account.account_id,true,spoken)},enabled=!s.busy){Text("Allow creation for 30 days · ${account.label}")}
+            }
+        }else {
+            var title by remember{mutableStateOf("")}
+            var start by remember{mutableStateOf("")}
+            var zone by remember{mutableStateOf(ZoneId.systemDefault().id)}
+            var duration by remember{mutableStateOf("30")}
+            OutlinedTextField(title,{title=it.take(120)},enabled=!s.busy,label={Text("Event title")})
+            OutlinedTextField(start,{start=it.take(16)},enabled=!s.busy,label={Text("Start · YYYY-MM-DDTHH:MM")})
+            OutlinedTextField(zone,{zone=it.take(80)},enabled=!s.busy,label={Text("IANA time zone")})
+            OutlinedTextField(duration,{duration=it.take(3)},enabled=!s.busy,label={Text("Minutes")})
+            AdaButton({if(safe())ctrl.previewEvent(title,start,zone,duration.toIntOrNull()?:0)},
+                enabled=!s.busy && title.isNotBlank() && (duration.toIntOrNull()?:0) in 1..720){Text("Preview only")}
+            AdaTextButton({choose(requireNotNull(g.account_id),false,false)},enabled=!s.busy){Text("Turn off creation")}
+        }
+    }
 }

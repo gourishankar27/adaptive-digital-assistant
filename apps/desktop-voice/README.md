@@ -25,3 +25,11 @@ Use [startup.ps1](startup.ps1) with `-Mode Plan -Python <local-pythonw-path>` to
 - Synthetic Bella speech reached the verified Zipformer loader, but the recognizer clipped initial words on multiple probes. Wake detections varied. No field accuracy or production approval follows from the synthetic checks.
 
 For a second push-to-talk option, add `--whisper` with the verified tiny.en ONNX directory from [the Phase 37 evaluation](../../docs/LAPTOP-SPEECH.md). This is an optional local recognizer for reviewed input up to 30 seconds. It cannot submit on wake or impersonate the pinned engine. The same three synthetic clips yielded the target word on 3/3 Whisper and 0/3 Zipformer attempts in one paired probe. Replaying Zipformer in 20 ms blocks did not fix onset loss. This is diagnostic evidence only. Talk always leaves a draft for review.
+
+## Private Calendar surface
+
+Select a chat and open Temporary. Use the [separate scoped setup](../../docs/GOOGLE-CALENDAR.md#separate-desktop-enrollment). The view is kept out of the normal transcript and credential recovery record. The initial zone field is UTC. Change it to the intended IANA zone before querying or previewing. If a private outcome is unclear, check the provider before creating any new preview. Hide, close or lock to clear. Voice read and dedicated yes require local speech models and their individual grants. Never use a real account in automated checks.
+
+### Synthetic preview check
+
+The disposable CPU test fed an in-memory local synthesizer through the Windows capture path. Manual Whisper accepted one short affirmative and none of seven alternatives. The streaming decoder accepted neither the affirmative nor any alternative, and five samples were unavailable. This tiny test measures the gate only. It cannot establish consent, speaker identity or a false acceptance rate. Keep voice creation disabled until a disposable test passes with your device, route and microphone. The tap control works independently.
