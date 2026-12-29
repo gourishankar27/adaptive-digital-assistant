@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 44 A · built, phone test pending
+
+Android now has an encrypted voluntary place book, reviewed arrivals and a foreground two-signal mode estimator. Short authenticated hints reach the shared mode display. Manual controls remain authoritative.
+5 Python passes, 5 PostgreSQL skips. 37 JVM checks plus 3 on the final editor. Ruff, contracts and multi-session real HTTP passed. Emulator unavailable, test 24 pending. No verified device-only GPS provider.
+
 ## 2026-12-29 · Phase 43 D · built, phone test pending
 
 Deletion stays off without its own deployment switch, fresh grant and successful move evidence. Only a complete private event is eligible. A single tap, fresh ownership check and If-Match are mandatory.

@@ -80,6 +80,7 @@ val adaJson = Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefa
     val station_projects:Boolean=false,
     val station_github:Boolean=false,
     val calendar_deletion:Boolean=false,
+    val outreach_context:Boolean=false,
     val hands_free_voice:String="disabled",
     val speech_protocol: String = "disabled",
     val history_protocol: String = "disabled",

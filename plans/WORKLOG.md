@@ -5363,3 +5363,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Absent access route reproduced first. Three deletion tests passed, three skipped. JVM review test passed. Phase Python 1030 passes, 787 skips. After that snapshot a separate regression reproduced event identifiers in httpx INFO logging. Applied the existing per-thread provider log filter, checked Ruff and reran the failing test successfully. Both Android profiles 414 passes plus lint and APK builds. Web 73 passed with typecheck, build, lint and contract check.
 - Disposable providers only. PostgreSQL validation unavailable, so browser blocked. No actual deletion, phone or emulator checks. See phone test 23.
 - Next checkpoint — 44 A.
+
+### 2026-12-29 — Phase 44 A — Keep named places local and expire automatic mode signals
+
+- Android now has an encrypted voluntary place book, reviewed arrivals and a foreground two-signal mode estimator. Short authenticated hints reach the shared mode display. Manual controls remain authoritative.
+- Added optional outreach_context and context route with replay and expiry checks on 0024. Encrypted Android v23 only for a place book. Locations and network identifiers stay off the server.
+- Absent capability reproduced. Four Python passes and four skips plus a two-session HTTP conflict, logout and replay pass with one skip. JVM 37 passed covering storage and signals. Final dock and edit recheck 3 passed. Ruff and web contracts clean.
+- Location processing cannot be verified as device-only. No live GPS, map service or background sampling. Synthetic drift and overlap only. Manual arrival plus verified Wi-Fi or desk mode is the usable alternative. Keep deployment off pending phone review.
+- Next checkpoint — 44 B.

@@ -42,6 +42,7 @@ class CapabilitiesOutput(BaseModel):
     station_projects: bool = False
     station_github: bool = False
     calendar_deletion: bool = False
+    outreach_context: bool = False
     hands_free_voice: str = "disabled"
     speech_protocol: str = "disabled"
     history_protocol: str = "disabled"

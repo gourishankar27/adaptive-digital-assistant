@@ -27,7 +27,7 @@ data class ModePanel(
     override fun toString()="ModePanel(redacted)"
 }
 
-class ModeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
+class ModeController(api:AdaApi,tasks:CoroutineScope,val store:SessionStore,expired:()->Unit):
     PrivateScreen<ModePanel>(api,tasks,expired,{ModePanel()}) {
     override fun busy(value:Boolean){s=s.copy(busy=value)}
     override fun failed(){s=s.copy(conflict=true,until=0)}
@@ -35,6 +35,17 @@ class ModeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
         val before=s
         super.clear()
         s=before.copy(inbox=null,until=0,busy=false,conflict=before.conflict || before.pending!=null)
+    }
+    fun signal(m:ModeChoice,v:PlaceDecision?):Boolean{
+        if(s.busy || s.conflict || s.mode!=m || s.pending!=null)return false
+        val hint=ContextHint(UUID.randomUUID(),m.epoch,m.revision,System.currentTimeMillis(),
+            v?.mode?:"clear",v?.count?:0,v?.dwell?:0,v?.interrupted?:false)
+        request{c,n->
+            val r=read(n,api.contextHint(c,m.scope_id,hint))
+            require(r.valid(m.scope_id,m) && r.revision==m.revision)
+            s=s.copy(mode=r,until=0)
+        }
+        return true
     }
     fun opportunity(m:ModeChoice,safe:()->Boolean,play:()->Unit){
         if(s.mode?.revision!=m.revision || s.mode?.scope_id!=m.scope_id || s.conflict || s.pending!=null || !safe())return
@@ -87,7 +98,7 @@ private fun minutes(s:String)=runCatching {
 }.getOrNull()
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable fun ModeBar(controller:ModeController,area:UUID?,owner:AccountSummary,notifications:Boolean,idle:Boolean) {
+@Composable fun ModeBar(controller:ModeController,area:UUID?,owner:AccountSummary,notifications:Boolean,contextEnabled:Boolean,idle:Boolean) {
     val panel by controller.state.collectAsStateWithLifecycle()
     val life=LocalLifecycleOwner.current.lifecycle
     val m=panel.mode
@@ -95,7 +106,10 @@ private fun minutes(s:String)=runCatching {
     var tick by remember{mutableLongStateOf(0)}
     var privateUntil by remember(area,m?.revision){ mutableLongStateOf(0L) }
     val declared=tick<privateUntil && !panel.conflict && panel.pending==null
-    Opener(controller,m,declared,idle && !dialog)
+    val places=rememberPlaces(controller,owner,m,contextEnabled)
+    val allowHere=places?.meeting!=true && (places?.active==null || places.evidence?.mode=="home") &&
+        (m?.selected!="auto" || places?.evidence?.mode=="home")
+    Opener(controller,m,declared && allowHere,idle && !dialog)
     ForegroundNotices(m,notifications && !panel.conflict && panel.pending==null)
     LaunchedEffect(life,area) {
         if(area!=null)life.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -131,6 +145,7 @@ private fun minutes(s:String)=runCatching {
                             Text(choice.replaceFirstChar{it.uppercase()}+if(m.selected==choice)" ✓" else "")
                         }
                     }}
+                    if(places!=null)PlaceControls(places)
                     m.cause?.let {Text("Paused · "+it)}
                     Text("Home needs a private space and safe route. Windows stays quiet. Owner requests work in every mode.")
                     AdaTextButton({change(m.change(enabled=true,paused=m.enabled && !m.paused))},enabled=ready){

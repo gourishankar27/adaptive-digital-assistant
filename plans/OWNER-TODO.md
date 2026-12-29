@@ -318,6 +318,18 @@ Expected — exactly one event disappears on the confirmed attempt, with no noti
 
 Result and build ____________________
 
+### 24. Phase 44 A · places and Auto
+
+Build to install — validation Android debug APK and matching Windows client with [manual places](../docs/OUTREACH.md#manual-places-and-auto) enabled. Keep actual GPS disabled.
+
+1. Use a made-up place label. Check that phone location permission is absent. Enter manually with history off. Select Auto without Wi-Fi and compare the mode shown on both clients.
+2. Confirm a test Wi-Fi connection or supported desk dock separately. Wait a minute. Disconnect it and toggle Meeting. Test a manual Public choice, rotation, background, lock and reboot. Do not use actual addresses.
+3. Enable local history, save one arrival and leave. Remove the place. Restart and check that the label and history are gone. Compare mode changes with your intended labels and record counts only.
+
+Expected — no confident switch with a single clue, no automatic speech in public or uncertainty, manual mode persists. Background clears active cues. No location data is uploaded. Live boundary and battery comparisons remain unavailable pending provider isolation.
+
+Result and build ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.
@@ -328,6 +340,8 @@ These switches remain off. Permission to test with fixtures does not enable them
 - Phase 45 — allow correctable voice mood estimates. These are non-medical guesses.
 
 ## Setup only I can do
+
+- Phase 44 A — keep acquisition off. Verify device-only provider behavior separately before considering any live boundary trial. With consent for that later trial, compare repeated real crossings, overlaps, drift and matched battery runs against manual mode using counts only.
 
 - Phase 43 D — leave deletion off until the separate disposable read, creation and move checks pass. Validate only on an event created for test 23.
 

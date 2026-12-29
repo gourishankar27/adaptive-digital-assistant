@@ -40,3 +40,27 @@ Classify only coarse sound types in transient frames using a measured small clas
 ## Tests and exit
 
 On a physical phone log only test counts for real boundary crossings and matched power trials. Test Wi-Fi left off, a nearby second place, drift, an active meeting at home, an unlocked public phone, permission removal, reboot and manual override synchronization. Compare false automatic changes with manual labels before enabling Auto. Require zero spontaneous speech outside verified private settings, no leaked location, a working focus release and truthful music outcomes. Each unavailable sensor or player falls back independently.
+
+## Phase 44 implementation contract
+
+Extend ada-outreach-v1. Use the authenticated /v1/scopes/{scope_id}/outreach surface. An absent deployment capability or expired evidence can only reduce delivery. Honor the owner session, epoch and mode revision on each call. Keep 0024 and existing mode_control, mode_receipt and outreach_item kinds. No route may accept coordinates, labels, network identifiers, playlist names or messages from the place editor. Keep cross-device reasons generic. Apply 401 invalid_token, 404 scope_not_found, 409 outreach_disabled, outreach_conflict or outreach_changed, 410 history_erased, 422 validation or outreach_invalid and 503 history_unavailable. Keep account-bound device records under Android encryption. No ambient audio or other background study.
+
+### A · local place choice and temporary Auto
+
+Extend the encrypted session snapshot to v23 only when a place book exists. Up to 20 owner-defined labels, category, optional boundary and radius, opt-in and optional short reviewed transition history. Manual entry and exit work without a location permission. Keep actual location acquisition off. Provider processing is unverified, so test invented fixes with an accuracy margin, overlap and dwell. No continuous updates or uploaded position. Never issue a Home vote from test coordinates. Delete a boundary and remove related state together. Granting manual places does not grant real GPS or automatic history. Keep automatic collection disabled.
+
+Advertise outreach_context only with ADA_OUTREACH_ENABLED and ADA_OUTREACH_CONTEXT. POST /context carries operation_id, expected_epoch, expected_revision, observed_at, mode (home, work, public or clear), evidence_count, sustained_ms and interrupted. A signed-in phone sends only the derived decision while foreground. Session-only owner signals expire within 30 seconds, clear on revision changes and are never backed up. Require two independent signal families for at least 60 seconds, no unsafe context and no conflicting session. Network absence is neutral. Prevent replay from refreshing the lease. Manual mode stays authoritative. Never infer privacy. Require the existing private declaration, safe audio route and lease independently. Check stale availability, revocation and session races in test_context.py, PlaceTest and encrypted store fixtures.
+
+### B · arrival assistance
+
+Phase 41 topic place with a fresh random arrival_id, no location identity. Keep the actual prompt inside the Android place book. Apply the outreach switch, local presence, active arrival, deduplication, expiry, holds and quiet-hour checks before presentation. No external read, playback or purchase. A sensitive site has no prompt unless the owner configured neutral help. Ship inside the private inbox only. Test PlaceTest and test_context.py. Expand exact fields before B if another input is needed.
+
+### C · time-bounded focus and local suggestions
+
+POST /focus accepts operation_id, expected_epoch, expected_revision and minutes 0–180. Return Panel with focus_until. Store only the owner-scoped expiry in mode_control. Recheck on claim and final delivery, new sessions and restart. Zero ends early. Show the waiting queue and current unexpired count on release. No urgent bypass by default. Desktop optional coarse app classification uses only local executable category and elapsed time. No keystrokes or titles, system silence or Android policy access. Keep the owner in control. Test test_focus.py including expiry and mid-claim activation.
+
+Use the Phase 39 local test player only. Suggestions take a direct mood or activity, an optional favorite and eligible local observations. Return one allowed fixture, explanation, alternate and rejection. Play-from-search carries the exact known title to the in-app player only. Distinguish rejected, requested and observed playback. No third-party network, media scan, commercial provider history, account or playlist changes. Validate MusicChoiceTest and local playback checks.
+
+### D · excluded
+
+The run instructions exclude the study. No implementation or permission. Verify manifest and source boundary and record the exclusion.

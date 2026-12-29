@@ -42,6 +42,21 @@ class Change(Preferences, Expected):
     operation_id: UUID
 
 
+class ContextHint(Expected):
+    operation_id: UUID
+    observed_at: int = Field(strict=True, ge=0, json_schema_extra={"format": "int64"})
+    mode: Literal["home", "work", "public", "clear"]
+    evidence_count: int = Field(strict=True, ge=0, le=4)
+    sustained_ms: int = Field(strict=True, ge=0, le=600000)
+    interrupted: StrictBool
+
+    @property
+    def resolved(self):
+        if self.interrupted or self.evidence_count < 2 or self.sustained_ms < 60000:
+            return "public"
+        return self.mode
+
+
 class Presence(Expected):
     foreground: StrictBool
     unlocked: StrictBool
@@ -118,6 +133,8 @@ class Modes(PrivateSources):
         super().__init__(scheduler, settings)
         self.lock = RLock()
         self.live = {}
+        self.contexts = {}
+        self.recent_hints = {}
 
     @contextmanager
     def authority(self, owner, scope, p):
@@ -127,6 +144,8 @@ class Modes(PrivateSources):
             owned_scope(db, owner, scope, lock=True)
             if not self.settings.outreach_enabled:
                 self.live.clear()
+                self.contexts.clear()
+                self.recent_hints.clear()
                 raise ServiceError(409, "outreach_disabled")
             k = str(uuid5(UUID(owner), f"ada:mode:{u.data_epoch}"))
             row = db.get(HistoryRecord, (owner, k))
@@ -140,11 +159,43 @@ class Modes(PrivateSources):
                     cfg.update(
                         enabled=False, paused=True, speech=False, notices=False, cause="restore"
                     )
+            self.prune(db, u, row.revision if row else 0)
             yield db, u, k, row, cfg
+
+    def prune(self, db, user, revision):
+        now = self.clock()
+        self.recent_hints = {k: v for k, v in self.recent_hints.items() if v > now}
+        for key, (hint, principal, scope) in list(self.contexts.items()):
+            if (
+                not self.settings.outreach_context
+                or not hint.observed_at - 5000 <= now < hint.observed_at + 30000
+                or key[0] == user.id
+                and (key[1] != user.data_epoch or hint.expected_revision != revision)
+            ):
+                self.contexts.pop(key)
+            elif key[0] == user.id:
+                try:
+                    self.scheduler._owner(db, user.id, principal)
+                except ServiceError as e:
+                    if e.status != 401:
+                        raise
+                    self.contexts.pop(key)
+
+    def active(self, owner, now):
+        return [
+            hint
+            for k, (hint, _, _) in self.contexts.items()
+            if k[0] == owner
+            and hint.mode != "clear"
+            and hint.observed_at - 5000 <= now < hint.observed_at + 30000
+        ]
 
     def effective(self, owner, cfg, now):
         choice = cfg["selected"]
         if choice == "auto":
+            votes = {hint.resolved for hint in self.active(owner, now)}
+            if len(votes) == 1 and "public" not in votes:
+                return votes.pop(), "phone signals agree"
             return "public", "uncertain"
         return choice, "manual"
 
@@ -156,6 +207,12 @@ class Modes(PrivateSources):
         lease = self.live.get(ident)
         allowed = bool(
             effective == "home"
+            and all(v.resolved == "home" for v in self.active(user.id, now))
+            and (
+                cfg["selected"] != "auto"
+                or ident in self.contexts
+                and self.contexts[ident][0].resolved == "home"
+            )
             and cfg["enabled"]
             and cfg["speech"]
             and not cfg["paused"]
@@ -222,6 +279,34 @@ class Modes(PrivateSources):
                     )
                     revision += 1
                     self.live = {k: v for k, v in self.live.items() if k[0] != owner}
+                    self.contexts = {k: v for k, v in self.contexts.items() if k[0] != owner}
+            elif isinstance(body, ContextHint):
+                if not self.settings.outreach_context:
+                    raise ServiceError(409, "outreach_disabled")
+                compare(user, revision, body)
+                now = self.clock()
+                ident = owner, user.data_epoch, actor(p)
+                if not -5000 <= now - body.observed_at <= 10000:
+                    conflict()
+                prev = self.contexts.get(ident)
+                if prev:
+                    old, _, area = prev
+                    if old.operation_id == body.operation_id:
+                        if old != body or area != scope:
+                            conflict()
+                        return self.panel(user, scope, p, revision, cfg)
+                    if old.observed_at >= body.observed_at:
+                        conflict()
+                if (
+                    (len(self.contexts) >= 128 and not prev)
+                    or (owner, body.operation_id) in self.recent_hints
+                    or len(self.recent_hints) >= 4096
+                ):
+                    conflict()
+                self.recent_hints[owner, body.operation_id] = now + 60000
+                self.contexts[ident] = (body, p, scope)
+                if body.resolved != "home":
+                    self.live.pop(ident, None)
             elif isinstance(body, Presence):
                 compare(user, revision, body)
                 self.live[owner, user.data_epoch, actor(p)] = self.clock(), body
@@ -242,6 +327,12 @@ def mode_router(service, current_user, errors):
     @r.put("/mode", response_model=Panel)
     def change_mode(
         scope_id: UUID, request: Request, body: Change, owner: str = Depends(current_user)
+    ):
+        return service.mode(owner, str(scope_id), request.scope["ada.principal"], body)
+
+    @r.post("/context", response_model=Panel)
+    def suggest_mode(
+        scope_id: UUID, request: Request, body: ContextHint, owner: str = Depends(current_user)
     ):
         return service.mode(owner, str(scope_id), request.scope["ada.principal"], body)
 

@@ -48,7 +48,7 @@ class ChatViewModel(
     val observations = ObservationController(api, viewModelScope) { expire() }
     val bedtime = BedtimeController(api, viewModelScope) { expire() }
     val connected = ConnectedController(api, viewModelScope) { expire() }
-    val modes = ModeController(api, viewModelScope) { expire() }
+    val modes = ModeController(api, viewModelScope,store) { expire() }
     val station = StationController(api, viewModelScope) { expire() }
     val journal = JournalController(api, viewModelScope) { expire() }
     val work = WorkController(api, store, viewModelScope) { expire() }
