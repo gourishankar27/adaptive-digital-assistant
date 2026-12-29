@@ -2,7 +2,7 @@
 
 import time
 import tkinter as tk
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from tkinter import ttk
 
 
@@ -48,6 +48,28 @@ class Review:
         self.name = ttk.Entry(line, exportselection=False)
         self.name.pack(side="left")
         ttk.Button(line, text="Find name or alias", command=self.lookup).pack(side="left")
+        today = datetime.now(timezone.utc).date()
+        self.params = {}
+        for pairs in [
+            [
+                ("start", (today - timedelta(days=6)).isoformat()),
+                ("end", today.isoformat()),
+                ("timezone", "UTC"),
+            ],
+            [("sources", "notes"), ("query", ""), ("rating", "")],
+        ]:
+            line = ttk.Frame(box)
+            line.pack()
+            for key, value in pairs:
+                ttk.Label(line, text=key).pack(side="left")
+                field = ttk.Entry(line, width=20, exportselection=False)
+                field.insert(0, value)
+                field.pack(side="left")
+                self.params[key] = field
+        ttk.Label(box, text="Comma-separated sources · optional exact feeling rating 1–5").pack()
+        nav = ttk.Frame(box)
+        nav.pack()
+        ttk.Button(nav, text="Find days", command=self.search).pack(side="left")
         self.area = tk.Text(
             box, width=78, height=19, wrap="word", exportselection=False, state="disabled"
         )
@@ -75,6 +97,59 @@ class Review:
         self.area.configure(state="disabled")
         for child in self.actions.winfo_children():
             child.destroy()
+
+    def period(self):
+        p = {k: v.get().strip() for k, v in self.params.items()}
+        return dict(
+            start=p["start"],
+            end=p["end"],
+            timezone=p["timezone"],
+            sources=[name.strip() for name in p["sources"].split(",") if name.strip()],
+        )
+
+    def search(self, request=None):
+        if not self.active() or self.window.busy:
+            return
+        if request is None:
+            val = self.params["rating"].get().strip()
+            if val not in ("", "1", "2", "3", "4", "5"):
+                self.display("Use a rating from 1 to 5.")
+                return
+            request = dict(
+                **self.period(),
+                query=self.params["query"].get().strip(),
+                rating=int(val) if val else None,
+            )
+        self.display("Checking current sources…")
+
+        def render(page):
+            if not self.active():
+                return
+            lines = [
+                page.get("clarifier") or "Dates in common are not evidence of a cause.",
+                "Unavailable · " + ", ".join(page["excluded"]),
+                "Conflicting ratings · " + ", ".join(page["conflicts"]),
+            ]
+            for k, v in page["coverage"].items():
+                lines.append(
+                    f"{k} · {v['records']} records on {v['days']} days, {v['missing']} days missing"
+                )
+            for x in page["items"]:
+                lines.append(f"{x['day']} · {x['source']} · {x['evidence']} · {x['label']}")
+                lines.append(x["text"] + ("…" if x["fragment"] else ""))
+                if x["rating"]:
+                    lines.append(f"Owner rating · {x['rating']}/5")
+                lines.append(
+                    f"{x['record_id']} · revision {x['revision']} · UTC milliseconds {x['at']}"
+                )
+            self.display("\n".join(lines))
+            if page.get("next_offset"):
+                nxt = request | dict(expected_snapshot=page["snapshot"], offset=page["next_offset"])
+                ttk.Button(
+                    self.actions, text="More evidence", command=lambda: self.search(nxt)
+                ).pack()
+
+        self.window.run(lambda: self.window.client.life("search", request), render)
 
     def lookup(self):
         q = self.name.get().strip()

@@ -5475,3 +5475,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Both first meeting cases failed before the implementation. Focused SQLite, clips, erasure, one Android case and real TCP Windows selection using a second signed-in writer passed. Also rechecked after including the life grant on typed note writes.
 - Requires private history, private reviews and relevant source permissions. Delete unlinked names and unrelated recordings separately. No physical sign-off.
 - Next checkpoint — 48 B.
+
+### 2026-12-29 — Phase 48 B — Compare local days using current scoped evidence and direct ratings
+
+- Opt-in life search uses an explicit source set, inclusive IANA dates, literal search and optional owner feeling rating. Day cards retain origin information, stable identifiers, coverage, missing days and conflicting ratings. Changes invalidate later pages.
+- No model or semantic index. Added optional feeling on personal reports and life/search. Preserved old receipt bindings. Selected Work and scheduling use current direct rows. No imported messages, inferred mood or Google data.
+- Two new cases failed first. Focused SQLite checks cover conflicting and missing reports, leap date, spring transition, exclusion and revocation. JVM binding checked. Two independent authenticated loopback sessions shared a comparison across people and reviewed notes.
+- Bounded scan and excerpt lengths are explicit in docs/LIFE.md. An end day groups a sleep interval without inferring wake time. Sensor and test-player records remain optional.
+- Next checkpoint — 48 C.

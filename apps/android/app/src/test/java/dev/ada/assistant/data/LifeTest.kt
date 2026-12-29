@@ -5,6 +5,16 @@ import org.junit.Test
 import org.junit.Assert.*
 
 class LifeTest {
+    @Test fun pageBoundToSourcesAndSnapshot(){
+        val q=LifeQuery("2024-01-01","2024-01-01","UTC",listOf("notes"))
+        val fact=LifeFact("notes",UUID.randomUUID(),1,1,q.start,"owner","Hidden","sample")
+        val page=LifePage(listOf(fact),listOf(q.start),emptyList(),emptyList(),mapOf("notes" to Coverage(1,1,0)),"e".repeat(64))
+        assertTrue(page.matches(q))
+        assertFalse(page.matches(q.copy(expected_snapshot="f".repeat(64))))
+        assertFalse(page.matches(q.copy(sources=listOf("energy"))))
+        assertFalse(page.toString().contains("sample"))
+    }
+
     @Test fun cardMustMatchSelection(){
         val id=UUID.randomUUID()
         val q=MeetingRequest("Test",id)

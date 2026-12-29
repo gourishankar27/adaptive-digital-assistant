@@ -3975,6 +3975,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/scopes/{scope_id}/life/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Life Search */
+        post: operations["life_search_v1_scopes__scope_id__life_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/scopes/{scope_id}/wake-lease": {
         parameters: {
             query?: never;
@@ -6834,6 +6851,15 @@ export interface components {
             /** Alarm */
             alarm?: bigint | null;
         };
+        /** Coverage */
+        Coverage: {
+            /** Records */
+            records: number;
+            /** Days */
+            days: number;
+            /** Missing */
+            missing: number;
+        };
         /** CredentialInput */
         CredentialInput: {
             /**
@@ -8536,6 +8562,54 @@ export interface components {
              */
             created_at: bigint;
         };
+        /** Fact */
+        Fact: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "notes" | "objects" | "people" | "projects" | "journal_index" | "energy" | "listening" | "steps" | "heart" | "sleep" | "work" | "schedules";
+            /**
+             * Record Id
+             * Format: uuid
+             */
+            record_id: string;
+            /** Revision */
+            revision: number;
+            /** At */
+            at: number;
+            /** Day */
+            day: string;
+            /** Original Offset */
+            original_offset?: number | null;
+            /** Original Zone */
+            original_zone?: string | null;
+            /**
+             * Evidence
+             * @enum {string}
+             */
+            evidence: "owner" | "reviewed" | "recorded" | "schedule" | "status";
+            /** Label */
+            label: string;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /**
+             * Fragment
+             * @default false
+             */
+            fragment: boolean;
+            /** Rating */
+            rating?: number | null;
+            /** Minutes */
+            minutes?: number | null;
+            /** Started */
+            started?: number | null;
+            /** Value */
+            value?: number | null;
+        };
         /** Feedback */
         Feedback: {
             /**
@@ -9095,6 +9169,57 @@ export interface components {
             proposals: components["schemas"]["InteractionProposalOutput"][];
             /** Learned */
             learned: components["schemas"]["LearnedPreferenceOutput"][];
+        };
+        /** LifePage */
+        LifePage: {
+            /** Items */
+            items: components["schemas"]["Fact"][];
+            /** Matched */
+            matched: string[];
+            /** Conflicts */
+            conflicts: string[];
+            /** Excluded */
+            excluded: ("notes" | "objects" | "people" | "projects" | "journal_index" | "energy" | "listening" | "steps" | "heart" | "sleep" | "work" | "schedules")[];
+            /** Coverage */
+            coverage: {
+                [key: string]: components["schemas"]["Coverage"];
+            };
+            /** Snapshot */
+            snapshot: string;
+            /** Next Offset */
+            next_offset?: number | null;
+            /** Clarifier */
+            clarifier?: string | null;
+        };
+        /** LifeQuery */
+        LifeQuery: {
+            /** Start */
+            start: string;
+            /** End */
+            end: string;
+            /** Timezone */
+            timezone: string;
+            /** Sources */
+            sources: ("notes" | "objects" | "people" | "projects" | "journal_index" | "energy" | "listening" | "steps" | "heart" | "sleep" | "work" | "schedules")[];
+            /**
+             * Query
+             * @default
+             */
+            query: string;
+            /**
+             * Similar
+             * @default false
+             */
+            similar: boolean;
+            /** Rating */
+            rating?: number | null;
+            /**
+             * Offset
+             * @default 0
+             */
+            offset: number;
+            /** Expected Snapshot */
+            expected_snapshot?: string | null;
         };
         /** LinkInput */
         LinkInput: {
@@ -11319,6 +11444,8 @@ export interface components {
             expected_sequence: number;
             /** Expected Revision */
             expected_revision: number;
+            /** Feeling */
+            feeling?: number | null;
             /** Meeting Event */
             meeting_event?: ("conversation" | "open" | "resolved") | null;
             /** Object Event */
@@ -13967,6 +14094,8 @@ export interface components {
         };
         /** Observation */
         ada__private_history__Observation: {
+            /** Feeling */
+            feeling?: number | null;
             /** Meeting Event */
             meeting_event?: ("conversation" | "open" | "resolved") | null;
             /** Object Event */
@@ -44285,6 +44414,122 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeetingCard"];
+                };
+            };
+            /** @description Sanitized error code */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized validation issues or error code; input is omitted */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+        };
+    };
+    life_search_v1_scopes__scope_id__life_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LifeQuery"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifePage"];
                 };
             };
             /** @description Sanitized error code */

@@ -462,6 +462,18 @@ Expected — separate identities, owner wording only, no private speech or unsol
 
 Result and build ____________________
 
+### 36. Phase 48 B · dated comparisons
+
+Build to install — validation Android debug APK plus Windows Review with [Look back](../docs/LIFE.md#look-back) enabled in the test scope.
+
+1. Record two ratings and a late note on opposite sides of local midnight. Choose the same timezone on both devices. Compare matching ratings and try conflicting ratings.
+2. Inspect the dates and source revisions with reviewed sleep or local player data. Disable a source on another device before paging.
+3. Test a time-zone change and a device lock. Repeat with one original journal summary changed or erased.
+
+Expected — only currently permitted evidence after refresh, no assumed mood from energy or sleep, visible missing data and stale page rejection.
+
+Result and build ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.

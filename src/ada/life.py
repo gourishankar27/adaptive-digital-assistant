@@ -112,4 +112,10 @@ def life_router(service, current_user, errors):
     def meeting(body: Meeting, call: run):
         return call(service.meeting, body)
 
+    from ada.life_search import LifePage, LifeQuery, search
+
+    @router.post("/search", response_model=LifePage)
+    def life_search(body: LifeQuery, call: run):
+        return call(search, service, body)
+
     return router

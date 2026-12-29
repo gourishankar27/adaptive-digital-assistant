@@ -236,6 +236,8 @@ interface AdaApi {
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun meeting(c:ConnectionCredential,id:UUID, b:MeetingRequest):ApiResult<MeetingCard> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun lifeSearch(c:ConnectionCredential,id:UUID, b:LifeQuery):ApiResult<LifePage> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =
@@ -534,6 +536,8 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         call(c,"scopes/$id/life/access",b?.let { adaJson.encodeToString(it) },put=b!=null)
     override suspend fun meeting(c:ConnectionCredential,id:UUID, b:MeetingRequest):ApiResult<MeetingCard> =
         call(c,"scopes/$id/life/meeting",adaJson.encodeToString(b))
+    override suspend fun lifeSearch(c:ConnectionCredential,id:UUID, b:LifeQuery):ApiResult<LifePage> =
+        call(c,"scopes/$id/life/search",adaJson.encodeToString(b))
     override suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         call(c, "scopes/$id/journal/access",body?.let { adaJson.encodeToString(it) },put=body!=null)
     override suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =

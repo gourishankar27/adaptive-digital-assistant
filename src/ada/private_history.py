@@ -38,6 +38,7 @@ MeetingEvent = Literal["conversation", "open", "resolved"]
 
 
 class ReviewedNote(SourceWrite):
+    feeling: int | None = Field(None, strict=True, ge=1, le=5)
     meeting_event: MeetingEvent | None = None
     object_event: ObjectEvent | None = None
     crop_rgb: Sample | None = None
@@ -56,6 +57,10 @@ class ReviewedNote(SourceWrite):
     @model_validator(mode="after")
     def explicit(self):
         validate_text(self.text)
+        if self.feeling is not None and (
+            self.source != "notes" or self.meeting_event or self.subject_ids or self.parent_ids
+        ):
+            raise ValueError("A feeling rating belongs to a separate owner report")
         if self.meeting_event and (
             self.source != "notes"
             or len(self.subject_ids) != 1
@@ -113,6 +118,7 @@ class ReviewedNote(SourceWrite):
 
 
 class Observation(WorkInput):
+    feeling: int | None = None
     meeting_event: MeetingEvent | None = None
     object_event: ObjectEvent | None = None
     has_crop: bool = False
@@ -247,14 +253,14 @@ class PrivateHistory(PrivateSources):
                     raise ServiceError(409, "history_operation_reused")
             if body.observed_at > self.clock():
                 raise ServiceError(422, "history_future_observation")
-            if body.meeting_event and (
+            if (body.meeting_event or body.feeling is not None) and (
                 not self.settings.life_enabled or not self.grant(db, user, scope, "life")[2].enabled
             ):
                 raise ServiceError(409, "source_disabled")
             if body.crop_rgb:
                 self.crop_access(principal)
             payload = body.model_dump(mode="json")
-            for k in ("meeting_event", "object_event", "crop_rgb", "crop_consent"):
+            for k in ("feeling", "meeting_event", "object_event", "crop_rgb", "crop_consent"):
                 if payload[k] is None:
                     del payload[k]
             digest = fingerprint([owner, scope, payload])

@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 48 B · built, phone test pending
+
+Opt-in life search uses an explicit source set, inclusive IANA dates, literal search and optional owner feeling rating. Day cards retain origin information, stable identifiers, coverage, missing days and conflicting ratings. Changes invalidate later pages.
+4 Python passes, 4 gated skips. Two JVM tests, Ruff, contracts and Windows loopback comparison passed. Test 36, emulator and PostgreSQL.
+
 ## 2026-12-29 · Phase 48 A · built, phone test pending
 
 Optional foreground selection by alias or name on both clients. The profile includes one confirmed conversation and outstanding commitments. Review before saving a linked conversation, opening a commitment or resolving one.
