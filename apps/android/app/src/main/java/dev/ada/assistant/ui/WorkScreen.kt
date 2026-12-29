@@ -36,6 +36,7 @@ import java.util.UUID
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             AdaFeatureHeader("Projects & next actions", "Your explicit goals and tasks.", AdaIcon.Tasks)
+            AdaHint("Due dates never imply completion or a scheduled reminder. Briefs show current work; saved chat answers remain unchanged.")
             s.notice?.let { AdaNotice(it,Modifier.testTag("work-notice")) }
             if (s.busy) AdaLoading("Checking work")
             AdaSettingsGroup("Choose a personal or project scope", "work-scopes") {

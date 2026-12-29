@@ -5115,3 +5115,21 @@ reading order/table semantics, TalkBack, older API/device coverage and real-mode
 answer usefulness. No OCR, archives/Office/URL/directory import, normal app upgrade,
 live migration, later-phase implementation or deployment.19A activation/exit remains
 open after both failed quality trials; PDF completion does not change that gate.
+
+### 2026-12-29 — Android redesign and Explore — feature/android-redesign, from 66f99c8
+
+- **Behavior.** Every Android screen uses one shared violet design. A new Explore tab
+  lists 30 features in five groups and shows which ones the connected server offers.
+  Back returns to Explore. Server routes, permissions, confirmations and defaults did
+  not change, and no switched-off feature was switched on. A saved recap that the
+  server refuses because its records changed is now called out of date, with buttons
+  to draft a new one. See [the design notes](../docs/ANDROID-UI-REDESIGN.md#violet-redesign-and-explore--2026-12-29).
+- **Checks run.** 447 Android unit tests passed, none failed or skipped. The same suite
+  had 439 before this work. Android lint found 0 errors and 62 warnings, four of them
+  parameter-order style notes in the new components. The debug app and the emulator tests build.
+  Every label and tag that the existing emulator tests use is still in the source.
+- **Not run.** Backend and web suites, because this branch changes neither. The earlier
+  emulator suites that need a synthetic server. TalkBack, large text and a real phone.
+- **Open.** Two Android branches changed the same files on the same night. "Hello Ada"
+  work is on `feature/hello-ada-wake`, which also edits `VoicePanel.kt`,
+  `ChatViewModel.kt` and `MainActivity.kt`. Merge and retest them together.

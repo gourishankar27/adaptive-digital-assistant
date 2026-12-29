@@ -5579,3 +5579,9 @@ The new provider, image protocol and launcher tests first failed before implemen
 Verified ASU native Mistral 5 Nano support and compared the previous Qwen route with three Mistral prompt variants. Kept the original short prompt and selected high reasoning with a separate image budget. The alternatives timed out on at least one case. The final saved-profile run missed six exact answers. The checker still exits with a failure for misses. Added six live authenticated image cases and kept the Qwen override available.
 
 Versioned the ASU extraction instructions for immediate and queued work. Kept the schema, evidence checks, review requirements and old replay intact. Scored each tuple once before simulated edits. The original and additional synthetic sets passed with verified spans. See [the complete comparison](VALIDATION-FOLLOWUP.md#vision-and-memory-quality) for prompt trials, limitations and the 309 passing cases, 21 alternate-backend skips and Ruff checks. No deployment or personal device use.
+
+### 2026-12-29 — Android redesign and Explore
+
+Added a shared component kit, 28 icons, new colors and an Explore tab, then moved every feature screen onto them. Compared each screen before and after for controller calls, test tags and wording. That comparison found one lost note on the Projects screen, which was put back. Wrote eight unit tests: Explore coverage, switched-off features, white text on every gradient, Back to Explore, and outdated recaps. Wrote an emulator gallery that opens each feature with invented data in a separate validation app.
+
+Builds shared the laptop with other work. One lint run stopped itself when free memory fell to 1.4 GB, and the repeat passed. No normal app install, server, database or phone was touched.

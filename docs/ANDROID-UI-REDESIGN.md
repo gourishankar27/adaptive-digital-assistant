@@ -257,8 +257,9 @@ physical tablet/foldable resize and performance/battery gates remain open.
 ## Violet redesign and Explore — 2026-12-29
 
 This follow-up covers the whole app. It keeps the violet identity and changes
-presentation and navigation only. Server routes, permissions, confirmations,
-consent text and defaults are unchanged. Nothing that was off is switched on.
+presentation and navigation only. Server routes, permissions, confirmations and
+defaults are unchanged. Safety notes are kept, some in shorter sentences. Nothing
+that was off is switched on.
 
 ### What changed
 
