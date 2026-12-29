@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 48 C · built, phone test pending
+
+Weekly, calendar-month and annual drafts derive from scoped records, show gaps and dated source links, and support exclusions, fresh verification, removal and separate reviewed export. Reopening a changed selection fails closed.
+Two weekly passes then four recap passes, four gated skips on the second run. Three JVM tests, APK, lint, contracts, Ruff and real HTTP passed. Test 37, emulator and cross-host restore. File ACL covered by fixture only.
+
 ## 2026-12-29 · Phase 48 B · built, phone test pending
 
 Opt-in life search uses an explicit source set, inclusive IANA dates, literal search and optional owner feeling rating. Day cards retain origin information, stable identifiers, coverage, missing days and conflicting ratings. Changes invalidate later pages.

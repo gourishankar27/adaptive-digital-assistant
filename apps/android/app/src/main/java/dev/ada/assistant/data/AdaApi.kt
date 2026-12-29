@@ -238,6 +238,18 @@ interface AdaApi {
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun lifeSearch(c:ConnectionCredential,id:UUID, b:LifeQuery):ApiResult<LifePage> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun recap(c:ConnectionCredential,id:UUID, b:RecapSelection):ApiResult<Recap> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun saveRecap(c:ConnectionCredential,id:UUID, b:RecapSave):ApiResult<Recap> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun reportList(c:ConnectionCredential,id:UUID):ApiResult<RecapKeys> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun reportOpen(c:ConnectionCredential,id:UUID, record:UUID):ApiResult<Recap> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun previewReport(c:ConnectionCredential,id:UUID, b:RecapExport):ApiResult<ExportReview> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun exportReport(c:ConnectionCredential,id:UUID, b:ExportTap):ApiResult<ExportReview> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =
@@ -538,6 +550,18 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         call(c,"scopes/$id/life/meeting",adaJson.encodeToString(b))
     override suspend fun lifeSearch(c:ConnectionCredential,id:UUID, b:LifeQuery):ApiResult<LifePage> =
         call(c,"scopes/$id/life/search",adaJson.encodeToString(b))
+    override suspend fun recap(c:ConnectionCredential,id:UUID, b:RecapSelection):ApiResult<Recap> =
+        call(c,"scopes/$id/life/recap",adaJson.encodeToString(b))
+    override suspend fun saveRecap(c:ConnectionCredential,id:UUID, b:RecapSave):ApiResult<Recap> =
+        call(c,"scopes/$id/life/reports",adaJson.encodeToString(b))
+    override suspend fun reportList(c:ConnectionCredential,id:UUID):ApiResult<RecapKeys> =
+        call(c,"scopes/$id/life/reports")
+    override suspend fun reportOpen(c:ConnectionCredential,id:UUID, record:UUID):ApiResult<Recap> =
+        call(c,"scopes/$id/life/reports/$record")
+    override suspend fun previewReport(c:ConnectionCredential,id:UUID, b:RecapExport):ApiResult<ExportReview> =
+        call(c,"scopes/$id/life/export-preview",adaJson.encodeToString(b))
+    override suspend fun exportReport(c:ConnectionCredential,id:UUID, b:ExportTap):ApiResult<ExportReview> =
+        call(c,"scopes/$id/life/export",adaJson.encodeToString(b))
     override suspend fun journalAccess(c: ConnectionCredential, id: UUID, body:SourceConsent?): ApiResult<SourceAccess> =
         call(c, "scopes/$id/journal/access",body?.let { adaJson.encodeToString(it) },put=body!=null)
     override suspend fun journalSearch(c: ConnectionCredential, id: UUID, body:JournalSearch): ApiResult<JournalPage> =

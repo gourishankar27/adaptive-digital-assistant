@@ -474,6 +474,18 @@ Expected — only currently permitted evidence after refresh, no assumed mood fr
 
 Result and build ____________________
 
+### 37. Phase 48 C · recap and export
+
+Build to install — validation Android debug APK, Windows Review and an isolated private journal folder.
+
+1. Compare the same synthetic seven days on Android and Windows. Inspect cited records and missing days. Exclude one, regenerate and save. Check an annual fixture with sparse months.
+2. Verify the exact file preview. Cancel once and then use a new preview to confirm. Check text, timestamp and destination on Windows.
+3. Revoke one included source and reopen. Erase a linked person and check the preview for the saved report. Validate the archive drill and retire the separate export.
+
+Expected — supported claims and current IDs only. A stale report cannot reopen, an erased derivative stays absent and an export requires an exact tap.
+
+Result and build ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.

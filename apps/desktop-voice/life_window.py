@@ -70,6 +70,11 @@ class Review:
         nav = ttk.Frame(box)
         nav.pack()
         ttk.Button(nav, text="Find days", command=self.search).pack(side="left")
+        for period in ("week", "month", "year"):
+            ttk.Button(nav, text=period.title(), command=lambda k=period: self.recap(k)).pack(
+                side="left"
+            )
+        ttk.Button(nav, text="Saved", command=self.saved).pack(side="left")
         self.area = tk.Text(
             box, width=78, height=19, wrap="word", exportselection=False, state="disabled"
         )
@@ -150,6 +155,42 @@ class Review:
                 ).pack()
 
         self.window.run(lambda: self.window.client.life("search", request), render)
+
+    def recap(self, kind):
+        if self.window.busy or not self.active():
+            return
+        q = self.period() | dict(kind=kind)
+        self.display("Checking underlying records…")
+        self.window.run(lambda: self.window.client.life("recap", q), self.report)
+
+    def report(self, result):
+        if self.active():
+            self.display(
+                result["text"] + "\n\nUse the validation app to omit records, save or export."
+            )
+
+    def saved(self):
+        if self.window.busy or not self.active():
+            return
+        self.display("Checking report list…")
+
+        def choose(page):
+            if not self.active():
+                return
+            self.display(
+                "Open to verify underlying evidence. Use the app for all reports and removal."
+            )
+
+            def show(key):
+                if self.window.busy or not self.active():
+                    return
+                self.display("Checking…")
+                self.window.run(lambda: self.window.client.life("reports/" + key), self.report)
+
+            for key in page["ids"][:8]:
+                ttk.Button(self.actions, text=key, command=lambda k=key: show(k)).pack()
+
+        self.window.run(lambda: self.window.client.life("reports"), choose)
 
     def lookup(self):
         q = self.name.get().strip()

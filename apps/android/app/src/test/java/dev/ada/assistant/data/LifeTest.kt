@@ -5,6 +5,16 @@ import org.junit.Test
 import org.junit.Assert.*
 
 class LifeTest {
+    @Test fun noReportExportForAnotherDraft(){
+        val r=Recap("e".repeat(64),"Synthetic",listOf(),listOf())
+        val id=UUID.randomUUID()
+        val preview=ExportReview("folder/summary-$id.txt","Synthetic","Warning",1,"f".repeat(64))
+        assertTrue(preview.matches(r,id))
+        assertFalse(preview.copy(text="Changed").matches(r,id))
+        assertFalse(preview.matches(r,UUID.randomUUID()))
+        assertFalse(r.toString().contains("Synthetic"))
+    }
+
     @Test fun pageBoundToSourcesAndSnapshot(){
         val q=LifeQuery("2024-01-01","2024-01-01","UTC",listOf("notes"))
         val fact=LifeFact("notes",UUID.randomUUID(),1,1,q.start,"owner","Hidden","sample")

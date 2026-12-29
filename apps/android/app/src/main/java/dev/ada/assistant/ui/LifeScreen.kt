@@ -14,6 +14,8 @@ import kotlinx.coroutines.CoroutineScope
 
 data class LifeState(
     val busy:Boolean=false,val notice:String?=null,val access:SourceAccess?=null,
+    val report:Recap?=null,val selection:RecapSelection?=null,val keys:List<UUID> = emptyList(),
+    val output:Pair<RecapExport,ExportReview>?=null,val remove:Pair<EraseSelection,HistoryErasePlan>?=null,
     val results:LifePage?=null,val criteria:LifeQuery?=null,
     val card:MeetingCard?=null,val query:String="",val draft:NoteChange?=null
 ){ override fun toString()="LifeState(redacted)" }
@@ -33,6 +35,80 @@ class LifeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
                 (c.dataEpoch==null || result.epoch==c.dataEpoch) && (change==null ||
                     result.last_operation==change.operation_id && result.enabled==consent))
             s=LifeState(access=result)
+        }
+    }
+    fun draftReport(q:RecapSelection){
+        val a=s.access?.takeIf{it.enabled}?:return
+        if(s.busy || q.sources.isEmpty())return
+        s=LifeState(access=a,selection=q)
+        request{c,n->
+            val report=read(n,api.recap(c,a.scope_id,q))
+            require(report.record_id==null && report.items.all{it.source in q.sources && it.record_id !in q.omit})
+            s=s.copy(report=report)
+        }
+    }
+    fun storeReport(){
+        val a=s.access?:return
+        val q=s.selection?:return
+        val r=s.report?:return
+        if(s.busy || r.items.isEmpty() || r.record_id!=null)return
+        val b=RecapSave(UUID.randomUUID(),a.epoch,a.sequence,a.revision,UUID.randomUUID(),q,r.snapshot)
+        request{c,n->
+            val result=read(n,api.saveRecap(c,a.scope_id,b))
+            require(result.record_id==b.record_id && result.snapshot==r.snapshot && result.text==r.text)
+            s=LifeState(access=a,report=result,notice="Saved encrypted recap. Open again to recheck sources.")
+        }
+    }
+    fun saved(id:UUID?=null){
+        val a=s.access?.takeIf{it.enabled}?:return
+        if(s.busy || id!=null && id !in s.keys)return
+        s=LifeState(access=a)
+        request{c,n->
+            if(id==null){
+                val result=read(n,api.reportList(c,a.scope_id))
+                s=s.copy(keys=result.ids,notice=if(result.ids.isEmpty())"No saved reports." else "Opening a report checks current sources.")
+            }else{
+                val report=read(n,api.reportOpen(c,a.scope_id,id))
+                require(report.record_id==id)
+                s=s.copy(report=report)
+            }
+        }
+    }
+    fun eraseReport(id:UUID,confirm:Boolean=false){
+        val a=s.access?:return
+        val prior=s.remove
+        if(s.busy || id !in s.keys)return
+        request{c,n->
+            if(!confirm){
+                val b=EraseSelection(UUID.randomUUID(),"reports","record",id,a.epoch,a.sequence)
+                val result=read(n,api.reviewErasure(c,a.scope_id,b))
+                require(result.operation_id==b.operation_id && result.review_required.isEmpty() && result.matches.any{it.id==id})
+                s=s.copy(remove=b to result)
+            }else if(prior!=null && prior.first.target_id==id){
+                val result=read(n,api.eraseHistory(c,a.scope_id,EraseReview(prior.first,prior.second.issued_at,prior.second.preview_hash)))
+                require(result.operation_id==prior.first.operation_id && result.state=="completed")
+                s=LifeState(notice="Removed report. Reopen scope to continue.")
+            }
+        }
+    }
+    fun export(confirm:Boolean=false){
+        val a=s.access?:return
+        val q=s.selection?:return
+        val r=s.report?:return
+        if(s.busy || r.items.isEmpty())return
+        val ready=s.output
+        request{c,n->
+            if(!confirm){
+                val b=RecapExport(UUID.randomUUID(),a.epoch,a.sequence,a.revision,q,r.snapshot)
+                val v=read(n,api.previewReport(c,a.scope_id,b))
+                require(v.matches(r,b.operation_id))
+                s=s.copy(output=b to v)
+            }else if(ready!=null && ready.first.selection==q && ready.first.snapshot==r.snapshot){
+                val (b,v)=ready
+                val result=read(n,api.exportReport(c,a.scope_id,ExportTap(b,v.issued_at,v.preview_hash)))
+                require(result==v)
+                s=LifeState(access=a,notice="Exported readable report to "+v.destination)
+            }
         }
     }
     fun search(q:LifeQuery){
@@ -224,6 +300,7 @@ class LifeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
     val request=LifeQuery(start,end,zone,selected,term,compare,if(compare)score.toIntOrNull() else null)
     AdaButton({ctrl.search(request)},enabled=!s.busy && selected.isNotEmpty()){Text("Find days")}
     val page=s.results
+    RecapPanel(ctrl,s,request)
     if(page!=null && s.criteria?.copy(expected_snapshot=null,offset=0)==request){
         page.clarifier?.let{Text(it)}
         Text("Matching days · "+page.matched.size+". Shared dates do not establish a cause.")
@@ -232,5 +309,56 @@ class LifeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
         page.coverage.forEach{(k,v)->Text("$k · ${v.records} records, ${v.days} days, ${v.missing} days without records")}
         page.items.forEach{FactPanel(it)}
         page.next_offset?.let{offset->AdaTextButton({ctrl.search(request.copy(offset=offset,expected_snapshot=page.snapshot))}){Text("More evidence")}}
+    }
+}
+
+@Composable private fun RecapPanel(ctrl:LifeController,s:LifeState,q:LifeQuery){
+    AdaSectionHeading("Private recap")
+    Text("Uses the dates, time zone and checked sources above. Search words and rating filters apply only to Find days. Choose seven days or a complete calendar month or year.")
+    listOf("week","month","year").forEach{kind->
+        AdaTextButton({ctrl.draftReport(RecapSelection(q.start,q.end,q.timezone,q.sources,kind))},enabled=!s.busy && q.sources.isNotEmpty()){
+            Text("Draft $kind")
+        }
+    }
+    AdaTextButton({ctrl.saved()}){Text("Saved reports")}
+    s.keys.forEach{id->
+        Text(id.toString())
+        AdaTextButton({ctrl.saved(id)}){Text("Open if current")}
+        AdaTextButton({ctrl.eraseReport(id)}){Text("Review deletion")}
+        s.remove?.takeIf{it.first.target_id==id}?.second?.let{plan->
+            plan.matches.forEach{Text(it.title+" · "+it.id)}
+            plan.exclusions.forEach{Text(it)}
+            AdaButton({ctrl.eraseReport(id,true)}){Text("Delete this recap and its receipt")}
+            AdaTextButton({ctrl.saved()}){Text("Cancel")}
+        }
+    }
+    val draft=s.selection
+    val r=s.report
+    if(r!=null && (draft==null || draft.sources==q.sources && draft.start==q.start && draft.end==q.end && draft.timezone==q.timezone)){
+        Text(r.text)
+        if(draft!=null){
+            draft.omit.forEach{id->
+                AdaTextButton({ctrl.draftReport(draft.copy(omit=draft.omit-id))}){Text("Restore omitted "+id.toString().take(8))}
+            }
+            if(r.items.isNotEmpty()){
+                val file=s.output?.second
+                if(file!=null){
+                    Text(file.warning)
+                    Text(file.destination)
+                    Text(file.text)
+                    AdaButton({ctrl.export(true)}){Text("Create this readable file")}
+                    AdaTextButton({ctrl.draftReport(draft)}){Text("Cancel export")}
+                }else{
+                    AdaButton(ctrl::storeReport){Text("Save encrypted recap")}
+                    AdaTextButton({ctrl.export()}){Text("Preview file in journal exports")}
+                }
+            }
+        }
+        r.items.forEach{f->
+            FactPanel(f)
+            if(draft!=null && draft.omit.size<64)AdaTextButton({ctrl.draftReport(draft.copy(omit=draft.omit+f.record_id))}){
+                Text("Exclude and regenerate")
+            }
+        }
     }
 }

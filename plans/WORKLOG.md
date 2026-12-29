@@ -5483,3 +5483,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Two new cases failed first. Focused SQLite checks cover conflicting and missing reports, leap date, spring transition, exclusion and revocation. JVM binding checked. Two independent authenticated loopback sessions shared a comparison across people and reviewed notes.
 - Bounded scan and excerpt lengths are explicit in docs/LIFE.md. An end day groups a sleep interval without inferring wake time. Sensor and test-player records remain optional.
 - Next checkpoint — 48 C.
+
+### 2026-12-29 — Phase 48 C — Regenerate verified recaps and preview exact readable exports
+
+- Weekly, calendar-month and annual drafts derive from scoped records, show gaps and dated source links, and support exclusions, fresh verification, removal and separate reviewed export. Reopening a changed selection fails closed.
+- Sealed report definitions retain a digest and links rather than duplicating private prose. The existing deletion preview recognizes reports. Added life/recap, reports and explicit export endpoints. No model-generated claims. The Windows viewer is read-only.
+- First two weekly tests failed before implementation then passed. Added a partial leap year and local-player revocation. Corrected the synthetic local player to omit its disallowed cursor. All four passed with the extended periods. Verified two sessions via loopback with an encrypted report. Android build, lint, targeted tests and contract generation passed.
+- Omissions bounded at 64, scope checks per docs/LIFE.md. Readable exports remain independent copies. Changes to a sensor or work source invalidate the saved definition and the owner can erase it. No external provider or physical device used.
+- Next checkpoint — 48 D.

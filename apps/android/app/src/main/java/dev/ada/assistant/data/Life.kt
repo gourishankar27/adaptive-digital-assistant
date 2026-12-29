@@ -45,3 +45,19 @@ val lifeSources=listOf("notes","objects","people","projects","journal_index","en
         items.all{it.day in q.start..q.end && it.day in matched && it.source in coverage && it.revision>0} &&
         (next_offset==null || next_offset==q.offset+32)
 }
+
+@Serializable data class RecapSelection(val start:String,val end:String,val timezone:String,val sources:List<String>,
+    val kind:String,val omit:List<UUID> = emptyList()){override fun toString()="RecapSelection(redacted)"}
+@Serializable data class Recap(val snapshot:String,val text:String,val items:List<LifeFact>,val excluded:List<String>,
+    val record_id:UUID?=null){override fun toString()="Recap(redacted)"}
+@Serializable data class RecapKeys(val ids:List<UUID>)
+@Serializable data class RecapSave(val operation_id:UUID,val expected_epoch:Long,val expected_sequence:Long,val expected_revision:Int,
+    val record_id:UUID,val selection:RecapSelection,val snapshot:String,val review:String="confirm")
+@Serializable data class RecapExport(val operation_id:UUID,val expected_epoch:Long,val expected_sequence:Long,val expected_revision:Int,
+    val selection:RecapSelection,val snapshot:String)
+@Serializable data class ExportReview(val destination:String,val text:String,val warning:String,val issued_at:Long,val preview_hash:String){
+    override fun toString()="ExportReview(redacted)"
+    fun matches(r:Recap,id:UUID)=destination.endsWith("/summary-$id.txt") && text==r.text &&
+        warning.isNotBlank() && preview_hash.matches(Regex("[0-9a-f]{64}"))
+}
+@Serializable data class ExportTap(val change:RecapExport,val issued_at:Long,val preview_hash:String,val review:String="confirm")

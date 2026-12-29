@@ -118,4 +118,41 @@ def life_router(service, current_user, errors):
     def life_search(body: LifeQuery, call: run):
         return call(search, service, body)
 
+    from ada.recap import (
+        Change,
+        Export,
+        Report,
+        Save,
+        Saved,
+        Selection,
+        Tap,
+        export,
+        recap,
+        reports,
+    )
+
+    @router.post("/recap", response_model=Report)
+    def draft_report(body: Selection, call: run):
+        return call(recap, service, body)
+
+    @router.post("/reports", response_model=Report)
+    def save_report(body: Save, call: run):
+        return call(reports, service, body)
+
+    @router.get("/reports", response_model=Saved)
+    def list_reports(call: run):
+        return call(reports, service)
+
+    @router.get("/reports/{record_id}", response_model=Report)
+    def get_report(record_id: UUID, call: run):
+        return call(reports, service, record_id)
+
+    @router.post("/export-preview", response_model=Export)
+    def preview_life_export(body: Change, call: run):
+        return call(export, service, body)
+
+    @router.post("/export", response_model=Export)
+    def confirm_life_export(body: Tap, call: run):
+        return call(export, service, body)
+
     return router
