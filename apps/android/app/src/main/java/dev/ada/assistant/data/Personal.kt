@@ -15,3 +15,22 @@ const val PERSONAL="ada-personal-v1"
     val clean:Boolean,val live:Boolean,@kotlinx.serialization.SerialName("private") val alone:Boolean,val elapsed_ms:Int,val os_checked:Boolean,
     val foreground:Boolean,val unlocked:Boolean,val review:String="confirm",val model:String="bands-v1",
 ){ override fun toString()="VoiceCheck(redacted)" }
+
+@Serializable data class VoiceMeasures(
+    val route:String,val rate:Int,val pause:Int,val pitch:Int,val energy:Int,
+    val clean:Boolean,val live:Boolean,val alone:Boolean,val well:Boolean,val stable:Boolean,
+    val foreground:Boolean,val unlocked:Boolean,
+){ override fun toString()="VoiceMeasures(redacted)" }
+@Serializable data class EnergyChange(
+    val operation_id:UUID,val expected_epoch:Long,val expected_sequence:Long,val expected_revision:Int,
+    val record_id:UUID?,val revision:Int,val action:String,val level:String?,val style:String,
+    val signal:VoiceMeasures?,val review:String="confirm",
+){ override fun toString()="EnergyChange(redacted)" }
+@Serializable data class EnergyItem(
+    val record_id:UUID,val revision:Int,val at:Long,val expires_at:Long,val level:String?=null,
+    val confidence:String,val origin:String,val style:String,val corrected:Boolean,
+){ override fun toString()="EnergyItem(redacted)" }
+@Serializable data class EnergyPage(val items:List<EnergyItem>,val low:Int,val high:Int,
+    val steady:Int,val missing:Int,val reply:String){
+    override fun toString()="EnergyPage(redacted)"
+}

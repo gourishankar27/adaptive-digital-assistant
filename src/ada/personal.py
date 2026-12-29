@@ -15,7 +15,7 @@ from ada.private_sources import Access, Consent, PrivateSources, SourceWrite, ch
 from ada.proposals import fingerprint
 from ada.work_contracts import WorkInput
 
-Channel = Literal["speaker"]
+Channel = Literal["speaker", "energy", "tone"]
 
 
 class Reviewed(SourceWrite):
@@ -86,10 +86,15 @@ def matches(samples, current):
 
 
 class Personal(PrivateSources):
+    serialize_sqlite = True
     version = "ada-personal-v1"
     warning = "Explicit measurements only. Encrypted on this server. Turning off preserves records until separately erased."
 
     def available(self, source):
+        if source == "energy":
+            return self.settings.energy_checkins
+        if source == "tone":
+            return self.settings.voice_mood and bool(self.settings.speech_ingress_key)
         return (
             source == "speaker"
             and self.settings.speaker_check
@@ -97,7 +102,7 @@ class Personal(PrivateSources):
         )
 
     def active(self):
-        return self.available("speaker")
+        return any(self.available(s) for s in ("speaker", "energy", "tone"))
 
     def access(self, owner, scope, p, source, body=None):
         if body and body.retention_days is not None:
@@ -237,5 +242,19 @@ def personal_router(service, current_user, errors):
     @router.post("/speech/personal/speaker", response_model=ComparisonView)
     def speaker_check(body: Comparison, call: secure):
         return call(service.speaker, body)
+
+    from ada.energy import EnergyInput, EnergyPage, check_in
+
+    @router.get("/personal/energy/{source}", response_model=EnergyPage)
+    def energy_page(source: Literal["energy", "tone"], call: run):
+        return call(check_in, service, source)
+
+    @router.post("/personal/energy", response_model=EnergyPage)
+    def energy_report(body: EnergyInput, call: run):
+        return call(check_in, service, "energy", body)
+
+    @router.post("/speech/personal/tone", response_model=EnergyPage)
+    def tone_sample(body: EnergyInput, call: secure):
+        return call(check_in, service, "tone", body)
 
     return router

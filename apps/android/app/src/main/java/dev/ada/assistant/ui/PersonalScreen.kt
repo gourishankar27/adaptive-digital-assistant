@@ -27,7 +27,7 @@ import dev.ada.assistant.data.*
 import java.util.UUID
 import kotlinx.coroutines.*
 
-data class PersonalState(val access:SourceAccess?=null,val speaker:SpeakerStatus?=null,
+data class PersonalState(val access:SourceAccess?=null,val speaker:SpeakerStatus?=null,val energy:EnergyPage?=null,
     val busy:Boolean=false,val failed:Boolean=false){
     override fun toString()="PersonalState(redacted)"
 }
@@ -44,7 +44,20 @@ class PersonalController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
         require(a.version==PERSONAL && a.scope_id==id && a.source==source &&
             (c.dataEpoch==null || c.dataEpoch==a.epoch) && (body==null || a.last_operation==body.operation_id && a.enabled==body.enabled))
         s=PersonalState(a,busy=true)
+        if(a.enabled && source in setOf("tone","energy")){
+            val page=read(n,api.energyPage(c,id,source))
+            require(page.items.size<=64 && page.items.all{it.expires_at>it.at && it.origin in setOf("report","estimate","correction")})
+            s=s.copy(energy=page)
+        }
         if(a.enabled && source=="speaker")s=s.copy(speaker=read(n,api.speakerStatus(c,id)))
+    }
+    fun energy(a:SourceAccess,b:EnergyChange){
+        if(a!=s.access || !a.enabled || s.busy)return
+        request{c,n->
+            if(a.source=="tone")read(n,api.toneSample(c,a.scope_id,b))
+            else read(n,api.energyReport(c,a.scope_id,b))
+            load(c,n,a.scope_id,a.source)
+        }
     }
     fun consent(a:SourceAccess){
         if(a==s.access && !s.busy)open(a.scope_id,a.source,SourceConsent(UUID.randomUUID(),a.epoch,a.sequence,a.revision,!a.enabled))
@@ -76,6 +89,8 @@ class PersonalController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
         verticalArrangement=Arrangement.spacedBy(AdaSpacing.small)){
         AdaSectionHeading("Voice privacy and check-ins")
         scopes.forEach{area->
+            if(cap.energy_checkins)AdaTextButton({if(safe())ctrl.open(area.id,"energy")},enabled=!s.busy){Text("My energy · "+area.name)}
+            if(cap.voice_mood)AdaTextButton({if(safe())ctrl.open(area.id,"tone")},enabled=!s.busy){Text("Experimental voice estimates · "+area.name)}
             if(cap.speaker_check)AdaTextButton({if(safe())ctrl.open(area.id,"speaker")},enabled=!s.busy){Text("Voice comparison · "+area.name)}
         }
         if(s.failed)Text("Unconfirmed. Reopen to check your access and records.")
@@ -83,6 +98,7 @@ class PersonalController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
             Text(a.warning)
             AdaTextButton({if(safe())ctrl.consent(a)},enabled=!s.busy){Text(if(a.enabled)"Turn off · keep records" else "Confirm access · "+a.source)}
             if(a.enabled && !s.busy){
+                s.energy?.let{page-> EnergyPanel(ctrl,a,page,::safe)}
                 s.speaker?.let{v-> SpeakerPanel(ctrl,a,v,::safe)}
             }
         }}
@@ -158,4 +174,41 @@ class PersonalController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
             if(v.record_id!=null)AdaTextButton({submit("erase")}){Text("Erase all ${v.samples} samples and reset")}
         }
     }else Text("Device verification needs Android 11 or newer.")
+}
+
+@Composable private fun EnergyPanel(ctrl:PersonalController,a:SourceAccess,page:EnergyPage,safe:()->Boolean){
+    var style by remember{mutableStateOf("neutral")}
+    var correction by remember{mutableStateOf<EnergyItem?>(null)}
+    var signal by remember{mutableStateOf<VoiceMeasures?>(null)}
+    val tone=a.source=="tone"
+    fun change(op:String,item:EnergyItem?=null,level:String?=null,measures:VoiceMeasures?=null){
+        if(safe())ctrl.energy(a,EnergyChange(UUID.randomUUID(),a.epoch,a.sequence,a.revision,
+            item?.record_id,item?.revision?:0,op,level,style,measures))
+    }
+    Text("28 days · low ${page.low} · steady ${page.steady} · high ${page.high} · uncertain ${page.missing}")
+    Text(page.reply)
+    Text("Response style · $style")
+    listOf("gentle","neutral","direct").forEach {next->AdaTextButton({style=next}){Text(next)}}
+    if(tone)Text("Uncertain, non-medical estimates. Only your own live voice in private. Skip if ill, interrupted, noisy or sharing a room. You can override the result.")
+    if(correction!=null || !tone){
+        Text(if(correction!=null)"Replace the selected level with my report" else "Save my own report")
+        listOf("low","steady","high").forEach{level->
+            AdaTextButton({change(if(correction==null)"add" else "correct",correction,level)}){Text("Confirm $level")}
+        }
+        if(correction!=null)AdaTextButton({correction=null}){Text("Cancel correction")}
+    }else{
+        if(signal==null)PrivateCapture("Conditions met · measure my phrase",safe){data,route->
+            signal=requireNotNull(speechMeasures(data,route))
+        }
+        signal?.let{m->
+            Text("Two seconds · ${m.route} · pitch ${m.pitch} Hz · pauses ${m.pause}% · energy ${m.energy} · sound starts ${m.rate/10.0}/s")
+            AdaButton({change("add",measures=m)}){Text("Only me, clean audio · save measurements")}
+            AdaTextButton({signal=null}){Text("Discard")}
+        }
+    }
+    page.items.forEach{item->
+        Text("${java.util.Date(item.at)} · ${item.level?:"unsure"} · ${item.origin} · ${item.confidence}")
+        AdaTextButton({correction=item;signal=null}){Text("Wrong · correct above")}
+        AdaTextButton({change("erase",item)}){Text("Confirm erasing this check-in")}
+    }
 }

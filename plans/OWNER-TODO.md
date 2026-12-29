@@ -366,6 +366,18 @@ Expected — no access from a failed prompt or revoked session. Every result sta
 
 Result and build ____________________
 
+### 28. Phase 45 B · check-in quality
+
+Build to install — validation Android debug APK, isolated [energy check-in](../docs/PERSONAL.md#energy-check-ins) server. Leave estimation disabled pending the separate decision.
+
+1. Save and correct manual energy levels with microphone permission denied. Reopen under another authenticated session. Verify the new response and counts, erase the record and disable the source.
+2. Only after a decision, compare a private trial over several weeks with self-report alone, with held-out later dates. Use one route at a time. Discard ambiguous speech. Try interruption, lock, a call, competing audio and a route change.
+3. Count clear, uncertain and unwanted responses separately. Review a correction, expiry after 28 days, and independent revocation.
+
+Expected — reports work alone, low-quality or interrupted samples do not produce a guess, results stay on the protected screen. No health claims. Leave estimates off if the trial fails to improve the baseline.
+
+Result and build ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.

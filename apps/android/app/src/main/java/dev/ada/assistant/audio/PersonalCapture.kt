@@ -74,3 +74,46 @@ internal suspend fun measureVoice(context:Context,safe:()->Boolean,use:(ByteArra
         use(data,requireNotNull(route))
     }finally{recorder.stop();data.fill(0)}
 }
+
+/** Deliberate two-second sample only. Rate is an onset proxy in tenths per second. */
+internal fun speechMeasures(data:ByteArray,route:String):dev.ada.assistant.data.VoiceMeasures?{
+    if(route !in setOf("builtin","wired","bluetooth") || !usable(data) || data.size!=64000)return null
+    val samples=IntArray(640)
+    val pitches=mutableListOf<Int>()
+    var pause=0;var sum=0.0;var onsets=0
+    var active=false
+    try{
+        repeat(50){frame->
+            var power=0.0
+            for(j in samples.indices){
+                val x=pcmSample(data,frame*640+j)
+                samples[j]=x
+                power+=x.toDouble()*x
+            }
+            val rms=sqrt(power/640)
+            sum+=power
+            if(rms<350){pause++;active=false}
+            else {
+                if(!active)onsets++
+                active=true
+                var best=0.65;var period=0
+                for(lag in 38..228){
+                    var product=0.0; var scale=0.0
+                    for(i in lag until samples.size){
+                        val x=samples[i].toDouble();val y=samples[i-lag].toDouble()
+                        product+=2*x*y;scale+=x*x+y*y
+                    }
+                    if(scale>0 && product/scale>best+0.002){best=product/scale;period=lag}
+                    if(best>0.995)break
+                }
+                if(period!=0)pitches.add(16000/period)
+            }
+        }
+    }finally{samples.fill(0)}
+    val energy=sqrt(sum/32000).roundToInt()
+    if(pitches.size<12 || energy !in 350..20000 || pause>37 || onsets !in 1..20)return null
+    val pitch=pitches.sorted()[pitches.size/2]
+    if(pitch !in 70..420)return null
+    return dev.ada.assistant.data.VoiceMeasures(route,onsets*5,pause*2,pitch,energy,
+        clean=true,live=true,alone=true,well=true,stable=true,foreground=true,unlocked=true)
+}

@@ -5403,3 +5403,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Red tests first. 10 passed and one failed on the assumed deletion count. Erasure includes five receipts, so the rerun now rejects stale 1 and confirms fresh 6. Both new signal tests and two existing Android checks passed. Loopback confirmed sealed enrollment and independent read.
 - One near replay resembled the original. Synthetic comparison only, no liveness or target accuracy claims. Emulator and PostgreSQL unavailable.
 - Next checkpoint — 45 B.
+
+### 2026-12-29 — Phase 45 B — Add reviewed energy reports and separately gated acoustic estimates
+
+- Independent switches for self-report and reviewed experimental voice signals. Short private prompts and 28-day counts are recalculated after corrections.
+- Two additional channels on ada-personal-v1. Energy entries store enough to recalculate estimates on demand rather than preserving stale guesses after erasure. No new migration. SQLite reserves a writer for Personal just before checking the owner.
+- Both new cases failed before implementation. Concurrent corrections, consent, baseline, clock advancement and revocation passed. Checked 180 Hz generated frames, paused and silent inputs. Separate authenticated HTTP sessions observed the updated total.
+- Pilot only. No background monitoring, diagnosis, chat intervention or calibrated improvement. Physical and multi-week validation pending.
+- Next checkpoint — 45 C.

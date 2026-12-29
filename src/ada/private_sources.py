@@ -59,6 +59,7 @@ def check_revision(access, body):
 
 
 class PrivateSources:
+    serialize_sqlite = False
     version = "ada-history-v1"
     warning = "Only reviewed records. Turn off to stop future use. Removal is separate."
 
@@ -97,6 +98,8 @@ class PrivateSources:
     @contextmanager
     def locked(self, owner, scope, principal, source, *, require=True):
         with self.sessions.begin() as db:
+            if self.serialize_sqlite and db.bind.dialect.name == "sqlite":
+                db.connection().exec_driver_sql("BEGIN IMMEDIATE")
             user = self.scheduler._owner(db, owner, principal)
             owned_scope(db, owner, scope, lock=True)
             if not self.available(source):

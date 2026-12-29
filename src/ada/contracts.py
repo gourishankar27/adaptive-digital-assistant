@@ -46,6 +46,8 @@ class CapabilitiesOutput(BaseModel):
     outreach_focus: bool = False
     personal_protocol: str = "disabled"
     speaker_check: bool = False
+    energy_checkins: bool = False
+    voice_mood: bool = False
     hands_free_voice: str = "disabled"
     speech_protocol: str = "disabled"
     history_protocol: str = "disabled"

@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 45 B · built, switched off, needs my decision
+
+Independent switches for self-report and reviewed experimental voice signals. Short private prompts and 28-day counts are recalculated after corrections.
+4 Python passes and 4 native skips. 3 Android JVM passes. Contracts, Ruff, HTTP cross-session correction clean. Decision on mood estimation, test 28, emulator and PostgreSQL.
+
 ## 2026-12-29 · Phase 45 A · built, phone test pending
 
 Interactive enrollment, reset and comparison use a separate OS check, trusted speech ingress and encrypted local measurements. Near replay can match. The protected profile requires Calendar tap.

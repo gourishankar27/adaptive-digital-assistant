@@ -12,6 +12,14 @@ class PersonalTest {
             buf[2*i]=v.toByte();buf[2*i+1]=(v shr 8).toByte()
         }
     }
+    @Test fun energyNeedsMeasurableSpeech(){
+        assertNull(speechMeasures(ByteArray(64000),"builtin"))
+        assertNull(speechMeasures(sample(180.0),"unsupported"))
+        val phrase=sample(180.0)
+        for(i in phrase.indices) if(i%10000<3000) phrase[i]=0
+        val m=requireNotNull(speechMeasures(phrase,"builtin"))
+        assertTrue(m.pitch in 175..185 && m.energy>500 && m.pause in 20..40 && m.rate>0)
+    }
     @Test fun rejectSilenceShortAndClipped(){
         assertNull(voiceBands(ByteArray(64000)))
         assertNull(voiceBands(sample(180.0).copyOf(4000)))

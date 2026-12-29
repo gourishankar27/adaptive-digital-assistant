@@ -634,6 +634,8 @@ def create_app(settings=None, provider=None, sessions=None):
             "outreach_focus": settings.outreach_enabled and settings.outreach_focus,
             "personal_protocol": "ada-personal-v1" if app.state.personal.active() else "disabled",
             "speaker_check": app.state.personal.available("speaker"),
+            "energy_checkins": settings.energy_checkins,
+            "voice_mood": app.state.personal.available("tone"),
             "hands_free_voice": "ada-hands-free-v1"
             if settings.hands_free_enabled and app.state.streaming.available
             else "disabled",
