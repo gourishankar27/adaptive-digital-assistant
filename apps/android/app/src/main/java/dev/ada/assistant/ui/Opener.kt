@@ -21,7 +21,7 @@ import dev.ada.assistant.audio.speechAudioAttributes
 import dev.ada.assistant.data.ModeChoice
 import kotlinx.coroutines.*
 
-private fun privateRoute(c:Context):Int?=runCatching {
+internal fun privateRoute(c:Context):Int?=runCatching {
     if(Build.VERSION.SDK_INT<33 || c.getSystemService(KeyguardManager::class.java)?.isDeviceLocked!=false)return null
     val audio=c.getSystemService(AudioManager::class.java)?:return null
     if(audio.mode!=AudioManager.MODE_NORMAL || audio.ringerMode!=AudioManager.RINGER_MODE_NORMAL ||

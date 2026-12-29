@@ -5411,3 +5411,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Both new cases failed before implementation. Concurrent corrections, consent, baseline, clock advancement and revocation passed. Checked 180 Hz generated frames, paused and silent inputs. Separate authenticated HTTP sessions observed the updated total.
 - Pilot only. No background monitoring, diagnosis, chat intervention or calibrated improvement. Physical and multi-week validation pending.
 - Next checkpoint — 45 C.
+
+### 2026-12-29 — Phase 45 C — Protect short future messages and validate synthetic resting sessions
+
+- Reviewed two-second clips project opaque time-limited invitations. Direct watch input remains off. A synthetic resting-window reducer stops on lost permission, link or quality.
+- Extended personal and Phase 41 future scheduling. No migration. Bound the recording length to fit a single encrypted envelope. No unattended playback. No live SDK or direct watch connection. Checked Samsung and Android requirements in PERSONAL.md.
+- Failed before code. Nine focused Python passes including an old-archive erasure drill, nine native skips. Five JVM passes with lint and APK. The first loopback used mismatched policy and reminder clocks. Aligned them before consent and passed playback, invitation and removal. Fixed a response UUID serialization warning before full checks. Prior identifiers scan clean.
+- Private speech, guest arrival, route loss and real watch signals remain device checks. The running service and real phone were untouched. Full checks have the previously recorded isolated provider, PDF, PostgreSQL and browser limitations.
+- Next checkpoint — 46 A.

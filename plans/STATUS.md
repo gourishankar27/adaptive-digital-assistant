@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 45 C · built, phone test pending
+
+Reviewed two-second clips project opaque time-limited invitations. Direct watch input remains off. A synthetic resting-window reducer stops on lost permission, link or quality.
+Full Python 1046 passed, 801 skipped. Both JVM profiles 425 passed with APKs and lint. Web 73 passed, types lint build contracts and Ruff clean. Phone test 29, watch and local link feasibility, emulator, PostgreSQL and dependent browser tests.
+
 ## 2026-12-29 · Phase 45 B · built, switched off, needs my decision
 
 Independent switches for self-report and reviewed experimental voice signals. Short private prompts and 28-day counts are recalculated after corrections.

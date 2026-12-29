@@ -48,6 +48,7 @@ class CapabilitiesOutput(BaseModel):
     speaker_check: bool = False
     energy_checkins: bool = False
     voice_mood: bool = False
+    future_clips: bool = False
     hands_free_voice: str = "disabled"
     speech_protocol: str = "disabled"
     history_protocol: str = "disabled"

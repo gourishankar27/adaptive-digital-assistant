@@ -15,7 +15,7 @@ from ada.private_sources import Access, Consent, PrivateSources, SourceWrite, ch
 from ada.proposals import fingerprint
 from ada.work_contracts import WorkInput
 
-Channel = Literal["speaker", "energy", "tone"]
+Channel = Literal["speaker", "energy", "tone", "clips"]
 
 
 class Reviewed(SourceWrite):
@@ -91,6 +91,8 @@ class Personal(PrivateSources):
     warning = "Explicit measurements only. Encrypted on this server. Turning off preserves records until separately erased."
 
     def available(self, source):
+        if source == "clips":
+            return self.settings.future_clips and bool(self.settings.speech_ingress_key)
         if source == "energy":
             return self.settings.energy_checkins
         if source == "tone":
@@ -102,7 +104,7 @@ class Personal(PrivateSources):
         )
 
     def active(self):
-        return any(self.available(s) for s in ("speaker", "energy", "tone"))
+        return any(self.available(s) for s in ("speaker", "energy", "tone", "clips"))
 
     def access(self, owner, scope, p, source, body=None):
         if body and body.retention_days is not None:
@@ -256,5 +258,15 @@ def personal_router(service, current_user, errors):
     @router.post("/speech/personal/tone", response_model=EnergyPage)
     def tone_sample(body: EnergyInput, call: secure):
         return call(check_in, service, "tone", body)
+
+    from ada.clips import ClipAction, ClipPage, clips
+
+    @router.get("/personal/clips", response_model=ClipPage)
+    def clip_listing(call: run):
+        return call(clips, service)
+
+    @router.post("/speech/personal/clips", response_model=ClipPage)
+    def private_clip(body: ClipAction, call: secure):
+        return call(clips, service, body)
 
     return router

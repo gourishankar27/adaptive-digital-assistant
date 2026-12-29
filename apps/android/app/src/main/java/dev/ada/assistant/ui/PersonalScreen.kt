@@ -27,7 +27,7 @@ import dev.ada.assistant.data.*
 import java.util.UUID
 import kotlinx.coroutines.*
 
-data class PersonalState(val access:SourceAccess?=null,val speaker:SpeakerStatus?=null,val energy:EnergyPage?=null,
+data class PersonalState(val access:SourceAccess?=null,val speaker:SpeakerStatus?=null,val energy:EnergyPage?=null,val clips:List<ClipInfo>?=null,
     val busy:Boolean=false,val failed:Boolean=false){
     override fun toString()="PersonalState(redacted)"
 }
@@ -49,6 +49,11 @@ class PersonalController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
             require(page.items.size<=64 && page.items.all{it.expires_at>it.at && it.origin in setOf("report","estimate","correction")})
             s=s.copy(energy=page)
         }
+        if(a.enabled && source=="clips"){
+            val page=read(n,api.clips(c,id))
+            require(page.pcm==null && page.items.size<=32 && page.items.all{it.duration_ms==2000})
+            s=s.copy(clips=page.items)
+        }
         if(a.enabled && source=="speaker")s=s.copy(speaker=read(n,api.speakerStatus(c,id)))
     }
     fun energy(a:SourceAccess,b:EnergyChange){
@@ -57,6 +62,21 @@ class PersonalController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
             if(a.source=="tone")read(n,api.toneSample(c,a.scope_id,b))
             else read(n,api.energyReport(c,a.scope_id,b))
             load(c,n,a.scope_id,a.source)
+        }
+    }
+    fun clip(a:SourceAccess,b:ClipAction,safe:()->Boolean,play:suspend(ByteArray)->Unit){
+        if(s.access!=a || !a.enabled || s.busy || a.source!="clips")return
+        request{c,n->
+            check(safe())
+            val page=read(n,api.clipAction(c,a.scope_id,b))
+            if(b.action=="play"){
+                require(safe() && page.playing==b.record_id)
+                val data=java.util.Base64.getDecoder().decode(requireNotNull(page.pcm))
+                try{
+                    require(data.size==64000 && clipDigest(data)==page.digest && usable(data))
+                    play(data)
+                }finally{data.fill(0)}
+            }else load(c,n,a.scope_id,a.source)
         }
     }
     fun consent(a:SourceAccess){
@@ -91,12 +111,14 @@ class PersonalController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
         scopes.forEach{area->
             if(cap.energy_checkins)AdaTextButton({if(safe())ctrl.open(area.id,"energy")},enabled=!s.busy){Text("My energy · "+area.name)}
             if(cap.voice_mood)AdaTextButton({if(safe())ctrl.open(area.id,"tone")},enabled=!s.busy){Text("Experimental voice estimates · "+area.name)}
+            if(cap.future_clips)AdaTextButton({if(safe())ctrl.open(area.id,"clips")},enabled=!s.busy){Text("Future message · "+area.name)}
             if(cap.speaker_check)AdaTextButton({if(safe())ctrl.open(area.id,"speaker")},enabled=!s.busy){Text("Voice comparison · "+area.name)}
         }
         if(s.failed)Text("Unconfirmed. Reopen to check your access and records.")
         s.access?.let{a->key(a.scope_id,a.source,a.revision){
             Text(a.warning)
             AdaTextButton({if(safe())ctrl.consent(a)},enabled=!s.busy){Text(if(a.enabled)"Turn off · keep records" else "Confirm access · "+a.source)}
+            if(a.enabled)s.clips?.let{clips->ClipPanel(ctrl,a,clips,s.busy,cap.speaker_check,::safe)}
             if(a.enabled && !s.busy){
                 s.energy?.let{page-> EnergyPanel(ctrl,a,page,::safe)}
                 s.speaker?.let{v-> SpeakerPanel(ctrl,a,v,::safe)}

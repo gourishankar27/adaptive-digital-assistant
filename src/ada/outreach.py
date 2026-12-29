@@ -87,6 +87,7 @@ class Outreach(Modes):
     def __init__(self, scheduler, settings):
         super().__init__(scheduler, settings)
         self.sources = {}
+        self.future = lambda db, user, scope, now: {}
 
     def pause(self, db, u, row, cfg, cause):
         if not cfg["paused"]:
@@ -257,6 +258,10 @@ class Outreach(Modes):
                     2,
                     True,
                 )
+        future = self.future(db, u, scope, now)
+        for ref, due in future.items():
+            if due >= cfg["since"]:
+                self._add(db, u, scope, m, cfg, "future", ref, due, due + DAY, 1, True)
         H = HistoryRecord
         rows = db.scalars(
             select(H)
@@ -275,7 +280,10 @@ class Outreach(Modes):
         for row, v in self.history.read_many(db, u, scope, rows):
             if not v["at"] <= now < v["expiry"]:
                 continue
-            if v["reason"] == "requested_time" and (
+            if v["topic"] == "future":
+                if v["ref"] not in future:
+                    continue
+            elif v["reason"] == "requested_time" and (
                 v["ref"] not in active or active[v["ref"]][1] != v["topic"]
             ):
                 continue
@@ -326,7 +334,7 @@ class Outreach(Modes):
         ):
             return False
         if channel == "speech":
-            return panel.speech_allowed
+            return v["topic"] != "future" and panel.speech_allowed
         if (
             not self.settings.outreach_notifications
             or not cfg["notices"]

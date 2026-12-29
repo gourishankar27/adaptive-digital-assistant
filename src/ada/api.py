@@ -521,9 +521,14 @@ def create_app(settings=None, provider=None, sessions=None):
 
     app.state.station = Broker(app.state.scheduling, settings)
     app.include_router(station_router(app.state.station, current_user, error_responses))
+    from ada.clips import reminders
     from ada.personal import Personal, personal_router
 
     app.state.personal = Personal(app.state.scheduling, settings)
+    app.state.personal.outreach = app.state.outreach
+    app.state.outreach.future = lambda db, user, scope, at: reminders(
+        app.state.personal, db, user, scope, at
+    )
     app.include_router(personal_router(app.state.personal, current_user, error_responses))
     from ada.spoken import HandsFree, spoken_router
 
@@ -636,6 +641,7 @@ def create_app(settings=None, provider=None, sessions=None):
             "speaker_check": app.state.personal.available("speaker"),
             "energy_checkins": settings.energy_checkins,
             "voice_mood": app.state.personal.available("tone"),
+            "future_clips": app.state.personal.available("clips"),
             "hands_free_voice": "ada-hands-free-v1"
             if settings.hands_free_enabled and app.state.streaming.available
             else "disabled",

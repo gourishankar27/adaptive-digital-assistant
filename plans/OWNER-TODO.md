@@ -378,6 +378,18 @@ Expected — reports work alone, low-quality or interrupted samples do not produ
 
 Result and build ____________________
 
+### 29. Phase 45 C · private recordings and watch fallback
+
+Build to install — Android 13+ validation debug APK and isolated [private recording server](../docs/PERSONAL.md#private-recordings). No watch build is authorized for this check. Use only the reviewed Health Connect fallback.
+
+1. Verify device access. Deny microphone access, then consent to a disposable two-second phrase. Review the private headset preview, destination and time. Discard one, save two. Delete one before its reminder.
+2. Check the surviving invitation and unchanged lock screen. Use the explicit headset action. Stop on guest arrival. Test lock, background, route loss, incoming call and grant removal. Confirm wake never responds to the recording. With speaker protection active, verify playback is unavailable.
+3. Erase the remaining test clip. Restore the older disposable archive using the current ledger in an isolated environment. Verify neither clip can return. Check synced sleep and heart-rate coverage separately with direct watch access unavailable.
+
+Expected — no automatic playback or recording into another input. Stop or switch to protected screen on any disruption. No deleted invitation or restored clip. No invented stress metric.
+
+Result and build ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.
@@ -388,6 +400,8 @@ These switches remain off. Permission to test with fixtures does not enable them
 - Phase 45 — allow correctable voice mood estimates. These are non-medical guesses.
 
 ## Setup only I can do
+
+- Phase 45 C — verify the target watch firmware, development access, quality flags and distribution requirements before any direct integration. Keep it off unless an authenticated device-only route is demonstrated without cloud relay. A later target trial needs consented short resting sessions, interval loss, matched latency and battery measurements. See [watch feasibility](../docs/PERSONAL.md#watch-feasibility).
 
 - Phase 44 C — in the isolated Windows client, opt into local category suggestions only if desired. Check ten minutes of uninterrupted development-tool activity, interruption, lock, opt-out and the disabled control. Only the category may affect a visible suggestion. No app title should be recorded.
 

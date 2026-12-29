@@ -34,3 +34,14 @@ const val PERSONAL="ada-personal-v1"
     val steady:Int,val missing:Int,val reply:String){
     override fun toString()="EnergyPage(redacted)"
 }
+
+@Serializable data class ClipInfo(val record_id:UUID,val revision:Int,val created_at:Long,val due_at:Long,val duration_ms:Int,val quarantined:Boolean)
+@Serializable data class ClipAction(
+    val operation_id:UUID,val expected_epoch:Long,val expected_sequence:Long,val expected_revision:Int,
+    val action:String,val record_id:UUID?,val revision:Int,val due_at:Long?,val pcm:String?,val digest:String?,
+    val foreground:Boolean,val unlocked:Boolean,val alone:Boolean,val safe_route:Boolean,val os_checked:Boolean,
+    val review:String="confirm",
+){ override fun toString()="ClipAction(redacted)" }
+@Serializable data class ClipPage(val items:List<ClipInfo>,val playing:UUID?=null,val pcm:String?=null,val digest:String?=null){
+    override fun toString()="ClipPage(redacted)"
+}

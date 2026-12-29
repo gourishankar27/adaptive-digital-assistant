@@ -43,6 +43,7 @@ class Settings(BaseSettings):
     speaker_check: bool = False
     energy_checkins: bool = False
     voice_mood: bool = False
+    future_clips: bool = False
     hands_free_enabled: bool = False
     laptop_playback_enabled: bool = False
     speech_pack: str | None = Field(default=None, repr=False)
