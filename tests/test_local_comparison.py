@@ -155,3 +155,28 @@ def test_capacity_loss_stops_next_dispatch_and_foreign_model_is_never_unloaded()
 
     with client(handler) as c, pytest.raises(ValueError, match="wrong_lease"):
         bench.release(c, MODEL)
+
+
+@pytest.mark.parametrize("tag", ["qwen3:8b", "qwen3:4b"])
+def test_smaller_diagnostics_require_the_exact_offline_package(tag):
+    assert len(bench.PINS[tag]) == 64
+
+    def wrong_digest(request):
+        if request.url.path == "/api/ps":
+            return httpx.Response(200, json={"models": []})
+        assert request.url.path == "/api/tags"
+        return httpx.Response(200, json={"models": [{"name": tag, "digest": bench.PINS[MODEL]}]})
+
+    with client(wrong_digest) as c, pytest.raises(ValueError, match="unverified_build"):
+        bench.verify(c, tag)
+
+
+@pytest.mark.parametrize("ram,gpu", [(4095, 3000), (6000, 2047)])
+def test_direct_resource_sample_latches_a_stop_even_before_monitor(monkeypatch, ram, gpu):
+    guard = bench.Guard()
+    monkeypatch.setattr(bench, "sample", lambda: {"free_ram": ram, "free_gpu": gpu})
+    with pytest.raises(ValueError, match="headroom"):
+        guard.update()
+    assert guard.limits == {"free_ram": ram, "free_gpu": gpu}
+    with pytest.raises(ValueError, match="resource_stop"):
+        guard.check()

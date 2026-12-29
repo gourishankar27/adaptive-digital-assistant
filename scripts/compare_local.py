@@ -31,6 +31,9 @@ HOST = "http://127.0.0.1:56279"
 PINS = {
     "qwen4:latest": "2590105c1e3ff8b0af8a47323af2ad954b1d4d547ff93b56ec765f9967d397cd",
     "qwen3.8-27b-uncensored:latest": "10d67501daeeebdba15f6fed75a334653d9eb9f76d86d81d1580513a20f9b9ba",
+    # Separate, explicitly selected diagnostics. No automatic fallback or model switch.
+    "qwen3:8b": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+    "qwen3:4b": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
 }
 CALENDAR_SHA = "e1052fd890351e606f84c555fcf4b3129c1d1d0462bd2d741a499a3af8c2fda7"
 
@@ -343,6 +346,7 @@ class Guard:
             fn = min if key.startswith("free") else max
             self.limits[key] = fn(value, self.limits.get(key, value))
         if not capacity(stats["free_ram"], stats["free_gpu"]):
+            self.failed = True
             raise ValueError("headroom")
 
     def monitor(self):

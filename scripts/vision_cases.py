@@ -214,7 +214,8 @@ def main():
                 release(client, MODEL)
         output["status"] = "sampled"
     except Exception:
-        pass
+        if g.failed:
+            output["status"] = "resource_stop"
     print(json.dumps(output, sort_keys=True))
     return int(output["status"] != "sampled")
 

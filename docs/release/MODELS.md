@@ -1,6 +1,6 @@
 # Local model decision record
 
-**No winner.** Phase 34 verified installed files and digests, with no permission to launch the isolated inference server. No live provider settings were read or edited for this rehearsal. The [two package identities](../LOCAL-COMPARISON.md#validation-inventory--phase-34-a) differ from the default example. Neither a matching tag nor an advertised capability qualifies a model. Keep the demo on the deterministic provider.
+**No winner.** The [isolated tests](../../plans/VALIDATION-FOLLOWUP.md#ollama-and-resource-limits) ran after launch permission was granted. The two primary packages failed memory checks. Both smaller diagnostics missed the Calendar thresholds. Keep the active selection unchanged and the demo on the deterministic provider.
 
 ## Operator worksheet
 

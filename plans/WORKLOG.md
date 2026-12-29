@@ -5563,3 +5563,7 @@ suite was run (documentation only). Earlier commits still contain the old values
 ### 2026-12-29 — Validation follow-up · Android API 37
 
 Reproduced a refresh race after correcting the conversation-summary preview test. Both suspended-list tests failed before the change and passed with it. Updated fixture selection, emulator identity checks, server cleanup, confirmation and navigation assertions. Validated an explicit x86-64 speech build after an ARM translation crash. Kept the one-minute server grant exact across clock skew. [Detailed results](VALIDATION-FOLLOWUP.md#android-api-37) include the original failures, retests and synthetic-only limits. No app or policy change on a physical device.
+
+### 2026-12-29 — Validation follow-up · installed Ollama models
+
+With the emulator stopped, verified the installed platform manifests and copied only matching cached layers for separate, cloud-disabled tests. The two primary cold requests triggered the resource stop. Added exact diagnostic pins for the two smaller installed packages and fixed early stop reporting in both drivers. Five red tests, then 25 passes with Ruff clean. The 8B diagnostic passed all three real native agent probes and 32 generated answer cases with no source boundary failures. Both smaller packages failed the two-pass Calendar requirement. No further generation on disqualified primary weights or any live service. See the [measurements](VALIDATION-FOLLOWUP.md#ollama-and-resource-limits).

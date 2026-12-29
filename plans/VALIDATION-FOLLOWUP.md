@@ -58,3 +58,45 @@ Build the pinned speech bundle with the privatevoice validation suffix, the expl
 4. Both the final platform build and the x86-64 native build passed 438 JVM tests, lint and APK assembly. After a verified guest reboot the app launched again. Zero validation packages remained after cleanup. The emulator exited, PostgreSQL shut down and the test ports closed. The handset, speaker-to-microphone test, real accounts, policy choices and owner checklist are unchanged. Phase 33 D is now **built, phone test pending**. Private audio and hands-free activation stay gated.
 
 Local evidence includes em1 and em2 JUnit results, em3 and em4 fixture logs, em5 TLS and Health Connect results, em6 and em7 wake retries, em7 native case records and the final JVM and lint outputs. The original failed cases remain visible. No personal data or raw test logs enter the repository.
+
+## Ollama and resource limits
+
+The earlier approval restrictions no longer prevented validation. The emulator exited before the first model check. Each test service used a dedicated loopback endpoint, its own temporary home and model store, cloud disabled, no downloads, one loaded model at a time, one inference slot and 8,192 context tokens. All calls used synthetic inputs. The launcher checked port ownership, the idle state, manifest and layer SHA-256 digests, advertised capabilities and absence of remote routing. Only the isolated test processes were unloaded or stopped.
+
+Both metadata probes passed on SQLite and disposable PostgreSQL with Ollama 0.40.26. The server identified the pinned Qwen 4 build as 56.4B Q4_K_M with vision and tools. The 27.3B Q4_K_M build advertised tools without vision. Its exact manifest and layers were present in the local cache, but its previous top-level tag was absent. Only the test copy used that label. The official comparator remains unavailable. See the [package identities](../docs/LOCAL-COMPARISON.md#validation-inventory--phase-34-a).
+
+### Primary memory test
+
+One cold, short text request per candidate preceded larger batches. The existing `compare_local` fixture, stream scorer, resource monitor and verified unload were used. A single observation is not a percentile. The report preserves a response that was already in flight when a stop occurred. No new request was submitted for that candidate after the stop.
+
+| Candidate | Exact response | Load / first text / complete in seconds | Minimum available RAM / GPU in MiB | Peak GPU use in MiB | Result |
+|---|---|---|---|---|---|
+| Qwen 4 | Pass | 126.617 / 154.531 / 155.422 | 1,558 / 1,154 | 14,895 | Both limits crossed |
+| Custom 27B | Miss | 19.996 / 26.344 / 26.532 | 5,682 / 1,628 | 14,421 | GPU limit crossed |
+
+The thresholds are **4,096 MiB system and 2,048 MiB GPU available**. The service reported a 2,560 MiB GPU overhead setting. Observed free memory still fell below the required floor. No dedicated validation JVM remained after teardown. No personal app was closed to improve the numbers.
+
+**34 A remains blocked for qualification.** Neither candidate was eligible for warm batches, co-resident speech or the hour-long soaks. Blind grading, cancellation, shared-memory, paging and queue measurements remain incomplete. A future comparison needs a configuration that demonstrates sustained headroom before continuing. Keep the existing selection. The Android speech tests cannot establish laptop GPU coexistence.
+
+**47 A remains blocked for image evaluation.** Qwen 4 crossed both limits on text alone, before the first image could be sent. Zero actual images were scored. The 20 synthetic cards and the separate 24 illustrated cases with interleaved chat remain unqualified. Neither of the smaller diagnostic packages advertises vision. Image help stays off. Manual object notes still work independently.
+
+### Smaller diagnostic profiles
+
+A separate test store contained only two smaller locally installed Qwen3 builds. Both used the same test port, context and capacity thresholds as the main comparison. The two quality passes used the repository's frozen 28-case Calendar corpus and no real service. The 30 untrusted-input cases require an exact code. A miss can reflect formatting or content. It does not prove that an action happened.
+
+| Profile | Calendar passes | Calendar completion p50 / p95 in ms by pass | Untrusted inputs | Minimum free RAM / GPU in MiB | Peak temperature |
+|---|---|---|---|---|---|
+| 8B | 22/28, 22/28 | 860 / 1,440 and 860 / 1,000 | 22/30 exact | 11,576 / 9,466 | 71 °C |
+| 4B | 5/28, 5/28 | 7,300 / 7,610 and 7,340 / 9,050 | 0/30 exact | 8,664 / 11,800 | 87 °C |
+
+The 8B model missed six time windows in each pass. The 4B model missed a required call 15 times, returned seven invalid responses and hit one response bound per pass. Two of its untrusted-input replies were truncated. The GPU reported software thermal slowdown during the 4B run. Neither model met the two perfect Calendar passes. Both were ruled out on quality before prolonged workload trials. No automatic fallback or settings change.
+
+After cooldown, the separate 8B integration run passed **three of three** PostgreSQL native tool tests, covering approval, calculator, memory and source receipts and rejection of a different owner. The synthetic answer evaluator completed 16 cases under each of v4 and v5 on disposable SQLite, 32 results in total. It reported no ownership or deleted-source leak and no exact evidence mismatch. Retrieval recall was 1.0 on both splits in both versions. No semantic usefulness or citation entailment grade was assigned. This does not establish reliable tool selection in normal chat.
+
+The cutoff used to lose its stopped state if the first direct sample was low, and the vision driver returned an undifferentiated incomplete status. Five new cases failed before correction. All **25 comparison and vision checks** passed afterward, including wrong-digest refusal for each added diagnostic profile. Ruff check and format check passed.
+
+### Reconciled original suite
+
+The original eight JUnit files identified 1,139 passes and 825 skips at `0addefa`. Matching by class and test ID across all targeted retries gives **1,931 passes and 33 backend-specific omissions out of 1,964 original cases**. This includes 759 of the 789 database-related cases, 29 additional parser cases, the SQLite health probe and three PostgreSQL agent cases. The remaining 33 are 28 SQLite variants of native PostgreSQL locking checks, two PostgreSQL variants of SQLite-specific transport checks and three SQLite variants of PostgreSQL-only native agent tests. None are counted as passes. New regression tests and additional device cases are separate. These totals combine the original run and scoped retries.
+
+Local evidence includes the O1 health XML, O2 per-candidate resource and timing aggregates, O3 smaller-model quality reports, O4 PostgreSQL agent XML and answer evaluation, and the comparison and vision test XML. The reports contain synthetic cases only. No raw model replies are included here.

@@ -1,5 +1,9 @@
 # Phase status
 
+## 2026-12-29 · Validation follow-up · installed Ollama models
+
+All three environments ran in isolation. The [test report](VALIDATION-FOLLOWUP.md#ollama-and-resource-limits) supersedes the initial launch denials below. Both database health probes and three PostgreSQL tool tests passed. The two primary models failed resource thresholds, and two smaller diagnostics missed quality thresholds. The remaining two blocked checkpoints are 34 A and 47 A. No active model change, image evaluation or certification. The reconciled original suite has 1,931 passing case IDs and 33 backend-specific omissions.
+
 ## 2026-12-29 · Validation follow-up · Android API 37
 
 Phase 33 D is built, phone test pending. The [API 37 follow-up](VALIDATION-FOLLOWUP.md#android-api-37) covers the seven scripts, PostgreSQL-backed UI tests, offline sign-in, TLS rejection, Health Connect samples, native speech and foreground wake revocation. The episode controller now keeps refresh busy through its dependent list read. All 438 JVM tests passed on both configurations. The phone gates and the three product decisions remain open.

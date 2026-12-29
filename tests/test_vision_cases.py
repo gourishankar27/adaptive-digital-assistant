@@ -72,3 +72,17 @@ def test_mocked_full_vision_batch_does_not_claim_accuracy():
         assert report["images"]["outcomes"] == {"pass": 24}
         assert report["chat"]["outcomes"] == {"pass": 24}
         assert not report["certified"] and "images" not in report["scores"]
+
+
+def test_vision_resource_stop_is_distinct_from_missing_capability(monkeypatch, capsys):
+    from scripts import compare_local as bench
+    from scripts import vision_cases as vision
+
+    monkeypatch.setattr(vision, "verify", lambda *args: {"vision"})
+    monkeypatch.setattr(bench, "sample", lambda: {"free_ram": 1558, "free_gpu": 1154})
+    monkeypatch.setattr(vision, "evaluate", lambda *args: pytest.fail("No image dispatch"))
+    assert vision.main() == 1
+    result = json.loads(capsys.readouterr().out)
+    assert result["status"] == "resource_stop"
+    assert not result["certified"]
+    assert "images" not in result
