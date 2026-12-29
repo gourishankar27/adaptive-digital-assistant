@@ -216,6 +216,18 @@ Expected — no import when denied, separate per-source consent, correct offsets
 
 Result — ____________________
 
+### 15. Phase 39 B · local player
+
+Build to install — validation Android debug APK with observations enabled. Use the two built-in silent samples. Keep automatic intake off.
+
+1. Allow Local listening. Time 10 seconds of the first sample, pause for 10 seconds, resume for 5 seconds and seek to the start. Switch to the second sample for 8 seconds.
+2. Stop and review. Compare intervals with the timer. Try Bluetooth, a call, another local test player and casting. Lock the phone mid-session and reopen ADA.
+3. Preview an invented archive, omit an item, correct a saved label, disable listening and delete a retained record.
+
+Expected — approximately 23 seconds of foreground playback in the first run. Record the actual discrepancy. No pause time, extra players, lock-screen title, automatic archive import or resumed collection after lock. An interruption may lose an unsaved interval.
+
+Result — ____________________
+
 ## Decisions for me
 
 These switches remain off. Permission to test with fixtures does not enable them.

@@ -1,5 +1,10 @@
 # Phase status
 
+## 2026-12-29 · Phase 39 B · built, switched off, needs my decision
+
+A foreground local player measures only active intervals. A separate invented archive preview drops unrelated fields. The encrypted timeline distinguishes exact matches from ambiguous overlaps and allows label correction and deletion.
+15 Python passed, 17 PostgreSQL skips. Six Android JVM tests passed, Ruff and generated web contract passed. Automatic intake remains off. Emulator unavailable. Phone test 15 covers timing, focus and interruptions.
+
 ## 2026-12-29 · Phase 39 A · built, switched off, needs my decision
 
 Separate source/package permissions guard sleep sessions, steps and heart-rate means. Android 14+ pages and per-source change cursors use a seven-day foreground read. Owner-selected readings, corrections and erasure stay separate from automatic collection and from goal claims.

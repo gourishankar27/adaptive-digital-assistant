@@ -167,6 +167,18 @@ class History:
         except (ValueError, InvalidTag, TypeError):
             raise ServiceError(503, "history_unavailable") from None
 
+    def read_many(self, db, user, scope, rows):
+        """Unwrap once per locked scan. Preserve each envelope's identity checks."""
+        key = None
+        for row in rows:
+            self._check(db, user, scope, row)
+            if key is None:
+                key = self._key(db, user)
+            try:
+                yield row, decode(key, row)
+            except (ValueError, InvalidTag, TypeError):
+                raise ServiceError(503, "history_unavailable") from None
+
     def replace(self, db, user, scope, row, data, *, reconfirm=False):
         self.read(db, user, scope, row)
         if row.quarantined and not reconfirm:

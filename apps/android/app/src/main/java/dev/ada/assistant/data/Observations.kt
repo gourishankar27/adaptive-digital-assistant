@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 
 const val OBSERVATIONS="ada-observations-v1"
 const val OBS_DAY=86400000L
-val sensorSources=mapOf("sleep" to "Sleep sessions","steps" to "Steps","heart" to "Heart rate")
+val sensorSources=mapOf("sleep" to "Sleep sessions","steps" to "Steps","heart" to "Heart rate","listening" to "Local listening")
 
 @Serializable data class SensorAccess(
     val version:String,val source:String,val scope_id:UUID,val epoch:Long,val sequence:Long,val revision:Int,
@@ -21,7 +21,8 @@ val sensorSources=mapOf("sleep" to "Sleep sessions","steps" to "Steps","heart" t
 
 @Serializable data class SensorReading(
     val external_id:String,val source_version:Long,val deleted:Boolean=false,val start:Long?=null,val end:Long?=null,
-    val offset:Int?=null,val end_offset:Int?=null,val quality:String="unknown",val value:Int?=null,val sample_count:Int?=null
+    val offset:Int?=null,val end_offset:Int?=null,val quality:String="unknown",val value:Int?=null,val sample_count:Int?=null,
+    val title:String?=null,val artist:String?=null,val track_id:String?=null,val played_ms:Long?=null,val input_kind:String?=null
 ){override fun toString()="SensorReading(redacted)"}
 
 data class SensorPage(val from:Long,val until:Long,val rows:List<SensorReading>,val cursor:String?,
@@ -39,7 +40,8 @@ data class SensorPage(val from:Long,val until:Long,val rows:List<SensorReading>,
 ){override fun toString()="SensorBatch(redacted)"}
 @Serializable data class SensorReceipt(val scope_id:UUID,val operation_id:UUID,val accepted:Int,
     val unchanged:Int,val deleted:Int,val sequence:Long,val cursor_revision:Int)
-@Serializable data class SensorCorrection(val wake:Long?=null,val out_of_bed:Long?=null,val alarm:Long?=null) {
+@Serializable data class SensorCorrection(val wake:Long?=null,val out_of_bed:Long?=null,val alarm:Long?=null,
+    val title:String?=null,val artist:String?=null) {
     override fun toString()="SensorCorrection(redacted)"
 }
 @Serializable data class SensorObservation(val record_id:UUID,val revision:Int,val source:String,val origin:String,
@@ -52,7 +54,7 @@ data class SensorPage(val from:Long,val until:Long,val rows:List<SensorReading>,
 @Serializable data class SensorQuery(val start:Long,val end:Long,val offset:Int=0,val manage:Boolean=false)
 @Serializable data class SensorTimeline(val scope_id:UUID,val source:String,val items:List<SensorObservation>,
     val coverage:Int,val missing_days:Int,val overlaps:Int,val sleep_ms:Long,val steps:Long,val played_ms:Long,
-    val stale:Boolean,val next_offset:Int?=null){override fun toString()="SensorTimeline(redacted)"}
+    val stale:Boolean,val next_offset:Int?=null,val matched:Int=0,val uncertain:Int=0){override fun toString()="SensorTimeline(redacted)"}
 
 data class HealthCursor(val start:Long,val end:Long,val page:Long,val changes:String){
     init {require(start>=0 && end>start && end-start<=30*OBS_DAY && page>=-1 && changes.isNotBlank())}

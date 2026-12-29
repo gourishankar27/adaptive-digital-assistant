@@ -27951,7 +27951,8 @@
               "enum": [
                 "sleep",
                 "steps",
-                "heart"
+                "heart",
+                "listening"
               ],
               "type": "string",
               "title": "Source"
@@ -28104,7 +28105,8 @@
               "enum": [
                 "sleep",
                 "steps",
-                "heart"
+                "heart",
+                "listening"
               ],
               "type": "string",
               "title": "Source"
@@ -28269,7 +28271,8 @@
               "enum": [
                 "sleep",
                 "steps",
-                "heart"
+                "heart",
+                "listening"
               ],
               "type": "string",
               "title": "Source"
@@ -28434,7 +28437,8 @@
               "enum": [
                 "sleep",
                 "steps",
-                "heart"
+                "heart",
+                "listening"
               ],
               "type": "string",
               "title": "Source"
@@ -28599,7 +28603,8 @@
               "enum": [
                 "sleep",
                 "steps",
-                "heart"
+                "heart",
+                "listening"
               ],
               "type": "string",
               "title": "Source"
@@ -37231,6 +37236,34 @@
       },
       "Correction": {
         "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1,
+                "pattern": "^[^\\x00-\\x1f\\x7f]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "artist": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1,
+                "pattern": "^[^\\x00-\\x1f\\x7f]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Artist"
+          },
           "wake": {
             "anyOf": [
               {
@@ -43382,6 +43415,75 @@
               }
             ],
             "title": "Sample Count"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1,
+                "pattern": "^[^\\x00-\\x1f\\x7f]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "artist": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1,
+                "pattern": "^[^\\x00-\\x1f\\x7f]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Artist"
+          },
+          "track_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_.:-]{1,120}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track Id"
+          },
+          "played_ms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 4102444800000.0,
+                "minimum": 0.0,
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Played Ms"
+          },
+          "input_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "session",
+                  "archive"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Kind"
           }
         },
         "additionalProperties": false,
@@ -48141,7 +48243,8 @@
             "enum": [
               "sleep",
               "steps",
-              "heart"
+              "heart",
+              "listening"
             ],
             "title": "Source"
           },
@@ -48176,6 +48279,14 @@
             "type": "integer",
             "title": "Played Ms"
           },
+          "matched": {
+            "type": "integer",
+            "title": "Matched"
+          },
+          "uncertain": {
+            "type": "integer",
+            "title": "Uncertain"
+          },
           "stale": {
             "type": "boolean",
             "title": "Stale"
@@ -48204,6 +48315,8 @@
           "sleep_ms",
           "steps",
           "played_ms",
+          "matched",
+          "uncertain",
           "stale",
           "next_offset"
         ],
@@ -50010,7 +50123,8 @@
             "enum": [
               "sleep",
               "steps",
-              "heart"
+              "heart",
+              "listening"
             ],
             "title": "Source"
           },

@@ -5219,3 +5219,11 @@ suite was run (documentation only). Earlier commits still contain the old values
 - Tested consent, epoch, authorization, source changes, denied permissions, overlapping samples, correction, no partial acknowledgement and selective omission. A restored older snapshot lost the deleted reading, quarantined its survivor and left the source off. Fixed Kotlin callback parameter ordering. Checked the platform API against Android 36 signatures and official Samsung and Android documents.
 - No access to a watch, Health Connect store or phone. Older platform adapters, extended reads and background collection are absent. Missing records after a lost change token need review. Step overlap uses a conservative lower estimate.
 - Next checkpoint — 39 B.
+
+### 2026-12-29 — Phase 39 B — Measure foreground playback and reconcile reviewed fixtures
+
+- A foreground local player measures only active intervals. A separate invented archive preview drops unrelated fields. The encrypted timeline distinguishes exact matches from ambiguous overlaps and allows label correction and deletion.
+- Extended observations for the single in-app player. The owned MediaSession avoids broad notification access. No other provider, personal files or third-party media are read. No schema change.
+- Two missing behaviors reproduced on SQLite before implementation. Rechecked access, duration, overlap, replay, deletion and existing history protections. JVM tests cover discontinuities, source isolation, clearing and archive minimization.
+- Foreground only. Incomplete overlap groups are conservative lower bounds. Device routing and actual elapsed error still need measurement.
+- Next checkpoint — 39 C.

@@ -52,7 +52,7 @@ class ObservationController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
     fun stage(access:SensorAccess,page:SensorPage,permitted:()->Boolean) {
         if(s.busy || access!==s.access || !permitted() || !page.matches(access))return
         s=s.copy(page=page,checked=emptySet(),notice=null)
-        if(access.automatic && page.rows.none{it.deleted}) dispatch(false,permitted,true)
+        if(access.automatic && page.rows.none{it.deleted || it.input_kind=="archive"}) dispatch(false,permitted,true)
     }
     fun review(item:SensorReading,selected:Boolean){
         if(!s.busy && s.page?.rows?.contains(item)==true)
@@ -71,7 +71,7 @@ class ObservationController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
         val keys=p.rows.map{it.external_id}
         if(s.busy || !p.matches(a))return
         if(!permitted()){discard();return}
-        if(automatic && (!a.automatic || backfill || p.rows.any{it.deleted}) || !automatic && !s.checked.containsAll(keys))return
+        if(automatic && (!a.automatic || backfill || p.rows.any{it.deleted || it.input_kind=="archive"}) || !automatic && !s.checked.containsAll(keys))return
         val b=SensorBatch(UUID.randomUUID(),a.epoch,a.sequence,a.revision,p.origin,p.from,p.until,
             a.cursor_revision,p.cursor,p.rows,if(automatic) emptyList() else keys,if(automatic)"automatic" else "reviewed",backfill)
         request {c,n->

@@ -48,7 +48,7 @@ POST /timeline takes start, end, offset and manage. Return items with record_id,
 
 ### B · permitted local listening
 
-Extend the same routes with listening. Add optional title, artist, track_id and played_ms. Accept only the validation local player and a synthetic local archive. Never inspect other providers. Reconcile overlapping intervals using time and track identity. Provide correction of displayed metadata and deletion. The in-app session token permits direct observation without broad notification access. Exercise test_listening.py and LocalListeningTest with synthetic metadata and elapsed-time events, lifecycle loss and unrelated sessions.
+Extend the same routes with listening. Add optional title, artist, track_id and played_ms, with input_kind session or archive and timeline counters matched and uncertain. Limit origin to dev.ada.localplayer. Archive preview uses ada-local-fixture-v1 and always requires per-item review. Accept only the validation local player and a synthetic local archive. Never inspect other providers. Reconcile overlapping intervals using time and track identity. Provide correction of displayed metadata and deletion. The in-app session token permits direct observation without broad notification access. Exercise test_listening.py and LocalListeningTest with synthetic metadata and elapsed-time events, lifecycle loss and unrelated sessions.
 
 ### C · bedtime
 

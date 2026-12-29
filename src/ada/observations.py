@@ -24,7 +24,9 @@ from ada.work_contracts import WorkInput
 
 DAY = 86400000
 VERSION = "ada-observations-v1"
-Source = Literal["sleep", "steps", "heart"]
+Source = Literal["sleep", "steps", "heart", "listening"]
+LOCAL_PLAYER = "dev.ada.localplayer"
+Label = Annotated[str, Field(min_length=1, max_length=120, pattern=r"^[^\x00-\x1f\x7f]+$")]
 Moment = Annotated[
     int, Field(strict=True, ge=0, le=4102444800000, json_schema_extra={"format": "int64"})
 ]
@@ -59,7 +61,18 @@ class Reading(WorkInput):
     value: int | None = Field(default=None, strict=True, ge=0, le=1000000)
     sample_count: int | None = Field(default=None, strict=True, ge=1, le=1000000)
 
+    title: Label | None = None
+    artist: Label | None = None
+    track_id: External | None = None
+    played_ms: Moment | None = None
+    input_kind: Literal["session", "archive"] | None = None
+
     def valid(self, source, window):
+        if (source != "listening" or self.deleted) and any(
+            x is not None
+            for x in (self.title, self.artist, self.track_id, self.played_ms, self.input_kind)
+        ):
+            return False
         if self.deleted:
             return self.quality == "unknown" and all(
                 x is None
@@ -79,6 +92,26 @@ class Reading(WorkInput):
             or self.end - self.start > 2 * DAY
         ):
             return False
+        if source == "listening":
+            return bool(
+                self.title
+                and self.title.strip()
+                and self.artist
+                and self.artist.strip()
+                and self.track_id
+                and self.value is None
+                and self.sample_count is None
+                and self.played_ms
+                and self.played_ms <= self.end - self.start
+                and (
+                    (self.input_kind == "session" and self.quality == "observed")
+                    or (
+                        self.input_kind == "archive"
+                        and self.quality == "unknown"
+                        and window.mode == "reviewed"
+                    )
+                )
+            )
         if source == "sleep":
             return self.value is None and self.sample_count is None
         if source == "steps":
@@ -125,6 +158,8 @@ class Receipt(WorkInput):
 
 
 class Correction(WorkInput):
+    title: Label | None = None
+    artist: Label | None = None
     wake: Moment | None = None
     out_of_bed: Moment | None = None
     alarm: Moment | None = None
@@ -166,6 +201,8 @@ class Timeline(WorkInput):
     sleep_ms: int
     steps: int
     played_ms: int
+    matched: int
+    uncertain: int
     stale: bool
     next_offset: int | None
 
@@ -189,6 +226,8 @@ def summarize(source, items, body, now, last):
     days = set()
     overlaps = duration = steps = 0
     finish = 0
+    played = longest = matched = uncertain = 0
+    intervals = set()
     # For steps take one whole interval per intersecting group. Never prorate a count.
     step_max = 0
     for obs in sorted(items, key=lambda o: (o.item.start, o.item.end)):
@@ -199,6 +238,24 @@ def summarize(source, items, body, now, last):
         else:
             steps += step_max
             step_max = 0
+            played += longest
+            longest = 0
+            intervals.clear()
+        if source == "listening":
+            signature = (
+                i.start,
+                i.end,
+                i.played_ms,
+                i.track_id,
+                i.title.casefold(),
+                i.artist.casefold(),
+            )
+            if signature in intervals:
+                matched += 1
+            elif i.start < finish:
+                uncertain += 1
+            intervals.add(signature)
+            longest = max(longest, i.played_ms)
         if source == "steps":
             step_max = max(step_max, i.value)
         duration += max(0, i.end - max(i.start, finish))
@@ -209,7 +266,9 @@ def summarize(source, items, body, now, last):
         overlaps=overlaps,
         sleep_ms=duration if source == "sleep" else 0,
         steps=steps + step_max,
-        played_ms=0,
+        played_ms=played + longest,
+        matched=matched,
+        uncertain=uncertain,
         stale=not last or now - last > 2 * DAY or not finish or now - finish > 2 * DAY,
     )
 
@@ -255,6 +314,8 @@ class Observations(PrivateSources):
             key, row, cursor, access = self.panel(db, user, scope, source)
             if not body:
                 return access
+            if source == "listening" and body.origin != LOCAL_PLAYER:
+                raise ServiceError(422, "unknown_player")
             if body.retention_days is not None:
                 raise ServiceError(422, "manual_retention_only")
             if body.automatic and (not body.enabled or not self.settings.automatic_observations):
@@ -324,7 +385,7 @@ class Observations(PrivateSources):
             raise ServiceError(410, "sensor_erased")
         payload = i.model_dump(mode="json")
         if row and old["item"]["source_version"] == i.source_version:
-            if old["item"] != payload:
+            if Reading(**old["item"]).model_dump(mode="json") != payload:
                 conflict()
             return "unchanged"
         data = dict(
@@ -377,6 +438,8 @@ class Observations(PrivateSources):
                     and not a.automatic
                 ):
                     conflict()
+                if source == "listening" and body.next_cursor is not None:
+                    raise ServiceError(422, "unexpected_cursor")
                 check_window(body, now, 30)
                 for i in body.items:
                     if not i.valid(source, body) or i.source_version > now:
@@ -418,8 +481,14 @@ class Observations(PrivateSources):
                     correction = (
                         body.correction.model_dump(exclude_none=True) if body.correction else {}
                     )
-                    if (
+                    if source == "listening":
+                        if set(correction) != {"title", "artist"} or not all(
+                            s.strip() for s in correction.values()
+                        ):
+                            raise ServiceError(422, "invalid_sensor_review")
+                    elif (
                         source != "sleep"
+                        or set(correction) - {"wake", "out_of_bed", "alarm"}
                         or not correction
                         or any(
                             not data["item"]["start"] - DAY
@@ -464,10 +533,8 @@ class Observations(PrivateSources):
                 )
             )
             values = []
-            for row in rows:
-                if row.quarantined and not body.manage:
-                    continue
-                data = self.history.read(db, user, scope, row)
+            visible = (row for row in rows if body.manage or not row.quarantined)
+            for row, data in self.history.read_many(db, user, scope, visible):
                 if not body.manage and data["origin"] != a.origin:
                     continue
                 if (

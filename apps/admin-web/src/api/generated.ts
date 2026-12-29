@@ -5205,6 +5205,10 @@ export interface components {
         };
         /** Correction */
         Correction: {
+            /** Title */
+            title?: string | null;
+            /** Artist */
+            artist?: string | null;
             /** Wake */
             wake?: bigint | null;
             /** Out Of Bed */
@@ -8032,6 +8036,16 @@ export interface components {
             value?: number | null;
             /** Sample Count */
             sample_count?: number | null;
+            /** Title */
+            title?: string | null;
+            /** Artist */
+            artist?: string | null;
+            /** Track Id */
+            track_id?: string | null;
+            /** Played Ms */
+            played_ms?: bigint | null;
+            /** Input Kind */
+            input_kind?: ("session" | "archive") | null;
         };
         /** ReadyOutput */
         ReadyOutput: {
@@ -10105,7 +10119,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "sleep" | "steps" | "heart";
+            source: "sleep" | "steps" | "heart" | "listening";
             /** Items */
             items: components["schemas"]["ada__observations__Observation"][];
             /** Coverage */
@@ -10120,6 +10134,10 @@ export interface components {
             steps: number;
             /** Played Ms */
             played_ms: number;
+            /** Matched */
+            matched: number;
+            /** Uncertain */
+            uncertain: number;
             /** Stale */
             stale: boolean;
             /** Next Offset */
@@ -10971,7 +10989,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "sleep" | "steps" | "heart";
+            source: "sleep" | "steps" | "heart" | "listening";
             /** Origin */
             origin: string;
             item: components["schemas"]["Reading"];
@@ -32426,7 +32444,7 @@ export interface operations {
             header?: never;
             path: {
                 scope_id: string;
-                source: "sleep" | "steps" | "heart";
+                source: "sleep" | "steps" | "heart" | "listening";
             };
             cookie?: never;
         };
@@ -32539,7 +32557,7 @@ export interface operations {
             header?: never;
             path: {
                 scope_id: string;
-                source: "sleep" | "steps" | "heart";
+                source: "sleep" | "steps" | "heart" | "listening";
             };
             cookie?: never;
         };
@@ -32656,7 +32674,7 @@ export interface operations {
             header?: never;
             path: {
                 scope_id: string;
-                source: "sleep" | "steps" | "heart";
+                source: "sleep" | "steps" | "heart" | "listening";
             };
             cookie?: never;
         };
@@ -32773,7 +32791,7 @@ export interface operations {
             header?: never;
             path: {
                 scope_id: string;
-                source: "sleep" | "steps" | "heart";
+                source: "sleep" | "steps" | "heart" | "listening";
             };
             cookie?: never;
         };
@@ -32890,7 +32908,7 @@ export interface operations {
             header?: never;
             path: {
                 scope_id: string;
-                source: "sleep" | "steps" | "heart";
+                source: "sleep" | "steps" | "heart" | "listening";
             };
             cookie?: never;
         };

@@ -29,6 +29,7 @@ private fun describeReading(source:String,r:SensorReading):String {
         "sleep"->"Sleep interval · $times · ${((r.end ?: 0)-(r.start ?: 0))/60000} min"
         "steps"->"${r.value} steps · $times"
         "heart"->"Mean ${r.value} bpm · ${r.sample_count} samples · $times"
+        "listening"->"${r.title} by ${r.artist} · ${r.input_kind} · ${r.played_ms} ms · $times"
         else->"Unknown"
     }+" · ${r.quality}"
 }
@@ -57,6 +58,10 @@ private fun describeReading(source:String,r:SensorReading):String {
                 if(timeline.stale)Text("Missing or stale data. No conclusion about progress.")
                 if(a.source=="sleep") Text("Recorded sleep intervals · ${timeline.sleep_ms/60000} minutes. Sleep end may differ from waking or leaving bed.")
                 if(a.source=="steps")Text("Steps · ${timeline.steps}. Overlapping intervals count once using the largest count.")
+                if(a.source=="listening"){
+                    Text("Observed minimum · ${timeline.played_ms} ms. Exact matches · ${timeline.matched}. Uncertain overlaps · ${timeline.uncertain}. Only the longest play in an overlap group counts.")
+                    Text("Last observed on this page · ${whenLocal(timeline.items.firstOrNull()?.item?.end)}")
+                }
                 timeline.items.forEach{ row->
                     key(row.record_id,row.revision){ReadingCard(row,ctrl,s.busy,a.enabled)}
                 }
@@ -68,23 +73,29 @@ private fun describeReading(source:String,r:SensorReading):String {
                 val end=System.currentTimeMillis()
                 ctrl.search(SensorQuery(end-365*OBS_DAY,end,manage=true))
             },enabled=!s.busy){Text("Manage retained copies from all origins · past year")}
+            s.query?.takeIf{it.manage && it.start>0}?.let{ q->
+                Text("From ${whenLocal(q.start)} to ${whenLocal(q.end)}")
+                AdaTextButton({ctrl.search(SensorQuery(maxOf(0L,q.start-362*OBS_DAY),q.start+2*OBS_DAY,manage=true))},enabled=!s.busy){Text("Earlier records · includes two-day boundary")}
+            }
         }
     }
 }
 
 @Composable private fun SensorOptions(ctrl:ObservationController,s:SensorState,a:SensorAccess,allowAuto:Boolean){
-    var origin by remember {mutableStateOf(a.origin.orEmpty())}
+    var origin by remember {mutableStateOf(if(a.source=="listening")LOCAL_PLAYER else a.origin.orEmpty())}
     var automatic by remember {mutableStateOf(false)}
     if(!a.enabled) {
+        if(a.source=="listening") Text("Allow only ADA’s local test player and invented archive.") else {
         OutlinedTextField(origin,{origin=it.take(151)},label={Text("Approved source app package")},singleLine=true)
         Text("Use the exact source package shown by your provider. Access covers this type only.")
+        }
         if(allowAuto)AdaToggle(automatic,"Store foreground imports without individual review",{automatic=it})
         AdaButton({ctrl.consent(true,origin,automatic)},enabled=!s.busy && origin.isNotBlank()){Text("Allow this source")}
     } else {
         Text("Source · ${a.origin}. Last page saved · ${whenLocal(a.last_sync)}")
         Text(if(a.automatic)"Automatic foreground intake on" else "Review every item")
         AdaOutlinedButton({ctrl.consent(false,a.origin.orEmpty(),false)},enabled=!s.busy){Text("Turn off and forget cursor")}
-        HealthPanel(ctrl,a,s)
+        if(a.source=="listening")LocalPlayerPanel(ctrl,a,s) else HealthPanel(ctrl,a,s)
     }
 }
 
@@ -150,6 +161,18 @@ private fun describeReading(source:String,r:SensorReading):String {
             AdaTextButton({ctrl.change(row,SensorCorrection(wake=t))},enabled=!busy){Text("Confirm wake time")}
             AdaTextButton({ctrl.change(row,SensorCorrection(out_of_bed=t))},enabled=!busy){Text("Confirm left bed")}
             AdaTextButton({ctrl.change(row,SensorCorrection(alarm=t))},enabled=!busy){Text("Confirm alarm response")}
+        }
+    }
+    if(row.source=="listening"){
+        val correction=row.correction
+        if(correction!=null)Text("Reported · ${correction.title} by ${correction.artist}")
+        if(on){
+            var title by remember{mutableStateOf((correction?.title ?: row.item.title).orEmpty())}
+            var artist by remember{mutableStateOf((correction?.artist ?: row.item.artist).orEmpty())}
+            OutlinedTextField(title,{title=it.take(120)},singleLine=true,label={Text("Corrected title")})
+            OutlinedTextField(artist,{artist=it.take(120)},singleLine=true,label={Text("Corrected artist")})
+            AdaTextButton({ctrl.change(row,SensorCorrection(title=title,artist=artist))},
+                enabled=!busy && title.isNotBlank() && artist.isNotBlank()){Text("Confirm corrected labels")}
         }
     }
     if(!deleting)AdaTextButton({deleting=true},enabled=!busy){Text("Delete from ADA")}
