@@ -21,8 +21,12 @@ class SharedWakeSessionHttpTest {
         val origin=InstrumentationRegistry.getArguments().getString("passwordOrigin")!!
         val api=HttpAdaApi(); val store=AndroidSessionStore(context); store.clear()
         val login=(api.passwordLogin(origin,"synthetic-admin","Public synthetic Android passphrase 123",true) as ApiResult.Success).value
-        assertTrue("Fixture must use a one-minute access lifetime",login.access_expires_at-System.currentTimeMillis() in 1000..60000)
         val c=ConnectionCredential.parse(origin,login.access_token,true)!!
+        // Use a single clock for the exact lifetime. Emulator wall time can lag
+        // the host enough to make a fresh one-minute grant appear longer.
+        val family = (api.loginSessions(c) as ApiResult.Success).value.single { it.id == login.session_id }
+        assertEquals("Fixture must use a one-minute access lifetime", 60_000L, login.access_expires_at - family.created_at)
+        assertTrue("Fixture must still be live", login.access_expires_at - System.currentTimeMillis() >= 1000L)
         val me=(api.me(c) as ApiResult.Success).value; c.dataEpoch=me.data_epoch
         val profile=(api.createPersonality(c,PersonalityInputDto()) as ApiResult.Success).value
         val conversation=(api.createConversation(c,ConversationInputDto(profile.id,"Public shared wake session")) as ApiResult.Success).value

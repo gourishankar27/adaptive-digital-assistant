@@ -59,7 +59,20 @@ try {
     }
     if (-not $adaReady) { throw 'Disposable HTTP test server did not become ready' }
     Set-AdaPrivateTestCredential -AdbPath $adaAdb -SelectedDevice $Device -Credential $adaCredential
+    # These use dedicated runners. The 18764 SQLite fixture cannot supply PostgreSQL
+    # credentials, the phase19 APK, a native bundle or the port 18765 stream server.
+    # See plans/VALIDATION-FOLLOWUP.md for the corresponding commands and coverage.
+    $adaSeparate = @(
+        'AgentRecoveryPrepareTest','AgentRecoveryResumeTest','EpisodeRecoveryPrepareTest','EpisodeRecoveryResumeTest',
+        'ExpressionRecoveryPrepareTest','ExpressionRecoveryResumeTest','LearningRecoveryPrepareTest','LearningRecoveryResumeTest',
+        'StreamingRecoveryPrepareTest','StreamingRecoveryResumeTest','VoiceRecoveryPrepareTest','VoiceRecoveryResumeTest',
+        'StreamingUiHttpTest','VoiceUiHttpTest','VoicePermissionDialogTest','SecurityUiHttpTest',
+        'PasswordLoginUiHttpTest','SharedPasswordSessionHttpTest','SharedWakeSessionHttpTest','LongVoiceUiHttpTest',
+        'PdfEdgeDeviceTest','PrivateVoiceNativeTest','QualityUiHttpTest','ResearchUiHttpTest','CuriosityUiHttpTest',
+        'ScheduleUiHttpTest','ReflectionUiHttpTest','WorkUiHttpTest','AmbientUiHttpTest','DesignGapsUiTest'
+    ) | ForEach-Object { "dev.ada.assistant.$_" }
     $adaInstrumentationArguments = @('-Pandroid.testInstrumentationRunnerArguments.adaHttpIntegration=true', '-Pandroid.testInstrumentationRunnerArguments.notClass=dev.ada.assistant.ProcessRecoveryPrepareTest,dev.ada.assistant.ProcessRecoveryResumeTest,dev.ada.assistant.MemoryRecoveryPrepareTest,dev.ada.assistant.MemoryRecoveryResumeTest,dev.ada.assistant.DocumentRecoveryPrepareTest,dev.ada.assistant.DocumentRecoveryResumeTest,dev.ada.assistant.EntityRecoveryPrepareTest,dev.ada.assistant.EntityRecoveryResumeTest,dev.ada.assistant.ProposalRecoveryPrepareTest,dev.ada.assistant.ProposalRecoveryResumeTest')
+    $adaInstrumentationArguments[1] += ',' + ($adaSeparate -join ',')
     if ($DocumentOnly) { $adaInstrumentationArguments += '-Pandroid.testInstrumentationRunnerArguments.class=dev.ada.assistant.DocumentHttpIntegrationTest,dev.ada.assistant.DocumentUiHttpTest' }
     if ($EntityOnly) { $adaInstrumentationArguments += '-Pandroid.testInstrumentationRunnerArguments.class=dev.ada.assistant.EntityUiHttpTest' }
     if ($ProposalOnly) { $adaInstrumentationArguments += '-Pandroid.testInstrumentationRunnerArguments.class=dev.ada.assistant.ProposalUiHttpTest' }
@@ -126,7 +139,7 @@ try {
 } finally {
     $adaInstalled = & $adaAdb -s $Device shell pm path dev.ada.validation.run33.debug
     if ($adaInstalled) { & $adaAdb -s $Device shell run-as dev.ada.validation.run33.debug rm -f files/foundation-test-token }
-    if ($adaHelper -and -not $adaHelper.HasExited) { Stop-Process -Id $adaHelper.Id }
+    Stop-AdaEmulatorFixture -Process $adaHelper
     $env:ADA_WEB_TEST_TOKEN = $adaPriorTestCredential
     $env:ANDROID_SERIAL = $adaPriorSerial
     $adaCredential = $null

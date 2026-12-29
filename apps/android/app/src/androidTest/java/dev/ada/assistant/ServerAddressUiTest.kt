@@ -42,6 +42,9 @@ class ServerAddressUiTest {
         compose.onNodeWithText("Use reviewed address").performScrollTo().performClick()
         compose.onNodeWithTag("connect-server").assertTextContains("https://other.example/")
         compose.onNodeWithText("Remove Laptop").performScrollTo().performClick()
+        compose.onNodeWithTag("remove-server-confirm").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(listOf(ServerProfile("Laptop", "https://ada.example/")), preferences.load()) }
+        compose.onNodeWithTag("remove-server-confirm").performClick()
         compose.runOnIdle { assertTrue(preferences.load().isEmpty()) }
     }
 

@@ -7,12 +7,12 @@ All 65 rows link to their specification and identify one local checkpoint commit
 | Disposition | Count |
 |---|---:|
 | built and checked | 17 |
-| built, phone test pending | 40 |
+| built, phone test pending | 41 |
 | built, switched off, needs my decision | 4 |
-| blocked | 3 |
+| blocked | 2 |
 | not built by design | 1 |
 
-Three pending decisions cover four rows. Automatic storage spans two source types. The other decisions cover notifications and voice mood. The blockers are emulator acceptance in 33 D, model comparison in 34 A and model vision in 47 A. See the [validation follow-up](VALIDATION-FOLLOWUP.md) for the later PostgreSQL and browser runs. The individual rows preserve the original checkpoint results.
+Three pending decisions cover four rows. Automatic storage spans two source types. The other decisions cover notifications and voice mood. Model comparison in 34 A and model vision in 47 A remain blocked. See the [validation follow-up](VALIDATION-FOLLOWUP.md) for PostgreSQL, browser, parser and API 37 evidence. Earlier rows describe their original checks unless explicitly updated.
 
 The last checkpoint's suite measures the feature tree. The final verification uses the subsequent documentation commit and separate detached checkouts, with a local report keyed to its exact hash. This avoids claiming a final result in the commit that still needs testing.
 
@@ -21,7 +21,7 @@ The last checkpoint's suite measures the feature tree. The final verification us
 | [33 A](phase-33-daily-reliability.md) | Remove the lifetime limits first | built, phone test pending | `dabdcd7` | 77 targeted Python cases passed across focused runs, 97 Android JVM tests, lint and APK, Ruff, contracts and 72 web tests passed | Native PostgreSQL restore and concurrency, emulator and phone test 1 remain unverified. |
 | [33 B](phase-33-daily-reliability.md) | Survive an offline launch without reusing a login secret | built, phone test pending | `40e3133` | 142 Android JVM tests, lint, debug and test APK builds, 14 password tests and Ruff passed | Emulator, PostgreSQL and phone test 1 remain open. |
 | [33 C](phase-33-daily-reliability.md) | Separate local wake permission from private server access | built, phone test pending | `b4658fa` | 107 JVM tests plus 9 focused wake tests including calls, lint and APK builds passed | Emulator unavailable. Physical wake, call and battery checks 2–3 pending. |
-| [33 D](phase-33-daily-reliability.md) | Device acceptance and handoff | blocked | `5fa43b1` | 770 Python passed, 635 skipped. Core and native speech each passed 368 JVM tests, lint and both APK builds. Eight install guards passed. Web 72 passed | Policy blocked emulator launch. Device UI, PostgreSQL, browser integration and phone tests 1–3 remain open. |
+| [33 D](phase-33-daily-reliability.md) | Device acceptance and handoff | built, phone test pending | `5fa43b1` | 770 Python passed, 635 skipped. Core and native speech each passed 368 JVM tests, lint and both APK builds. Eight install guards passed. Web 72 passed. [Follow-up](VALIDATION-FOLLOWUP.md#android-api-37) after the original denial passed all seven emulator runners, PostgreSQL-backed flows, five native audio cases, 438 JVM cases on both builds and 13 Python guards. | Physical tests 1–3, including real audio and battery, remain open. Keep hands-free activation off. |
 | [34 A](phase-34-local-model-and-identity.md) | Establish a comparable benchmark | blocked | `0262177` | Verified 2 manifests and 8 layers, 140 synthetic Python tests passed across two runs, 80 gated skips, Ruff clean | Dedicated Ollama launch denied. No latency, quality, soak, residency, image or speech certification. No winner. |
 | [34 B](phase-34-local-model-and-identity.md) | Align residency and release behavior | built and checked | `84c7d7b` | 14 new red tests, then 164 focused Python passes and 28 gated skips. Ruff clean | Live reload and timing are blocked by 34 A. Optional shutdown release defaults off. |
 | [34 C](phase-34-local-model-and-identity.md) | Apply identity without changing permissions | built, phone test pending | `c1abc43` | 806 passed, 639 skipped in full pytest, Ruff clean. 369 JVM tests per Android variant, lint, both APK builds and 72 web tests passed | Phone test 4, emulator, PostgreSQL, browser integration and real-model identity checks remain open. |

@@ -38,7 +38,8 @@ class EpisodeUiHttpTest {
         compose.waitUntil(20_000) { vm.episodes.state.value.preview != null }
         assertEquals(text, vm.episodes.state.value.preview!!.single().content)
         compose.onNodeWithText("${vm.episodes.state.value.preview!!.single().trust_class}: $text").assertExists()
-        compose.onNodeWithText("Queue episode").assertIsDisplayed()
+        compose.onNodeWithText("Queue conversation summary?").assertIsDisplayed()
+        compose.onNodeWithText("Queue job").assertIsDisplayed()
         compose.onNodeWithTag("episode-queue").performClick()
         compose.waitUntil(20_000) { vm.episodes.state.value.job != null && !vm.episodes.state.value.busy }
         repeat(30) {

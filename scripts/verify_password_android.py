@@ -50,6 +50,17 @@ def run(
         ).stdout.strip()
         if observed != physical_model:
             raise SystemExit("Selected device does not match the explicitly expected model")
+    else:
+        for prop in ("ro.kernel.qemu", "sys.boot_completed"):
+            value = subprocess.run(
+                [str(adb), "-s", device, "shell", "getprop", prop],
+                capture_output=True,
+                text=True,
+                check=True,
+                timeout=20,
+            ).stdout.strip()
+            if value != "1":
+                raise SystemExit("Select a booted emulator")
     for relative, expected in (("debug", package), ("androidTest/debug", package + ".test")):
         metadata = ROOT / "apps/android/app/build/outputs/apk" / relative / "output-metadata.json"
         if json.loads(metadata.read_text(encoding="utf-8")).get("applicationId") != expected:
@@ -222,4 +233,26 @@ def run(
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--device", required=True)
-    run(parser.parse_args().device)
+    parser.add_argument("--offline-recovery", action="store_true")
+    args = parser.parse_args()
+    if not args.offline_recovery:
+        run(args.device)
+    else:
+        connections = iter(("online", "offline", "restored"))
+
+        def set_test_connection(command):
+            state = next(connections)
+            if state == "offline":
+                command("reverse", "--remove", "tcp:19822")
+            elif state == "restored":
+                command("reverse", "tcp:19822", "tcp:18423")
+
+        run(
+            args.device,
+            before_stage=set_test_connection,
+            stages=(
+                "passwordLoginAndRenewBeforeProcessStop",
+                "offlineLaunchPreservesUnusedRefreshAndOffersRetry",
+                "passwordRestoreAfterActualProcessStopThenRevoke",
+            ),
+        )

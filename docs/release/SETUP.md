@@ -56,7 +56,7 @@ Keep this terminal open. In another shell check `Invoke-RestMethod http://127.0.
 
 ## Android pairing and web checks
 
-Use a separate disposable emulator with no personal accounts, a new validation ID and a debug APK. The installed test image here was API 37, with no API 26 image. The launch was unavailable in this run. The following is for an independently authorized device rehearsal. Substitute the exact serial of the running **emulator**. Do not enumerate or use any physical device. The [ADB reference](https://developer.android.com/tools/adb) describes serial selection and reverse forwarding.
+Use a separate disposable emulator with no personal accounts, a new validation ID and a debug APK. The installed test image here was API 37, with no API 26 image. The [API 37 follow-up](../../plans/VALIDATION-FOLLOWUP.md#android-api-37) passed after the initial launch restriction was lifted. The following is for an independently authorized device rehearsal. Substitute the exact serial of the running **emulator**. Do not enumerate or use any physical device. The [ADB reference](https://developer.android.com/tools/adb) describes serial selection and reverse forwarding.
 
 ```powershell
 $env:ANDROID_SERIAL = Read-Host 'Validation emulator serial'

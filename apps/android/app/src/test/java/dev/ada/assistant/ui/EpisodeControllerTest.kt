@@ -36,12 +36,20 @@ private class EpisodeApi(val store: EpisodeStore) : AdaApi by unusedEpisodeApi()
     var job: ConsolidationJobDto? = null
     override suspend fun events(connection: ConnectionCredential, id: UUID, limit: Int, offset: Int) = ApiResult.Success(listOf(episodeEvent))
     override suspend fun source(connection: ConnectionCredential, id: UUID) = ApiResult.Success(episodeSource)
-    override suspend fun episodes(connection: ConnectionCredential, scope: UUID, offset: Int) = ApiResult.Success(emptyList<EpisodeDto>())
+    var listGate: CompletableDeferred<Unit>? = null
+    var completeAtPost = false
+    override suspend fun episodes(connection: ConnectionCredential, scope: UUID, offset: Int): ApiResult<List<EpisodeDto>> {
+        listGate?.await()
+        return ApiResult.Success(emptyList())
+    }
     override suspend fun consolidationJobs(connection: ConnectionCredential, scope: UUID, offset: Int) = ApiResult.Success(emptyList<ConsolidationJobDto>())
     override suspend fun createConsolidationJob(connection: ConnectionCredential, journal: ConsolidationJournal): ApiResult<ConsolidationJobDto> {
         assertEquals(journal, store.journal); posts++
         val b = adaJson.decodeFromString<ConsolidationInputDto>(journal.body)
         job = ConsolidationJobDto(journal.jobId, journal.identity.owner, journal.scopeId, b.kind, "consolidation-v1", "queued", "reserved", 0, "fixture", created_at = 1)
+        if (completeAtPost) job = job!!.copy(status = "completed", attempt = 1, finished_at = 2,
+            receipt = ConsolidationReceiptDto(UUID.randomUUID(), journal.jobId, "completed", 1,
+                episode_id = UUID.randomUUID(), proposal_ids = emptyList(), created_at = 2))
         return if (lost) ApiResult.Failure(ApiFailure.Timeout) else ApiResult.Success(if (foreign) job!!.copy(owner_id = UUID.randomUUID()) else job!!)
     }
     override suspend fun consolidationJob(connection: ConnectionCredential, id: UUID): ApiResult<ConsolidationJobDto> { reads++; return gate?.let { withContext(NonCancellable) { it.await() } } ?: ApiResult.Success(job!!) }
@@ -61,6 +69,37 @@ class EpisodeControllerTest {
         val b = adaJson.decodeFromString<ConsolidationInputDto>(store.journal!!.body)
         assertEquals(syntheticEpisodeText.codePointCount(0, syntheticEpisodeText.length), b.sources.single().span_end)
     }
+    @Test fun refreshRemainsBusyUntilMatchingListArrives() = runTest {
+        val (c, api) = ready()
+        c.queue(); advanceUntilIdle()
+        val blocker = CompletableDeferred<Unit>()
+        api.listGate = blocker
+        c.refresh(); runCurrent()
+        try {
+            assertTrue(c.state.value.busy)
+            c.refresh(); runCurrent()
+            assertEquals(1, api.reads)
+        } finally { blocker.complete(Unit) }
+        advanceUntilIdle()
+        assertFalse(c.state.value.busy)
+        assertEquals(1, api.posts)
+    }
+
+    @Test fun completedSubmissionLoadsListBeforePublishingIdle() = runTest {
+        val (c, api) = ready()
+        val blocker = CompletableDeferred<Unit>()
+        api.listGate = blocker
+        api.completeAtPost = true
+        c.queue(); runCurrent()
+        try {
+            assertEquals("completed", c.state.value.job?.status)
+            assertTrue(c.state.value.busy)
+        } finally { blocker.complete(Unit) }
+        advanceUntilIdle()
+        assertFalse(c.state.value.busy)
+        assertEquals(1, api.posts)
+    }
+
     @Test fun lostDeliveryRestartReadsOriginalJobWithoutPost() = runTest {
         val (c, api, store) = ready(); api.lost = true; c.queue(); advanceUntilIdle()
         assertEquals(ApiFailure.Timeout, c.state.value.fault); val original = store.journal

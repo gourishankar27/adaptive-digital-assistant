@@ -1,5 +1,9 @@
 # Phase status
 
+## 2026-12-29 · Validation follow-up · Android API 37
+
+Phase 33 D is built, phone test pending. The [API 37 follow-up](VALIDATION-FOLLOWUP.md#android-api-37) covers the seven scripts, PostgreSQL-backed UI tests, offline sign-in, TLS rejection, Health Connect samples, native speech and foreground wake revocation. The episode controller now keeps refresh busy through its dependent list read. All 438 JVM tests passed on both configurations. The phone gates and the three product decisions remain open.
+
 ## 2026-12-29 · Validation follow-up · PostgreSQL and browser
 
 PostgreSQL 18 and Chromium ran on isolated fixtures. Native upgrade, locking, encrypted restore and browser integration passed. One history upgrade test now verifies both explicit indexes and PostgreSQL's constraint-backed index. No released migration or application behavior changed. See [counts and remaining gates](VALIDATION-FOLLOWUP.md#postgresql-and-browser). The original run below is historical.

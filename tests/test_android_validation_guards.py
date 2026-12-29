@@ -25,6 +25,20 @@ def test_physical_device_requires_explicit_model_before_any_adb_call(validator, 
         validator.run("public-fixture-device")
 
 
+def test_emulator_serial_alone_cannot_authorize_install(validator, monkeypatch):
+    calls = []
+
+    def command(args, **kwargs):
+        calls.append(args)
+        return SimpleNamespace(stdout="0\n")
+
+    monkeypatch.setattr(validator.subprocess, "run", command)
+    with pytest.raises(SystemExit, match="booted emulator"):
+        validator.run("emulator-5554")
+    assert len(calls) == 1
+    assert calls[0][1:] == ["-s", "emulator-5554", "shell", "getprop", "ro.kernel.qemu"]
+
+
 def test_normal_application_id_is_never_an_install_target(validator, monkeypatch):
     monkeypatch.setattr(validator.subprocess, "run", lambda *a, **k: pytest.fail("Unexpected ADB"))
     with pytest.raises(SystemExit, match="separate validation application ID"):
@@ -72,6 +86,8 @@ def test_apk_contents_are_checked_even_when_metadata_claims_validation(
 
     def command(args, **kwargs):
         calls.append([str(arg) for arg in args])
+        if args[-2:] in (["getprop", "ro.kernel.qemu"], ["getprop", "sys.boot_completed"]):
+            return SimpleNamespace(stdout="1\n")
         return SimpleNamespace(stdout="package: name='dev.ada.assistant.debug'\n")
 
     monkeypatch.setattr(validator.socket, "socket", Socket)
@@ -94,6 +110,7 @@ def test_apk_contents_are_checked_even_when_metadata_claims_validation(
 def test_emulator_verification_selects_only_a_validation_target(script):
     source = script.read_text(encoding="utf-8")
     assert "dev.ada.assistant.debug" not in source
+    assert "Stop-AdaEmulatorFixture -Process $adaHelper" in source
     assert "dev.ada.validation.run33.debug" in source
     assert "$Device = 'emulator-" not in source
     assert source.index("Assert-AdaEmulatorTarget -Device $Device") < source.index("& $adaGradle")

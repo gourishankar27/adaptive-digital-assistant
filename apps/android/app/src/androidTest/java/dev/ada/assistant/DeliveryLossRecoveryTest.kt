@@ -21,6 +21,7 @@ import dev.ada.assistant.data.AdaApi
 import dev.ada.assistant.data.AndroidSessionStore
 import dev.ada.assistant.data.ApiFailure
 import dev.ada.assistant.data.ApiResult
+import dev.ada.assistant.data.CapabilitiesDto
 import dev.ada.assistant.data.ChatInputDto
 import dev.ada.assistant.data.ConnectionCredential
 import dev.ada.assistant.data.ConversationInputDto
@@ -139,6 +140,17 @@ class DeliveryLossRecoveryTest {
         val gets = AtomicInteger()
         val releaseGet = CompletableDeferred<Unit>()
         @Volatile var requestId: UUID? = null
+
+        // This adapter interrupts delivery on the non-streaming send route.
+        // StreamingUiHttpTest exercises the negotiated stream and its own recovery.
+        override suspend fun capabilities(connection: ConnectionCredential): ApiResult<CapabilitiesDto> =
+            when (val result = actual.capabilities(connection)) {
+                is ApiResult.Success -> ApiResult.Success(result.value.copy(
+                    streaming = false, generation_cancellation = false, stream_protocol = "unsupported"
+                ))
+                is ApiResult.Failure -> result
+            }
+
         override suspend fun send(connection: ConnectionCredential, conversation: UUID, body: ChatInputDto): ApiResult<RequestDto> {
             posts.incrementAndGet()
             requestId = body.request_id

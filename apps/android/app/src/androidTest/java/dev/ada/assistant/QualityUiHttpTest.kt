@@ -70,7 +70,12 @@ class QualityUiHttpTest {
         }
         compose.runOnIdle { vm.openConversation(conversation.id) }
         compose.waitUntil(10000) { vm.state.value.conversation?.id == conversation.id }
+        assertEquals("ada-baseline-v4", vm.state.value.conversation?.prompt_version)
+        compose.onNodeWithTag("chat-menu").performClick()
+        compose.onNodeWithTag("conversation-details").performClick()
+        compose.onNodeWithTag("conversation-details-dialog").assertIsDisplayed()
         compose.onNodeWithTag("quality-prompt-upgrade").performScrollTo().performClick()
+        assertEquals("ada-baseline-v4", runBlocking { value(api.conversation(connection, conversation.id)) }.prompt_version)
         compose.onNodeWithText("Enable for future replies").performClick()
         compose.waitUntil(10000) { vm.state.value.conversation?.prompt_version == "ada-baseline-v5" && !vm.state.value.upgrading }
         assertEquals("ada-baseline-v5", runBlocking { value(api.conversation(connection, conversation.id)) }.prompt_version)

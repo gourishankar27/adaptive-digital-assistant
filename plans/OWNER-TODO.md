@@ -6,7 +6,7 @@ private copy, with no credentials, conversation text or personal identifiers.
 
 ## Phone tests
 
-Use only the separate validation installation and an isolated test server. The phase labels identify when each check was introduced. Prefer the final matching client and server build unless comparing an earlier baseline. Record version, result and failure class privately. Keep names, transcripts, credentials, location and addresses out of the repository. No APK was installed by this run. Missing emulator evidence is a development gap and is separate from this list.
+Use only the separate validation installation and an isolated test server. The phase labels identify when each check was introduced. Prefer the final matching client and server build unless comparing an earlier baseline. Record version, result and failure class privately. Keep names, transcripts, credentials, location and addresses out of the repository. [API 37 validation](VALIDATION-FOLLOWUP.md#android-api-37) used an isolated emulator. No APK was installed on a phone. Keep the ordinary arm64 build for physical checks. The emulator-only x86-64 setting must stay off on the phone.
 
 ### 1. Phase 33 A–B · reviewed messages and sign-in
 

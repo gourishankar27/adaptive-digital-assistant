@@ -81,7 +81,7 @@ try {
 } finally {
     $adaInstalled = & $adaAdb -s $Device shell pm path dev.ada.validation.run33.debug
     if ($adaInstalled) { & $adaAdb -s $Device shell run-as dev.ada.validation.run33.debug rm -f files/foundation-test-token }
-    if ($adaHelper -and -not $adaHelper.HasExited) { Stop-Process -Id $adaHelper.Id }
+    Stop-AdaEmulatorFixture -Process $adaHelper
     $env:ADA_WEB_TEST_TOKEN = $adaPriorTestCredential
     $env:ANDROID_SERIAL = $adaPriorSerial
     $adaCredential = $null

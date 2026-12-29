@@ -10,6 +10,19 @@ function Assert-AdaEmulatorTarget {
     if ($LASTEXITCODE -ne 0 -or $ready -cne '1') { throw 'Wait for the selected emulator to boot.' }
 }
 
+function Stop-AdaEmulatorFixture {
+    param([System.Diagnostics.Process]$Process)
+    # A Windows venv can launch a second interpreter that owns the listening socket.
+    if ($Process) {
+        try {
+            if (-not $Process.HasExited) {
+                $Process.Kill($true)
+                if (-not $Process.WaitForExit(10000)) { throw 'Validation server did not exit.' }
+            }
+        } finally { $Process.Dispose() }
+    }
+}
+
 function Assert-AdaValidationApks {
     param([string]$Android)
     $sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { Join-Path $env:LOCALAPPDATA 'Android/Sdk' }

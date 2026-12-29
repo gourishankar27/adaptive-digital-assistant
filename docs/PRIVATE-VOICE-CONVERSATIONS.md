@@ -265,6 +265,9 @@ Its output is `apps/android/app/build/outputs/apk/debug/app-debug.apk`. Confirm
 `output-metadata.json` identifies the intended application ID before any install.
 A build without `adaSpeechRuntimeDir` produces the platform-only variant again,
 although both variants use versionCode28. Native Release is intentionally blocked.
+
+For the isolated x86-64 speech tests only, add `-PadaSpeechEmulator=true` with `-PadaValidationApplicationId=dev.ada.validation.privatevoice` and `-Pandroid.injected.device.serial=<emulator-serial>`. The pinned runtime directory is still required. The [API 37 run](../plans/VALIDATION-FOLLOWUP.md#wake-audio-and-shutdown) explains the earlier translation crash and the physical tests still needed.
+
 The final host verification leaves ordinary platform build artifacts; it does not
 install either variant on your phone. A supporting server/migration and the
 in-app install/long-mode steps above are still required. Device acceptance remains

@@ -44,6 +44,20 @@ class PasswordLoginUiHttpTest {
         val renewed = runBlocking { store.readCredential() }!!
         File(compose.activity.filesDir, "password-refresh-before.sha256").writeText(digest(renewed.token))
     }
+    @Test fun offlineLaunchPreservesUnusedRefreshAndOffersRetry() {
+        assumeTrue(compose.activity.packageName == "dev.ada.validation.phase22.debug")
+        val store = AndroidSessionStore(compose.activity)
+        val vm = ViewModelProvider(compose.activity)[ChatViewModel::class.java]
+        val marker = File(compose.activity.filesDir, "password-refresh-before.sha256")
+        compose.waitUntil(30_000) { vm.state.value.canRetryConnection && !vm.state.value.connecting }
+        compose.onNodeWithText("Server offline").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("connect-retry").performScrollTo().assertIsEnabled()
+        assertNull(vm.state.value.account)
+        val saved = runBlocking { store.readCredential() }!!
+        assertFalse(saved.refreshPending)
+        assertEquals(marker.readText(), digest(saved.token))
+    }
+
     @Test fun passwordRestoreAfterActualProcessStopThenRevoke() {
         assumeTrue(compose.activity.packageName.startsWith("dev.ada.validation."))
         val origin = InstrumentationRegistry.getArguments().getString("passwordOrigin")!!

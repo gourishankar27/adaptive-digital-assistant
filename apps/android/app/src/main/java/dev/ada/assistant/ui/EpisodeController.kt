@@ -60,7 +60,7 @@ class EpisodeController(private val api: AdaApi, private val store: SessionStore
             val saved = store.consolidationJournal(owner)
             if (saved != null && current(e, s)) { validateConsolidationJournal(saved); require(saved.identity == owner)
                 update { it.copy(journal = saved, scopeId = saved.scopeId) }; loadJob(c, saved, e, s)
-                if (current(e, s) && state.value.fault == null) { update { it.copy(busy = true) }; loadLists(c, saved.scopeId, e, s) }
+                if (current(e, s) && state.value.fault == null) loadLists(c, saved.scopeId, e, s)
             } else if (current(e, s)) update { it.copy(busy = false) }
         }
     }
@@ -138,11 +138,18 @@ class EpisodeController(private val api: AdaApi, private val store: SessionStore
     }
     private suspend fun loadJob(conn: ConnectionCredential, p: ConsolidationJournal, e: Long, s: Long) {
         val j = accepted(api.consolidationJob(conn, p.jobId), e, s) ?: return
-        validateJob(j, p); if (current(e, s)) update { it.copy(job = j, busy = false, fault = null) }
+        // Both restore and refresh load this scope's lists next. Keep the
+        // operation busy until those reads settle, including on a terminal job.
+        validateJob(j, p)
+        if (current(e, s)) update { it.copy(job = j, fault = null) }
     }
     private suspend fun submit(conn: ConnectionCredential, p: ConsolidationJournal, e: Long, s: Long) {
         val j = accepted(api.createConsolidationJob(conn, p), e, s) ?: return
-        validateJob(j, p); if (current(e, s)) update { it.copy(job = j, busy = false, fault = null) }
+        validateJob(j, p)
+        if (!current(e, s)) return
+        val completed = j.status == "completed"
+        update { it.copy(job = j, busy = completed, fault = null) }
+        if (completed) loadLists(conn, p.scopeId, e, s)
     }
     fun retry() { val p = state.value.journal ?: return; if (state.value.busy || now() < cooldown || !state.value.enabled) return
         update { it.copy(busy = true) }; work { c, e, s -> submit(c, p, e, s) } }

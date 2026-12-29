@@ -38,7 +38,17 @@ android {
         sourceSets["main"].java.srcDir("src/speechNative/java")
         sourceSets["main"].assets.srcDir(root.resolve("assets"))
         sourceSets["androidTest"].assets.srcDir(root.resolve("test-assets"))
-        defaultConfig.ndk.abiFilters.add("arm64-v8a")
+        // Run the pinned AAR's matching libraries on a validation emulator.
+        // Never route an ordinary phone build or the mobile LLM through this option.
+        val emulatorSpeech = providers.gradleProperty("adaSpeechEmulator").orNull == "true"
+        if (emulatorSpeech) {
+            val serial = providers.gradleProperty("android.injected.device.serial").orNull
+            require(defaultConfig.applicationId == "dev.ada.validation.privatevoice" &&
+                serial?.matches(Regex("emulator-[0-9]+")) == true && edgeNativeDir == null) {
+                "Emulator speech requires the privatevoice validation ID and an explicit emulator serial"
+            }
+        }
+        defaultConfig.ndk.abiFilters.add(if (emulatorSpeech) "x86_64" else "arm64-v8a")
         gradle.taskGraph.whenReady {
             require(allTasks.none { it.name.contains("Release",ignoreCase=true) }) { "Native speech is evaluation-only pending complete redistribution/license and device acceptance" }
         }
