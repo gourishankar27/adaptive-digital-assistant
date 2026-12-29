@@ -5,6 +5,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -17,13 +18,15 @@ import dev.ada.assistant.data.*
     confirm?.let { (message, action) -> AdaConfirmation("Review device operation",message,"Confirm",{ confirm=null },{ confirm=null;action() },"edge-confirm") }
     LazyColumn(Modifier.fillMaxSize().testTag("edge-screen"),contentPadding=PaddingValues(AdaSpacing.medium),verticalArrangement=Arrangement.spacedBy(AdaSpacing.medium)) {
         item {
-            AdaSectionHeading("Device drafts")
-            Text("Local drafting is disabled. Both measured models missed required reply constraints. Network chat remains available; no model is downloaded automatically.")
-            Text("A device draft is generated text, never a server reply, factual memory or permission to act. Device registration authorizes only reviewed draft synchronization.")
+            Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
+            AdaFeatureHeader("Device drafts","Drafts written on this phone, kept apart from chat.",AdaIcon.Phone)
+            AdaCallout("Local drafting is disabled. Both measured models missed required reply constraints. Network chat remains available; no model is downloaded automatically.",tone=AdaTone.Caution,icon=AdaIcon.Offline)
+            AdaHint("A device draft is generated text, never a server reply, factual memory or permission to act. Device registration authorizes only reviewed draft synchronization.")
             s.notice?.let { AdaNotice(it) }
             if(s.busy) AdaLoading("Checking device draft")
-            AdaOutlinedButton(controller::refresh,enabled=!s.busy) { Text("Refresh") }
-            if(s.supported) AdaButton({ confirm="Register this installation's signing key for your account? This does not approve model output or enable local generation." to controller::enroll },enabled=!s.busy && !controller.isRegistered(),modifier=Modifier.testTag("edge-enroll")) { Text(if(controller.isRegistered()) "Device registered" else "Register device") }
+            if(s.supported) AdaButton({ confirm="Register this installation's signing key for your account? This does not approve model output or enable local generation." to controller::enroll },enabled=!s.busy && !controller.isRegistered(),modifier=Modifier.fillMaxWidth().testTag("edge-enroll")) { Text(if(controller.isRegistered()) "Device registered" else "Register device") }
+            AdaTextButton(controller::refresh,enabled=!s.busy) { AdaIconGlyph(AdaIcon.Refresh,Modifier.size(18.dp));Text("Refresh",Modifier.padding(start=AdaSpacing.small)) }
+            }
         }
         items(s.devices,key={ it.id }) { row -> AdaSettingsGroup(row.label,"edge-device-${row.id}") {
             Text(if(row.revoked_at==null) "Registered · sequence ${row.last_sequence}" else "Revoked")

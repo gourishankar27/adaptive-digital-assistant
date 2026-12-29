@@ -48,13 +48,11 @@ class SelectionController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
         lifecycle.addObserver(watch)
         onDispose{lifecycle.removeObserver(watch);ctrl.clear()}
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.medium),
-        verticalArrangement=Arrangement.spacedBy(AdaSpacing.small)){
-        AdaSectionHeading("Talk through code")
-        Text("Local only · five minutes. No editor access, microphone or execution. Share only reviewed, non-sensitive code.")
-        if(s.failed)Text("Session unavailable. Your selection was cleared.")
-        if(s.area==null)scopes.forEach{area->AdaTextButton({ctrl.start(area.id)}){Text("Start · "+area.name)}}
-        else key(s.area,s.start){
+    AdaFeaturePage("Talk through code","Set questions that help you explain a piece of code.",AdaIcon.Code){
+        AdaCallout("Local only, for five minutes. No editor access, microphone or execution. Share only reviewed, non-sensitive code.",icon=AdaIcon.Shield)
+        if(s.failed)AdaNotice("Session unavailable. Your selection was cleared.",error=true)
+        AdaScopePicker(scopes,s.area,s.area==null,explanation="Choosing a scope starts a five-minute session."){ctrl.start(it)}
+        if(s.area!=null)key(s.area,s.start){
             var draft by remember{mutableStateOf("")}
             var code by remember{mutableStateOf<SelectedCode?>(null)}
             var step by remember{mutableIntStateOf(0)}
@@ -64,23 +62,24 @@ class SelectionController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
                 while(!lock.isDeviceLocked && SystemClock.elapsedRealtime()<s.until)delay(150)
                 ctrl.clear()
             }
-            AdaButton({ctrl.clear()}){Text("Stop and clear")}
-            if(code==null){
-                AdaField(draft,{draft=it;problem=false},label={Text("Review up to 120 lines and 4096 characters")},
+            if(code==null)AdaCard("Paste your code","Up to 120 lines and 4096 characters.",AdaIcon.Code,highlighted=true){
+                AdaField(draft,{draft=it;problem=false},label={Text("Review up to 120 lines and 4096 characters")},minLines=5,
                     keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password))
-                if(problem)Text("Select a smaller, non-sensitive excerpt.")
-                AdaButton({code=selectedCode(draft,s.start);problem=code==null;draft="";step=0}){Text("Pin this selection")}
+                if(problem)AdaNotice("Select a smaller, non-sensitive excerpt.",error=true)
+                AdaButton({code=selectedCode(draft,s.start);problem=code==null;draft="";step=0},Modifier.fillMaxWidth()){Text("Pin this selection")}
             }
             code?.let{v->
-                Text("Selection · "+v.hash.take(12))
-                Text(v.text.lines().mapIndexed{i,l->"${i+1}  $l"}.joinToString("\n"))
-                AdaToggle(listen,"Listen only · no prompts or recording",{listen=it})
-                if(!listen){
-                    Text(v.prompt(false,step))
-                    AdaTextButton({if(v.valid(SystemClock.elapsedRealtime(),!lock.isDeviceLocked))step++ else ctrl.clear()}){Text("Next question")}
+                if(!listen)AdaCard("Question ${step+1}",icon=AdaIcon.Spark,highlighted=true){
+                    Text(v.prompt(false,step),style=MaterialTheme.typography.titleMedium)
+                    AdaButton({if(v.valid(SystemClock.elapsedRealtime(),!lock.isDeviceLocked))step++ else ctrl.clear()},Modifier.fillMaxWidth()){Text("Next question")}
                 }
-                AdaTextButton({code=null;step=0}){Text("Clear and select a revision")}
+                AdaCard("Your selection","Fingerprint "+v.hash.take(12),AdaIcon.Code){
+                    Text(v.text.lines().mapIndexed{i,l->"${i+1}  $l"}.joinToString("\n"),style=MaterialTheme.typography.bodySmall.copy(fontFamily=androidx.compose.ui.text.font.FontFamily.Monospace))
+                    AdaToggle(listen,"Listen only · no prompts or recording",{listen=it},switch=true)
+                    AdaTextButton({code=null;step=0}){Text("Clear and select a revision")}
+                }
             }
+            AdaOutlinedButton({ctrl.clear()},Modifier.fillMaxWidth()){Text("Stop and clear")}
         }
     }
 }

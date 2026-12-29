@@ -7,6 +7,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -26,14 +27,13 @@ fun EntityScreens(controller: EntityController, back: () -> Unit) {
     LazyColumn(Modifier.fillMaxSize().testTag("entities-list"), contentPadding = PaddingValues(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium)) {
         item {
             AdaTextButton(onClick = back, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Back to memory") }
-            AdaSectionHeading("Entities")
-            Text("Explicit names for people, projects and objects in this scope. Similar names stay separate until you confirm a link or merge.")
+            AdaFeatureHeader("Entities", "Explicit names for people, projects and objects in this scope. Similar names stay separate until you confirm a link or merge.", AdaIcon.People)
             s.fault?.let { AdaFailureNotice(it) }
             s.notice?.let { AdaNotice(it, Modifier.testTag("entity-notice")) }
             if (s.busy || s.entities.loading || s.scopes.loading) AdaLoading("Checking scoped entities")
         }
         if (s.pending != null) item {
-            Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(AdaSpacing.medium)) {
+            AdaPanel { Column(Modifier.fillMaxWidth().padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Saved entity change: ${s.pending!!.action.replace('_', ' ')}", style = MaterialTheme.typography.titleMedium)
                 Text("This keeps the original account, scope and exact input. Restoring does not submit it again.")
                 AdaOutlinedButton(controller::checkPending, enabled = s.enabled && !s.busy, modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).testTag("entity-check")) { Text("Check saved operation") }
@@ -42,12 +42,11 @@ fun EntityScreens(controller: EntityController, back: () -> Unit) {
             } }
         }
         item {
-            Text("Owned scope", style = MaterialTheme.typography.titleMedium)
-            s.scopes.items.forEach { scope -> AdaChoice(s.scopeId == scope.id, scope.name, { controller.selectScope(scope.id) }, enabled = !s.busy) }
+            AdaScopePicker(s.scopes.items, s.scopeId, !s.busy) { controller.selectScope(it) }
             if (s.scopes.hasMore) AdaTextButton(controller::moreScopes, enabled = !s.scopes.loading) { Text("More scopes") }
             AdaTextButton(controller::refresh, enabled = s.scopeId != null && !s.busy, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Refresh") }
         }
-        item {
+        item { AdaCard("Find or add a name", icon = AdaIcon.Add) {
             AdaField(s.label, controller::label, label = { Text("Name or alias") }, enabled = editable, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("entity-label"))
             FlowRow { listOf("person", "project", "object", "other").forEach { kind -> AdaChoiceChip(s.kind == kind, kind.replaceFirstChar(Char::titlecase), { controller.kind(kind) }, enabled = editable) } }
             AdaOutlinedButton({ focus.clearFocus(); controller.resolve() }, enabled = editable && s.label.isNotBlank(), modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).testTag("entity-resolve")) { Text("Check this name") }
@@ -57,10 +56,10 @@ fun EntityScreens(controller: EntityController, back: () -> Unit) {
                 if (resolution.truncated) Text("More matches exist. Refine the name or inspect the scoped entity list.")
             }
             AdaButton({ focus.clearFocus(); controller.reviewCreate() }, enabled = editable && s.label.isNotBlank() && s.resolution != null, modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).testTag("entity-create")) { Text("Review new entity") }
-        }
-        if (s.entities.items.isEmpty() && !s.entities.loading) item { Text("No entities loaded in this scope.") }
+        } }
+        if (s.entities.items.isEmpty() && !s.entities.loading) item { AdaHint("No entities loaded in this scope.") }
         items(s.entities.items, key = { it.id }) { entity ->
-            Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(AdaSpacing.medium)) {
+            AdaPanel { Column(Modifier.fillMaxWidth().padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 AdaTextButton({ controller.selectEntity(entity.id) }, enabled = !s.busy, modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).testTag("entity-select-${entity.id}")) { Text("${entity.label} · ${entity.kind}${if (entity.redirect_id != null) " · merged" else ""}${if (entity.is_self) " · represents me" else ""}") }
                 Text("Created ${displayInstant(entity.created_at)}", style = MaterialTheme.typography.bodySmall)
                 var details by remember(entity.id) { mutableStateOf(false) }

@@ -342,7 +342,7 @@ private fun speechAvailabilityLabel(value: SpeechAvailability) = when (value) {
 }
 
 @Composable fun VoiceLineageCard(row: VoiceLineageDto) {
-    Card(Modifier.fillMaxWidth().testTag("voice-lineage-${row.request_id}")) { Column(Modifier.padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
+    AdaPanel(Modifier.fillMaxWidth().testTag("voice-lineage-${row.request_id}")) { Column(Modifier.padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
         Text("Reviewed voice input", style = MaterialTheme.typography.titleSmall)
         Text("Original recognition · generated interpretation")
         SafeChatText(row.original_text, links = false)
@@ -354,7 +354,7 @@ private fun speechAvailabilityLabel(value: SpeechAvailability) = when (value) {
 }
 
 @Composable fun LongVoiceLineageCard(row: LongVoiceLineageDto) {
-    Card(Modifier.fillMaxWidth().testTag("long-voice-lineage-${row.request_id}")) { Column(Modifier.padding(AdaSpacing.medium),verticalArrangement=Arrangement.spacedBy(AdaSpacing.small)) {
+    AdaPanel(Modifier.fillMaxWidth().testTag("long-voice-lineage-${row.request_id}")) { Column(Modifier.padding(AdaSpacing.medium),verticalArrangement=Arrangement.spacedBy(AdaSpacing.small)) {
         Text("Reviewed voice story",style=MaterialTheme.typography.titleMedium)
         Text("Original recognition · generated interpretation")
         SafeChatText(row.transcript.segments.joinToString(" ") { it.text },links=false)

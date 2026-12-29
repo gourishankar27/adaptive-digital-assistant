@@ -86,12 +86,12 @@ class ReadAloudController(api:AdaApi,scope:CoroutineScope,expired:()->Unit):
     val target=live?.result ?: state.sources.values.lastOrNull { it.conversation_id==state.conversation?.id && it.status=="completed" }
     if(area!=null) {
         DisposableEffect(area){onDispose {controller.stop()}}
-        ui.notice?.let {Text(it)}
+        ui.notice?.let {AdaNotice(it)}
         val a=ui.access
         if(ui.busy) AdaTextButton({controller.stop()}) {Text("Stop laptop audio")}
         else if(a==null) AdaTextButton({controller.access(area)}) {Text("Laptop Bella · public explanations")}
         else {
-            Text("Only checked public sentences can play early. Your phone voice selection stays unchanged.")
+            AdaHint("Only checked public sentences can play early. Your phone voice selection stays unchanged.")
             AdaTextButton({controller.toggle()}) { Text(if(a.enabled) "Disable laptop Bella" else "Enable laptop Bella in this scope") }
             if(a.enabled && target!=null && (live!=null || state.pending==null))
                 AdaButton({controller.play(context,target.request_id,target.attempt)}) {

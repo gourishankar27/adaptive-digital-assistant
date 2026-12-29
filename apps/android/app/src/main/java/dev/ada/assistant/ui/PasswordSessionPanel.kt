@@ -14,7 +14,7 @@ fun PasswordSessionPanel(vm: ChatViewModel) {
     var old by remember { mutableStateOf("") }
     var replacement by remember { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
-            Text("Password changes and sign out all revoke password sessions. Separately issued CLI and device tokens keep their own revocation policy.")
+            AdaHint("Password changes and sign out all revoke password sessions. Separately issued CLI and device tokens keep their own revocation policy.")
         AdaOutlinedButton(onClick = vm::loadPasswordSessions) { Text("Review signed-in devices") }
         sessions.forEach { session ->
             if (session.revoked_at == null) Row(Modifier.fillMaxWidth()) {

@@ -6,6 +6,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.SystemClock
 import android.provider.AlarmClock
+import androidx.compose.foundation.layout.*
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -47,15 +49,15 @@ private fun clocks(context:Context,seconds:Int):List<ComponentName> = runCatchin
         Text(if(running!=null) "Countdown · $remaining s" else if(expanded) "Hide timer" else "Offline timer")
     }
     if(expanded) {
-        Text("ADA counts only while this view stays open. No background alarm or notification. For a persistent timer, use a clock app.")
+        AdaHint("ADA counts only while this view stays open. No background alarm or notification. For a persistent timer, use a clock app.")
         AdaField(minutes,{minutes=it.take(5)},singleLine=true,label={Text("Minutes · 1 to 1440")})
-        if(running!=null) AdaButton({running=null;notice="Countdown stopped."}) { Text("Stop countdown") }
+        if(running!=null) AdaButton({running=null;notice="Countdown stopped."},Modifier.fillMaxWidth()) { Text("Stop countdown") }
         else if(seconds!=null) AdaButton({
             notice="";remaining=seconds;running=ForegroundTimer(SystemClock.elapsedRealtime(),seconds)
-        }) {Text("Count down $minutes min in ADA")}
+        },Modifier.fillMaxWidth()) {Text("Count down $minutes min in ADA")}
         if(seconds!=null) {
             val apps=remember(seconds){clocks(ctx,seconds)}
-            if(apps.isEmpty()) Text("No clock app offers a timer on this device.")
+            if(apps.isEmpty()) AdaHint("No clock app offers a timer on this device.")
             apps.forEach { app ->
                 AdaTextButton({handler=app}){Text("Use ${app.packageName}")}
             }
@@ -73,7 +75,7 @@ private fun clocks(context:Context,seconds:Int):List<ComponentName> = runCatchin
                 AdaTextButton({handler=null}) { Text("Cancel") }
             }
         }
-        if(notice.isNotEmpty())Text(notice)
+        if(notice.isNotEmpty())AdaNotice(notice)
     }
 }
 
@@ -84,26 +86,26 @@ private fun clocks(context:Context,seconds:Int):List<ComponentName> = runCatchin
     var removing by remember(draft?.request){mutableStateOf(false)}
     val free=!state.offlineBusy && state.pending==null && !state.connecting
     AlertDialog(onDismissRequest=close,title={Text("Offline essentials")},text={
-        Column(Modifier.verticalScroll(rememberScrollState())) {
+        Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             if(draft!=null && draft.target.conversation!=row.id) {
                 AdaButton({close();vm.openConversation(draft.target.conversation)}) {Text("Open the chat with your saved question")}
             } else {
-                Text("Save one question locally for 24 hours. No memory, documents, email, calendar or actions. Only Send submits it to this chat.")
+                AdaHint("Save one question locally for 24 hours. No memory, documents, email, calendar or actions. Only Send submits it to this chat.")
                 AdaField(text,{text=it.take(8000)},label={Text("Question for this chat")},enabled=free)
-                if(text.isNotEmpty() && !offlineTextAllowed(text)) Text("Use a plain question of up to 4,000 characters. Commands and approvals are unavailable.")
-                if(text!=draft?.text) AdaButton({vm.editOffline(draft,text)},enabled=free && offlineTextAllowed(text)) {
+                if(text.isNotEmpty() && !offlineTextAllowed(text)) AdaNotice("Use a plain question of up to 4,000 characters. Commands and approvals are unavailable.")
+                if(text!=draft?.text) AdaButton({vm.editOffline(draft,text)},Modifier.fillMaxWidth(),enabled=free && offlineTextAllowed(text)) {
                     Text(if(draft==null)"Save on device" else "Save edit on device")
                 }
                 if(draft!=null) {
-                    Text("Saved on device. Expires ${java.util.Date(draft.expiresAt)}.")
-                    if(text==draft.text) AdaButton({vm.sendOffline(draft);close()},enabled=free) {Text("Send saved question")}
+                    AdaHint("Saved on device. Expires ${java.util.Date(draft.expiresAt)}.")
+                    if(text==draft.text) AdaButton({vm.sendOffline(draft);close()},Modifier.fillMaxWidth(),enabled=free) {Text("Send saved question")}
                     if(!removing) AdaTextButton({removing=true},enabled=free){ Text("Delete local draft") }
                     else {
                         SafeChatText(draft.text,links=false)
                         AdaTextButton({vm.editOffline(draft,null);close()},enabled=free){Text("Confirm deletion from this device")}
                     }
                 }
-                state.notice?.let {Text(it)}
+                state.notice?.let {AdaNotice(it)}
             }
             OfflineTimer()
         }

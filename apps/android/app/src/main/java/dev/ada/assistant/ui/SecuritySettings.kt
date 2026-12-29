@@ -1,5 +1,6 @@
 package dev.ada.assistant.ui
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -26,7 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
     var revoke by remember { mutableStateOf<dev.ada.assistant.data.DeviceCredentialDto?>(null) }
     LaunchedEffect(state.issued?.credential?.id) { copied = false }
     if (!state.enabled) { Text("Device and content management is unavailable on this server."); return }
-    Text("Content is retained until you explicitly delete it. Revoking access does not delete content or undo work already admitted.")
+    AdaHint("Content is retained until you explicitly delete it. Revoking access does not delete content or undo work already admitted.")
     state.notice?.let { AdaNotice(it) }
     if (state.busy) AdaLoading("Checking devices and saved content")
     AdaOutlinedButton(controller::refresh, enabled = !state.busy, modifier = Modifier.testTag("security-refresh")) { Text("Refresh devices and deletion status") }
@@ -46,7 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
         }
     }
     state.devices.forEach { device ->
-        Column {
+        AdaPanel { Column(Modifier.padding(AdaSpacing.medium)) {
             SafeChatText(device.label, links = false)
             Text("Expires ${displayInstant(device.expires_at)} · ${if (device.revoked_at != null) "revoked" else "issued"}", style = MaterialTheme.typography.bodySmall)
             if (technicalDetails) Text(device.id.toString(), style = MaterialTheme.typography.bodySmall)
@@ -54,14 +55,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
                 AdaTextButton({ revoke = device }, enabled = !state.busy && device.revoked_at == null) { Text("Revoke") }
                 AdaTextButton({ rotate = device }, enabled = !state.busy && state.pending == null && device.revoked_at == null && state.status?.enrollment_enabled == true) { Text("Rotate") }
             }
-        }
+        } }
     }
-    Text("Rotate immediately revokes the old token. Keep another valid credential or local CLI recovery access. A lost response cannot recover the new secret.")
+    AdaHint("Rotate immediately revokes the old token. Keep another valid credential or local CLI recovery access. A lost response cannot recover the new secret.")
     AdaOutlinedButton(controller::preview, enabled = !state.busy && state.pending == null, modifier = Modifier.testTag("delete-preview")) { Text("Preview deletion of all saved assistant content") }
     state.preview?.let { preview ->
         Text("This removes ${preview.counts.values.sum()} saved items and related records, including messages, documents, evidence copies, traces, voice transcripts and saved memory.")
         if (technicalDetails) preview.counts.filterValues { it > 0 }.forEach { (table, count) -> Text("$table: $count", style = MaterialTheme.typography.bodySmall) }
-        Text("Retains account, device credentials, admin grants and minimal operation metadata. Backups and offline clients may retain copies. Stop active work first. This cannot be undone.")
+        AdaCallout(tone = AdaTone.Caution, icon = AdaIcon.Alert, text = "Retains account, device credentials, admin grants and minimal operation metadata. Backups and offline clients may retain copies. Stop active work first. This cannot be undone.")
         AdaToggle(confirm, "I want to erase all saved assistant content for this account", { confirm = it }, Modifier.testTag("delete-ack"))
         AdaButton({ confirmDelete = true }, enabled = confirm && !state.busy && state.status?.deletion_worker_enabled == true, modifier = Modifier.testTag("delete-confirm")) { Text("Confirm deletion") }
     }

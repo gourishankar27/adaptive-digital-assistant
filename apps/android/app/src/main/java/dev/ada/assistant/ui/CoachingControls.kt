@@ -1,5 +1,6 @@
 package dev.ada.assistant.ui
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -29,8 +30,9 @@ internal fun CoachingControls(controller: WorkController, goal: WorkItemDto, pol
         val actions = mapOf("enroll" to "Enable coaching", "update" to "Review and enable updated terms",
             "pause" to "Pause coaching", "not_today" to "Not today", "stop" to "Stop asking about this",
             "resume" to "Resume coaching")
-        Text("Coaching · ${policy.state} · ${policy.reason.replace('_',' ')}")
-        Text("Only in this goal’s scope. Coaching never edits your target, deadline or reminders.")
+        AdaSettingsHeading("Coaching")
+        AdaStatusPill("${policy.state} · ${policy.reason.replace('_',' ')}", if (policy.state == "active") AdaTone.Success else AdaTone.Quiet)
+        AdaHint("Only in this goal’s scope. Coaching never edits your target, deadline or reminders.")
         policy.hold_until?.let { Text("Held until ${Instant.ofEpochMilli(it)}") }
         policy.last_tactic?.let { Text("Last approach · ${labels[it]}") }
         policy.feedback?.let { Text("Last feedback · ${it.replace('_',' ')}") }
@@ -69,7 +71,7 @@ internal fun CoachingControls(controller: WorkController, goal: WorkItemDto, pol
         }
         if (goal.fields.status == "planned" && goal.provenance == "owner_created" &&
             goal.fields.origin_request_id == null && goal.fields.pins.isEmpty()) {
-            Text("Choose how ADA may help")
+            AdaSettingsHeading("Choose how ADA may help")
             labels.forEach { (id,label) ->
                 AdaToggle(id in tactics, label, { on -> tactics = if (on) (tactics + id).distinct() else tactics - id })
             }
@@ -78,12 +80,12 @@ internal fun CoachingControls(controller: WorkController, goal: WorkItemDto, pol
             AdaField(end, { end = it }, label = { Text("Until (HH:mm)") }, singleLine = true)
             AdaField(timezone, { timezone = it }, label = { Text("IANA time zone") }, singleLine = true)
             AdaField(avoid, { avoid = it }, label = { Text("Topics to avoid, separated by commas") })
-            if (!choice.valid()) Text("Check the tactics, topics, time zone and same-day hours.")
+            if (!choice.valid()) AdaNotice("Check the tactics, topics, time zone and same-day hours.")
             AdaButton({ review = if (policy.revision == 0) "enroll" else "update" },
-                enabled = choice.valid() && !busy, modifier = Modifier.testTag("coach-review")) {
+                enabled = choice.valid() && !busy, modifier = Modifier.fillMaxWidth().testTag("coach-review")) {
                 Text("Review coaching agreement")
             }
-        } else Text("The pilot is for a planned, non-sensitive goal you entered yourself.")
+        } else AdaHint("The pilot is for a planned, non-sensitive goal you entered yourself.")
         review?.let { action ->
             val agreement = action == "enroll" || action == "update"
             AlertDialog(onDismissRequest = { review = null },

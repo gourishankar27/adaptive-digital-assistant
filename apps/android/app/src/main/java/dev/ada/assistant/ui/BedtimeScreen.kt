@@ -51,22 +51,21 @@ class BedtimeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
 @Composable fun BedtimeScreen(ctrl:BedtimeController,scopes:List<ScopeDto>,journal:Boolean,
     draft:(UUID,String,String)->Unit){
     val s by ctrl.state.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.medium),
-        verticalArrangement=Arrangement.spacedBy(AdaSpacing.small)){
-        AdaSectionHeading("Bedtime")
-        Text("Private screen only. One exchange, no chat history or scheduled follow-up.")
-        s.notice?.let{Text(it)}
+    AdaFeaturePage("Bedtime","A short, set routine to close the day.",AdaIcon.Moon){
+        s.notice?.let{AdaNotice(it)}
         val id=s.area
         val out=s.reply
-        if(id==null)scopes.forEach{scope->AdaTextButton({ctrl.open(scope.id)}){Text(scope.name)}}
-        else if(out!=null){
-            if(out.line.isNotBlank())Text(out.line)
+        AdaScopePicker(scopes,id,id==null,explanation="Private screen only. One exchange, no chat history or scheduled follow-up."){ctrl.open(it)}
+        if(s.busy)AdaBusy("One moment")
+        if(id==null)Unit
+        else if(out!=null)AdaCard("Good night",icon=AdaIcon.Moon,highlighted=true){
+            if(out.line.isNotBlank())Text(out.line,style=MaterialTheme.typography.titleLarge)
             out.observation?.let{Text(it)}
-            if("sleep" in out.missing) Text("No current sleep interval available.")
-            out.wind_down?.let{Text(it)}
+            if("sleep" in out.missing)AdaHint("No current sleep interval available.")
+            out.wind_down?.let{AdaCallout(it,icon=AdaIcon.Heart)}
             Text(out.closing)
             if(journal)s.draft?.let{words->
-                AdaTextButton({draft(id,out.day,words)}){Text("Review my words as a journal draft")}
+                AdaOutlinedButton({draft(id,out.day,words)},Modifier.fillMaxWidth()){Text("Review my words as a journal draft")}
             }
         } else key(id){
             var report by remember{mutableStateOf("")}
@@ -74,19 +73,18 @@ class BedtimeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
             var sleep by remember{mutableStateOf(false)}
             var exercise by remember{mutableStateOf(false)}
             var goal by remember{mutableStateOf<UUID?>(null)}
-            listOf("reflect" to "Reflect","listen" to "Just listen","quiet" to "Good night only").forEach{(value,label)->
-                AdaTextButton({style=value},enabled=!s.busy){Text(if(style==value)"Selected · $label" else label)}
+            AdaCard("How would you like to end today?",icon=AdaIcon.Moon){
+                AdaOptions(listOf("reflect" to "Reflect","listen" to "Just listen","quiet" to "Good night only"),style,!s.busy){style=it}
+                if(style!="quiet")AdaField(report,{report=it.take(1000)},enabled=!s.busy,label={Text("Today in my words · optional")},minLines=3)
+                if(style=="reflect"){
+                    if(s.offset==0 || s.more)AdaOutlinedButton({goal=null;ctrl.goals()},enabled=!s.busy){Text(if(s.goals.isEmpty())"Choose a goal" else "More goals")}
+                    s.goals.forEach{g->AdaToggle(goal==g.id,g.fields.description,{goal=if(it)g.id else null},enabled=!s.busy)}
+                    if(report.isBlank() && goal==null) AdaToggle(sleep,"Use a permitted sleep interval from today",{sleep=it},enabled=!s.busy)
+                    AdaToggle(exercise,"Include a brief wind-down",{exercise=it},enabled=!s.busy)
+                }
+                AdaButton({ctrl.start(report,style,goal,sleep && goal==null && report.isBlank(),exercise)},Modifier.fillMaxWidth(),enabled=!s.busy){Text("I’m going to sleep")}
             }
-            if(style!="quiet")AdaField(report,{report=it.take(1000)},enabled=!s.busy,label={Text("Today in my words · optional")})
-            if(style=="reflect"){
-                if(s.offset==0 || s.more)AdaTextButton({goal=null;ctrl.goals()},enabled=!s.busy){Text("Choose a goal · load page")}
-                s.goals.forEach{g->AdaToggle(goal==g.id,g.fields.description,{goal=if(it)g.id else null},enabled=!s.busy)}
-                if(report.isBlank() && goal==null) AdaToggle(sleep,"Use a permitted sleep interval from today",{sleep=it},enabled=!s.busy)
-                AdaToggle(exercise,"Include a brief wind-down",{exercise=it},enabled=!s.busy)
-            }
-            AdaButton({ctrl.start(report,style,goal,sleep && goal==null && report.isBlank(),exercise)},enabled=!s.busy){Text("I’m going to sleep")}
         }
-        if(s.busy)LinearProgressIndicator()
         if(id!=null)AdaTextButton(ctrl::clear){Text("Stop and clear")}
     }
 }

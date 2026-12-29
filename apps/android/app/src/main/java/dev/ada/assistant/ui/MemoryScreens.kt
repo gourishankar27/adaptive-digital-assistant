@@ -89,12 +89,12 @@ private fun MemoryBrowse(state: MemoryState, controller: MemoryController) {
             MemoryPending(state, controller)
         }
         item {
-            Text("Knowledge scope", style = MaterialTheme.typography.titleMedium)
-            Text(scope?.name ?: "Choose a private scope", style = MaterialTheme.typography.bodyLarge)
-            Text("A scope controls which knowledge belongs together. Chat style does not change access.", style = MaterialTheme.typography.bodySmall)
+            AdaCard("Knowledge scope", "A scope controls which knowledge belongs together. Chat style does not change access.", AdaIcon.Layers, highlighted = scope == null) {
+            Text(scope?.name ?: "Choose a private scope", style = MaterialTheme.typography.titleLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
                 AdaOutlinedButton(onClick = { chooseScope = !chooseScope }, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("memory-choose-scope")) { Text(if (chooseScope) "Close scope list" else "Choose scope") }
                 AdaTextButton(onClick = controller::refreshScopes, enabled = !state.scopes.loading, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Refresh scopes") }
+            }
             }
         }
         if (chooseScope || state.scopeId == null) {
@@ -111,9 +111,8 @@ private fun MemoryBrowse(state: MemoryState, controller: MemoryController) {
         if (state.scopes.loading) item { MemoryProgress("Loading owned scopes") }
         if (state.scopeId != null) {
             if (state.windowsEnabled) item { MemoryWindowPanel(state, controller) }
-            item {
-                Text("View", style = MaterialTheme.typography.titleMedium)
-                Column(Modifier.selectableGroup()) {
+            item { AdaCard("What to show", icon = AdaIcon.Memory) {
+                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
                     MemoryChoice(state.mode == MemoryMode.Current, "Current", Modifier.testTag("memory-mode-current")) { focus.clearFocus(); controller.setMode(MemoryMode.Current) }
                     if (state.historicalEnabled) {
                         MemoryChoice(state.mode == MemoryMode.AsOf, "At a date", Modifier.testTag("memory-mode-asof")) { controller.setMode(MemoryMode.AsOf) }
@@ -133,14 +132,13 @@ private fun MemoryBrowse(state: MemoryState, controller: MemoryController) {
                     AdaTextButton(onClick = controller::refreshClaims, enabled = !state.claims.loading, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Refresh memory") }
                 }
                 if (!state.writesEnabled) Text("This server offers memory inspection without explicit writes.", style = MaterialTheme.typography.bodySmall)
-            }
+            } }
             if (competing.isNotEmpty()) item { MemoryInfo("Competing assertions", "Some loaded statements have different values in overlapping validity intervals. Review their evidence; this view does not rank truth.") }
             items(state.claims.items, key = { it.id }) { claim ->
-                Card(onClick = { controller.openClaim(claim.id) }, modifier = Modifier.fillMaxWidth().testTag("memory-claim-${claim.id}").semantics { role = Role.Button },
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                AdaPanel(Modifier.fillMaxWidth().testTag("memory-claim-${claim.id}").semantics { role = Role.Button }, onClick = { controller.openClaim(claim.id) }, highlighted = claim.id in competing) {
                     Column(Modifier.padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
                         SafeChatText("${claim.subject} · ${claim.predicate}: ${claim.value}", links = false)
-                        Text(kindLabel(claim.kind), style = MaterialTheme.typography.labelLarge)
+                        AdaStatusPill(kindLabel(claim.kind), when (claim.kind) { "preference" -> AdaTone.Success; "decision" -> AdaTone.Caution; else -> AdaTone.Accent })
                         Text(intervalLabel(claim), style = MaterialTheme.typography.bodySmall)
                         if (claim.status == "superseded") Text("Superseded record; it remains valid within its recorded interval.", style = MaterialTheme.typography.bodySmall)
                         if (claim.id in competing) Text("Overlapping assertion with a different value", style = MaterialTheme.typography.bodySmall)
@@ -184,7 +182,7 @@ private fun MemoryDetail(state: MemoryState, controller: MemoryController) {
             if (claim.superseded_by != null) AdaOutlinedButton(onClick = controller::openReplacement, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("memory-replacement")) { Text("View replacement") }
             AdaButton(onClick = controller::beginCorrection,
                 enabled = state.writesEnabled && state.evidenceVerified && claim.status == "active" && claim.origin == "user_asserted" && state.pending == null && !state.saving,
-                modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("memory-correct")) { Text("Correct with new evidence") }
+                modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).testTag("memory-correct")) { Text("Correct with new evidence") }
             AdaTextButton(onClick = { controller.openClaim(claim.id) }, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Refresh statement") }
             AdaTextButton(onClick = { details = !details }, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text(if (details) "Hide evidence details" else "Evidence details") }
             if (details) SafeChatText("Claim: ${claim.id}\nScope: ${claim.scope_id}\nSource version: ${claim.evidence.source_version_id}\nOrigin: ${claim.origin}\nStatus: ${claim.status}\nCode-point span: ${claim.evidence.span_start}–${claim.evidence.span_end}\nSHA-256: ${claim.evidence.content_hash}\nUTC milliseconds: ${claim.valid_from} to ${claim.valid_to ?: "open"}", links = false)
@@ -246,7 +244,7 @@ private fun MemoryEdit(state: MemoryState, controller: MemoryController) {
             Text("Select a nonblank passage from this unchanged source. Emoji and other Unicode characters retain their original boundaries.", style = MaterialTheme.typography.bodySmall)
         }
         state.sourceChoices.items.forEach { source ->
-            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+            AdaPanel(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
                     Text("${sourceTrustLabel(source)} · version ${source.version} · ${displayInstant(source.created_at)}")
                     if (source.trust_class != "user_explicit") Text("Model output or unrecognized source trust cannot support a user assertion.", style = MaterialTheme.typography.bodySmall)
@@ -334,20 +332,17 @@ private fun MemoryInput(label: String, value: String, tag: String, enabled: Bool
 
 @Composable
 private fun MemoryChoice(selected: Boolean, label: String, modifier: Modifier = Modifier, enabled: Boolean = true, choose: () -> Unit) {
-    Row(modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = choose).padding(AdaSpacing.small), verticalAlignment = Alignment.CenterVertically) {
-        RadioButton(selected, onClick = null, enabled = enabled)
-        Text(label, modifier = Modifier.padding(start = AdaSpacing.small), style = MaterialTheme.typography.bodyLarge)
-    }
+    AdaChoice(selected, label, choose, modifier, enabled)
 }
 
 @Composable
 private fun MemoryHeading(title: String, text: String) {
-    AdaSectionHeading(title, text)
+    AdaFeatureHeader(title, text, AdaIcon.Memory)
 }
 
 @Composable
 private fun MemoryInfo(title: String, text: String) {
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+    AdaPanel(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             SafeChatText(text, links = false)

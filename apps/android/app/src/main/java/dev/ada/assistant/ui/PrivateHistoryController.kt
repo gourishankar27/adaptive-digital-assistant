@@ -35,6 +35,7 @@ abstract class PrivateScreen<S>(
             finally { if(ticket==n) busy(false) }
         }
     }
+    protected fun current(n:Long)=ticket==n
     protected fun <T> read(n:Long,r:ApiResult<T>):T {
         if (ticket!=n) throw CancellationException()
         if(r is ApiResult.Success) return r.value

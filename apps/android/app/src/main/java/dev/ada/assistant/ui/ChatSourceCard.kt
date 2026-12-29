@@ -30,10 +30,7 @@ import java.util.UUID
 @Composable
 fun ChatSourceCard(source: CitationDto, requestId: UUID, modifier: Modifier = Modifier) {
     var details by remember(requestId, source.claim_id) { mutableStateOf(false) }
-    Card(
-        modifier.fillMaxWidth().testTag("source-card-${source.label}"),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
+    AdaPanel(modifier.fillMaxWidth().testTag("source-card-${source.label}")) {
         Column(Modifier.padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium)) {
             Text("Source [${source.label}]", style = MaterialTheme.typography.titleMedium)
             source.entity?.let { SafeChatText("Explicit entity at this request: ${it.label} · ${it.kind}", links = false) }

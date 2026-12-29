@@ -69,8 +69,8 @@ class AppearancePreferences(context: Context) {
     Dialog(onDismissRequest = close) {
         Surface(
             modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight(0.9f),
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surface,
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainer,
         ) {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()).padding(AdaSpacing.large),

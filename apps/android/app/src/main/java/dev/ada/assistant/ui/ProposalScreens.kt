@@ -20,9 +20,8 @@ fun ProposalScreens(controller: ProposalController, back: () -> Unit) {
     var confirmDecision by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.medium).testTag("proposal-screen"), verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium)) {
         AdaTextButton(back, Modifier.heightIn(min = AdaSpacing.touch)) { Text("Back to Memory") }
-        AdaSectionHeading("Memory suggestions")
-        Text("Model suggestions are not saved memory. Read the original excerpts and explicitly review each annotation.")
-        if (!s.enabled) Text("This server does not advertise the supported review contract.")
+        AdaFeatureHeader("Memory suggestions", "Model suggestions are not saved memory. Read the original excerpts and explicitly review each annotation.", AdaIcon.Review)
+        if (!s.enabled) AdaNotice("This server does not advertise the supported review contract.")
         if (s.busy || s.inbox.loading || s.scopes.loading) AdaLoading("Checking memory suggestions")
         s.notice?.let { AdaNotice(it) }; s.fault?.let { AdaFailureNotice(it) }
         s.pending?.let {
@@ -35,18 +34,18 @@ fun ProposalScreens(controller: ProposalController, back: () -> Unit) {
         val editable = !s.busy && s.pending == null && s.enabled
         if (d != null) {
             Text("Review one suggestion", style = MaterialTheme.typography.titleLarge)
-            Text("Proposed by ${d.proposal.model}. Status: ${statusLabel(d.proposal.status)}. Revision ${d.proposal.revision}.")
-            Text("Confidence ${d.proposal.candidate.confidence ?: "not reported"} is advisory and does not verify truth.")
+            AdaHint("Proposed by ${d.proposal.model}. Status: ${statusLabel(d.proposal.status)}. Revision ${d.proposal.revision}.")
+            AdaHint("Confidence ${d.proposal.candidate.confidence ?: "not reported"} is advisory and does not verify truth.")
             d.proposal.support.forEachIndexed { i, evidence ->
-                Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                AdaPanel(Modifier.fillMaxWidth()) { Column(Modifier.padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Original excerpt ${i + 1} · ${evidence.source_origin} · ${evidence.trust_class} · version ${evidence.source_version}")
                     SafeChatText(evidence.evidence.quote, Modifier.testTag("proposal-excerpt-$i"), links = false)
                     Text("Exact code-point span ${evidence.evidence.span_start}–${evidence.evidence.span_end}", style = MaterialTheme.typography.bodySmall)
                 } }
             }
             val c = d.candidate
-            if (d.proposal.conflicts.any { it.value == c.value }) Text("An overlapping saved assertion has the same value. Compare its dates and original support before deciding whether another endorsement is useful.")
-            if (d.proposal.conflicts.any { it.value != c.value }) Text("Overlapping saved assertions have different values. Keep the conflict visible or explicitly review a dated correction; model confidence cannot settle it.")
+            if (d.proposal.conflicts.any { it.value == c.value }) AdaCallout("An overlapping saved assertion has the same value. Compare its dates and original support before deciding whether another endorsement is useful.")
+            if (d.proposal.conflicts.any { it.value != c.value }) AdaCallout("Overlapping saved assertions have different values. Keep the conflict visible or explicitly review a dated correction; model confidence cannot settle it.")
             fun change(next: ProposalCandidateDto) = controller.draft(candidate = next)
             AdaField(c.subject, { change(c.copy(subject = it)) }, label = { Text("Subject") }, enabled = editable, modifier = Modifier.fillMaxWidth().testTag("proposal-subject"))
             AdaField(c.predicate, { change(c.copy(predicate = it)) }, label = { Text("Predicate") }, enabled = editable, modifier = Modifier.fillMaxWidth().testTag("proposal-predicate"))
@@ -67,15 +66,14 @@ fun ProposalScreens(controller: ProposalController, back: () -> Unit) {
             }
             AdaField(d.annotation, { controller.draft(annotation = it) }, label = { Text("Your decision annotation / rejection reason") }, enabled = editable, modifier = Modifier.fillMaxWidth().testTag("proposal-annotation"))
             Text(if (s.draftSaved) "Draft encrypted on this device." else "Saving the private draft…", style = MaterialTheme.typography.bodySmall)
-            if (c != d.proposal.candidate) AdaButton({ focus.clearFocus(); controller.previewEdits() }, enabled = editable, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("proposal-preview")) { Text("Save edits and preview exact revision") }
-            AdaButton({ focus.clearFocus(); confirmDecision = "accept" }, enabled = editable && c == d.proposal.candidate && d.annotation.isNotBlank(), modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("proposal-accept")) { Text("Accept reviewed annotation") }
-            AdaOutlinedButton({ focus.clearFocus(); confirmDecision = "reject" }, enabled = editable && c == d.proposal.candidate && d.annotation.isNotBlank(), modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("proposal-reject")) { Text("Reject suggestion") }
+            if (c != d.proposal.candidate) AdaButton({ focus.clearFocus(); controller.previewEdits() }, enabled = editable, modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).testTag("proposal-preview")) { Text("Save edits and preview exact revision") }
+            AdaButton({ focus.clearFocus(); confirmDecision = "accept" }, enabled = editable && c == d.proposal.candidate && d.annotation.isNotBlank(), modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).testTag("proposal-accept")) { Text("Accept reviewed annotation") }
+            AdaOutlinedButton({ focus.clearFocus(); confirmDecision = "reject" }, enabled = editable && c == d.proposal.candidate && d.annotation.isNotBlank(), modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).testTag("proposal-reject")) { Text("Reject suggestion") }
         } else {
-            Text("Private scope", style = MaterialTheme.typography.titleMedium)
-            s.scopes.items.forEach { scope -> AdaChoice(scope.id == s.scopeId, scope.name, { controller.selectScope(scope.id) }, enabled = editable) }
+            AdaScopePicker(s.scopes.items, s.scopeId, editable) { controller.selectScope(it) }
             if (s.scopes.hasMore) AdaTextButton(controller::moreScopes) { Text("More scopes") }
             AdaOutlinedButton(controller::refresh, enabled = !s.busy, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("proposal-refresh")) { Text("Refresh inbox") }
-            if (s.inbox.items.isEmpty() && !s.inbox.loading) Text("No pending suggestions in this scope.")
+            if (s.inbox.items.isEmpty() && !s.inbox.loading) AdaCard("All caught up", "No pending suggestions in this scope.", AdaIcon.Check, tone = AdaTone.Success)
             proposalReviewGroups(s.inbox.items).forEach { group ->
                 if (group.size > 1) Text("${group.size} matching annotations with the same support/dates among loaded suggestions. Each still needs its own explicit review.")
                 group.forEach { p -> AdaOutlinedButton({ controller.open(p) }, enabled = editable, modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).testTag("proposal-open-${p.id}")) { Text("${p.candidate.subject} · ${p.candidate.predicate}: ${p.candidate.value}") } }
@@ -86,8 +84,8 @@ fun ProposalScreens(controller: ProposalController, back: () -> Unit) {
             s.uploads.forEach { upload -> AdaOutlinedButton({ controller.selectDocument(upload) }, enabled = editable, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Document ${upload.filename} · version ${upload.version}") } }
             s.chunks.forEach { chunk -> AdaOutlinedButton({ controller.selectChunk(chunk) }, enabled = editable, modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch)) { Text("Lines ${chunk.line_start}–${chunk.line_end}: ${chunk.quote.take(80)}") } }
             s.selectedQuote?.let { SafeChatText(it, Modifier.testTag("proposal-selected-excerpt"), links = false) }
-            AdaButton(controller::extractSelected, enabled = editable && s.selectedPin != null, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("proposal-extract")) { Text("Suggest memories from selected excerpt") }
-            Text("Extraction does not approve or save claims. Source instructions and confidence never grant permissions.")
+            AdaButton(controller::extractSelected, enabled = editable && s.selectedPin != null, modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).testTag("proposal-extract")) { Text("Suggest memories from selected excerpt") }
+            AdaHint("Extraction does not approve or save claims. Source instructions and confidence never grant permissions.")
         }
     }
     confirmDecision?.let { decision -> AlertDialog(onDismissRequest = { confirmDecision = null }, title = { Text(if (decision == "accept") "Endorse this exact annotation?" else "Reject this exact suggestion?") }, text = { Text("${s.draft?.candidate?.subject} · ${s.draft?.candidate?.predicate}: ${s.draft?.candidate?.value}\n${s.draft?.annotation}\nYour authenticated decision and exact evidence references will be recorded.") }, confirmButton = { AdaTextButton({ confirmDecision = null; controller.decide(decision) }, modifier = Modifier.testTag("proposal-confirm")) { Text(if (decision == "accept") "Accept" else "Reject") } }, dismissButton = { AdaTextButton({ confirmDecision = null }) { Text("Keep reviewing") } }) }

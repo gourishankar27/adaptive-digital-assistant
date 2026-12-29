@@ -123,46 +123,50 @@ class StationController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
         while(System.currentTimeMillis()<end && !lock.isDeviceLocked && !lock.isKeyguardLocked)delay(250)
         ctrl.clear()
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.medium),
-        verticalArrangement=Arrangement.spacedBy(AdaSpacing.small)){
-        AdaSectionHeading("Windows actions")
-        Text("Choose Desktop in the signed-in Windows app first. Results here are temporary and cannot issue commands.")
-        scopes.forEach {area->AdaTextButton({ctrl.open(area.id)},enabled=!s.busy){Text("Check · "+area.name)}}
-        s.notice?.let{Text(it)}
+    AdaFeaturePage("Windows actions","Ask the laptop to do one reviewed thing.",AdaIcon.Monitor){
+        AdaScopePicker(scopes,s.g?.scope_id,!s.busy,explanation="Choose Desktop in the signed-in Windows app first, then check its scope here."){ctrl.open(it)}
+        s.notice?.let{AdaNotice(it)}
+        if(s.busy)AdaBusy("Waiting for the desktop")
         s.g?.let {g->
-            if(!g.online)Text("No active desktop. Check the folder and connection.")
-            if(g.grant_id!=null) AdaTextButton({if(safe())ctrl.stop(g)}){Text("Stop sharing")}
+            AdaCard(if(g.online)"Desktop connected" else "No active desktop",
+                if(!g.online)"Check the folder and connection on the laptop." else if(g.private_display)"Private desktop. View and Calculator can open immediately." else "Shared desktop. Visible actions need review.",
+                AdaIcon.Monitor,status=if(g.online)"Online" else "Offline",tone=if(g.online)AdaTone.Success else AdaTone.Quiet){
+                if(g.grant_id!=null)AdaOutlinedButton({if(safe())ctrl.stop(g)}){Text("Stop sharing")}
+            }
             if(g.online && s.result?.preview==null)key(g.grant_id){
                 var target by remember{mutableStateOf("")}
-                AdaField(target,{target=it.take(220)},singleLine=true,label={Text("Query or relative path")})
-                Text("Use forward slashes for a path. Find checks names, search checks text. Leave blank for Workspace or Calculator.")
-                Text(if(g.private_display)"Private desktop · View and Calculator can open immediately" else "Shared desktop · visible actions need review")
-                g.actions.forEach{a->
-                    val b=g.input(a,target,System.currentTimeMillis())
-                    AdaTextButton({if(safe() && b!=null)ctrl.submit(g,b)},enabled=b!=null && !s.busy){
-                        Text(a.replaceFirstChar{it.uppercase()})
-                    }
+                AdaCard("Choose an action","Find checks names, search checks text. Leave the box blank for Workspace or Calculator.",AdaIcon.Wrench){
+                    AdaField(target,{target=it.take(220)},singleLine=true,label={Text("Query or relative path")},supportingText={Text("Use forward slashes for a path.")})
+                    AdaActions{g.actions.forEach{a->
+                        val b=g.input(a,target,System.currentTimeMillis())
+                        AdaOutlinedButton({if(safe() && b!=null)ctrl.submit(g,b)},enabled=b!=null && !s.busy){
+                            Text(a.replace('_',' ').replaceFirstChar{it.uppercase()})
+                        }
+                    }}
+                }
+            }
+        }
+        s.result?.let{r->
+            r.preview?.let{card->
+                AdaCard("Approve one action?",card.action,AdaIcon.Alert,highlighted=true,tone=AdaTone.Caution){
+                    Text(card.target,style=MaterialTheme.typography.titleSmall)
+                    Text(card.effects)
+                    AdaFact("Target version",card.version.toString())
+                    AdaFact("Expires",java.time.Instant.ofEpochMilli(card.expires_at).toString())
+                    AdaButton({ctrl.decide(true,::safe)},Modifier.fillMaxWidth(),enabled=!s.busy){Text("Approve this action")}
+                    AdaTextButton({ctrl.decide(false,::safe)},Modifier.fillMaxWidth(),enabled=!s.busy){Text("Decline")}
+                }
+            }
+            AdaCard("Desktop result","Results here are temporary and cannot issue commands.",AdaIcon.Review,status=r.state+if(r.partial)" · partial" else "",
+                tone=when(r.state){"completed"->AdaTone.Success;"unknown"->AdaTone.Caution;else->AdaTone.Accent}){
+                if(r.state=="unknown")AdaCallout("Check the desktop before making a new request.",tone=AdaTone.Caution,icon=AdaIcon.Alert)
+                r.lines.forEach{Text(it,style=MaterialTheme.typography.bodyMedium)}
+                if(s.input?.action in listOf("project","project_public") && r.state=="completed" && r.lines.size>=2){
+                    AdaHint("The first two lines are the alias and seven-day snapshot. Keep at most one per alias each UTC day.")
+                    AdaButton({ctrl.keep(r,::safe)},Modifier.fillMaxWidth(),enabled=!s.busy){Text("Save these two lines in project history")}
                 }
             }
         }
         if(s.input!=null)AdaTextButton(ctrl::cancel){Text("Cancel or clear")}
-        s.result?.let{r->
-            Text("Desktop · "+r.state+if(r.partial)" · partial" else "")
-            if(r.state=="unknown")Text("Check the desktop before making a new request.")
-            r.preview?.let{card->
-                Text("One Windows action · "+card.action)
-                Text(card.target)
-                Text(card.effects)
-                Text("Target version "+card.version)
-                Text("Expires "+java.time.Instant.ofEpochMilli(card.expires_at).toString())
-                AdaButton({ctrl.decide(true,::safe)},enabled=!s.busy){Text("Approve this action")}
-                AdaTextButton({ctrl.decide(false,::safe)},enabled=!s.busy){Text("Decline")}
-            }
-            r.lines.forEach{Text(it)}
-            if(s.input?.action in listOf("project","project_public") && r.state=="completed" && r.lines.size>=2){
-                Text("The first two lines are the alias and seven-day snapshot. Keep at most one per alias each UTC day.")
-                AdaButton({ctrl.keep(r,::safe)},enabled=!s.busy){Text("Save these two lines in project history")}
-            }
-        }
     }
 }

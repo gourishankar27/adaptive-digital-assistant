@@ -29,14 +29,14 @@ import java.util.UUID
         }
     }
     LazyColumn(Modifier.fillMaxSize().testTag("episode-list"), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium)) {
-        item { AdaSectionHeading("History & episodes")
-            Text("Generated summaries help you navigate. They are interpretations, not remembered truth. Facts still need original evidence.")
-            Text(if (conversation == null) "Open a conversation to choose its scope." else "Scope: ${scopeName ?: "Saved conversation scope"}")
+        item { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            AdaFeatureHeader("History & episodes", if (conversation == null) "Open a conversation to choose its scope." else "Scope: ${scopeName ?: "Saved conversation scope"}", AdaIcon.Timeline)
+            AdaCallout("Generated summaries help you navigate. They are interpretations, not remembered truth. Facts still need original evidence.")
             if (s.busy) AdaLoading("Checking summaries and jobs")
             s.fault?.let { AdaFailureNotice(it) }
             s.notice?.let { AdaNotice(it) }
             AdaOutlinedButton(controller::refresh, enabled = !s.busy, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("episode-refresh")) { Text("Refresh episodes and jobs") }
-        }
+        } }
         s.journal?.let { p -> item {
             Text("Saved submission", style = MaterialTheme.typography.titleMedium)
             Text("Server: ${p.identity.server}")
@@ -51,23 +51,23 @@ import java.util.UUID
             item { Text("Select up to four complete messages", style = MaterialTheme.typography.titleMedium)
                 Text("First 50 events in this conversation; completed requests only. No message is silently shortened.")
                 if (s.events.isEmpty()) Text("No completed messages available for selection.") }
-            items(s.events, key = { it.id }) { event -> Card { Row(Modifier.padding(8.dp)) {
+            items(s.events, key = { it.id }) { event -> AdaPanel(highlighted = event.id in s.selected) { Row(Modifier.padding(8.dp)) {
                 Checkbox(event.id in s.selected, { controller.toggle(event.id) }, enabled = !s.busy,
                     modifier = Modifier.semantics { contentDescription = "Select ${event.role} message ${s.events.indexOf(event) + 1}" }.testTag("episode-event-${event.role}"))
-                Column(Modifier.weight(1f)) { Text("${event.role} · ${event.trust_class}"); SelectionContainer { Text(event.content) } }
+                Column(Modifier.weight(1f)) { AdaHint("${event.role} · ${event.trust_class}"); SelectionContainer { Text(event.content) } }
             } } }
-            item { AdaButton({ controller.preview("episode") }, enabled = s.canGenerate && !s.busy && s.selected.isNotEmpty(), modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("episode-preview")) { Text("Preview summary job") }
+            item { Column(verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) { AdaButton({ controller.preview("episode") }, enabled = s.canGenerate && !s.busy && s.selected.isNotEmpty(), modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).testTag("episode-preview")) { Text("Preview summary job") }
                 AdaOutlinedButton({ controller.preview("proposals") }, enabled = s.canGenerate && !s.busy && s.selected.isNotEmpty()) { Text("Preview memory suggestion job") }
                 AdaOutlinedButton({ controller.preview("lexical_rebuild") }, enabled = s.enabled && !s.busy) { Text("Preview search index rebuild") }
-                if (!s.canGenerate) Text("Summary generation is unavailable on this server. Existing episodes remain readable.") }
+                if (!s.canGenerate) Text("Summary generation is unavailable on this server. Existing episodes remain readable.") } }
         }
         item { Text("Episodes in this scope", style = MaterialTheme.typography.titleMedium); if (s.episodes.isEmpty()) Text("No published episodes on this page.") }
-        items(s.episodes, key = { it.id }) { ep -> Card { Column(Modifier.padding(AdaSpacing.medium)) {
+        items(s.episodes, key = { it.id }) { ep -> AdaPanel { Column(Modifier.fillMaxWidth().padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Generated summary · ${ep.tags.joinToString(", ")}")
             Text("${displayInstant(ep.range_start)} to ${displayInstant(ep.range_end)} (end excluded)")
             AdaButton({ controller.open(ep) }, enabled = !s.busy, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("episode-open")) { Text("Read summary and original sources") }
         } } }
-        s.episode?.let { ep -> item { Card { Column(Modifier.padding(AdaSpacing.medium)) {
+        s.episode?.let { ep -> item { AdaPanel { Column(Modifier.fillMaxWidth().padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Generated interpretation", style = MaterialTheme.typography.titleMedium)
             Text("${ep.summary_version} · ${ep.model}")
             ep.sections.forEach { section -> SelectionContainer { Text(section.text) }; Text(section.support.joinToString("; ") { pin -> "[S${ep.sources.indexOfFirst { it.evidence.source_version_id == pin.source_version_id } + 1}] code points ${pin.span_start}–${pin.span_end}" }) }

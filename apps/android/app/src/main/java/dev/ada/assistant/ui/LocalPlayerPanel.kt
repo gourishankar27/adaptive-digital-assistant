@@ -6,8 +6,10 @@ import android.media.*
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.SystemClock
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -113,18 +115,22 @@ private class FixturePlayer(private val ctx:Context) {
             if(!allowed())player.clear() else if(player.active)player.pulse()
         }
     }
-    Text("Local test player only. Each clip contains 30 seconds of silence. Other players, casting and notifications are excluded.")
+    AdaCallout("Local test player only. Each clip contains 30 seconds of silence. Other players, casting and notifications are excluded.",icon=AdaIcon.Music)
     if(s.page==null && !s.busy) {
         MusicChoices(player,s,a,::allowed)
-        if(player.failed) Text("Local audio unavailable. Session discarded.")
-        Text(if(player.active)"Measuring · ${player.selected?.title}" else "Stopped or paused")
-        listOf("First sample","Second sample").forEachIndexed { i,label->
-            AdaTextButton({if(allowed())player.play(LocalTrack("demo$i",label,"ADA fixture"))}){Text("Play or resume · $label")}
+        if(player.failed) AdaNotice("Local audio unavailable. Session discarded.",error=true)
+        AdaCard("Player",if(player.active)"Measuring · ${player.selected?.title}" else "Stopped or paused",AdaIcon.Music,
+            status=if(player.active)"Playing" else null,tone=AdaTone.Success){
+            listOf("First sample","Second sample").forEachIndexed { i,label->
+                AdaOutlinedButton({if(allowed())player.play(LocalTrack("demo$i",label,"ADA fixture"))},Modifier.fillMaxWidth()){Text("Play or resume · $label")}
+            }
+            AdaActions{
+                AdaTextButton(player::pause,enabled=player.active){Text("Pause")}
+                AdaTextButton(player::rewind,enabled=player.selected!=null){Text("Seek to start and pause")}
+                AdaTextButton(player::clear){Text("Discard session")}
+            }
+            AdaButton({player.finish()?.let{ctrl.stage(a,it,::allowed)}},Modifier.fillMaxWidth()){Text(if(a.automatic)"Stop and sync intervals" else "Stop and review intervals")}
         }
-        AdaTextButton(player::pause,enabled=player.active){Text("Pause")}
-        AdaTextButton(player::rewind,enabled=player.selected!=null){Text("Seek to start and pause")}
-        AdaButton({player.finish()?.let{ctrl.stage(a,it,::allowed)}}){Text(if(a.automatic)"Stop and sync intervals" else "Stop and review intervals")}
-        AdaTextButton(player::clear){Text("Discard session")}
         if(player.selected==null)AdaTextButton({
             val now=System.currentTimeMillis()
             val demo="""{"format":"ada-local-fixture-v1","rows":[{"end_ms":${now-60000},"played_ms":12000,"track_id":"demo0","title":"First sample","artist":"ADA fixture"}]}"""
@@ -150,23 +156,24 @@ private class FixturePlayer(private val ctx:Context) {
         pick=engine.select(goal,favorite,if(history)recent else emptyList())
         if(pick==null)handoff="No other permitted sample. Choose another activity."
     }
-    Text("Pick for an activity · invented silent tracks only")
-    if(recent.isNotEmpty())AdaToggle(history,"Use this page of local plays",{history=it;pick=null})
-    fixtureChoices.forEach{t->
-        AdaTextButton({favorite=if(favorite==t.id)null else t.id;pick=null}){Text(t.title+if(favorite==t.id)" · favorite ✓" else " · prefer for this session")}
+    AdaCard("Pick for an activity","Invented silent tracks only.",AdaIcon.Spark){
+        if(recent.isNotEmpty())AdaToggle(history,"Use this page of local plays",{history=it;pick=null})
+        AdaOptions(fixtureChoices.map{it.id to it.title},favorite,label="Prefer for this session"){favorite=if(favorite==it)null else it;pick=null}
+        AdaOptions(listOf("calm","focus","workout").map{it to it.replaceFirstChar{c->c.uppercase()}},goal.ifBlank{null},label="Suggest for"){value->
+            goal=value;engine=MusicChoice();offer()
+        }
+        pick?.let{option->
+            AdaCallout(option.track.title+" · "+option.reason,icon=AdaIcon.Music)
+            AdaButton({
+                val request=android.content.Intent(android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)
+                    .setPackage(ctx.packageName).putExtra(android.app.SearchManager.QUERY,option.query)
+                handoff=if(allowed() && player.search(request))"Search accepted locally. Only measured progress counts." else "No playback confirmed."
+            },Modifier.fillMaxWidth()){Text("Request this sample from the local player")}
+            AdaActions{
+                AdaTextButton({engine.reject(option);offer()}){Text("Different choice")}
+                AdaTextButton({engine.reject(option);favorite=null;pick=null;handoff="Excluded for this request."}){Text("Wrong fit · clear preference")}
+            }
+        }
+        if(handoff.isNotEmpty())AdaHint(handoff)
     }
-    listOf("calm","focus","workout").forEach{value->
-        AdaTextButton({goal=value;engine=MusicChoice();offer()}){Text("Suggest for "+value)}
-    }
-    pick?.let{option->
-        Text(option.track.title+" · "+option.reason)
-        AdaTextButton({engine.reject(option);offer()}){Text("Different choice")}
-        AdaTextButton({engine.reject(option);favorite=null;pick=null;handoff="Excluded for this request."}){Text("Wrong fit · clear preference")}
-        AdaButton({
-            val request=android.content.Intent(android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)
-                .setPackage(ctx.packageName).putExtra(android.app.SearchManager.QUERY,option.query)
-            handoff=if(allowed() && player.search(request))"Search accepted locally. Only measured progress counts." else "No playback confirmed."
-        }){Text("Request this sample from the local player")}
-    }
-    if(handoff.isNotEmpty())Text(handoff)
 }

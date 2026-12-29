@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -80,11 +81,10 @@ fun DocumentScreens(controller: DocumentController) {
         verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium)) {
         item {
             if (state.screen != DocumentScreen.Browse) AdaTextButton(onClick = { focus.clearFocus(); controller.back() }, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Back to documents") }
-            AdaSectionHeading(when (state.screen) {
+            AdaFeatureHeader(when (state.screen) {
                 DocumentScreen.Browse -> "Documents"; DocumentScreen.Edit -> "Import a document"; DocumentScreen.Preview -> "Review document upload"
                 DocumentScreen.Detail -> "Document version"; DocumentScreen.Versions -> "Immutable versions"
-            })
-            Text("Imported text and Markdown are untrusted evidence. Uploading creates no explicit user assertion.", style = MaterialTheme.typography.bodyMedium)
+            }, "Imported text and Markdown are untrusted evidence. Uploading creates no explicit user assertion.", AdaIcon.Sources)
         }
         item {
             state.validation?.let { AdaNotice(it, Modifier.testTag("document-validation"), error = true) }
@@ -95,7 +95,8 @@ fun DocumentScreens(controller: DocumentController) {
         when (state.screen) {
             DocumentScreen.Browse -> {
                 item {
-                    Text("Owned scope", style = MaterialTheme.typography.titleMedium)
+                    Column(verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
+                    AdaSettingsHeading("Owned scope")
                     state.scopes.items.forEach { scope ->
                         AdaChoice(state.scopeId == scope.id, scope.name, { controller.selectScope(scope.id) }, Modifier.testTag("document-scope-${scope.id}"), enabled = !state.saving)
                     }
@@ -103,11 +104,12 @@ fun DocumentScreens(controller: DocumentController) {
                     AdaButton(onClick = { controller.beginUpload() }, enabled = state.enabled && state.scopeId != null && state.pending == null && !state.saving,
                         modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).testTag("document-new")) { Text(if(state.pdfEnabled) "Import document" else "Import text / Markdown") }
                     AdaTextButton(onClick = controller::refreshUploads, enabled = !state.uploads.loading, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Refresh upload status") }
+                    }
                 }
                 if (state.scopes.loading || state.uploads.loading) item { AdaLoading("Checking document status") }
                 items(state.uploads.items, key = { it.id }) { receipt -> DocumentReceiptCard(receipt) { controller.openUpload(receipt) } }
                 if (state.uploads.hasMore && !state.uploads.loading) item { AdaTextButton(onClick = controller::loadMoreUploads) { Text("More uploads") } }
-                if (!state.uploads.loading && state.scopeId != null && state.uploads.items.isEmpty()) item { Text("No uploads in this scope.") }
+                if (!state.uploads.loading && state.scopeId != null && state.uploads.items.isEmpty()) item { AdaCard("No documents yet", "No uploads in this scope.", AdaIcon.Sources) }
             }
             DocumentScreen.Edit -> item {
                 val draft = state.draft
@@ -168,7 +170,7 @@ fun DocumentScreens(controller: DocumentController) {
                     }
                 } }
                 items(state.chunks.items, key = { it.id }) { chunk ->
-                    Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
+                    AdaPanel(Modifier.fillMaxWidth()) { Column(Modifier.padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
                         Text("${chunk.pdf?.let { "PDF page ${it.page} · " } ?: ""}Chunk ${chunk.ordinal} · extracted lines ${chunk.line_start}–${chunk.line_end}")
                         SafeChatText(chunk.quote, links = false)
                         DocumentTechnicalDetails("Chunk: ${chunk.id}\nExact code-point span ${chunk.span_start}–${chunk.span_end} (end exclusive)\nQuote SHA-256: ${chunk.quote_hash}", chunk.id, "document-chunk-details-${chunk.id}")
@@ -187,10 +189,14 @@ fun DocumentScreens(controller: DocumentController) {
 
 @Composable
 private fun DocumentReceiptCard(receipt: DocumentUploadDto, open: (() -> Unit)? = null) {
-    Card(Modifier.fillMaxWidth().testTag("document-receipt-${receipt.id}")) {
+    AdaPanel(Modifier.fillMaxWidth().testTag("document-receipt-${receipt.id}")) {
         Column(Modifier.padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
-            SafeChatText(receipt.filename, links = false)
-            Text("Imported document · version ${receipt.version} · ${when (receipt.state) { "ready" -> "Ready"; "processing" -> "Processing"; "failed" -> "Failed"; else -> "Unrecognized state" }}")
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                AdaIconTile(AdaIcon.Sources)
+                SafeChatText(receipt.filename, Modifier.weight(1f), links = false)
+            }
+            Text("Imported document · version ${receipt.version} · ${when (receipt.state) { "ready" -> "Ready"; "processing" -> "Processing"; "failed" -> "Failed"; else -> "Unrecognized state" }}",
+                style = MaterialTheme.typography.labelMedium, color = if (receipt.state == "failed") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
             Text("${receipt.raw_size} bytes · ${receipt.chunk_count} chunks", style = MaterialTheme.typography.bodySmall)
             if(receipt.state=="failed") Text(documentFailureText(receipt.error_code))
             Text("Available from ${displayInstant(receipt.available_from)}", style = MaterialTheme.typography.bodySmall)
@@ -204,7 +210,7 @@ private fun DocumentReceiptCard(receipt: DocumentUploadDto, open: (() -> Unit)? 
 private fun DocumentPending(state: DocumentState, controller: DocumentController) {
     val pending = state.pending ?: return
     var discard by remember(pending.uploadId) { mutableStateOf(false) }
-    Card(Modifier.fillMaxWidth()) {
+    AdaPanel(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
             Text("Saved document upload", style = MaterialTheme.typography.titleMedium)
             SafeChatText(pending.filename, links = false)

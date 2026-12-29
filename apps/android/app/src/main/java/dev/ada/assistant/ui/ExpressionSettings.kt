@@ -1,5 +1,6 @@
 package dev.ada.assistant.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -20,15 +21,12 @@ import java.util.UUID
     val s by controller.state.collectAsStateWithLifecycle()
     LaunchedEffect(conversationId, s.journal?.operationId) { controller.activateConversation(conversationId) }
     if (!s.enabled) { Text("This server does not support interaction preferences."); return }
-    Text("Choose where to save these settings. Conversation changes apply to future replies. Account, project and style defaults apply to new conversations; current snapshots stay saved.")
-    Column(Modifier.selectableGroup()) {
+    AdaHint("Choose where to save these settings. Conversation changes apply to future replies. Account, project and style defaults apply to new conversations; current snapshots stay saved.")
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
         listOf("conversation" to "This conversation", "profile" to "This conversation’s chat style",
             "scope" to "This conversation’s knowledge scope", "account" to "Account-wide defaults").forEach { (kind, label) ->
             val allowed = !s.busy && s.journal == null && (kind == "account" || s.expression != null)
-            Row(Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).selectable(s.targetKind == kind, enabled = allowed,
-                role = Role.RadioButton, onClick = { controller.select(kind) }).testTag("expression-target-$kind")) {
-                RadioButton(s.targetKind == kind, null, enabled = allowed); Text(label, Modifier.padding(vertical = AdaSpacing.medium))
-            }
+            AdaChoice(s.targetKind == kind, label, { controller.select(kind) }, Modifier.testTag("expression-target-$kind"), allowed)
         }
     }
     if (s.busy) AdaLoading("Checking preferences")
@@ -63,7 +61,7 @@ import java.util.UUID
     }
     if (s.targetKind == "conversation") {
         AdaToggle(s.dynamic, "Allow bounded session tone adjustments", controller::dynamic, Modifier.testTag("expression-dynamic"), enabled = !s.busy)
-        Text("Off by default. Tone is temporary expression, not a feeling or a diagnosis. Signals need your explicit review; model text cannot update settings automatically.")
+        AdaHint("Off by default. Tone is temporary expression, not a feeling or a diagnosis. Signals need your explicit review; model text cannot update settings automatically.")
     }
     AdaButton({ controller.save() }, enabled = !s.busy && s.preference != null,
         modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).testTag("expression-save")) { Text("Save reviewed preferences") }

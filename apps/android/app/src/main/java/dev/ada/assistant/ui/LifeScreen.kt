@@ -5,6 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ada.assistant.data.*
@@ -19,7 +20,9 @@ data class LifeState(
     val report:Recap?=null,val selection:RecapSelection?=null,val keys:List<UUID> = emptyList(),
     val output:Pair<RecapExport,ExportReview>?=null,val remove:Pair<EraseSelection,HistoryErasePlan>?=null,
     val results:LifePage?=null,val criteria:LifeQuery?=null,
-    val card:MeetingCard?=null,val query:String="",val draft:NoteChange?=null
+    val card:MeetingCard?=null,val query:String="",val draft:NoteChange?=null,
+    /** A saved recap the server refuses to open because a record inside its dates changed since. */
+    val outdated:UUID?=null,
 ){ override fun toString()="LifeState(redacted)" }
 
 class LifeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
@@ -107,7 +110,12 @@ class LifeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
                 val result=read(n,api.reportList(c,a.scope_id))
                 s=s.copy(keys=result.ids,notice=if(result.ids.isEmpty())"No saved reports." else "Opening a report checks current sources.")
             }else{
-                val report=read(n,api.reportOpen(c,a.scope_id,id))
+                val opened=api.reportOpen(c,a.scope_id,id)
+                if(current(n) && opened is ApiResult.Failure && opened.reason==ApiFailure.Conflict && opened.code=="life_changed"){
+                    s=s.copy(keys=listOf(id),outdated=id)
+                    return@request
+                }
+                val report=read(n,opened)
                 require(report.record_id==id)
                 s=s.copy(report=report)
             }
@@ -224,45 +232,47 @@ class LifeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
 }
 
 @Composable private fun NoteEvidence(label:String,item:HistoryObservation){
-    Text(label+" · "+Instant.ofEpochMilli(item.observed_at)+" · "+item.record_id.toString().take(8))
+    AdaHint(label+" · "+Instant.ofEpochMilli(item.observed_at)+" · "+item.record_id.toString().take(8))
     Text(item.text)
 }
 
 @Composable private fun MeetingPanel(ctrl:LifeController,s:LifeState){
     var name by remember{mutableStateOf("")}
-    AdaSectionHeading("Before meeting someone")
-    Text("Add a person and enable reviewed notes in Private history. No Calendar lookup.")
-    AdaField(name,{name=it.take(120)},label={Text("Name or alias")})
-    AdaButton({ctrl.people(name)},enabled=name.isNotBlank() && !s.busy){Text("Find people")}
-    val card=s.card
-    if(card!=null && name==s.query) {
-        card.choices.forEach{choice->
-            AdaTextButton({ctrl.people(name,choice.record_id)}){Text(choice.title+" · "+
-                Instant.ofEpochMilli(choice.observed_at)+" · "+choice.record_id.toString().take(8))}
-        }
-        val person=card.profile
-        if(person==null && card.choices.isEmpty())Text("No matching person.")
-        if(person!=null){
-            NoteEvidence(person.title,person)
-            if(!card.notes_enabled)Text("Reviewed notes are off.")
-            else {
-                val d=s.draft
-                var words by remember(person.record_id){mutableStateOf("")}
-                val last=card.conversation
-                if(last==null)Text("No confirmed conversation.") else NoteEvidence("Last conversation",last)
-                card.commitments.forEach{item->
-                    NoteEvidence("Still open",item)
-                    if(d==null)AdaTextButton({ctrl.preview("resolved","Resolved · "+item.record_id,item)}){Text("Review marking this resolved")}
-                }
-                if(d==null){
-                    AdaField(words,{words=it.take(1000)},label={Text("What you discussed or committed to")})
-                    AdaTextButton({ctrl.preview("conversation",words)},enabled=words.isNotBlank()){Text("Review conversation note")}
-                    AdaTextButton({ctrl.preview("open",words)},enabled=words.isNotBlank()){Text("Review open commitment")}
-                }else{
-                    Text("Add "+d.title+" for "+person.title+" · "+Instant.ofEpochMilli(d.observed_at))
-                    Text(d.text)
-                    AdaButton({ctrl.confirm(d);words=""}){Text("Save linked note")}
-                    AdaTextButton(ctrl::cancel){Text("Cancel")}
+    AdaCard("Before meeting someone","Add a person and enable reviewed notes in Private history. No Calendar lookup.",AdaIcon.People){
+        AdaField(name,{name=it.take(120)},label={Text("Name or alias")},singleLine=true)
+        AdaButton({ctrl.people(name)},Modifier.fillMaxWidth(),enabled=name.isNotBlank() && !s.busy){Text("Find people")}
+        val card=s.card
+        if(card!=null && name==s.query) {
+            card.choices.forEach{choice->
+                AdaOutlinedButton({ctrl.people(name,choice.record_id)},Modifier.fillMaxWidth()){Text(choice.title+" · "+
+                    Instant.ofEpochMilli(choice.observed_at)+" · "+choice.record_id.toString().take(8))}
+            }
+            val person=card.profile
+            if(person==null && card.choices.isEmpty())AdaHint("No matching person.")
+            if(person!=null){
+                AdaSettingsHeading(person.title)
+                NoteEvidence(person.title,person)
+                if(!card.notes_enabled)AdaCallout("Reviewed notes are off.")
+                else {
+                    val d=s.draft
+                    var words by remember(person.record_id){mutableStateOf("")}
+                    val last=card.conversation
+                    if(last==null)AdaHint("No confirmed conversation.") else NoteEvidence("Last conversation",last)
+                    card.commitments.forEach{item->
+                        NoteEvidence("Still open",item)
+                        if(d==null)AdaTextButton({ctrl.preview("resolved","Resolved · "+item.record_id,item)}){Text("Review marking this resolved")}
+                    }
+                    if(d==null){
+                        AdaField(words,{words=it.take(1000)},label={Text("What you discussed or committed to")},minLines=2)
+                        AdaActions{
+                            AdaOutlinedButton({ctrl.preview("conversation",words)},enabled=words.isNotBlank()){Text("Review conversation note")}
+                            AdaOutlinedButton({ctrl.preview("open",words)},enabled=words.isNotBlank()){Text("Review open commitment")}
+                        }
+                    }else{
+                        AdaCallout("Add "+d.title+" for "+person.title+" · "+Instant.ofEpochMilli(d.observed_at)+"\n"+d.text,icon=AdaIcon.Review)
+                        AdaButton({ctrl.confirm(d);words=""},Modifier.fillMaxWidth()){Text("Save linked note")}
+                        AdaTextButton(ctrl::cancel){Text("Cancel")}
+                    }
                 }
             }
         }
@@ -271,56 +281,43 @@ class LifeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
 
 @Composable fun LifeScreen(ctrl:LifeController,scopes:List<ScopeDto>){
     val s by ctrl.state.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.medium),
-        verticalArrangement=Arrangement.spacedBy(AdaSpacing.small)){
-        AdaSectionHeading("My history and people")
-        scopes.forEach{area->AdaTextButton({ctrl.open(area.id)},enabled=!s.busy){Text(area.name)}}
-        s.notice?.let{Text(it)}
-        if(s.busy)LinearProgressIndicator()
+    AdaFeaturePage("My history and people","Look back at records you already reviewed. Recaps list those records, they are not written by the AI model.",AdaIcon.Timeline){
+        AdaScopePicker(scopes,s.access?.scope_id,!s.busy){ctrl.open(it)}
+        s.notice?.let{AdaNotice(it)}
+        if(s.busy)AdaBusy("Looking through your records")
         s.access?.let{a->
-            Text(a.warning)
-            AdaTextButton({ctrl.open(a.scope_id,!a.enabled)},enabled=!s.busy){Text(if(a.enabled)"Turn off private reviews" else "Enable private reviews")}
+            AdaAccessCard("Private reviews",a.warning,a.enabled,!s.busy,"Enable private reviews","Turn off private reviews"){ctrl.open(a.scope_id,!a.enabled)}
             if(a.enabled)key(a.scope_id,a.revision){
-                MeetingPanel(ctrl,s)
                 HistoryPanel(ctrl,s)
+                MeetingPanel(ctrl,s)
             }
         }
     }
 }
 
 @Composable internal fun FactPanel(f:LifeFact){
-    Card(Modifier.fillMaxWidth()){
-        Column(Modifier.padding(AdaSpacing.small)){
-            Text(f.day+" · "+f.source+" · "+f.evidence)
-            Text(f.label)
-            Text(f.text+if(f.fragment)"…" else "")
-            f.rating?.let{Text("My feeling · $it/5")}
-            Text(Instant.ofEpochMilli(f.at).toString())
-            f.original_zone?.let{Text("Source zone · $it")}
-            f.original_offset?.let{Text("Source UTC offset in minutes · $it")}
-            Text(f.record_id.toString()+" · revision "+f.revision)
-        }
+    AdaCard(f.label,f.day+" · "+f.source+" · "+f.evidence,AdaIcon.Timeline,status=f.rating?.let{"$it/5"}){
+        Text(f.text+if(f.fragment)"…" else "")
+        f.rating?.let{AdaHint("My feeling · $it/5")}
+        AdaHint(listOfNotNull(Instant.ofEpochMilli(f.at).toString(),f.original_zone?.let{"Source zone · $it"},
+            f.original_offset?.let{"Source UTC offset in minutes · $it"},f.record_id.toString()+" · revision "+f.revision).joinToString("\n"))
     }
 }
 @Composable private fun HistoryPanel(ctrl:LifeController,s:LifeState){
-    AdaSectionHeading("Report how I feel")
-    Text("1 is low and 5 is high. Use your own scale consistently. Enable Reviewed notes first.")
     var feeling by remember{mutableStateOf("")}
     var words by remember{mutableStateOf("")}
     val note=s.draft
-    if(note?.feeling!=null){
-        Text("Save "+note.feeling+"/5 · "+Instant.ofEpochMilli(note.observed_at))
+    if(note?.feeling!=null)AdaCard("Save this report?",note.feeling.toString()+"/5 · "+Instant.ofEpochMilli(note.observed_at),AdaIcon.Heart,highlighted=true){
         Text(note.text)
-        AdaButton({ctrl.saveRating(note);words="";feeling=""}){Text("Save my report")}
+        AdaButton({ctrl.saveRating(note);words="";feeling=""},Modifier.fillMaxWidth()){Text("Save my report")}
         AdaTextButton(ctrl::cancel){Text("Cancel")}
-    }else{
-        AdaField(feeling,{feeling=it.filter{ch->ch in '1'..'5'}.take(1)},label={Text("Rating 1–5")})
-        AdaField(words,{words=it.take(1000)},label={Text("My words")})
-        AdaTextButton({ctrl.rating(feeling.toIntOrNull()?:0,words)},enabled=words.isNotBlank() && feeling.isNotEmpty()){
+    }else AdaCard("Report how I feel","1 is low and 5 is high. Use your own scale consistently. Enable Reviewed notes first.",AdaIcon.Heart){
+        AdaOptions(('1'..'5').map{it.toString() to it.toString()},feeling,label="Rating"){feeling=it}
+        AdaField(words,{words=it.take(1000)},label={Text("My words")},minLines=2)
+        AdaOutlinedButton({ctrl.rating(feeling.toIntOrNull()?:0,words)},Modifier.fillMaxWidth(),enabled=words.isNotBlank() && feeling.isNotEmpty()){
             Text("Review report")
         }
     }
-    AdaSectionHeading("Look back")
     val today=remember{java.time.LocalDate.now()}
     var start by remember{mutableStateOf(today.minusDays(6).toString())}
     var end by remember{mutableStateOf(today.toString())}
@@ -329,68 +326,82 @@ class LifeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
     var term by remember{mutableStateOf("")}
     var score by remember{mutableStateOf("")}
     var compare by remember{mutableStateOf(false)}
-    AdaField(start,{start=it.take(10)},label={Text("Start YYYY-MM-DD")})
-    AdaField(end,{end=it.take(10)},label={Text("End YYYY-MM-DD")})
-    AdaField(zone,{zone=it.take(80)},label={Text("Time zone")})
-    lifeSources.forEach{v->AdaToggle(v in selected,v.replace('_',' '),{selected=if(it)selected+v else selected-v})}
-    AdaField(term,{term=it.take(120)},label={Text("Find words on the same day")})
-    AdaToggle(compare,"Compare days by how I felt",{compare=it})
-    if(compare)AdaField(score,{score=it.filter{ch->ch in '1'..'5'}.take(1)},label={Text("My rating to match")})
     val request=LifeQuery(start,end,zone,selected,term,compare,if(compare)score.toIntOrNull() else null)
-    AdaButton({ctrl.search(request)},enabled=!s.busy && selected.isNotEmpty()){Text("Find days")}
+    AdaCard("Look back","Choose the dates and the sources to search.",AdaIcon.Search){
+        Row(horizontalArrangement=Arrangement.spacedBy(AdaSpacing.small)){
+            AdaField(start,{start=it.take(10)},Modifier.weight(1f),label={Text("Start YYYY-MM-DD")},singleLine=true)
+            AdaField(end,{end=it.take(10)},Modifier.weight(1f),label={Text("End YYYY-MM-DD")},singleLine=true)
+        }
+        AdaField(zone,{zone=it.take(80)},label={Text("Time zone")},singleLine=true)
+        AdaSettingsHeading("Sources")
+        AdaActions{lifeSources.forEach{v->AdaChoiceChip(v in selected,v.replace('_',' ').replaceFirstChar{it.uppercase()},{selected=if(v !in selected)selected+v else selected-v})}}
+        AdaField(term,{term=it.take(120)},label={Text("Find words on the same day")},singleLine=true)
+        AdaToggle(compare,"Compare days by how I felt",{compare=it})
+        if(compare)AdaOptions(('1'..'5').map{it.toString() to it.toString()},score,label="My rating to match"){score=it}
+        AdaButton({ctrl.search(request)},Modifier.fillMaxWidth(),enabled=!s.busy && selected.isNotEmpty()){Text("Find days")}
+    }
     val page=s.results
+    if(page!=null && s.criteria?.copy(expected_snapshot=null,offset=0)==request){
+        AdaCard("Matching days · "+page.matched.size,"Shared dates do not establish a cause.",AdaIcon.Timeline,highlighted=true){
+            page.clarifier?.let{AdaCallout(it)}
+            if(page.excluded.isNotEmpty())AdaHint("Unavailable · "+page.excluded.joinToString())
+            if(page.conflicts.isNotEmpty())AdaCallout("Conflicting ratings · "+page.conflicts.joinToString(),tone=AdaTone.Caution,icon=AdaIcon.Alert)
+            page.coverage.forEach{(k,v)->AdaFact(k.replace('_',' ').replaceFirstChar{it.uppercase()},"${v.records} records, ${v.days} days, ${v.missing} days without records")}
+        }
+        page.items.forEach{FactPanel(it)}
+        page.next_offset?.let{offset->AdaOutlinedButton({ctrl.search(request.copy(offset=offset,expected_snapshot=page.snapshot))},Modifier.fillMaxWidth()){Text("More evidence")}}
+    }
     RecapPanel(ctrl,s,request)
     TrialPanel(ctrl,s,request)
-    if(page!=null && s.criteria?.copy(expected_snapshot=null,offset=0)==request){
-        page.clarifier?.let{Text(it)}
-        Text("Matching days · "+page.matched.size+". Shared dates do not establish a cause.")
-        if(page.excluded.isNotEmpty())Text("Unavailable · "+page.excluded.joinToString())
-        if(page.conflicts.isNotEmpty())Text("Conflicting ratings · "+page.conflicts.joinToString())
-        page.coverage.forEach{(k,v)->Text("$k · ${v.records} records, ${v.days} days, ${v.missing} days without records")}
-        page.items.forEach{FactPanel(it)}
-        page.next_offset?.let{offset->AdaTextButton({ctrl.search(request.copy(offset=offset,expected_snapshot=page.snapshot))}){Text("More evidence")}}
-    }
 }
 
 @Composable private fun RecapPanel(ctrl:LifeController,s:LifeState,q:LifeQuery){
-    AdaSectionHeading("Private recap")
-    Text("Uses the dates, time zone and checked sources above. Search words and rating filters apply only to Find days. Choose seven days or a complete calendar month or year.")
-    listOf("week","month","year").forEach{kind->
-        AdaTextButton({ctrl.draftReport(RecapSelection(q.start,q.end,q.timezone,q.sources,kind))},enabled=!s.busy && q.sources.isNotEmpty()){
-            Text("Draft $kind")
-        }
+    AdaCard("Private recap","Uses the dates, time zone and checked sources above. Choose seven days or a complete calendar month or year.",AdaIcon.Journal){
+        if(s.outdated!=null)AdaCallout("A record inside this recap’s dates changed after you saved it, so ADA will not open the old version. Set the same dates above and draft a new one.",
+            Modifier.testTag("recap-outdated"),tone=AdaTone.Caution,icon=AdaIcon.Alert)
+        AdaActions{listOf("week","month","year").forEach{kind->
+            AdaOutlinedButton({ctrl.draftReport(RecapSelection(q.start,q.end,q.timezone,q.sources,kind))},enabled=!s.busy && q.sources.isNotEmpty()){
+                Text(if(s.outdated!=null)"Draft a new $kind" else "Draft $kind")
+            }
+        }}
+        AdaHint("Search words and rating filters apply only to Find days.")
+        AdaTextButton({ctrl.saved()}){Text("Saved reports")}
     }
-    AdaTextButton({ctrl.saved()}){Text("Saved reports")}
     s.keys.forEach{id->
-        Text(id.toString())
-        AdaTextButton({ctrl.saved(id)}){Text("Open if current")}
-        AdaTextButton({ctrl.eraseReport(id)}){Text("Review deletion")}
-        s.remove?.takeIf{it.first.target_id==id}?.second?.let{plan->
-            plan.matches.forEach{Text(it.title+" · "+it.id)}
-            plan.exclusions.forEach{Text(it)}
-            AdaButton({ctrl.eraseReport(id,true)}){Text("Delete this recap and its receipt")}
-            AdaTextButton({ctrl.saved()}){Text("Cancel")}
+        AdaCard("Saved recap",id.toString(),AdaIcon.Journal,status=if(s.outdated==id)"Out of date" else null,tone=if(s.outdated==id)AdaTone.Caution else AdaTone.Accent){
+            AdaActions{
+                if(s.outdated!=id)AdaOutlinedButton({ctrl.saved(id)}){Text("Open if current")}
+                AdaTextButton({ctrl.eraseReport(id)}){Text("Review deletion")}
+            }
+            s.remove?.takeIf{it.first.target_id==id}?.second?.let{plan->
+                plan.matches.forEach{Text(it.title+" · "+it.id)}
+                plan.exclusions.forEach{AdaHint(it)}
+                AdaButton({ctrl.eraseReport(id,true)},Modifier.fillMaxWidth()){Text("Delete this recap and its receipt")}
+                AdaTextButton({ctrl.saved()}){Text("Cancel")}
+            }
         }
     }
     val draft=s.selection
     val r=s.report
     if(r!=null && (draft==null || draft.sources==q.sources && draft.start==q.start && draft.end==q.end && draft.timezone==q.timezone)){
-        Text(r.text)
-        if(draft!=null){
-            draft.omit.forEach{id->
-                AdaTextButton({ctrl.draftReport(draft.copy(omit=draft.omit-id))}){Text("Restore omitted "+id.toString().take(8))}
-            }
-            if(r.items.isNotEmpty()){
-                val file=s.output?.second
-                if(file!=null){
-                    Text(file.warning)
-                    Text(file.destination)
-                    Text(file.text)
-                    AdaButton({ctrl.export(true)}){Text("Create this readable file")}
-                    AdaTextButton({ctrl.draftReport(draft)}){Text("Cancel export")}
-                }else{
-                    AdaButton(ctrl::storeReport){Text("Save encrypted recap")}
-                    AdaTextButton({ctrl.export()}){Text("Preview file in journal exports")}
+        AdaCard(if(draft!=null)"Your draft recap" else "Your recap",icon=AdaIcon.Journal,highlighted=true){
+            Text(r.text)
+            if(draft!=null){
+                draft.omit.forEach{id->
+                    AdaTextButton({ctrl.draftReport(draft.copy(omit=draft.omit-id))}){Text("Restore omitted "+id.toString().take(8))}
+                }
+                if(r.items.isNotEmpty()){
+                    val file=s.output?.second
+                    if(file!=null){
+                        AdaCallout(file.warning,tone=AdaTone.Caution,icon=AdaIcon.Alert)
+                        AdaHint(file.destination)
+                        Text(file.text)
+                        AdaButton({ctrl.export(true)},Modifier.fillMaxWidth()){Text("Create this readable file")}
+                        AdaTextButton({ctrl.draftReport(draft)}){Text("Cancel export")}
+                    }else{
+                        AdaButton(ctrl::storeReport,Modifier.fillMaxWidth()){Text("Save encrypted recap")}
+                        AdaTextButton({ctrl.export()}){Text("Preview file in journal exports")}
+                    }
                 }
             }
         }

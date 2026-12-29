@@ -5,6 +5,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,20 +34,21 @@ import java.util.UUID
     forget?.let { op -> AdaConfirmation("Discard this recovery record?", "This removes only the local record. A saved task, question or reminder may still exist on the server. Check its result first.", "Discard local record", { forget=null }, { controller.forget(op); forget=null }, "work-forget") }
     LazyColumn(Modifier.fillMaxSize().testTag("work-screen"), contentPadding = PaddingValues(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium)) {
         item {
-            AdaSectionHeading("Projects & next actions")
-            Text("Your explicit goals and tasks. Due dates never imply completion or a scheduled reminder. Briefs show current work; saved chat answers remain unchanged.")
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            AdaFeatureHeader("Projects & next actions", "Your explicit goals and tasks.", AdaIcon.Tasks)
             s.notice?.let { AdaNotice(it,Modifier.testTag("work-notice")) }
             if (s.busy) AdaLoading("Checking work")
-            AdaOutlinedButton(controller::refresh, enabled=!s.busy) { Text("Refresh") }
             AdaSettingsGroup("Choose a personal or project scope", "work-scopes") {
                 s.scopes.forEach { row -> AdaChoice(s.scope==row.id,"${row.name} · ${row.kind}",{ controller.selectScope(row.id) },Modifier.testTag("work-scope-${row.id}")) }
                 Text("Up to 100 owned scopes are shown.")
                 AdaField(project,{ project=it },label={ Text("New project name") },modifier=Modifier.fillMaxWidth().testTag("work-project-name"))
                 AdaButton({ controller.project(project); project="" },enabled=project.isNotBlank() && project.length<=120 && !s.busy,modifier=Modifier.testTag("work-project-create")) { Text("Create project") }
             }
-            if (s.scope!=null) FlowRow {
-                AdaButton({ controller.begin("task") },enabled=!s.busy,modifier=Modifier.testTag("work-new-task")) { Text("New task") }
-                AdaOutlinedButton({ controller.begin("goal") },enabled=!s.busy) { Text("New goal") }
+            if (s.scope!=null) Row(horizontalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
+                AdaButton({ controller.begin("task") },enabled=!s.busy,modifier=Modifier.weight(1f).testTag("work-new-task")) { Text("New task") }
+                AdaOutlinedButton({ controller.begin("goal") },Modifier.weight(1f),enabled=!s.busy) { Text("New goal") }
+            }
+            AdaTextButton(controller::refresh, enabled=!s.busy) { AdaIconGlyph(AdaIcon.Refresh, Modifier.size(18.dp)); Text("Refresh", Modifier.padding(start = AdaSpacing.small)) }
             }
         }
         if (s.pending.isNotEmpty()) item { AdaSettingsGroup("Unconfirmed changes and reminder previews", "work-pending") { s.pending.forEach { op ->
@@ -57,38 +59,44 @@ import java.util.UUID
             AdaTextButton({ forget=op }) { Text("Discard local recovery record") }
         } } }
         s.draft?.let { draft -> item {
-            Column(verticalArrangement=Arrangement.spacedBy(AdaSpacing.small)) {
-                val f=draft.body.fields
-                AdaSectionHeading(if (draft.body.expected_revision==0) "Review new ${f.kind}" else "Revise ${f.kind}")
-                Text("Scope: ${s.scopes.firstOrNull { it.id==draft.scope }?.name ?: "Selected chat scope"}. Revision: ${draft.body.expected_revision}. Nothing is saved by editing.")
+            val f=draft.body.fields
+            AdaCard(if (draft.body.expected_revision==0) "Review new ${f.kind}" else "Revise ${f.kind}", icon = if (f.kind=="goal") AdaIcon.Spark else AdaIcon.Tasks, highlighted = true) {
+                AdaHint("Scope: ${s.scopes.firstOrNull { it.id==draft.scope }?.name ?: "Selected chat scope"}. Revision: ${draft.body.expected_revision}. Nothing is saved by editing.")
                 AdaField(f.description,{ controller.fields(f.copy(description=it)) },label={ Text("Next action or goal") },modifier=Modifier.fillMaxWidth().testTag("work-description"))
                 FlowRow { listOf("planned","done","deferred","unknown","dismissed").forEach { value -> AdaChoiceChip(f.status==value,value,{ controller.fields(f.copy(status=value)) }) } }
                 if (f.kind=="task") {
-                    Text("Optional parent goal (goals on this page)")
+                    AdaSettingsHeading("Optional parent goal (goals on this page)")
                     AdaChoice(f.goal_id==null,"No parent goal",{ controller.fields(f.copy(goal_id=null)) })
                     s.items.filter { it.fields.kind=="goal" && it.fields.status!="dismissed" }.forEach { g -> AdaChoice(f.goal_id==g.id,g.fields.description,{ controller.fields(f.copy(goal_id=g.id)) }) }
                 }
                 AdaField(f.due_local.orEmpty(),{ controller.fields(f.copy(due_local=it.ifBlank { null })) },label={ Text("Optional due time: YYYY-MM-DDTHH:mm") },modifier=Modifier.fillMaxWidth().testTag("work-due"))
                 AdaField(f.timezone.orEmpty(),{ controller.fields(f.copy(timezone=it.ifBlank { null })) },label={ Text("Due timezone (IANA), or leave both blank") },modifier=Modifier.fillMaxWidth().testTag("work-timezone"))
                 FlowRow { listOf("reject","first","second").forEach { value -> AdaChoiceChip(f.fold==value,"Repeated time: $value",{ controller.fields(f.copy(fold=value)) }) } }
-                if (f.pins.isNotEmpty()) Text("${f.pins.size} exact original source link(s). Generated/imported material does not establish a fact or agreed commitment.")
+                if (f.pins.isNotEmpty()) AdaHint("${f.pins.size} exact original source link(s). Generated/imported material does not establish a fact or agreed commitment.")
                 AdaToggle(draft.body.reminder_choice=="review_after_save","Review a reminder after Save (separate confirmation)",{ controller.reminderChoice(if(it) "review_after_save" else "none") })
-                AdaButton(controller::prepare,enabled=!s.busy && f.description.isNotBlank(),modifier=Modifier.testTag("work-preview")) { Text("Review exact Save") }
+                AdaButton(controller::prepare,enabled=!s.busy && f.description.isNotBlank(),modifier=Modifier.fillMaxWidth().testTag("work-preview")) { Text("Review exact Save") }
                 s.preview?.let { p ->
                     Text("Save ${f.kind}: ${f.description}\nStatus: ${f.status}\nDue: ${p.due_at?.let { Instant.ofEpochMilli(it) } ?: "None"}\nReminder: not scheduled · ${draft.body.reminder_choice.replace('_',' ')}\nOrigin: ${p.provenance.replace('_',' ')}",modifier=Modifier.testTag("work-exact-preview"))
                     p.sources.forEach { source -> Text("Original ${source.trust_class.replace('_',' ')} excerpt"); SafeChatText(source.evidence.quote,links=false) }
-                    AdaButton({ if(draft.body.reminder_choice=="review_after_save") afterSaveReminder=draft.item; controller.save() },enabled=!s.busy,modifier=Modifier.testTag("work-save")) { Text("Confirm Save") }
+                    AdaButton({ if(draft.body.reminder_choice=="review_after_save") afterSaveReminder=draft.item; controller.save() },enabled=!s.busy,modifier=Modifier.fillMaxWidth().testTag("work-save")) { Text("Confirm Save") }
                 }
                 AdaTextButton(controller::closeDraft) { Text("Close unsaved editor") }
             }
         } }
-        if (s.scope!=null && s.items.isEmpty()) item { Text("No work on this page. Create a goal or a specific next action.") }
+        if (s.scope!=null && s.items.isEmpty()) item { AdaCard("Nothing here yet","No work on this page. Create a goal or a specific next action.",AdaIcon.Tasks) }
         items(s.items,key={ it.id }) { row ->
-            Card(Modifier.fillMaxWidth().testTag("work-item-${row.id}")) { Column(Modifier.padding(AdaSpacing.medium),verticalArrangement=Arrangement.spacedBy(AdaSpacing.small)) {
-                Text(row.fields.description,style=MaterialTheme.typography.titleMedium)
-                Text("${row.fields.kind} · ${row.fields.status} · revision ${row.revision}${if (row.overdue) " · overdue" else ""}")
-                Text("${row.provenance.replace('_',' ')}. Status records your choice, not independent verification.")
-                row.due_at?.let { Text("Due ${Instant.ofEpochMilli(it)} · ${row.fields.timezone}") }
+            AdaPanel(Modifier.fillMaxWidth().testTag("work-item-${row.id}")) { Column(Modifier.padding(AdaSpacing.medium),verticalArrangement=Arrangement.spacedBy(AdaSpacing.small)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    AdaIconTile(if (row.fields.kind=="goal") AdaIcon.Spark else AdaIcon.Tasks)
+                    Text(row.fields.description,Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
+                }
+                AdaActions {
+                    AdaStatusPill(row.fields.kind.replaceFirstChar { it.uppercase() },AdaTone.Quiet)
+                    AdaStatusPill(row.fields.status.replaceFirstChar { it.uppercase() },if (row.fields.status=="done") AdaTone.Success else AdaTone.Accent)
+                    if (row.overdue) AdaStatusPill("Overdue",AdaTone.Caution)
+                }
+                AdaHint("Revision ${row.revision} · ${row.provenance.replace('_',' ')}. Status records your choice, not independent verification.")
+                row.due_at?.let { AdaHint("Due ${Instant.ofEpochMilli(it)} · ${row.fields.timezone}") }
                 AdaToggle(row.id in s.selected,"Include in project/day brief",{ controller.selectForBrief(row,it) },Modifier.testTag("work-select-${row.id}"))
                 AdaOutlinedButton({ controller.edit(row) },enabled=!s.busy,modifier=Modifier.testTag("work-edit-${row.id}")) { Text("Edit status or action") }
                 if (s.coachEnabled && row.fields.kind == "goal") {

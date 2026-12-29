@@ -49,8 +49,8 @@ fun ServerAddressPanel(server: String, change: (String) -> Unit, enabled: Boolea
         else { feedbackError = true; feedback = "Server addresses could not be saved. Check device storage and retry." }
     }
     Column(verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
-        Text("Saved servers")
-        Text("Addresses are bookmarks, not trusted identities. Selecting one clears the current login and requires fresh verification.")
+        AdaSettingsHeading("Saved servers")
+        AdaHint("Addresses are bookmarks, not trusted identities. Selecting one clears the current login and requires fresh verification.")
         profiles.forEach { profile ->
             AdaTextButton(onClick = { change(profile.origin) }, enabled = enabled,
                 modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Use ${profile.label}: ${profile.origin}") }

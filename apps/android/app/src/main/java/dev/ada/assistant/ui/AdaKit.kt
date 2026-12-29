@@ -11,6 +11,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -185,6 +189,23 @@ enum class AdaTone { Accent, Success, Caution, Error, Quiet }
             AdaChoiceChip(scope.id == selected, scope.name, { choose(scope.id) }, enabled = enabled,
                 modifier = Modifier.semantics { stateDescription = if (scope.id == selected) "Selected scope" else "Not selected" })
         } }
+    }
+}
+
+/** Chooses a scope, then one source inside it. Nothing is requested until a source is tapped. */
+@Composable fun <T> AdaSourcePicker(scopes: List<ScopeDto>, kinds: List<Pair<T, String>>, scope: UUID?, kind: T?, enabled: Boolean,
+                                    reset: () -> Unit, label: String = "What would you like to open?", open: (UUID, T) -> Unit) {
+    var area by remember { mutableStateOf(scope ?: scopes.singleOrNull()?.id) }
+    AdaScopePicker(scopes, area, enabled) { if (it != area) { area = it; if (scope != null) reset() } }
+    area?.let { id -> AdaOptions(kinds, kind.takeIf { scope == id }, enabled, label) { open(id, it) } }
+}
+
+/** Shows whether a private source is on, what that means, and the one control that changes it. */
+@Composable fun AdaAccessCard(title: String, warning: String, on: Boolean, enabled: Boolean, allow: String, stop: String, change: () -> Unit) {
+    AdaCard(title, icon = AdaIcon.Shield, status = if (on) "On" else "Off", tone = if (on) AdaTone.Success else AdaTone.Quiet) {
+        Text(warning, style = MaterialTheme.typography.bodyMedium)
+        if (on) AdaTextButton(change, enabled = enabled) { Text(stop) }
+        else AdaButton(change, Modifier.fillMaxWidth(), enabled = enabled) { Text(allow) }
     }
 }
 

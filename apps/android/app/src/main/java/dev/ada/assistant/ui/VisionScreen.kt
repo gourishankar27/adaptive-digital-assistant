@@ -15,6 +15,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -135,7 +136,7 @@ private fun reduceImage(input:ImageProxy):PreviewRGB{
         },executor)
         onDispose{active=false;gate.close();provider?.unbind(preview,still)}
     }
-    AndroidView(factory={surface},modifier=Modifier.fillMaxWidth().height(250.dp))
+    AndroidView(factory={surface},modifier=Modifier.fillMaxWidth().height(280.dp).clip(MaterialTheme.shapes.large))
     AdaButton({
         val camera=capture
         if(camera!=null && gate.fire(context.checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED,safe())){
@@ -150,7 +151,7 @@ private fun reduceImage(input:ImageProxy):PreviewRGB{
                 })
             }.onFailure{finish(null)}
         }
-    },enabled=capture!=null){Text("Capture one frame")}
+    },Modifier.fillMaxWidth(),enabled=capture!=null){AdaIconGlyph(AdaIcon.Camera,Modifier.size(20.dp));Text("Capture one frame",Modifier.padding(start=AdaSpacing.small))}
 }
 
 @Composable private fun FramePreview(img:PreviewRGB,change:(PreviewRGB)->Unit){
@@ -162,16 +163,18 @@ private fun reduceImage(input:ImageProxy):PreviewRGB{
         Bitmap.createBitmap(colors,img.width,img.height,Bitmap.Config.ARGB_8888).also{colors.fill(0)}
     }
     DisposableEffect(bitmap){onDispose{bitmap.recycle()}}
-    Image(bitmap.asImageBitmap(),"Selected private frame",Modifier.fillMaxWidth().height(240.dp))
+    Image(bitmap.asImageBitmap(),"Selected private frame",Modifier.fillMaxWidth().height(240.dp).clip(MaterialTheme.shapes.large))
     var bounds by remember(img){mutableStateOf("0,0,${img.width/2},${img.height/2}")}
-    Text("Pixels · ${img.width} × ${img.height}. Adjust the rectangle from the top left.")
-    AdaField(bounds,{bounds=it.take(28)},label={Text("Left, top, right, bottom")})
+    AdaHint("Pixels · ${img.width} × ${img.height}. Adjust the rectangle from the top left.")
+    AdaField(bounds,{bounds=it.take(28)},label={Text("Left, top, right, bottom")},singleLine=true)
     val parts=bounds.split(",").map{it.trim().toIntOrNull()?:-1}
     if(parts.size==4){
         val (x,y,r,b)=parts
         if(x in 0 until r && y in 0 until b && r<=img.width && b<=img.height){
-            AdaTextButton({img.mask(x,y,r,b);generation++}){Text("Black out rectangle")}
-            if(r-x>=16 && b-y>=16)AdaTextButton({change(img.crop(x,y,r,b))}){Text("Keep only rectangle")}
+            AdaActions{
+                AdaOutlinedButton({img.mask(x,y,r,b);generation++}){Text("Black out rectangle")}
+                if(r-x>=16 && b-y>=16)AdaOutlinedButton({change(img.crop(x,y,r,b))}){Text("Keep only rectangle")}
+            }
         }
     }
 }
@@ -202,63 +205,66 @@ private fun reduceImage(input:ImageProxy):PreviewRGB{
             clear()
         }
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.medium),
-        verticalArrangement=Arrangement.spacedBy(AdaSpacing.small)){
-        AdaSectionHeading("One frame")
-        Text(if(processor=="asu") "ASU receives the reviewed frame and question for native vision. Check its answer for errors. No gallery copy."
-            else "Review before sending. Pixel measurements only. No object or text recognition. No gallery copy.")
-        Text(s.notice?:notice)
-        s.answer?.let{Text(it.answer)}
-        AdaButton({clear()}){Text("Cancel and clear")}
+    AdaFeaturePage("One frame","Ask one question about one photo you review first.",AdaIcon.Camera){
+        AdaCallout(if(processor=="asu") "ASU receives the reviewed frame and question for native vision. Check its answer for errors. No gallery copy."
+            else "Review before sending. Pixel measurements only. No object or text recognition. No gallery copy.",icon=AdaIcon.Shield)
+        if(processor=="asu")AdaHint("ADA sends a small copy of the photo. Move close, and expect fine print and distant details to be unreadable.")
+        (s.notice?:notice).takeIf{it.isNotBlank()}?.let{AdaNotice(it)}
+        s.answer?.let{AdaCard("Answer",icon=AdaIcon.Spark,highlighted=true){Text(it.answer)}}
         val id=s.id
         val frame=image
         val review=s.review
         LaunchedEffect(id,review){if(id==null || review!=null){image?.clear();image=null;text=""}}
-        if(s.busy)Text("Checking…")
+        if(s.busy)AdaBusy("Checking…")
         else if(id==null){
-            scopes.forEach{area->AdaTextButton({
+            AdaScopePicker(scopes,null,true,explanation="Choosing a scope opens the camera."){area->
                 if(safe()){
                     clear()
                     if(context.checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)
-                        ctrl.start(area.id)
+                        ctrl.start(area)
                     else permission.launch(Manifest.permission.CAMERA)
                 }
-            }){Text("Open camera · "+area.name)}}
+            }
         }else if(review!=null){
-            Text(review.title+" · "+java.time.Instant.ofEpochMilli(review.observed_at))
-            Text(review.text)
-            val crop=review.crop_rgb
-            if(crop!=null){
-                Text("Include this encrypted crop in local history and managed backups")
-                SmallCrop(crop)
-            }else Text("Text only")
-            AdaButton({ctrl.saveNote(id,review,::safe)}){Text("Save this observation")}
+            AdaCard(review.title,java.time.Instant.ofEpochMilli(review.observed_at).toString(),AdaIcon.Review,highlighted=true){
+                Text(review.text)
+                val crop=review.crop_rgb
+                if(crop!=null){
+                    AdaHint("Include this encrypted crop in local history and managed backups")
+                    SmallCrop(crop)
+                }else AdaHint("Text only")
+                AdaButton({ctrl.saveNote(id,review,::safe)},Modifier.fillMaxWidth()){Text("Save this observation")}
+            }
         }else if(frame==null){
             OneShutter(::safe){img->
                 if(img==null){clear();notice="Camera could not capture."}
                 else image=img
             }
         }else{
-            FramePreview(frame){image=it}
-            AdaField(text,{text=it.take(300)},label={Text("One question")})
-            AdaButton({if(safe()){ctrl.submit(id,frame,text,processor,::safe);image=null;text=""}},enabled=text.isNotBlank()){Text(if(processor=="asu") "Send one frame to ASU" else "Send reviewed frame once")}
+            AdaCard("Review the frame","Hide or crop anything you do not want to send.",AdaIcon.Review){FramePreview(frame){image=it}}
+            AdaCard("Ask about it",icon=AdaIcon.Chat,highlighted=true){
+                AdaField(text,{text=it.take(300)},label={Text("One question")})
+                AdaButton({if(safe()){ctrl.submit(id,frame,text,processor,::safe);image=null;text=""}},Modifier.fillMaxWidth(),enabled=text.isNotBlank()){Text(if(processor=="asu") "Send one frame to ASU" else "Send reviewed frame once")}
+            }
             key(frame){
                 var name by remember{mutableStateOf("")}
                 var place by remember{mutableStateOf("")}
                 var crop by remember{mutableStateOf(false)}
-                Text("Or write a separate observation. Enable Where I left it in Private history first.")
-                AdaField(name,{name=it.take(120)},label={Text("Object label")})
-                AdaField(place,{place=it.take(500)},label={Text("Where you saw it")})
-                if(frame.width>=32 && frame.height>=32)
-                    AdaToggle(crop,"Keep an encrypted 32 × 32 center crop with this note",{crop=it})
-                AdaTextButton({if(safe()){
-                    val sample=if(crop)frame.centerSample() else null
-                    frame.clear();image=null
-                    ctrl.previewNote(id,name,place,sample,::safe)
-                }},enabled=name.isNotBlank() && place.isNotBlank()){Text("Review observation and discard full frame")}
+                AdaCard("Or save where you left something","Enable Where I left it in Private history first.",AdaIcon.Search){
+                    AdaField(name,{name=it.take(120)},label={Text("Object label")},singleLine=true)
+                    AdaField(place,{place=it.take(500)},label={Text("Where you saw it")})
+                    if(frame.width>=32 && frame.height>=32)
+                        AdaToggle(crop,"Keep an encrypted 32 × 32 center crop with this note",{crop=it})
+                    AdaOutlinedButton({if(safe()){
+                        val sample=if(crop)frame.centerSample() else null
+                        frame.clear();image=null
+                        ctrl.previewNote(id,name,place,sample,::safe)
+                    }},Modifier.fillMaxWidth(),enabled=name.isNotBlank() && place.isNotBlank()){Text("Review observation and discard full frame")}
+                }
             }
             AdaTextButton({frame.clear();image=null;text=""}){Text("Discard and retake")}
         }
+        if(id!=null || s.answer!=null || s.busy)AdaOutlinedButton({clear()},Modifier.fillMaxWidth()){Text("Cancel and clear")}
     }
 }
 
