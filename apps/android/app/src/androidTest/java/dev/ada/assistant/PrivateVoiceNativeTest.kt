@@ -41,6 +41,30 @@ class PrivateVoiceNativeTest {
         assumeTrue("Optional speech evaluation bundle required",r.available)
         r.install(); assertTrue(r.installed); return r
     }
+    @Test fun openingWordsSurviveAColdStartAndSilenceStaysEmpty() {
+        val speech = runtime()
+        fun decode(samples: FloatArray): String = speech.recognizer().use { decoder ->
+            val parts = mutableListOf<String>()
+            for (start in samples.indices step 320) {
+                decoder.accept(samples.copyOfRange(start, minOf(start + 320, samples.size)))
+                while (decoder.ready()) decoder.decode()
+                if (decoder.endpoint()) {
+                    parts.add(decoder.text())
+                    decoder.reset()
+                }
+            }
+            decoder.accept(FloatArray(8000))
+            decoder.finish()
+            while (decoder.ready()) decoder.decode()
+            parts.add(decoder.text())
+            parts.joinToString(" ").trim()
+        }
+        // A nonempty result alone passed even when the first three words had disappeared.
+        val first = decode(publicAudio())
+        assertTrue("Lost the opening of the public recording", first.startsWith("AFTER EARLY NIGHTFALL", ignoreCase = true))
+        assertTrue("Silence made a draft", decode(FloatArray(16_000 * 16)).isBlank())
+    }
+
     @Test fun publicAsrAndKeywordModelsExecuteLocally() {
         val r=runtime()
         val raw=InstrumentationRegistry.getInstrumentation().context.assets.open("speech-public.wav").use { it.readBytes() }

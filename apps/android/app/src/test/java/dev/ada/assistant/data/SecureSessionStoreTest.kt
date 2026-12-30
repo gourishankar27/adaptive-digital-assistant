@@ -37,6 +37,18 @@ private class MemorySessionKeys : SessionKeys {
 }
 
 class SecureSessionStoreTest {
+    @Test fun deletionCleansOnlyTheSelectedConversationAcrossRestart() = runTest {
+        val disk = MemorySessionDisk()
+        val keys = MemorySessionKeys()
+        val s = store(disk,keys)
+        s.saveCredential(StoredCredential(identity,"synthetic",3,true,false,UUID.randomUUID()))
+        val draft = ComposerDraft(identity,3,UUID.randomUUID(),UUID.randomUUID(),"offline synthetic")
+        s.saveComposerDraft(draft)
+        s.forgetChats(identity,3,setOf(UUID.randomUUID()),emptySet())
+        assertEquals(draft,store(disk,keys).composerDraft(identity,3))
+        s.forgetChats(identity,3,setOf(draft.conversation),emptySet())
+        assertNull(store(disk,keys).composerDraft(identity,3))
+    }
     @Test fun unsentDraftIsEncryptedAndBoundAcrossRotationAndRestart() = runTest {
         val disk = MemorySessionDisk()
         val keys = MemorySessionKeys()

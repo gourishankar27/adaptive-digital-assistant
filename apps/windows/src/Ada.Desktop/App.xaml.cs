@@ -3,8 +3,6 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using Ada.Desktop.Models;
 using Ada.Desktop.Shell;
-using Ada.Desktop.Views;
-using Microsoft.Win32;
 
 namespace Ada.Desktop;
 
@@ -16,8 +14,7 @@ public partial class App : Application
     private Tray? tray;
     private HotKey? hotKey;
     private HwndSource? helper;
-    private MainWindow? main;
-    private QuickWindow? quick;
+    private DesktopSession? desktop;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -36,16 +33,15 @@ public partial class App : Application
 
         app = new AppModel(new PreferenceFile(profile), profile, new Startup(new RunKey(), Environment.ProcessPath!));
         helper = new HwndSource(new HwndSourceParameters("ADA helper") { Width = 0, Height = 0, WindowStyle = 0 });
+        desktop = new DesktopSession(app);
         hotKey = new HotKey(helper);
-        hotKey.Pressed += ToggleQuick;
+        hotKey.Pressed += desktop.ToggleQuick;
         tray = new Tray(app, helper);
         tray.Open += ShowMain;
-        tray.Quick += ToggleQuick;
+        tray.Quick += desktop.ToggleQuick;
         tray.Quit += Quit;
         app.Announce += (title, text, page) => tray.Notice(title, text, () => { app.Page = page; ShowMain(); });
         app.PropertyChanged += (_, change) => { if (change.PropertyName == nameof(AppModel.Preferences)) ApplyPreferences(); };
-        app.Chat.IsWatched = () => main is { IsVisible: true, IsActive: true } || quick is { IsVisible: true };
-        SystemEvents.SessionSwitch += OnSessionSwitch;
         ApplyPreferences();
         if (!e.Args.Contains("--tray")) ShowMain();
         await app.StartAsync();
@@ -64,59 +60,21 @@ public partial class App : Application
         if (hide != now.HideFromCapture)
         {
             hide = now.HideFromCapture;
-            foreach (var window in new Window?[] { main, quick }) if (window is not null) WindowEffects.Apply(window, now.HideFromCapture);
+            desktop!.ApplyCapture(now.HideFromCapture);
         }
     }
 
-    private void ShowMain()
-    {
-        quick?.Hide();
-        if (main is null)
-        {
-            main = new MainWindow(app!);
-            WindowEffects.Apply(main, app!.Preferences.HideFromCapture);
-        }
-        main.Show();
-        if (main.WindowState == WindowState.Minimized) main.WindowState = WindowState.Normal;
-        main.Activate();
-    }
-
-    private void ToggleQuick()
-    {
-        if (app!.Locked) return;
-        if (app.NeedsSignIn) { ShowMain(); return; }
-        if (quick is { IsVisible: true }) { quick.Hide(); return; }
-        if (quick is null)
-        {
-            quick = new QuickWindow(app);
-            quick.OpenMain += () => { app!.Page = Page.Chat; ShowMain(); };
-            WindowEffects.Apply(quick, app.Preferences.HideFromCapture);
-        }
-        if (quick.JustHidden) return; // The same tray click that closed it.
-        quick.ShowByClock();
-    }
-
-    private void OnSessionSwitch(object sender, SessionSwitchEventArgs e)
-    {
-        var locking = e.Reason is SessionSwitchReason.SessionLock or SessionSwitchReason.ConsoleDisconnect or SessionSwitchReason.RemoteDisconnect;
-        var opening = e.Reason is SessionSwitchReason.SessionUnlock or SessionSwitchReason.ConsoleConnect or SessionSwitchReason.RemoteConnect;
-        if (!locking && !opening) return;
-        Dispatcher.BeginInvoke(async () =>
-        {
-            if (locking) quick?.Hide();
-            if (app is not null) await app.LockAsync(locking);
-        });
-    }
+    private void ShowMain() => desktop?.ShowMain();
 
     private void Quit()
     {
-        main?.Remember();
+        desktop?.Remember();
         Shutdown();
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
-        SystemEvents.SessionSwitch -= OnSessionSwitch;
+        desktop?.Dispose();
         hotKey?.Dispose();
         tray?.Dispose();
         helper?.Dispose();

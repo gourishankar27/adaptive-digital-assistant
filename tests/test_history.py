@@ -48,7 +48,7 @@ def test_upgrade_from_populated_0022_and_guarded_downgrade(harness, store):
     command.upgrade(h["config"], "head")
     command.check(h["config"])
     with h["sessions"].begin() as db:
-        assert db.scalar(text("select version_num from alembic_version")) == "0024"
+        assert db.scalar(text("select version_num from alembic_version")) == "0025"
         schema = inspect(db.connection())
         (constraint,) = schema.get_unique_constraints("history_records")
         key = ["owner_id", "kind", "anchor"]
@@ -126,7 +126,7 @@ def test_current_erasure_ledger_survives_old_snapshot_and_another_machine(harnes
         snapshot = deletion_ledger(db.connection())
         wrapped = store.export_keys(db.connection(), phrase)
         assert "SYNTHETIC_private_47" not in str(wrapped)
-        assert snapshot["format"] == "ada-deletion-ledger-v2"
+        assert snapshot["format"] == "ada-deletion-ledger-v3"
         # Roll back the local deletion to simulate the old database image.
         point = db.begin_nested()
         store.erase(db, user, [one])

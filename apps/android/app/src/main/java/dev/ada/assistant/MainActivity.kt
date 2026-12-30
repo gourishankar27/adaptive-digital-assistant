@@ -27,9 +27,27 @@ import androidx.compose.ui.platform.LocalFocusManager
 
 class MainActivity : ComponentActivity() {
     private var chatModel: ChatViewModel? = null
-    override fun onResume() { super.onResume(); chatModel?.voice?.observeForeground(true) }
-    override fun onPause() { chatModel?.voice?.observeForeground(false); super.onPause() }
-    override fun onDestroy() { chatModel?.voice?.detachAudio(); super.onDestroy() }
+    private val screenOff = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context:android.content.Context, intent:android.content.Intent) {
+            if (intent.action == android.content.Intent.ACTION_SCREEN_OFF) chatModel?.closeLibrary()
+        }
+    }
+    override fun onResume() {
+        super.onResume()
+        if (getSystemService(android.app.KeyguardManager::class.java)?.isDeviceLocked != false) chatModel?.closeLibrary()
+        chatModel?.libraryVisible?.value=true
+        chatModel?.voice?.observeForeground(true)
+    }
+    override fun onPause() {
+        chatModel?.libraryVisible?.value=false
+        chatModel?.voice?.observeForeground(false)
+        super.onPause()
+    }
+    override fun onDestroy() {
+        unregisterReceiver(screenOff)
+        chatModel?.voice?.detachAudio()
+        super.onDestroy()
+    }
     private var networkObserver: android.net.ConnectivityManager.NetworkCallback? = null
 
     override fun onStart() {
@@ -61,6 +79,9 @@ class MainActivity : ComponentActivity() {
         val systemDark = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
         setTheme(if (initial.effectiveDark(systemDark)) R.style.Theme_Ada else R.style.Theme_Ada_Light)
         super.onCreate(savedInstanceState)
+        androidx.core.content.ContextCompat.registerReceiver(this, screenOff,
+            android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_OFF),
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         val initialBars = if (initial.effectiveDark(systemDark)) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
             else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)

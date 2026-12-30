@@ -54,6 +54,81 @@ public sealed class ChatModel : Observable
 {
     private const int Shown = 60;
     private readonly AppModel app;
+    internal AppModel Host => app;
+    private readonly Dictionary<Guid,string> drafts = [];
+    private readonly SemaphoreSlim syncing = new(1, 1);
+    internal event Action<ChatChange>? Removed;
+    private long removalGeneration;
+    private long removalSequence;
+    // Local invalidation precedes acknowledgement, which can fail and be retried.
+    private long removalRevision;
+    private void SwitchDraft(Guid? destination)
+    {
+        var source = selected?.Id ?? Guid.Empty;
+        if (Draft.Length > 0) drafts[source] = Draft;
+        else drafts.Remove(source);
+        Draft = drafts.GetValueOrDefault(destination ?? Guid.Empty, "");
+    }
+
+    public async Task SyncRemovedAsync(AdaApi api)
+    {
+        if (!api.HasLibrary || app.Locked || api != app.Api) return;
+        var generation = removalGeneration;
+        await syncing.WaitAsync();
+        try
+        {
+            if (generation == removalGeneration && api == app.Api && !app.Locked)
+                await ReconcileAsync(api, generation);
+        }
+        finally { syncing.Release(); }
+    }
+
+    private async Task ReconcileAsync(AdaApi api, long generation)
+    {
+        var owner = api.Session.Owner;
+        while (true)
+        {
+            var changes = await api.LibraryAsync<SyncPage>("changes", new { after = removalSequence });
+            if (app.Locked || app.Api != api || generation != removalGeneration || owner != api.Session.Owner) return;
+            if (changes.Owner != owner?.Id) throw new AdaException(Failure.Changed);
+            if (changes.Changes.Length == 0) return;
+            var last = removalSequence;
+            foreach (var change in changes.Changes)
+            {
+                if (change.Sequence != last + 1) throw new AdaException(Failure.Changed);
+                removalRevision++;
+                var ids = change.Ids.ToHashSet();
+                var requests = change.Requests.ToHashSet();
+                if (api.Session.Pending is { } pending && (ids.Contains(pending.ConversationId) || requests.Contains(pending.RequestId)))
+                    api.Session.Track(null);
+                if (turn is not null && (ids.Contains(turn.Conversation) || requests.Contains(turn.Request)))
+                {
+                    turn.Stop.Cancel();
+                    turn = null;
+                    turnText = "";
+                    paint.Stop();
+                    app.Busy = false;
+                }
+                if (selected is not null && (ids.Contains(selected.Id) || history.Any(e => requests.Contains(e.RequestId))))
+                {
+                    if (ids.Contains(selected.Id)) Draft = "";
+                    StartNew();
+                }
+                foreach (var id in ids) drafts.Remove(id);
+                foreach (var row in Conversations.Where(r => ids.Contains(r.Id)).ToArray()) Conversations.Remove(row);
+                if (app.Preferences.Conversation is Guid previous && ids.Contains(previous))
+                    app.Update(p => p with { Conversation = null });
+                Removed?.Invoke(change);
+                last = change.Sequence;
+            }
+            var ack = await api.LibraryAsync<System.Text.Json.JsonElement>("ack", new { after = last });
+            if (app.Locked || app.Api != api || generation != removalGeneration || owner != api.Session.Owner) return;
+            if (!ack.TryGetProperty("sequence", out var sequence) || !sequence.TryGetInt64(out var n) || n < last)
+                throw new AdaException(Failure.Changed);
+            removalSequence = last;
+            if (changes.Changes.Length < 100) return;
+        }
+    }
     private readonly DispatcherTimer paint;
     private readonly List<ChatEvent> history = [];
     private ConversationRow? selected;
@@ -129,7 +204,9 @@ public sealed class ChatModel : Observable
         set
         {
             // Filtering the list clears its selection; the open conversation stays open.
-            if (value is null || !Set(ref selected, value, also: [nameof(IsNew), nameof(Title)])) return;
+            if (value is null || value == selected) return;
+            SwitchDraft(value.Id);
+            Set(ref selected, value, also: [nameof(IsNew), nameof(Title)]);
             app.Update(p => p with { Conversation = value.Id });
             _ = OpenAsync(value);
         }
@@ -141,9 +218,12 @@ public sealed class ChatModel : Observable
         Loading = Messages.Count == 0;
         await app.TryAsync(async api =>
         {
+            await SyncRemovedAsync(api);
+            if (mine != version) return;
+            var snapshot = removalRevision;
             var rows = await api.ConversationsAsync();
             var scopes = await api.ScopesAsync();
-            if (mine != version) return;
+            if (mine != version || snapshot != removalRevision) return;
             Fill(rows);
             var chosen = NewSpace;
             Spaces.Clear();
@@ -168,7 +248,8 @@ public sealed class ChatModel : Observable
             }
             Set(ref selected, next, nameof(Selected), nameof(IsNew), nameof(Title));
             await OpenAsync(next);
-            if (pending is not null && turn is not { Active: true }) _ = ResumeAsync(api, pending);
+            if (pending is not null && api.Session.Pending == pending && turn is not { Active: true })
+                _ = ResumeAsync(api, pending);
         });
         if (mine == version) Loading = false;
     }
@@ -204,11 +285,11 @@ public sealed class ChatModel : Observable
     private void StartNew()
     {
         version++;
-        var last = selected?.ScopeId;
+        SwitchDraft(null);
         Set(ref selected, null, nameof(Selected), nameof(IsNew), nameof(Title));
         history.Clear();
         Loading = false;
-        NewSpace = Spaces.FirstOrDefault(s => s.Id is not null && s.Id == last) ?? Spaces.FirstOrDefault();
+        NewSpace = Spaces.FirstOrDefault();
         Rebuild();
     }
 
@@ -260,9 +341,15 @@ public sealed class ChatModel : Observable
             uncertain = error.Failure == Failure.Uncertain;
             app.Notice = uncertain ? "The connection dropped while starting the chat. Check the list before sending again." : error.Friendly;
         });
-        if (uncertain) await app.TryAsync(async api => Fill(await api.ConversationsAsync()));
+        if (uncertain) await app.TryAsync(async api =>
+        {
+            var snapshot = removalRevision;
+            var rows = await api.ConversationsAsync();
+            if (snapshot == removalRevision && app.Api == api && !app.Locked) Fill(rows);
+        });
         if (made is null) return false;
         Conversations.Insert(0, made);
+        drafts.Remove(Guid.Empty);
         Set(ref selected, made, nameof(Selected), nameof(IsNew), nameof(Title));
         app.Update(p => p with { Conversation = made.Id });
         return true;
@@ -308,6 +395,7 @@ public sealed class ChatModel : Observable
         {
             await foreach (var update in source(api, mine.Stop.Token))
             {
+                if (turn != mine || mine.Stop.IsCancellationRequested) return;
                 turnText = update.Text;
                 if (update.State == "cancel_requested") mine.Answer.State = RowState.Stopping;
                 if (update.Finished) Finish(mine, update);
@@ -417,6 +505,10 @@ public sealed class ChatModel : Observable
 
     public void Clear()
     {
+        drafts.Clear();
+        removalGeneration++;
+        removalRevision++;
+        removalSequence = 0;
         version++;
         placed = false;
         turn?.Stop.Cancel();

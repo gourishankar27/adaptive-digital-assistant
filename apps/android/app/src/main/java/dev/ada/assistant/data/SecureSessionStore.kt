@@ -82,6 +82,9 @@ data class ComposerDraft(
 }
 
 interface SessionStore {
+    suspend fun forgetChats(identity:SessionIdentity,epoch:Long,chats:Set<UUID>,requests:Set<UUID>) {
+        throw SessionStorageException()
+    }
     suspend fun places(identity:SessionIdentity,epoch:Long):PlaceBook?=null
     suspend fun savePlaces(identity:SessionIdentity,epoch:Long,expected:PlaceBook?,book:PlaceBook?){throw SessionStorageException()}
     suspend fun offlineState():OfflineState?=null
@@ -286,6 +289,17 @@ internal class EncryptedSessionStore(
         write(previous.copy(placeBook=book))
     }
     override suspend fun offlineState()=transaction { read()?.offline }
+    override suspend fun forgetChats(identity:SessionIdentity,epoch:Long,chats:Set<UUID>,requests:Set<UUID>) = transaction {
+        val saved=read() ?: throw SessionStorageException()
+        if(saved.credential.identity!=identity || saved.credential.dataEpoch!=epoch)
+            throw SessionStorageException(SessionStoreFailure.IdentityMismatch)
+        val next=saved.copy(
+            offline=saved.offline?.takeUnless { it.target.conversation in chats },
+            composerDraft=saved.composerDraft?.takeUnless { it.conversation in chats },
+            voiceDraft=saved.voiceDraft?.takeUnless { it.conversationId in chats },
+            pending=saved.pending?.takeUnless { it.conversationId in chats || it.body.request_id in requests })
+        if(next!=saved) write(next)
+    }
     override suspend fun chooseOffline(identity:SessionIdentity,epoch:Long,conversation:UUID,scope:UUID)=transaction {
         val saved=read() ?: throw SessionStorageException()
         if(saved.credential.identity!=identity || saved.credential.dataEpoch!=epoch)

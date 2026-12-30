@@ -24,6 +24,7 @@ class UserOutput(BaseModel):
 
 
 class CapabilitiesOutput(BaseModel):
+    conversation_library: str = "disabled"
     device_draft_sync: str = "disabled"
     pdf_ingestion: str = "disabled"
     work_protocol: str = "unsupported"

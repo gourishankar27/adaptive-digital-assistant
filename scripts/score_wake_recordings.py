@@ -14,8 +14,14 @@ import numpy as np
 import sherpa_onnx as sherpa
 
 from ada.speech_native import pack
-from ada.wake_recordings import SETTINGS, distinct, drain_keywords, parse_name, summarise
-from ada.wake_trial import BASE
+from ada.wake_recordings import (
+    SETTINGS,
+    distinct,
+    drain_keywords,
+    keyword_lines,
+    parse_name,
+    summarise,
+)
 
 AUDIO = {".m4a", ".wav", ".mp3", ".aac", ".flac", ".ogg", ".3gp", ".mp4"}
 
@@ -42,8 +48,7 @@ def models(folder):
 def spotter(tokens, files, scratch, name):
     blanks, threshold = SETTINGS[name]
     words = scratch / "words.txt"
-    line = f"{BASE} :1.8 #{threshold} @HELLO_ADA\n"
-    words.write_text(line, encoding="utf8", newline="\n")
+    words.write_text("\n".join(keyword_lines(name)) + "\n", encoding="utf8", newline="\n")
     return sherpa.KeywordSpotter(
         tokens,
         *files,

@@ -16,6 +16,10 @@ BASE = {
     "tiny.en-encoder.onnx": "dc7de696432d97a3d64387800b230ac69d18e5e4efea0eec0613209dd8b7b0c9",
     "tiny.en-tokens.txt": "306cd27f03c1a714eca7108e03d66b7dc042abe8c258b44c199a7ed9838dd930",
 }
+# Included in the pinned faster-whisper wheel. Never fetch a separate VAD model.
+VAD = {
+    "silero_vad_v6.onnx": "4cbf549b8326f60f80f2536d9eefeb450a9abe83365a098031c89719f1be17d2",
+}
 CATALOGUE = "403b9e4b16a87eedaec87bcd5219c02f7f2bc44e274092fc2a237cc0a9036038"
 
 
@@ -58,6 +62,21 @@ def synthesizer(folder: Path):
     )
 
 
+def transcribe_review(engine, samples, vocabulary):
+    """Filter long gaps only in finished dictation. Short commands keep the original path."""
+    terms = ", ".join(vocabulary)[:240] or None
+    segments, _ = engine.transcribe(
+        samples,
+        language="en",
+        beam_size=1,
+        condition_on_previous_text=False,
+        hotwords=terms,
+        vad_filter=len(samples) >= 10 * 16000,
+        vad_parameters={"min_silence_duration_ms": 3000, "speech_pad_ms": 550},
+    )
+    return " ".join(p.text.strip() for p in segments).strip()
+
+
 def recognizer(kind, folder):
     import numpy as np
     import sherpa_onnx as s
@@ -65,8 +84,10 @@ def recognizer(kind, folder):
     if kind == "faster-whisper":
         os.environ.update(HF_HUB_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1")
         from faster_whisper import WhisperModel
+        from faster_whisper.utils import get_assets_path
 
         verify(folder, FAST)
+        verify(Path(get_assets_path()), VAD)
         if (folder / "preprocessor_config.json").exists():
             raise ValueError("unexpected model configuration")
         engine = WhisperModel(
@@ -101,15 +122,7 @@ def recognizer(kind, folder):
         samples = np.frombuffer(data, dtype="<i2").astype(np.float32) / 32768.0
         try:
             if kind == "faster-whisper":
-                terms = ", ".join(vocabulary)[:240] or None
-                segments, _ = engine.transcribe(
-                    samples,
-                    language="en",
-                    beam_size=1,
-                    condition_on_previous_text=False,
-                    hotwords=terms,
-                )
-                return " ".join(p.text.strip() for p in segments).strip()
+                return transcribe_review(engine, samples, vocabulary)
             stream = engine.create_stream()
             stream.accept_waveform(16000, samples)
             if kind == "zipformer":

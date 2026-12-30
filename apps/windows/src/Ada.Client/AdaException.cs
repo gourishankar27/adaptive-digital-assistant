@@ -39,6 +39,8 @@ public sealed class AdaException(Failure failure, string code = "", int status =
         (Failure.SignedOut, _) => "You need to sign in again.",
         (Failure.Hidden, _) => "That is no longer available.",
         (Failure.Changed, _) => "This changed on another device. Reload and try again.",
+        (Failure.Expired, "private_content_deleted") => "This conversation or reply was deleted. Refresh your library.",
+        (_, "recovery_record_unavailable") => "The backup record needs verification. Reconnect to check the deletion before trying again.",
         (Failure.Expired, _) => "That took too long, so it expired. Try again.",
         (Failure.Invalid, _) => "ADA did not accept that. Check it and try again.",
         (Failure.TooLarge, _) => "That is too long for ADA.",

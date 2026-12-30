@@ -317,9 +317,11 @@ import dev.ada.assistant.audio.WakeProfile
             if (dev.ada.assistant.BuildConfig.DEBUG && context.packageName.startsWith("dev.ada.validation.")) {
                 var profile by remember { mutableStateOf(WakeProfile.selected(context)) }
                 Text("Wake trial · ${profile.label}")
-                Text("Stop listening to change one setting. Choices reset after process exit. No training clips are stored.")
+                Text(if (context.packageName == "dev.ada.validation.studio.debug")
+                    "Stop listening to switch. Joined pronunciation stays selected until you choose another setting. Other trials reset when ADA exits."
+                    else "Stop listening to switch. Trials reset when ADA exits. No training clips are stored.")
                 WakeProfile.entries.forEach { candidate ->
-                    AdaTextButton({profile=WakeProfile.choose(context,candidate)},enabled=!alwaysListen && profile!=candidate) {
+                    AdaTextButton({profile=WakeProfile.chooseFromPanel(context,candidate)},enabled=!alwaysListen && profile!=candidate) {
                         Text(candidate.label)
                     }
                 }

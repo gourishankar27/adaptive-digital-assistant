@@ -76,8 +76,8 @@ def test_native_v7_pdf_original_and_device_draft_restore_quarantine(
         phrase = "Public synthetic PDF edge recovery phrase"
         artifact = backup(url, binary, tmp_path, phrase, settings)["artifact"]
         manifest, _ = unpack(read_artifact(artifact, phrase))
-        assert manifest["head"] == "0024" and manifest["format"] == "ada-postgres-backup-v9"
-        assert len(manifest["tables"]) == 80
+        assert manifest["head"] == "0025" and manifest["format"] == "ada-postgres-backup-v11"
+        assert len(manifest["tables"]) == 84
         with sessions() as db:
             ledger = deletion_ledger(db.connection())
         ledger_path = write_artifact(

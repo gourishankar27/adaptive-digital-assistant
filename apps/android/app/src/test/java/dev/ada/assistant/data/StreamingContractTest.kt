@@ -11,6 +11,28 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class StreamingContractTest {
+    @Test fun incognitoStreamsOnceAndRejectsWrongOwner() = runTest {
+        MockWebServer().use { server ->
+            server.start()
+            val owner=UUID.randomUUID()
+            val c=ConnectionCredential.parse(server.url("/").newBuilder().host("127.0.0.1").build().toString(),"synthetic-test-only",true)!!
+            c.dataEpoch=3
+            val api=HttpAdaApi()
+            fun response(id:UUID)=MockResponse().setHeader("Content-Type","application/x-ndjson")
+                .setHeader("X-ADA-Owner",id.toString()).setHeader("X-ADA-Data-Epoch","3")
+                .setBody("{\"delta\":\"hi\"}\n{\"answer\":\"hi\"}\n")
+            server.enqueue(response(owner))
+            val body=JsonObject(mapOf("content" to JsonPrimitive("synthetic")))
+            val frames=api.temporary(c,owner,body).toList()
+            assertEquals("hi",(frames.last() as ApiResult.Success).value.answer)
+            val request=server.takeRequest()
+            assertEquals("/v1/chat-library/incognito",request.path)
+            assertEquals("POST",request.method)
+            server.enqueue(response(UUID.randomUUID()))
+            assertTrue(api.temporary(c,owner,body).toList().single() is ApiResult.Failure)
+            assertEquals(2,server.requestCount)
+        }
+    }
     private val reply = adaJson.decodeFromString<RequestDto>(fixture("request-current.json")).copy(status = "running", response = null)
     private fun checkpoint() = StreamStatusDto(reply.request_id, reply.conversation_id, reply.attempt, true, "running", 1, 0, "", reply)
     private fun event(sequence: Int, text: String) = StreamEventDto(reply.request_id, reply.attempt, sequence, "delta", JsonObject(mapOf("text" to JsonPrimitive(text))), 1)

@@ -30,6 +30,14 @@ Use int8 for the opt-in laboratory path. Hints caused one extra name during tuni
 
 ## Optional reviewed dictation
 
+After Stop, the offline faster-whisper worker uses the voice activity detector
+from the pinned wheel for recordings of at least ten seconds. It checks the
+detector's digest before loading the recognizer. It filters gaps of at least
+three seconds with 550 ms of padding on either side of speech. Short recordings
+keep the previous decoding settings. This step never controls the recording
+timer. Quiet speech can be missed and review is still required. Empty results
+return the existing review-unavailable error. The table above predates this change.
+
 Keep the private voice path disabled until validated. A separate, non-production host needs all four settings. ADA_LAPTOP_SPEECH_ENABLED enables the adapter, ADA_SPEECH_PYTHON names the absolute path to the dedicated worker interpreter, ADA_SPEECH_MODELS names the verified local model folder, and ADA_SPEECH_INGRESS_KEY is a separately generated random 32-byte value represented as 64 lowercase hex characters. Never put it in the client, repository or logs.
 
 Use a Serve-only, loopback reverse proxy listener. Strip every incoming X-ADA-Speech-Ingress header before adding one trusted value for the private Serve speech routes. Never forward the value downstream to another provider. Do not enable this on a shared public listener, LAN listener or Funnel. Keep unauthenticated callers away from the upstream port. The server trusts this configured boundary. Forged client headers cannot substitute for the secret. Provisioning that boundary and confirming its isolation are prerequisites, no existing service is modified. The Android client additionally requires the verified HTTPS tailnet origin, a tailnet destination address and no redirects or proxy.

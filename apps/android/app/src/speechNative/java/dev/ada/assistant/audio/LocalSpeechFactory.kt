@@ -13,7 +13,7 @@ private class SherpaLocalSpeech(private val context: Context) : LocalSpeechRunti
     override val installed get() = files.installed
     override val modelDigest = "3810755ce7c3ab26b42a8bcf39d191308fa27fb0f53358823ba46141d03b7eb3"
     override fun install() = files.install()
-    override fun remove() { WakeProfile.reset(); files.remove() }
+    override fun remove() { files.remove(); WakePreference(context).joined = false; WakeProfile.reset() }
     private fun model(group: String) = OnlineModelConfig(
         transducer = if(group == "asr") OnlineTransducerModelConfig(
             encoder=files.path("asr/encoder-epoch-99-avg-1.int8.onnx"),decoder=files.path("asr/decoder-epoch-99-avg-1.int8.onnx"),joiner=files.path("asr/joiner-epoch-99-avg-1.int8.onnx"))
@@ -23,7 +23,22 @@ private class SherpaLocalSpeech(private val context: Context) : LocalSpeechRunti
         files.beginUse("asr")
         val engine=try { OnlineRecognizer(config=OnlineRecognizerConfig(modelConfig=model("asr"),enableEndpoint=true,
             endpointConfig=EndpointConfig(rule1=EndpointRule(false,8f,0f),rule2=EndpointRule(true,2f,0f),rule3=EndpointRule(false,0f,30f)))) } catch(t:Throwable) { files.endUse(); throw t }
-        val stream=try {engine.createStream()} catch(t:Throwable) {try {engine.release()} finally {files.endUse()}; throw t}
+        val stream=try {
+            val input=engine.createStream()
+            try {
+                // This streaming encoder drops opening words on a cold start. Feed 1280 ms
+                // of left context once, before the mic opens. No time is added to the draft.
+                input.acceptWaveform(FloatArray(20_480),16_000)
+                while (engine.isReady(input)) engine.decode(input)
+                input
+            } catch (failure:Throwable) {
+                input.release()
+                throw failure
+            }
+        } catch (failure:Throwable) {
+            try { engine.release() } finally { files.endUse() }
+            throw failure
+        }
         return object : StreamingSpeechDecoder {
             override fun accept(samples: FloatArray) = stream.acceptWaveform(samples,16000)
             override fun ready() = engine.isReady(stream)

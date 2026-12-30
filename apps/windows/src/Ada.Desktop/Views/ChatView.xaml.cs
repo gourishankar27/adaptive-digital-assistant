@@ -11,6 +11,17 @@ public partial class ChatView : UserControl
 {
     private bool follow = true;
 
+    private void Library(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not ChatModel chat || chat.Host.Locked) return;
+        if (chat.Host.Api is not { HasLibrary: true } api)
+        {
+            chat.Host.Notice = "Chat library is unavailable on this server. No conversation was started.";
+            return;
+        }
+        new LibraryWindow(chat, api) { Owner = Window.GetWindow(this) }.ShowDialog();
+    }
+
     public ChatView()
     {
         InitializeComponent();

@@ -49,6 +49,13 @@ private class MemorySessionStore : SessionStore {
             composer = draft.takeIf { it.text.isNotEmpty() }
     }
     var credential: StoredCredential? = null
+    var failPurge = false
+    override suspend fun forgetChats(identity: SessionIdentity, epoch: Long, chats: Set<UUID>, requests: Set<UUID>) {
+        if (failPurge || credential?.identity != identity || credential?.dataEpoch != epoch)
+            throw SessionStorageException()
+        journal = journal?.takeUnless { it.conversationId in chats || it.body.request_id in requests }
+        composer = composer?.takeUnless { it.conversation in chats }
+    }
     var journal: PendingMessage? = null
     var failJournal = false
     var failClear = false
@@ -149,8 +156,10 @@ private class ChatApiMock(val store: MemorySessionStore) : AdaApi by unsupported
     var detached = 0
     var streamPosts = 0
     val stops = mutableListOf<Pair<UUID, Int>>()
+    var delayedSubmit: CompletableDeferred<Unit>? = null
     override suspend fun submitStream(connection: ConnectionCredential, conversation: UUID, body: ChatInputDto): ApiResult<StreamStatusDto> {
         assertEquals(body, store.journal!!.body); store.writes += "stream-post"; streamPosts++
+        delayedSubmit?.await()
         val result = completed(body.request_id).copy(status = "running", response = null)
         streamSnapshot = StreamStatusDto(body.request_id, conversation, result.attempt, true, "running", 1, 0, "", result)
         return ApiResult.Success(streamSnapshot!!)
@@ -195,10 +204,30 @@ private class ChatApiMock(val store: MemorySessionStore) : AdaApi by unsupported
     override suspend fun capabilities(connection: ConnectionCredential) = ApiResult.Success(features)
     override suspend fun personalities(connection: ConnectionCredential, limit: Int, offset: Int) = ApiResult.Success(profileRows)
     override suspend fun scopes(connection: ConnectionCredential, limit: Int, offset: Int) = ApiResult.Success(emptyList<ScopeDto>())
+    var delayedList: CompletableDeferred<Unit>? = null
     override suspend fun conversations(connection: ConnectionCredential, limit: Int, offset: Int): ApiResult<List<ConversationDto>> {
+        delayedList?.await()
         conversationReads++; return ApiResult.Success(listOf(conversationRow))
     }
-    override suspend fun conversation(connection: ConnectionCredential, id: UUID) = ApiResult.Success(conversationRow)
+    var delayedOpen: CompletableDeferred<Unit>? = null
+    var removal: Removal? = null
+    var acks = 0
+    override suspend fun conversation(connection: ConnectionCredential, id: UUID): ApiResult<ConversationDto> {
+        delayedOpen?.await()
+        return ApiResult.Success(conversationRow)
+    }
+    override suspend fun library(connection: ConnectionCredential, action: LibraryAction,
+                                 body: kotlinx.serialization.json.JsonObject): ApiResult<LibraryResult> {
+        return when (action) {
+            LibraryAction.changes -> ApiResult.Success(LibraryResult(owner = user.toString(),
+                changes = listOfNotNull(removal).filter { it.sequence > body.getValue("after").toString().toLong() }))
+            LibraryAction.ack -> {
+                acks++
+                ApiResult.Success(LibraryResult(sequence = removal!!.sequence))
+            }
+            else -> error("Unexpected library operation")
+        }
+    }
     override suspend fun upgradePrompt(connection: ConnectionCredential, id: UUID): ApiResult<PromptUpgradeDto> {
         upgraded += id; return upgradeCall(id)
     }
@@ -230,6 +259,87 @@ private fun journal(identity: SessionIdentity) = PendingMessage(identity, conver
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatViewModelTest {
+    @Test fun newLoginReplaysPreviousRemovalsBeforeOpeningDrafts() = runTest {
+        val store = MemorySessionStore()
+        val api = ChatApiMock(store)
+        api.features = api.features.copy(conversation_library = CHAT_LIBRARY)
+        api.removal = Removal(listOf(UUID.randomUUID().toString()), emptyList(), 1)
+        val vm = ChatViewModel(api, store, true, pollDelaysMs = listOf(0))
+        vm.connect("http://localhost:8000", "synthetic-test-token")
+        advanceUntilIdle()
+        assertEquals(1, api.acks)
+        assertNotNull(vm.state.value.account)
+        val saved = journal(store.credential!!.identity)
+        store.journal = saved
+        api.removal = Removal(listOf(saved.conversationId.toString()), emptyList(), 1)
+        store.failPurge = true
+        val resumed = ChatViewModel(api, store, true, pollDelaysMs = listOf(0))
+        resumed.restore()
+        advanceUntilIdle()
+        assertTrue(resumed.state.value.canRetryConnection)
+        assertNull(resumed.state.value.pending)
+        assertNull(resumed.state.value.account)
+        assertEquals(saved, store.journal)
+        assertEquals(1, api.acks)
+        store.failPurge = false
+        resumed.restore()
+        advanceUntilIdle()
+        assertNotNull(resumed.state.value.account)
+        assertNull(store.journal)
+        assertTrue(api.queried.isEmpty())
+        assertEquals(2, api.acks)
+    }
+
+    @Test fun removalWhileOpeningInvalidatesDelayedContentAndDraft() = runTest {
+        val (vm, api, store) = ready()
+        vm.updateDraft("temporary synthetic draft")
+        advanceUntilIdle()
+        api.delayedOpen = CompletableDeferred()
+        api.delayedList = CompletableDeferred()
+        vm.refreshConversations()
+        vm.openConversation(conversation.id)
+        runCurrent()
+        val saved = requireNotNull(store.credential)
+        val connection = requireNotNull(ConnectionCredential.parse(saved.identity.server, saved.token, true))
+        connection.dataEpoch = saved.dataEpoch
+        api.removal = Removal(listOf(conversation.id.toString()), emptyList(), 1)
+        vm.syncChatRemovals(connection, saved.identity)
+        api.delayedOpen!!.complete(Unit)
+        api.delayedList!!.complete(Unit)
+        advanceUntilIdle()
+        assertTrue(vm.state.value.conversations.items.isEmpty())
+        assertFalse(vm.state.value.conversations.loading)
+        assertNull(vm.state.value.conversation)
+        assertTrue(vm.state.value.draft.isEmpty())
+        assertTrue(vm.state.value.events.items.isEmpty())
+        assertEquals(1, api.acks)
+    }
+
+    @Test fun removedRequestCannotRestorePendingAfterLateSubmit() = runTest {
+        for (streaming in listOf(true, false)) {
+            val (vm, api, store) = ready(streaming = streaming)
+            val gate = CompletableDeferred<Unit>()
+            api.delayedSubmit = gate
+            api.sendCall = { gate.await(); ApiResult.Failure(ApiFailure.Timeout) }
+            vm.updateDraft("synthetic message before removal")
+            vm.send()
+            runCurrent()
+            val pending = requireNotNull(store.journal)
+            val saved = requireNotNull(store.credential)
+            val connection = requireNotNull(ConnectionCredential.parse(saved.identity.server, saved.token, true))
+            connection.dataEpoch = saved.dataEpoch
+            api.removal = Removal(listOf(conversation.id.toString()), listOf(pending.body.request_id.toString()), 1)
+            vm.syncChatRemovals(connection, saved.identity)
+            gate.complete(Unit)
+            advanceUntilIdle()
+            assertNull(vm.state.value.pending)
+            assertNull(vm.state.value.stream)
+            assertNull(store.journal)
+            assertTrue(vm.state.value.submittedMessages.isEmpty())
+            assertTrue(api.queried.isEmpty())
+        }
+    }
+
     @Test fun connectedIntentNeverEntersChatDraftOrJournal()=runTest {
         val (vm,api,store)=ready(connected=true)
         vm.updateDraft("What’s on my calendar? Sensitive fixture");advanceUntilIdle()

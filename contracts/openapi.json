@@ -3,7 +3,7 @@
   "info": {
     "title": "ADA",
     "description": "Scoped memory retrieval, cited chat, durable evidence traces and explicitly granted admin monitoring.",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "paths": {
     "/v1/auth/login": {
@@ -10026,7 +10026,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Search"
+                "$ref": "#/components/schemas/ada__journal_contracts__Search"
               }
             }
           }
@@ -12569,6 +12569,689 @@
             }
           }
         }
+      }
+    },
+    "/v1/chat-library/search": {
+      "post": {
+        "tags": [
+          "Conversation library"
+        ],
+        "summary": "Listing",
+        "operationId": "listing_v1_chat_library_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ada__chat_library__Search"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/v1/chat-library/groups": {
+      "post": {
+        "tags": [
+          "Conversation library"
+        ],
+        "summary": "Groups",
+        "operationId": "groups_v1_chat_library_groups_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Group"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/GroupInfo"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RemovedGroup"
+                    }
+                  ],
+                  "title": "Response Groups V1 Chat Library Groups Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/v1/chat-library/new": {
+      "post": {
+        "tags": [
+          "Conversation library"
+        ],
+        "summary": "New",
+        "operationId": "new_v1_chat_library_new_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/New"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewChat"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/v1/chat-library/move": {
+      "post": {
+        "tags": [
+          "Conversation library"
+        ],
+        "summary": "Relocate",
+        "operationId": "relocate_v1_chat_library_move_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Move"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiledChat"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/v1/chat-library/open": {
+      "post": {
+        "tags": [
+          "Conversation library"
+        ],
+        "summary": "Reopen",
+        "operationId": "reopen_v1_chat_library_open_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Open"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivateTranscript"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/v1/chat-library/incognito": {
+      "post": {
+        "tags": [
+          "Conversation library"
+        ],
+        "summary": "Temporary",
+        "operationId": "temporary_v1_chat_library_incognito_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Temporary"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemporaryReply"
+                }
+              },
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/v1/chat-library/private": {
+      "post": {
+        "tags": [
+          "Conversation library"
+        ],
+        "summary": "Saved",
+        "operationId": "saved_v1_chat_library_private_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Private"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivateReply"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/v1/chat-library/retained": {
+      "get": {
+        "tags": [
+          "Conversation library"
+        ],
+        "summary": "Kept Memories",
+        "operationId": "kept_memories_v1_chat_library_retained_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RetainedMemory"
+                  },
+                  "type": "array",
+                  "title": "Response Kept Memories V1 Chat Library Retained Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/v1/chat-library/preview": {
+      "post": {
+        "tags": [
+          "Conversation library"
+        ],
+        "summary": "Preview",
+        "operationId": "preview_v1_chat_library_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ada__chat_removal__Selection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatReview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/v1/chat-library/confirm": {
+      "post": {
+        "tags": [
+          "Conversation library"
+        ],
+        "summary": "Confirm",
+        "operationId": "confirm_v1_chat_library_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ada__chat_removal__Confirm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatReceipt"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/v1/chat-library/status": {
+      "post": {
+        "tags": [
+          "Conversation library"
+        ],
+        "summary": "Status",
+        "operationId": "status_v1_chat_library_status_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Action"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatReceipt"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/v1/chat-library/changes": {
+      "get": {
+        "tags": [
+          "Conversation library"
+        ],
+        "summary": "Sync",
+        "operationId": "sync_v1_chat_library_changes_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "title": "After"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatChanges"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Conversation library"
+        ],
+        "summary": "Changes",
+        "operationId": "changes_v1_chat_library_changes_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Changes"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatChanges"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/chat-library/ack": {
+      "post": {
+        "tags": [
+          "Conversation library"
+        ],
+        "summary": "Ack",
+        "operationId": "ack_v1_chat_library_ack_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Ack"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncAck"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
       }
     },
     "/v1/scopes/{scope_id}/speech/access": {
@@ -39616,7 +40299,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Selection"
+                "$ref": "#/components/schemas/ada__recap__Selection"
               }
             }
           }
@@ -45610,6 +46293,34 @@
         ],
         "title": "Account"
       },
+      "Ack": {
+        "properties": {
+          "after": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "After",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Ack"
+      },
+      "Action": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id"
+        ],
+        "title": "Action"
+      },
       "AdminAuditOutput": {
         "properties": {
           "id": {
@@ -47936,6 +48647,11 @@
       },
       "CapabilitiesOutput": {
         "properties": {
+          "conversation_library": {
+            "type": "string",
+            "title": "Conversation Library",
+            "default": "disabled"
+          },
           "device_draft_sync": {
             "type": "string",
             "title": "Device Draft Sync",
@@ -48753,6 +49469,42 @@
         ],
         "title": "ChangeTap"
       },
+      "Changes": {
+        "properties": {
+          "after": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "After",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Changes"
+      },
+      "ChatChanges": {
+        "properties": {
+          "owner": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Owner"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ChatReceipt"
+            },
+            "type": "array",
+            "title": "Changes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "owner",
+          "changes"
+        ],
+        "title": "ChatChanges"
+      },
       "ChatInput": {
         "properties": {
           "request_id": {
@@ -48796,6 +49548,183 @@
           "content"
         ],
         "title": "ChatInput"
+      },
+      "ChatLabel": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "mode"
+        ],
+        "title": "ChatLabel"
+      },
+      "ChatReceipt": {
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "title": "Sequence"
+          },
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          },
+          "ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Ids"
+          },
+          "requests": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Requests"
+          },
+          "state": {
+            "type": "string",
+            "const": "server_removed",
+            "title": "State"
+          },
+          "pending": {
+            "type": "string",
+            "const": "device_sync",
+            "title": "Pending"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sequence",
+          "operation_id",
+          "ids",
+          "requests",
+          "state",
+          "pending"
+        ],
+        "title": "ChatReceipt"
+      },
+      "ChatReview": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          },
+          "token": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Token"
+          },
+          "expires": {
+            "type": "integer",
+            "title": "Expires"
+          },
+          "ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Ids"
+          },
+          "conversations": {
+            "items": {
+              "$ref": "#/components/schemas/ChatLabel"
+            },
+            "type": "array",
+            "title": "Conversations"
+          },
+          "work": {
+            "items": {
+              "$ref": "#/components/schemas/DetachedWork"
+            },
+            "type": "array",
+            "title": "Work"
+          },
+          "memories": {
+            "items": {
+              "$ref": "#/components/schemas/MemoryChoice"
+            },
+            "type": "array",
+            "title": "Memories"
+          },
+          "affected": {
+            "items": {
+              "$ref": "#/components/schemas/LinkedReply"
+            },
+            "type": "array",
+            "title": "Affected"
+          },
+          "blockers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Blockers"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts"
+          },
+          "private_turns": {
+            "type": "integer",
+            "title": "Private Turns"
+          },
+          "renamed_spaces": {
+            "type": "integer",
+            "title": "Renamed Spaces"
+          },
+          "requests": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Requests"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "token",
+          "expires",
+          "ids",
+          "conversations",
+          "work",
+          "memories",
+          "affected",
+          "blockers",
+          "counts",
+          "private_turns",
+          "renamed_spaces",
+          "requests"
+        ],
+        "title": "ChatReview"
       },
       "Check": {
         "properties": {
@@ -51528,6 +52457,31 @@
           "lease_id"
         ],
         "title": "Delivery"
+      },
+      "DetachedWork": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "reminder": {
+            "type": "boolean",
+            "title": "Reminder"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "description",
+          "reminder"
+        ],
+        "title": "DetachedWork"
       },
       "Detail": {
         "properties": {
@@ -54473,6 +55427,100 @@
         ],
         "title": "Feedback"
       },
+      "FiledChat": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "scope_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Scope Id"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "scope_id",
+          "revision"
+        ],
+        "title": "FiledChat"
+      },
+      "Filter": {
+        "properties": {
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "string",
+                "const": "ungrouped"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Query",
+            "default": ""
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "normal",
+                  "private"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mode"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Filter"
+      },
       "FindEvidence": {
         "properties": {
           "conversation_id": {
@@ -54584,6 +55632,99 @@
           "rgb"
         ],
         "title": "Frame"
+      },
+      "Group": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision",
+            "default": 0
+          },
+          "shared": {
+            "type": "boolean",
+            "title": "Shared",
+            "default": false
+          },
+          "remove": {
+            "type": "boolean",
+            "title": "Remove",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "name"
+        ],
+        "title": "Group"
+      },
+      "GroupInfo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "shared": {
+            "type": "boolean",
+            "title": "Shared"
+          },
+          "scope_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "revision",
+          "shared",
+          "scope_id"
+        ],
+        "title": "GroupInfo"
       },
       "HTTPValidationError": {
         "properties": {
@@ -55559,6 +56700,170 @@
         ],
         "title": "LearningStateOutput"
       },
+      "LibraryChat": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "scope_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Scope Id"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "private"
+            ],
+            "title": "Mode"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "space": {
+            "type": "string",
+            "title": "Space"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "activity": {
+            "type": "integer",
+            "title": "Activity"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "scope_id",
+          "revision",
+          "mode",
+          "title",
+          "space",
+          "group_id",
+          "activity"
+        ],
+        "title": "LibraryChat"
+      },
+      "LibraryFeatures": {
+        "properties": {
+          "groups": {
+            "type": "boolean",
+            "title": "Groups"
+          },
+          "private": {
+            "type": "boolean",
+            "title": "Private"
+          },
+          "incognito": {
+            "type": "boolean",
+            "title": "Incognito"
+          },
+          "selection": {
+            "type": "boolean",
+            "title": "Selection"
+          },
+          "preview": {
+            "type": "boolean",
+            "title": "Preview"
+          },
+          "confirm": {
+            "type": "boolean",
+            "title": "Confirm"
+          },
+          "sync": {
+            "type": "boolean",
+            "title": "Sync"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "groups",
+          "private",
+          "incognito",
+          "selection",
+          "preview",
+          "confirm",
+          "sync"
+        ],
+        "title": "LibraryFeatures"
+      },
+      "LibraryPage": {
+        "properties": {
+          "protocol": {
+            "type": "integer",
+            "const": 1,
+            "title": "Protocol"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GroupInfo"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LibraryChat"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cursor"
+          },
+          "capabilities": {
+            "$ref": "#/components/schemas/LibraryFeatures"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "protocol",
+          "provider",
+          "groups",
+          "items",
+          "total",
+          "cursor",
+          "capabilities"
+        ],
+        "title": "LibraryPage"
+      },
       "LifePage": {
         "properties": {
           "items": {
@@ -55832,6 +57137,37 @@
           "original_subject"
         ],
         "title": "LinkOutput"
+      },
+      "LinkedReply": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "conversation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Conversation Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "at": {
+            "type": "integer",
+            "title": "At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "conversation_id",
+          "title",
+          "at"
+        ],
+        "title": "LinkedReply"
       },
       "LiveOutput": {
         "properties": {
@@ -56282,6 +57618,39 @@
         "type": "object",
         "title": "MeetingCard"
       },
+      "MemoryChoice": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "keep": {
+            "type": "boolean",
+            "title": "Keep"
+          },
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/PreservedQuote"
+            },
+            "type": "array",
+            "title": "Quotes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "value",
+          "keep",
+          "quotes"
+        ],
+        "title": "MemoryChoice"
+      },
       "MergeInput": {
         "properties": {
           "operation_id": {
@@ -56344,6 +57713,128 @@
           "preview_token"
         ],
         "title": "MergePreviewOutput"
+      },
+      "Move": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "id",
+          "revision"
+        ],
+        "title": "Move"
+      },
+      "New": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "group_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Revision"
+          },
+          "personality_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Personality Id"
+          },
+          "scope_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Id"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "private"
+            ],
+            "title": "Mode"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "mode"
+        ],
+        "title": "New"
       },
       "NewCard": {
         "properties": {
@@ -56446,6 +57937,41 @@
           "breaks"
         ],
         "title": "NewCard"
+      },
+      "NewChat": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "scope_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Scope Id"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "private"
+            ],
+            "title": "Mode"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "scope_id",
+          "revision",
+          "mode"
+        ],
+        "title": "NewChat"
       },
       "NoteInput": {
         "properties": {
@@ -56595,6 +58121,21 @@
           "line"
         ],
         "title": "Offer"
+      },
+      "Open": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "Open"
       },
       "OpenAudio": {
         "properties": {
@@ -56792,7 +58333,30 @@
         ],
         "title": "Page"
       },
-      "Pair": {
+      "Pair-Input": {
+        "properties": {
+          "user": {
+            "type": "string",
+            "maxLength": 8192,
+            "minLength": 1,
+            "title": "User"
+          },
+          "assistant": {
+            "type": "string",
+            "maxLength": 32768,
+            "minLength": 1,
+            "title": "Assistant"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user",
+          "assistant"
+        ],
+        "title": "Pair"
+      },
+      "Pair-Output": {
         "properties": {
           "day": {
             "type": "string",
@@ -56921,7 +58485,7 @@
         "properties": {
           "pairs": {
             "items": {
-              "$ref": "#/components/schemas/Pair"
+              "$ref": "#/components/schemas/Pair-Output"
             },
             "type": "array",
             "title": "Pairs"
@@ -57635,6 +59199,140 @@
           "focus"
         ],
         "title": "Presence"
+      },
+      "PreservedQuote": {
+        "properties": {
+          "quote": {
+            "type": "string",
+            "title": "Quote"
+          },
+          "at": {
+            "type": "integer",
+            "title": "At"
+          },
+          "speaker": {
+            "type": "string",
+            "title": "Speaker"
+          },
+          "whole": {
+            "type": "boolean",
+            "title": "Whole"
+          },
+          "overlap": {
+            "type": "boolean",
+            "title": "Overlap"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "quote",
+          "at",
+          "speaker",
+          "whole",
+          "overlap"
+        ],
+        "title": "PreservedQuote"
+      },
+      "Private": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 8192,
+            "minLength": 1,
+            "title": "Content"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_id",
+          "content",
+          "id",
+          "revision"
+        ],
+        "title": "Private"
+      },
+      "PrivatePair": {
+        "properties": {
+          "user": {
+            "type": "string",
+            "title": "User"
+          },
+          "assistant": {
+            "type": "string",
+            "title": "Assistant"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user",
+          "assistant"
+        ],
+        "title": "PrivatePair"
+      },
+      "PrivateReply": {
+        "properties": {
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "answer",
+          "revision"
+        ],
+        "title": "PrivateReply"
+      },
+      "PrivateTranscript": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/PrivatePair"
+            },
+            "type": "array",
+            "title": "History"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "revision",
+          "history"
+        ],
+        "title": "PrivateTranscript"
       },
       "PromiseCard": {
         "properties": {
@@ -59414,6 +61112,27 @@
         ],
         "title": "RefreshInput"
       },
+      "RemovedGroup": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "removed": {
+            "type": "boolean",
+            "const": true,
+            "title": "Removed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "removed"
+        ],
+        "title": "RemovedGroup"
+      },
       "RenameInput": {
         "properties": {
           "operation_id": {
@@ -60174,6 +61893,36 @@
           "state"
         ],
         "title": "Result"
+      },
+      "RetainedMemory": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "at": {
+            "type": "integer",
+            "title": "At"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "value",
+          "at",
+          "label"
+        ],
+        "title": "RetainedMemory"
       },
       "RetrievalBudgetOutput": {
         "properties": {
@@ -61239,7 +62988,7 @@
             "title": "Expected Revision"
           },
           "selection": {
-            "$ref": "#/components/schemas/Selection"
+            "$ref": "#/components/schemas/ada__recap__Selection"
           },
           "snapshot": {
             "type": "string",
@@ -62244,49 +63993,6 @@
         ],
         "title": "ScopeOutput"
       },
-      "Search": {
-        "properties": {
-          "query": {
-            "type": "string",
-            "maxLength": 160,
-            "title": "Query",
-            "default": ""
-          },
-          "start": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Start"
-          },
-          "end": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "End"
-          },
-          "offset": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Offset",
-            "default": 0
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "title": "Search"
-      },
       "SecurityStatusOutput": {
         "properties": {
           "owner_id": {
@@ -62397,77 +64103,6 @@
           "sha256"
         ],
         "title": "SegmentInput"
-      },
-      "Selection": {
-        "properties": {
-          "start": {
-            "type": "string",
-            "pattern": "^\\d{4}-\\d\\d-\\d\\d$",
-            "title": "Start"
-          },
-          "end": {
-            "type": "string",
-            "pattern": "^\\d{4}-\\d\\d-\\d\\d$",
-            "title": "End"
-          },
-          "timezone": {
-            "type": "string",
-            "maxLength": 80,
-            "minLength": 1,
-            "title": "Timezone"
-          },
-          "sources": {
-            "items": {
-              "type": "string",
-              "enum": [
-                "notes",
-                "objects",
-                "people",
-                "projects",
-                "journal_index",
-                "energy",
-                "listening",
-                "steps",
-                "heart",
-                "sleep",
-                "work",
-                "schedules"
-              ]
-            },
-            "type": "array",
-            "maxItems": 12,
-            "minItems": 1,
-            "title": "Sources"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "week",
-              "month",
-              "year"
-            ],
-            "title": "Kind"
-          },
-          "omit": {
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "type": "array",
-            "maxItems": 64,
-            "title": "Omit"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "start",
-          "end",
-          "timezone",
-          "sources",
-          "kind"
-        ],
-        "title": "Selection"
       },
       "SelectionAccess": {
         "properties": {
@@ -63698,6 +65333,20 @@
         ],
         "title": "SupportingEvidence"
       },
+      "SyncAck": {
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "title": "Sequence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sequence"
+        ],
+        "title": "SyncAck"
+      },
       "Tap": {
         "properties": {
           "change": {
@@ -63807,6 +65456,55 @@
           "expires_at"
         ],
         "title": "Task"
+      },
+      "Temporary": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 8192,
+            "minLength": 1,
+            "title": "Content"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/Pair-Input"
+            },
+            "type": "array",
+            "maxItems": 32,
+            "title": "History"
+          },
+          "stream": {
+            "type": "boolean",
+            "title": "Stream",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_id",
+          "content"
+        ],
+        "title": "Temporary"
+      },
+      "TemporaryReply": {
+        "properties": {
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "answer"
+        ],
+        "title": "TemporaryReply"
       },
       "Ticket": {
         "properties": {
@@ -66225,6 +67923,178 @@
         ],
         "title": "Decision"
       },
+      "ada__chat_library__Search": {
+        "properties": {
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "string",
+                "const": "ungrouped"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Query",
+            "default": ""
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "normal",
+                  "private"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mode"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Offset",
+            "default": 0
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "default": 50
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Search"
+      },
+      "ada__chat_removal__Confirm": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          },
+          "token": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Token"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "token"
+        ],
+        "title": "Confirm"
+      },
+      "ada__chat_removal__Selection": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          },
+          "forget": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Forget"
+          },
+          "ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Ids"
+          },
+          "filters": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Filter"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "exclude": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Exclude"
+          },
+          "keep": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Keep"
+          },
+          "affected": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Affected"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id"
+        ],
+        "title": "Selection"
+      },
       "ada__connected__Enroll": {
         "properties": {
           "operation_id": {
@@ -66928,6 +68798,49 @@
           "filename"
         ],
         "title": "Receipt"
+      },
+      "ada__journal_contracts__Search": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 160,
+            "title": "Query",
+            "default": ""
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Offset",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Search"
       },
       "ada__modes__Change": {
         "properties": {
@@ -67763,7 +69676,7 @@
             "title": "Expected Revision"
           },
           "selection": {
-            "$ref": "#/components/schemas/Selection"
+            "$ref": "#/components/schemas/ada__recap__Selection"
           },
           "snapshot": {
             "type": "string",
@@ -67862,6 +69775,77 @@
           "months"
         ],
         "title": "Report"
+      },
+      "ada__recap__Selection": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d\\d-\\d\\d$",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d\\d-\\d\\d$",
+            "title": "End"
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Timezone"
+          },
+          "sources": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "notes",
+                "objects",
+                "people",
+                "projects",
+                "journal_index",
+                "energy",
+                "listening",
+                "steps",
+                "heart",
+                "sleep",
+                "work",
+                "schedules"
+              ]
+            },
+            "type": "array",
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Sources"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "week",
+              "month",
+              "year"
+            ],
+            "title": "Kind"
+          },
+          "omit": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 64,
+            "title": "Omit"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "timezone",
+          "sources",
+          "kind"
+        ],
+        "title": "Selection"
       },
       "ada__speech_contracts__Binding": {
         "properties": {

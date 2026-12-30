@@ -26,8 +26,8 @@ android {
         }
         minSdk = 26
         targetSdk = 36
-        versionCode = 28
-        versionName = "1.0.0"
+        versionCode = 29
+        versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     val edgeNativeDir = providers.gradleProperty("adaEdgeNativeDir").orNull
@@ -77,7 +77,7 @@ android {
         defaultConfig.ndk.abiFilters.add("arm64-v8a")
     }
     buildTypes {
-        debug { applicationIdSuffix = ".debug" }
+        debug { applicationIdSuffix = ".debug"; versionNameSuffix = "-dev" }
         release { isMinifyEnabled = false }
     }
     buildFeatures { compose = true; buildConfig = true }

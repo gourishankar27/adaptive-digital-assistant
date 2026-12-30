@@ -104,6 +104,8 @@
         </Border>
 
         <DockPanel DockPanel.Dock="Top" x:Name="Header" Margin="26,18,20,10">
+            <Button DockPanel.Dock="Right" Content="Chat library" Click="Library"
+                    ToolTip="Groups, Private, Incognito and conversation cleanup" />
             <TextBlock Text="{Binding Title}" Style="{StaticResource Heading}" TextTrimming="CharacterEllipsis" />
         </DockPanel>
 

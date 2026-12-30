@@ -82,6 +82,11 @@ sealed interface ApiFailure {
 
 /** Typed owner-authenticated ADA routes; clients never access the provider or database. */
 interface AdaApi {
+    suspend fun retained(c:ConnectionCredential):ApiResult<List<RetainedMemory>> = ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun library(connection:ConnectionCredential,action:LibraryAction,body:JsonObject):ApiResult<LibraryResult> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
+    fun temporary(connection:ConnectionCredential, owner:UUID, body:JsonObject):Flow<ApiResult<LibraryResult>> =
+        flowOf(ApiResult.Failure(ApiFailure.IncompatibleContract))
     suspend fun companion(connection: ConnectionCredential, request: UUID, change: CoachTurn): ApiResult<CoachCompanion> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun coaching(connection: ConnectionCredential, item: UUID): ApiResult<CoachDetail> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun sourceAccess(c:ConnectionCredential,id:UUID, source:String,body:SourceConsent?):ApiResult<SourceAccess> =
@@ -398,6 +403,45 @@ interface AdaApi {
 }
 
 class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
+    override suspend fun retained(c:ConnectionCredential):ApiResult<List<RetainedMemory>> = call(c,"chat-library/retained")
+    override suspend fun library(connection:ConnectionCredential,action:LibraryAction,body:JsonObject):ApiResult<LibraryResult> {
+        val endpoint=if(action==LibraryAction.privateTurn) "private" else action.name
+        if(action==LibraryAction.changes)
+            return call(connection,"chat-library/changes",query=mapOf("after" to body["after"].toString()))
+        return call(connection,"chat-library/$endpoint",body.toString())
+    }
+
+    override fun temporary(connection:ConnectionCredential,owner:UUID,body:JsonObject):Flow<ApiResult<LibraryResult>> = callbackFlow {
+        val url=connection.server.newBuilder().addPathSegments("v1/chat-library/incognito").build()
+        val call=client.newCall(Request.Builder().url(url).header("Authorization","Bearer ${connection.token}")
+            .header("Accept","application/x-ndjson").post(oneShotJsonBody(body.toString())).build())
+        val reader=launch(Dispatchers.IO) {
+            try {
+                call.execute().use { response ->
+                    if(!response.isSuccessful) { send(sanitizedFailure(response)); return@use }
+                    if(response.header("X-ADA-Owner")!=owner.toString() ||
+                        response.header("X-ADA-Data-Epoch")?.toLongOrNull()!=connection.dataEpoch ||
+                        response.header("Content-Type")?.substringBefore(';')!="application/x-ndjson") {
+                        send(ApiResult.Failure(ApiFailure.Unauthorized)); return@use
+                    }
+                    val source=response.body?.source() ?: throw IOException()
+                    var remaining=4*1024*1024
+                    while(!source.exhausted() && remaining>0) {
+                        val line=source.readUtf8LineStrict(remaining.toLong())
+                        remaining-=line.length+1
+                        val part=adaJson.decodeFromString<LibraryResult>(line)
+                        if(part.delta==null && part.answer==null) throw IOException()
+                        send(ApiResult.Success(part))
+                        if(part.answer!=null) return@use
+                    }
+                    send(ApiResult.Failure(ApiFailure.Unreachable))
+                }
+            } catch (_: IOException) { send(ApiResult.Failure(ApiFailure.Unreachable)) }
+            catch (_: IllegalArgumentException) { send(ApiResult.Failure(ApiFailure.IncompatibleContract)) }
+            finally { close() }
+        }
+        awaitClose { call.cancel(); reader.cancel() }
+    }
     override suspend fun companion(connection: ConnectionCredential, request: UUID, change: CoachTurn) =
         call<CoachCompanion>(connection, "requests/$request/coaching", adaJson.encodeToString(change))
     override suspend fun coaching(connection: ConnectionCredential, item: UUID) =
@@ -833,7 +877,7 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         }
         // Only these fixed protocol codes can influence product wording. Validation input,
         // arbitrary detail and authentication error bodies are never retained or rendered.
-        val code = if (response.code in setOf(409, 413, 422, 502)) try {
+        val code = if (response.code in setOf(409, 410, 413, 422, 502, 503)) try {
             val detail = (adaJson.parseToJsonElement(response.peekBody(1024).string()) as? JsonObject)?.get("detail") as? JsonPrimitive
             detail?.takeIf { it.isString }?.content?.takeIf { it in safeErrorCodes }
         } catch (_: Exception) { null } else null
@@ -848,6 +892,7 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         } catch (_: Exception) { null }
     }
     private val safeErrorCodes = setOf(
+        "private_content_deleted", "recovery_record_unavailable",
         "speech_wait", "speech_changed",
         "attempt_superseded", "stream_cursor_expired", "invalid_stream_cursor", "streaming_unavailable", "stream_history_limit", "stream_observer_capacity_busy", "request_cancelled", "response_too_large",
         "preference_revision_changed", "expression_session_changed", "expression_signal_stale", "expression_requires_prompt_upgrade", "expression_receipt_limit",
