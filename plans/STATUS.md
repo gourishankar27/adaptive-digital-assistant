@@ -1,5 +1,13 @@
 # Phase status
 
+## 2026-12-29 · ADA Preview voice test on a physical phone
+
+The signed Preview update ran on Android 17 alongside the existing app. The phone verified private HTTPS readiness at schema 0024, signed-in access and rejection of an anonymous account request. Continuous recording survived a 15-second pause on two live attempts. **The phone recognizer still missed the first short phrase.** Providing initial context fixed a public regression clip only. Check the opening before sending a draft.
+
+The optional **Joined pronunciation** profile detected three fresh live attempts after the ordinary setting missed one. It remains a Preview choice. Accidental triggers remain possible. The listener was switched off after testing. See the [voice guide](../docs/PRIVATE-VOICE-CONVERSATIONS.md) and [validation record](WORKLOG.md#2026-12-29--physical-phone-and-offline-speech-checks).
+
+The separate [laptop worker](../docs/LAPTOP-SPEECH.md#optional-reviewed-dictation) recovered the entire controlled recording in an isolated offline replay with automatic pause filtering. No switch to laptop capture, change of speech grants or live deployment of that worker occurred. The end-to-end laptop dictation route and long-term wake reliability remain unverified.
+
 ## 2026-12-29 · Integrated Android and Windows clients
 
 Use the [client guide](../docs/INTERFACE-PREVIEW.md) for the combined build. Android retains the purple Home and Chat design, with 30 searchable Explore destinations, setup guidance, an explanation for outdated recaps and a visible Voice shortcut. With the local speech pack, tap to start, pause freely, then tap to finish and review the draft. Automatic opening from another app is optional and requires an unlocked, lit screen. The native Windows tray app is the primary desktop interface. The Python voice and tools client remains available separately. The server keeps both ends of a long recent reply when space permits. No new schema or model configuration is required.

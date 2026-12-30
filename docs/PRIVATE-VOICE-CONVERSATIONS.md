@@ -53,6 +53,15 @@ Open a conversation and tap **Voice** in the header to check the recording mode.
 - **Continuous recording off**: explicitly enable **Long-form local recording**.
   The label should then say **Continuous local recording** before a new recording.
 
+The bundled streaming recognizer now receives 1,280 ms of zero samples once,
+before the microphone opens. This supplies context for the beginning of a
+recording without extending the draft timer or adding a recorded segment.
+The public test clip retained its first words after this change. A real phone
+test still lost a short first phrase even though the rest survived a long
+pause. Review the opening before sending. The optional
+[laptop dictation worker](LAPTOP-SPEECH.md#optional-reviewed-dictation)
+is a separate path. Continuous recording never sends audio to it automatically.
+
 The selected continuous mode survives same-owner renewal; logout/account switching
 clears that choice. If capability/model availability is lost, choose **Android short
 recording** explicitly rather than silently changing engines. Check the mode again
@@ -324,7 +333,7 @@ The question column covers 7 voices for Baseline and 11 for Tuned. The 40.5 minu
 
 ## Validation wake trial (Phase 38 A)
 
-The private validation debug build can select a fixed profile while listening is stopped. Profiles are process-local, apply to the actual 320-sample detector feed and reset when removing the pack or restarting. The ordinary app always uses the everyday setting above. A lower threshold can cause more false alarms. Never interpret keyword detection as a verified speaker.
+The private validation debug build can select a fixed profile while listening is stopped. The detector processes 320-sample blocks. The debug studio preview remembers an explicit **Joined pronunciation** selection on the device until another choice or speech pack removal. It adds alternative token sequences for speech that joins the two words. The other trial settings reset on process exit. The switch never arms the listener or approves a voice draft. The ordinary app always uses the everyday setting above. A lower threshold can cause more false alarms. Never interpret keyword detection as a verified speaker.
 
 The [synthetic replay](../scripts/score_wake.py) accepts the local verified assets/speech-models path using the [isolated worker environment](LAPTOP-SPEECH.md). It tests identical waveforms against four keyword configurations using the [sherpa keyword spotter](https://k2-fsa.github.io/sherpa/onnx/kws/index.html). The trial uses two synthetic voices at five speeds with and without a half-second pause. There are 20 attempts per simulated condition. Each cell gives detections and a descriptive Wilson 95% interval. Reused synthetic speech makes those intervals unsuitable for generalizing to a person or room.
 

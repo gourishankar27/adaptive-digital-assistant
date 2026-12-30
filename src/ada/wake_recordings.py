@@ -2,6 +2,8 @@
 
 import re
 
+from ada.wake_trial import BASE
+
 PLACES = ("quiet", "room", "tv", "pocket", "outside")
 TAKES = {1: "tune", 2: "check"}
 PER_TAKE = 10
@@ -11,9 +13,22 @@ SETTINGS = {
     "short": (2, 0.5),
     "0.35": (4, 0.35),
     "everyday": (4, 0.25),
+    "joined": (4, 0.18),
     "0.20": (4, 0.2),
     "0.15": (4, 0.15),
 }
+
+
+def keyword_lines(name):
+    """Mirror WakeProfile.keyword, including per-path scores and thresholds."""
+    _, threshold = SETTINGS[name]
+    if name == "joined":
+        return [
+            *keyword_lines("everyday"),
+            f"▁HE LL O Y D A :2.25 #{threshold} @HELLO_ADA",
+            f"▁HE LL O ▁HE AD A :2.25 #{threshold} @HELLO_ADA",
+        ]
+    return [f"{BASE} :1.8 #{threshold} @HELLO_ADA"]
 
 
 def drain_keywords(engine, stream):

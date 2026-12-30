@@ -63,7 +63,8 @@ def test_match_is_not_lost_to_the_next_frame():
 
 
 @pytest.mark.parametrize(
-    "setting,profile", [("everyday", "Tuned"), ("short", "Short"), ("old", "Baseline")]
+    "setting,profile",
+    [("everyday", "Tuned"), ("short", "Short"), ("old", "Baseline"), ("joined", "Joined")],
 )
 def test_settings_match_the_phone(setting, profile):
     from pathlib import Path
@@ -76,4 +77,18 @@ def test_settings_match_the_phone(setting, profile):
         for x in source.read_text(encoding="utf8").splitlines()
         if x.strip().startswith(profile + "(")
     )
-    assert line.rstrip().endswith(f",{blanks},{str(threshold).lstrip('0')}f),")
+    assert line.rstrip(",; ").endswith(f",{blanks},{str(threshold).lstrip('0')}f)")
+
+
+def test_joined_keeps_the_everyday_path_and_adds_only_two_alternatives():
+    from ada.wake_recordings import keyword_lines
+
+    everyday = "▁HE LL O ▁A D A :1.8 #0.25 @HELLO_ADA"
+    assert keyword_lines("everyday") == [everyday]
+    assert keyword_lines("joined") == [
+        everyday,
+        "▁HE LL O Y D A :2.25 #0.18 @HELLO_ADA",
+        "▁HE LL O ▁HE AD A :2.25 #0.18 @HELLO_ADA",
+    ]
+    with pytest.raises(KeyError):
+        keyword_lines("unknown")

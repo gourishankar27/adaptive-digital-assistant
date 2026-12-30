@@ -7,8 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * The owner's "Always listen for Hello Ada" switch. A single non-secret boolean in its own
- * preferences file: no identity, token, conversation or transcript. Re-arming still requires
+ * Local wake preferences contain only switches. Re-arming still requires
  * a fresh signed-in owner check every time ([WakeAuthority] stays in memory only).
  */
 class WakePreference(context: Context) {
@@ -21,6 +20,10 @@ class WakePreference(context: Context) {
             }
             return shared.asStateFlow()
         }
+
+    var joined: Boolean
+        get() = prefs.getBoolean("joined_pronunciation", false)
+        set(value) { prefs.edit { putBoolean("joined_pronunciation", value) } }
 
     val offlineEnabled: Boolean
         get() = WakeArmPolicy.offlineEnabled(contextPackage, dev.ada.assistant.BuildConfig.DEBUG,
