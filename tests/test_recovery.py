@@ -30,6 +30,96 @@ from ada.operations import (
 )
 
 
+def test_native_conversation_restore_with_current_floor(recovery_database, tmp_path, monkeypatch):
+    from conftest import RecordingProvider, make_conversation, send
+    from sqlalchemy import select
+    from test_chat_library import call, uid
+    from test_history import TestVault
+    from test_memory import add
+
+    from ada import host_security
+    from ada.models import Claim, Conversation, Event, SourceVersion
+
+    url, binary, owned = recovery_database
+    settings = Settings(
+        database_url=url,
+        provider="fake",
+        conversation_controls_enabled=True,
+        conversation_deletion_enabled=True,
+        consolidation_worker_enabled=False,
+        scheduler_enabled=False,
+    )
+    vault = TestVault()
+    monkeypatch.setattr(host_security, "protect", vault.protect)
+    monkeypatch.setattr(host_security, "unprotect", vault.unprotect)
+    engine, sessions = connect(url)
+    provider = RecordingProvider()
+    app = create_app(settings, provider, sessions)
+    password = "synthetic-recovery-case-library"
+    try:
+        owner, token = create_user(sessions, "Test library owner")
+        with TestClient(app) as client:
+            h = dict(sessions=sessions, client=client, a=dict(Authorization="Bearer " + token))
+            cid, pid = make_conversation(h)
+            other, _ = make_conversation(h)
+            rid = uid()
+            saved = send(h, other, "preserve reply", rid).json()
+            private = call(h, "/new", dict(operation_id=uid(), mode="private"))["id"]
+            call(h, "/private", dict(id=private, revision=0, request_id=uid(), content="sealed"))
+            msg = "left-marker Python right-marker"
+            assert send(h, cid, msg).status_code == 200
+            with sessions() as db:
+                source = db.scalar(select(SourceVersion).filter_by(content=msg))
+                source_id, sid = source.id, source.scope_id
+            claim = add(h, sid, dict(id=source_id, content=msg), span_start=12, span_end=18).json()
+            archive = backup(url, binary, tmp_path, password, settings)["artifact"]
+            plan = call(
+                h, "/preview", dict(ids=[cid, private], keep=[claim["id"]], operation_id=uid())
+            )
+            assert not plan["blockers"]
+            call(h, "/confirm", {k: plan[k] for k in ("token", "operation_id")})
+            with sessions() as db:
+                latest = deletion_ledger(db.connection())
+            ledger = write_artifact(
+                tmp_path / "floor.adaenc", json.dumps(latest).encode(), password
+            )
+            target = "ada_restore_" + uid().replace("-", "")[:12]
+            owned.append(target)
+            assert restore(url, binary, target, archive, ledger, password)["quarantined"]
+            isolated, restored = connect(
+                make_url(url).set(database=target).render_as_string(hide_password=False)
+            )
+            try:
+                with restored() as db:
+                    assert db.get(Conversation, cid) is None
+                    assert not db.scalar(select(Event).filter_by(conversation_id=cid))
+                    assert db.get(SourceVersion, source_id) is None
+                    assert (
+                        db.get(SourceVersion, db.get(Claim, claim["id"]).source_version_id).content
+                        == "Python"
+                    )
+                    assert (
+                        deletion_ledger(db.connection())["conversations"] == latest["conversations"]
+                    )
+                new_token = rotate_token(restored, "Test library owner")
+                after = RecordingProvider()
+                with TestClient(
+                    create_app(
+                        settings.model_copy(update={"database_url": str(isolated.url)}),
+                        after,
+                        restored,
+                    )
+                ) as fresh:
+                    new = dict(client=fresh, a=dict(Authorization="Bearer " + new_token))
+                    assert send(new, other, "preserve reply", rid).json() == saved
+                    assert not after.calls
+                    call(new, "/open", dict(id=private), status=410)
+            finally:
+                isolated.dispose()
+    finally:
+        engine.dispose()
+
+
 def test_artifact_authentication_bounds_and_exclusive_creation(tmp_path, monkeypatch):
     from ada.operations import default_destination
 
@@ -63,7 +153,7 @@ def test_standalone_recovery_import_registers_entire_private_inventory():
         [
             sys.executable,
             "-c",
-            "from ada.inventory import content_tables; assert len(content_tables()) == 66",
+            "from ada.inventory import content_tables; assert len(content_tables()) == 69",
         ],
         capture_output=True,
         timeout=15,

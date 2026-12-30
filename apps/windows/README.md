@@ -1,5 +1,7 @@
 # ADA for Windows
 
+[Chat library, groups, Private, Incognito and deletion](../../docs/CONVERSATION-LIBRARY.md)
+
 A desktop app that stays by the clock. It is a client of your running ADA server, like the phone
 app. It does not contain a second ADA, and it never talks to the database or a model directly.
 

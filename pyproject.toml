@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ada-server"
-version = "1.0.0"
+version = "1.1.0"
 description = "ADA private assistant: authenticated chat, scoped memory and local voice"
 requires-python = ">=3.12"
 dependencies = [

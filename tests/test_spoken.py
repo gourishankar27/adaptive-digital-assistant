@@ -217,7 +217,7 @@ def test_populated_upgrade_keeps_0023_evidence(harness):
     command.upgrade(h["config"], "head")
     command.check(h["config"])
     with h["sessions"]() as db:
-        assert db.scalar(text("select version_num from alembic_version")) == "0024"
+        assert db.scalar(text("select version_num from alembic_version")) == "0025"
         assert "spoken_input" in {
             r["name"] for r in inspect(db.connection()).get_columns("requests")
         }

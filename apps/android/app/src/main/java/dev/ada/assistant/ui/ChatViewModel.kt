@@ -25,6 +25,107 @@ class ChatViewModel(
     edgePlatform: dev.ada.assistant.edge.DraftPlatform? = null,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(ChatState())
+    internal val library = androidx.compose.runtime.mutableStateOf<ConversationLibrary?>(null)
+    val libraryVisible = androidx.compose.runtime.mutableStateOf(false)
+    private val removalMutex = Mutex()
+    private var removalNumber = 0L
+    private var removalRevision = 0L
+    private var openingConversation: UUID? = null
+
+    fun openLibrary() {
+        if(state.value.capabilities?.conversation_library!=CHAT_LIBRARY) {
+            update { it.copy(notice="Chat library is unavailable on this server. No chat was started.") }
+            return
+        }
+        val owner=identity ?: return
+        val connection=credential ?: return
+        closeLibrary()
+        readAloud.stop()
+        dictation.clear()
+        library.value=ConversationLibrary(this,viewModelScope,api,connection,owner).also { it.search() }
+    }
+
+    fun closeLibrary() {
+        library.value?.clear()
+        library.value=null
+    }
+
+    internal suspend fun syncChatRemovals(connection:ConnectionCredential,owner:SessionIdentity,epoch:Long=generation) = removalMutex.withLock {
+        val dataEpoch=connection.dataEpoch ?: return@withLock
+        while(current(epoch)) {
+            val page=api.library(connection,LibraryAction.changes, kotlinx.serialization.json.buildJsonObject {
+                put("after",kotlinx.serialization.json.JsonPrimitive(removalNumber))
+            })
+            val batch=(page as? ApiResult.Success)?.value ?: throw SessionStorageException()
+            if(!current(epoch) || batch.owner!=owner.owner.toString()) throw SessionStorageException()
+            if(batch.changes.isEmpty()) return@withLock
+            var last=removalNumber
+            for(change in batch.changes) {
+                if(change.sequence!=last+1) throw SessionStorageException()
+                val ids=change.ids.map(UUID::fromString).toSet()
+                val requests=change.requests.map(UUID::fromString).toSet()
+                if(unsavedComposer?.conversation in ids) { composerSave?.cancel(); unsavedComposer=null }
+                storage.withLock {
+                    if(!current(epoch)) return@withLock
+                    store.forgetChats(owner,dataEpoch,ids,requests)
+                }
+                if(!current(epoch)) throw SessionStorageException()
+                drafts.keys.removeAll(ids)
+                removalRevision++
+                val currentChat=openingConversation in ids || state.value.conversation?.id in ids ||
+                    state.value.events.items.any { it.request_id in requests }
+                val pending=state.value.pending?.message
+                val cleared=pending?.conversationId in ids || pending?.body?.request_id in requests
+                if(currentChat || cleared) {
+                    if (currentChat) {
+                        openingConversation = null
+                        selection++; sourceSelection++
+                    }
+                    if (cleared) {
+                        pollJob?.cancel(); pollJob = null
+                        streamJob?.cancel(); streamJob = null
+                    }
+                    readAloud.stop()
+                }
+                curiosityTurns.removeAll(requests)
+                if (voiceComposerBase?.first in ids) voiceComposerBase = null
+                if(voice.state.value.savedDraftConversation in ids || currentChat) voice.reset(preserveWake=true)
+                library.value?.removed(change.ids)
+                update { prior ->
+                    val next=prior.copy(conversations=prior.conversations.copy(loading=false,items=prior.conversations.items.filterNot { it.id in ids }),
+                        submittedMessages=prior.submittedMessages.filterNot { it.key in requests || it.value.conversationId in ids },
+                        pending=prior.pending.takeUnless { cleared }, sources=prior.sources.filterKeys { it !in requests },
+                        stream=prior.stream.takeUnless { cleared }, streamConnected=prior.streamConnected && !cleared,
+                        stopping=prior.stopping && !cleared,
+                        offlineDraft=prior.offlineDraft?.takeUnless { it.target.conversation in ids })
+                    if(currentChat) next.copy(conversation=null,destination=ChatDestination.Conversations,draft="",events=ChatPage(),
+                        sources=emptyMap(),sourceRequestId=null,sourceLabel=null,trace=null,stream=null,companion=null,
+                        notice="This conversation changed on another device.") else next
+                }
+                last=change.sequence
+            }
+            val receipt=api.library(connection,LibraryAction.ack,kotlinx.serialization.json.buildJsonObject {
+                put("after",kotlinx.serialization.json.JsonPrimitive(last))
+            })
+            if(!current(epoch) || receipt !is ApiResult.Success || (receipt.value.sequence ?: 0)<last) throw SessionStorageException()
+            removalNumber=last
+            if(batch.changes.size<100) break
+        }
+    }
+
+    private fun syncLibrary() {
+        if(state.value.capabilities?.conversation_library!=CHAT_LIBRARY) return
+        val owner=identity ?: return
+        sessionWork { connection, epoch ->
+            try {
+                syncChatRemovals(connection,owner,epoch)
+                if(current(epoch) && foreground && library.value?.resume(connection,owner)==false) closeLibrary()
+            }
+            catch(_:SessionStorageException) {
+                if(current(epoch)) update { it.copy(notice="Conversation cleanup needs a connection. Retry when online.") }
+            }
+        }
+    }
     val state = mutableState.asStateFlow()
     val memory = MemoryController(api, store, viewModelScope) { expire() }
     val documents = DocumentController(api, store, viewModelScope, { expire() })
@@ -232,9 +333,11 @@ class ChatViewModel(
         foreground = visible
         if(!visible)modes.hold()
         if (!visible) {
+            library.value?.verified=false
             reconnectJob?.cancel()
             unsavedComposer?.let { queueComposer(it, immediate = true) }
         } else if (resumed && state.value.canRetryConnection) connectionAvailable()
+        else if(resumed) syncLibrary()
         voice.observeForeground(visible)
         scheduling.observeForeground(visible); reflection.observeForeground(visible); work.observeForeground(visible)
         edge.observeForeground(visible)
@@ -279,7 +382,10 @@ class ChatViewModel(
         expression.reset()
         learning.reset()
     }
-    private fun resetMemory(preserveWake:Boolean=false) {
+    private fun resetMemory(preserveWake:Boolean=false,renewLibrary:Boolean=false) {
+        if(renewLibrary && library.value?.mode=="Incognito") library.value?.verified=false else closeLibrary()
+        removalNumber=0L
+        openingConversation = null
         reconnectJob?.cancel()
         composerSave?.cancel()
         unsavedComposer = null
@@ -352,6 +458,7 @@ class ChatViewModel(
     }
 
     fun connectionAvailable() {
+        if(foreground) syncLibrary()
         if (foreground && state.value.canRetryConnection && reconnectAttempts < 3)
             scheduleReconnect(generation, 750)
     }
@@ -393,7 +500,7 @@ class ChatViewModel(
 
     private fun restoreConnection(forceRotation: Boolean) {
         val draft = unsavedComposer
-        resetMemory(preserveWake=true); mutableState.value = ChatState(connecting = true)
+        resetMemory(preserveWake=true,renewLibrary=true); mutableState.value = ChatState(connecting = true)
         val epoch = generation
         launchWork {
             if (!awaitCleanup()) { if (current(epoch)) expire(ApiFailure.IncompatibleContract, "Private recovery storage could not be cleared safely. Resolve device storage before reconnecting."); return@launchWork }
@@ -410,6 +517,7 @@ class ChatViewModel(
             }
             if (!current(epoch)) return@launchWork
             if (saved == null) {
+                closeLibrary()
                 storage.withLock { if (current(epoch)) store.clear() }
                 update { it.copy(connecting = false, notice = "Connect with a current token. Unusable encrypted state is discarded.") }
                 return@launchWork
@@ -624,21 +732,55 @@ class ChatViewModel(
             expire(ApiFailure.IncompatibleContract); return
         }
         val verified = SessionIdentity(normalized, user.id)
+        // Purging encrypted drafts requires a verified identity even on a fresh device.
+        // Never expose pending work until every removal was applied and acknowledged.
+        val stored = StoredCredential(verified, refreshToken ?: token, user.data_epoch,
+            passwordSession = refreshToken != null, loginSessionId = loginSessionId)
+        try {
+            storage.withLock {
+                if (!current(epoch)) return
+                val existing = store.readCredential()
+                // A service renewal may have advanced the rotating family during /me.
+                if (refreshToken != null && existing?.identity == verified &&
+                    existing.passwordSession && existing.token != refreshToken)
+                    throw SessionStorageException(SessionStoreFailure.PendingConflict)
+                store.saveCredential(stored)
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            if (current(epoch)) expire(ApiFailure.IncompatibleContract, "Secure storage is unavailable. Reconnect after resolving the device storage issue.")
+            return
+        }
+        if(features.conversation_library==CHAT_LIBRARY) {
+            try { syncChatRemovals(connection,verified,epoch) }
+            catch(_:SessionStorageException) {
+                if(current(epoch)) update { it.copy(connecting=false,canRetryConnection=true,
+                    connectionBanner="Could not verify conversation changes. Reconnect before reopening saved drafts.") }
+                return
+            }
+        }
         val savedPending = try {
             storage.withLock {
                 if (!current(epoch)) return
-                val existing=store.readCredential()
-                // A service renewal may have advanced the rotating family while /me was in flight.
-                if(refreshToken!=null && existing?.identity==verified && existing.passwordSession && existing.token!=refreshToken) throw SessionStorageException(SessionStoreFailure.PendingConflict)
-                store.saveCredential(StoredCredential(verified,refreshToken ?: token,user.data_epoch,passwordSession=refreshToken!=null,loginSessionId=loginSessionId))
+                val latest = store.readCredential()
+                if (latest?.identity != verified || latest.dataEpoch != user.data_epoch ||
+                    latest.token != stored.token || latest.loginSessionId != loginSessionId || latest.refreshPending) {
+                    update { it.copy(connecting = false, canRetryConnection = true,
+                        connectionBanner = "Session changed. Reconnect to verify saved drafts.") }
+                    return
+                }
                 store.pending(verified)
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             if (current(epoch)) expire(ApiFailure.IncompatibleContract, "Secure storage is unavailable. Reconnect after resolving the device storage issue.")
             return
         }
         if (!current(epoch)) return
         credential = connection; identity = verified; accessExpiresAt = expiresAt; loginFamily=loginSessionId
+        if(features.conversation_library!=CHAT_LIBRARY || library.value?.resume(connection,verified)==false) closeLibrary()
         if(passwordResult!=null) sessionRefresh.remember(store,StoredCredential(verified,refreshToken!!,user.data_epoch,true,false,loginSessionId),passwordResult)
         if (expiresAt != null && foreground) scheduleRenewal(expiresAt, epoch)
         dev.ada.assistant.audio.WakeAuthority.current()?.takeIf { it.identity==verified && it.dataEpoch==user.data_epoch }?.let { active ->
@@ -662,6 +804,11 @@ class ChatViewModel(
 
     private fun failure(result: ApiResult.Failure, epoch: Long) {
         if (!current(epoch)) return
+        if (result.code=="private_content_deleted") {
+            update { it.copy(connecting=false,notice="This conversation or reply was deleted. Refresh your library.") }
+            syncLibrary()
+            return
+        }
         if (result.reason == ApiFailure.Unauthorized) { expire(); return }
         update { it.copy(connecting = false, fault = result.reason) }
     }
@@ -772,13 +919,14 @@ class ChatViewModel(
     fun refreshConversations() = loadConversations(true)
     fun loadMoreConversations() = loadConversations(false)
     private fun loadConversations(refresh: Boolean) {
+        val revision = removalRevision
         val page = mutableState.value.conversations
         if (page.loading || (!refresh && !page.hasMore)) return
         val offset = if (refresh) 0 else page.nextOffset
         update { it.copy(conversations = page.copy(loading = true), fault = null) }
         sessionWork { connection, epoch ->
             val response = api.conversations(connection, PAGE_SIZE, offset)
-            if (!current(epoch)) return@sessionWork
+            if (!current(epoch) || revision != removalRevision) return@sessionWork
             val rows = value(response, epoch)
             if (!current(epoch)) return@sessionWork
             update { it.copy(conversations = if (rows == null) it.conversations.copy(loading = false) else ChatPage(
@@ -817,6 +965,7 @@ class ChatViewModel(
     fun openConversation(id: UUID) {
         hideCompanion()
         val version = ++selection
+        openingConversation = id
         val draft = drafts[id] ?: Draft(memory = mutableState.value.capabilities?.memory_in_chat == true)
         update { it.copy(conversation = null, events = ChatPage(loading = true), destination = ChatDestination.Chat,
             draft = draft.text, useMemory = draft.memory, asOf = draft.at, useDocuments = draft.documents, fault = null, notice = null) }
@@ -826,6 +975,7 @@ class ChatViewModel(
             val row = value(result, epoch)
             if (!current(epoch)) return@sessionWork
             if (row == null || row.id != id) {
+                openingConversation = null
                 update { it.copy(conversation = null, events = ChatPage(), destination = ChatDestination.Conversations,
                     fault = if (row == null) it.fault else ApiFailure.IncompatibleContract) }
                 return@sessionWork
@@ -835,6 +985,7 @@ class ChatViewModel(
                 connection.dataEpoch?.let { store.composerDraft(owner, it) }
             } else null
             if (!current(epoch) || version != selection || identity != owner) return@sessionWork
+            openingConversation = null
             val restored = recovered?.takeIf { it.identity == owner && it.dataEpoch == connection.dataEpoch &&
                 it.scope == row.scope_id && it.conversation == row.id && drafts[id] == null }
             update {
@@ -1193,7 +1344,7 @@ class ChatViewModel(
                 if(current(epoch)) update { it.copy(pending=null,notice="Could not secure the spoken request. Nothing sent.") }
                 return@launchWork
             }
-            if(!current(epoch)) return@launchWork
+            if(!pendingCurrent(message, epoch)) return@launchWork
             if(!ready()){
                 update { it.copy(pending=PendingState(message,PendingPhase.Missing),notice="Listening ended before submission. Discard the spoken draft.") }
                 return@launchWork
@@ -1254,11 +1405,11 @@ class ChatViewModel(
         launchWork {
             try {
                 storage.withLock {
-                    if (!current(epoch)) return@launchWork
+                    if (!pendingCurrent(message, epoch)) return@launchWork
                     // Composer Send explicitly approves the displayed wording. Preserve
                     // the existing encrypted approval -> exact pending journal -> HTTP order.
                     if (approveVoice) store.saveVoiceDraft(requireNotNull(voiceDraft))
-                    if (!current(epoch)) return@launchWork
+                    if (!pendingCurrent(message, epoch)) return@launchWork
                     store.savePending(message)
                     if (message.voiceTranscript == null && unsavedComposer?.conversation == row.id &&
                         unsavedComposer?.text == current.draft) {
@@ -1270,7 +1421,7 @@ class ChatViewModel(
                 if (current(epoch)) update { it.copy(pending = null, notice = "The request was not sent because secure recovery storage could not be saved.") }
                 return@launchWork
             }
-            if (!current(epoch)) return@launchWork
+            if (!pendingCurrent(message, epoch)) return@launchWork
             voiceDraft?.let { voice.sent(it.transcript.transcript_id) }
             if (approveVoice && voiceComposerBase == (row.id to current.draft) && drafts[row.id]?.text == current.draft) {
                 drafts[row.id] = Draft("", current.useMemory, current.asOf, current.useDocuments)
@@ -1297,9 +1448,14 @@ class ChatViewModel(
         }
         return true
     }
+    // A remote deletion can retire just this request without changing the signed-in session.
+    private fun pendingCurrent(message: PendingMessage, epoch: Long): Boolean =
+        current(epoch) && identity == message.identity &&
+            state.value.pending?.message?.body?.request_id == message.body.request_id
+
     private suspend fun submit(message: PendingMessage, epoch: Long) {
         val connection = credential ?: return
-        if (!current(epoch) || identity != message.identity) return
+        if (!pendingCurrent(message, epoch)) return
         update { it.copy(pending = PendingState(message, PendingPhase.Submitting), fault = null) }
         if (message.spoken!=null && (state.value.capabilities?.hands_free_voice!=HANDS_FREE ||
             state.value.capabilities?.hasStreaming()!=true || !message.spoken.valid(message.body) ||
@@ -1312,9 +1468,9 @@ class ChatViewModel(
         }
         if (state.value.capabilities?.hasStreaming() == true) {
             val submission = if (message.spoken!=null) api.unreviewed(connection,message.conversationId,message.spoken) else if (message.voiceTranscript?.isLong() == true) api.submitLongVoice(connection,message.conversationId,longVoiceRequest(message)) else if (message.voiceTranscript != null) api.submitVoice(connection, message.conversationId, ReviewedVoiceInputDto.from(message)) else api.submitStream(connection, message.conversationId, message.body)
+            if (!pendingCurrent(message, epoch)) return
             when (val streamed = submission) {
                 is ApiResult.Success -> {
-                    if (!current(epoch) || identity != message.identity) return
                     try { streamed.value.validate(message.body.request_id, message.conversationId) }
                     catch (_: Exception) { update { it.copy(pending = PendingState(message, PendingPhase.Unknown), fault = ApiFailure.IncompatibleContract) }; return }
                     update { it.copy(stream = streamed.value, stopping = streamed.value.stream_state == "cancel_requested") }
@@ -1326,7 +1482,7 @@ class ChatViewModel(
                     failure(streamed, epoch); if (!current(epoch)) return
                     if (streamed.reason == ApiFailure.TooLarge || streamed.reason == ApiFailure.Validation) {
                         storage.withLock { if (current(epoch)) store.removePending(message.identity, message.body.request_id) }
-                        if (!current(epoch)) return
+                        if (!pendingCurrent(message, epoch)) return
                         if (message.voiceTranscript != null) voice.rejected(message)
                         val notice = when (streamed.code) {
                             "stream_history_limit" -> "The server reported a retry limit. Check the original request before starting a new one. An older server may need an update."
@@ -1349,14 +1505,16 @@ class ChatViewModel(
             }
             return
         }
-        when (val result = api.send(connection, message.conversationId, message.body)) {
+        val result = api.send(connection, message.conversationId, message.body)
+        if (!pendingCurrent(message, epoch)) return
+        when (result) {
             is ApiResult.Success -> consume(result.value, message, epoch)
             is ApiResult.Failure -> {
                 if (!current(epoch)) return
                 failure(result, epoch); if (!current(epoch)) return
                 if (result.reason == ApiFailure.TooLarge || result.reason == ApiFailure.Validation) {
                     storage.withLock { if (current(epoch)) store.removePending(message.identity, message.body.request_id) }
-                    if (!current(epoch)) return
+                    if (!pendingCurrent(message, epoch)) return
                     if (mutableState.value.conversation?.id == message.conversationId && mutableState.value.draft.isEmpty()) {
                         update { it.copy(draft = message.body.content) }; saveDraft()
                     }
@@ -1381,7 +1539,7 @@ class ChatViewModel(
         return if (seconds > (Long.MAX_VALUE - now) / 1000) Long.MAX_VALUE else now + seconds.coerceAtLeast(0) * 1000
     }
     private suspend fun consume(response: RequestDto, message: PendingMessage, epoch: Long, startReconcile: Boolean = true) {
-        if (!current(epoch)) return
+        if (!pendingCurrent(message, epoch)) return
         if(response.input_trust!=(if(message.spoken==null) "user_explicit" else UNREVIEWED)){
             update { it.copy(stream=null,pending=PendingState(message,PendingPhase.Conflict),fault=ApiFailure.IncompatibleContract) }
             return
@@ -1404,7 +1562,7 @@ class ChatViewModel(
                     if (current(epoch)) update { it.copy(notice = "The answer was received, but recovery storage could not be cleared. Check the same request again before sending another message.") }
                     return
                 }
-                if (!current(epoch)) return
+                if (!pendingCurrent(message, epoch)) return
                 update { it.copy(pending = null, stream = null, streamConnected = false, stopping = false, fault = null, notice = null) }
                 if (message.voiceTranscript != null) voice.refreshHistory()
                 if (message.voiceTranscript != null && voice.state.value.conversationPlayback) voice.play(response.request_id)
@@ -1445,8 +1603,10 @@ class ChatViewModel(
                 val pause = maxOf(if (attempt > 0) 1000L shl (attempt - 1) else 0L, (retryNotBefore - System.currentTimeMillis()).coerceAtLeast(0))
                 if (pause > 60_000) { update { it.copy(notice = "Wait before checking the original stream again.") }; return@launchWork }
                 if (pause > 0) delay(pause)
-                if (!current(epoch) || identity != message.identity || state.value.pending?.message?.body?.request_id != message.body.request_id) return@launchWork
-                val snapshot = when (val checked = api.streamStatus(connection, message.body.request_id)) {
+                if (!pendingCurrent(message, epoch)) return@launchWork
+                val checked = api.streamStatus(connection, message.body.request_id)
+                if (!pendingCurrent(message, epoch)) return@launchWork
+                val snapshot = when (checked) {
                     is ApiResult.Success -> checked.value
                     is ApiResult.Failure -> {
                         failure(checked, epoch); if (!current(epoch)) return@launchWork
@@ -1468,7 +1628,7 @@ class ChatViewModel(
                 var reconnect = false
                 try {
                     api.streamEvents(connection, message.body.request_id, snapshot.attempt, snapshot.sequence).collect { event ->
-                        if (!current(epoch) || identity != message.identity) return@collect
+                        if (!pendingCurrent(message, epoch)) return@collect
                         when(event) {
                             is ApiResult.Success -> {
                                 accumulator.accept(event.value)
@@ -1483,10 +1643,12 @@ class ChatViewModel(
                         }
                     }
                 } catch (_: StreamGap) { reconnect = true }
-                finally { if (current(epoch)) update { it.copy(streamConnected = false) } }
+                finally { if (pendingCurrent(message, epoch)) update { it.copy(streamConnected = false) } }
                 // Terminal publication is authoritative; no partial event constructs a RequestDto or citations.
-                if (current(epoch) && accumulator.state !in setOf("running", "cancel_requested")) {
-                    when(val terminal = api.streamStatus(connection, message.body.request_id)) {
+                if (pendingCurrent(message, epoch) && accumulator.state !in setOf("running", "cancel_requested")) {
+                    val terminal = api.streamStatus(connection, message.body.request_id)
+                    if (!pendingCurrent(message, epoch)) return@launchWork
+                    when(terminal) {
                         is ApiResult.Success -> { terminal.value.validate(message.body.request_id, message.conversationId); update { it.copy(stream = terminal.value, stopping = false) }; consume(terminal.value.result, message, epoch, false) }
                         is ApiResult.Failure -> { failure(terminal, epoch); reconnect = true }
                     }
@@ -1504,7 +1666,9 @@ class ChatViewModel(
         val epoch = generation
         update { it.copy(stopping = true, notice = "Requesting Stop. Capacity remains occupied until the provider stops.") }
         launchWork {
-            when(val receipt = api.cancelGeneration(connection, stream.request_id, stream.attempt)) {
+            val receipt = api.cancelGeneration(connection, stream.request_id, stream.attempt)
+            if (!pendingCurrent(message, epoch)) return@launchWork
+            when(receipt) {
                 is ApiResult.Success -> {
                     if (!current(epoch) || identity != message.identity) return@launchWork
                     require(receipt.value.request_id == stream.request_id && receipt.value.attempt == stream.attempt && receipt.value.outcome in setOf("requested", "already_terminal"))
@@ -1530,14 +1694,19 @@ class ChatViewModel(
                     update { it.copy(notice = "ADA requested a longer wait. Check the original request after the retry interval; it was not submitted again.") }; break
                 }
                 if (required > 0) delay(required)
-                if (!current(epoch) || identity != message.identity || mutableState.value.pending?.message?.body?.request_id != message.body.request_id) return@launchWork
-                when (val result = api.request(connection, message.body.request_id)) {
+                if (!pendingCurrent(message, epoch)) return@launchWork
+                val result = api.request(connection, message.body.request_id)
+                if (!pendingCurrent(message, epoch)) return@launchWork
+                when (result) {
                     is ApiResult.Success -> {
                         consume(result.value, message, epoch, false)
                         if (!current(epoch) || mutableState.value.pending == null || mutableState.value.pending?.phase in listOf(PendingPhase.Failed, PendingPhase.Conflict, PendingPhase.Blocked)) return@launchWork
                     }
                     is ApiResult.Failure -> {
                         failure(result, epoch); if (!current(epoch)) return@launchWork
+                        if (result.code=="private_content_deleted") {
+                            return@launchWork
+                        }
                         if (result.reason == ApiFailure.NotFound) {
                             update { it.copy(pending = PendingState(message, PendingPhase.Missing, failure = result.reason), notice = if(message.spoken!=null) "No spoken request found. Discard it and start again." else "No request with this ID is available to the verified account. You may explicitly submit the saved message with its same ID.") }; return@launchWork
                         }
@@ -1583,12 +1752,14 @@ class ChatViewModel(
         val epoch = generation
         val connection = credential ?: return
         launchWork {
-            val owner = value(api.me(connection), epoch) ?: run {
+            val profile = api.me(connection)
+            if (!pendingCurrent(pending.message, epoch)) return@launchWork
+            val owner = value(profile, epoch) ?: run {
                 if (current(epoch)) update { it.copy(pending = pending.copy(phase = PendingPhase.Blocked), notice = "Reconnection could not be verified. The saved request was not submitted again.") }
                 return@launchWork
             }
             if (owner.id != pending.message.identity.owner) { expire(); return@launchWork }
-            try { storage.withLock { if (!current(epoch)) return@launchWork; store.savePending(pending.message) } }
+            try { storage.withLock { if (!pendingCurrent(pending.message, epoch)) return@launchWork; store.savePending(pending.message) } }
             catch (_: Exception) {
                 if (current(epoch)) update { it.copy(pending = pending.copy(phase = PendingPhase.Blocked), notice = "Secure recovery storage could not be verified. The saved request was not submitted again.") }
                 return@launchWork

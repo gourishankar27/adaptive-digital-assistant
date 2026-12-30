@@ -10,6 +10,7 @@ public sealed record Acknowledgement(string Status);
 /// <summary>What this server offers. Anything missing or switched off is shown as off, not broken.</summary>
 public sealed record Capabilities
 {
+    public string ConversationLibrary { get; init; } = "disabled";
     public string ApiVersion { get; init; } = "";
     public string Authority { get; init; } = "";
     public bool Chat { get; init; }

@@ -1,5 +1,7 @@
 # ADA for Android
 
+[Chat library, groups, Private, Incognito and deletion](../../docs/CONVERSATION-LIBRARY.md)
+
 [Current interface and voice guide](../../docs/INTERFACE-PREVIEW.md) • [All 30 features](../../docs/ANDROID-UI-REDESIGN.md#where-each-feature-is)
 
 ## Earlier voice and chat releases

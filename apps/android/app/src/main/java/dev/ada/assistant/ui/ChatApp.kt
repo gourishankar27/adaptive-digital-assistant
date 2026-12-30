@@ -129,6 +129,7 @@ import kotlin.math.sin
 @OptIn(ExperimentalLayoutApi::class)
 fun ChatApp(vm: ChatViewModel, openSettings: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
+    vm.library.value?.let { ChatLibraryDialog(vm,it) }
     val voice by vm.voice.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.offlineDraft?.request) {
         state.offlineDraft?.let {
@@ -373,6 +374,11 @@ private fun ConversationsScreen(state: ChatState, vm: ChatViewModel, select: (Fe
         verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium),
     ) {
         item { StudioHomeHeader(state,vm::beginCreate,select) }
+        item {
+            AdaOutlinedButton(onClick=vm::openLibrary, modifier=Modifier.fillMaxWidth()) {
+                Text("Chat library  ·  Groups, Private & Incognito")
+            }
+        }
         item {
             Row(Modifier.fillMaxWidth(),verticalAlignment=CenterVertically) {
                 Text("Your conversations", Modifier.weight(1f).semantics { heading() },

@@ -23,6 +23,9 @@ public sealed partial class Tray : IDisposable
     public event Action? Open;
     public event Action? Quit;
 
+    internal void RequestQuick() => Quick?.Invoke();
+    internal void RequestOpen() => Open?.Invoke();
+
     [LibraryImport("user32")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool DestroyIcon(nint icon);
@@ -36,14 +39,19 @@ public sealed partial class Tray : IDisposable
         this.owner = owner;
         icon.MouseClick += (_, e) =>
         {
-            if (e.Button == Forms.MouseButtons.Left) Quick?.Invoke();
+            if (e.Button == Forms.MouseButtons.Left) RequestQuick();
             else if (e.Button == Forms.MouseButtons.Right) ShowMenu();
         };
-        icon.MouseDoubleClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) Open?.Invoke(); };
+        icon.MouseDoubleClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) RequestOpen(); };
         icon.BalloonTipClicked += (_, _) => clicked?.Invoke();
-        app.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(AppModel.Link) or nameof(AppModel.Busy)) Refresh(); };
+        app.PropertyChanged += AppChanged;
         Refresh();
         icon.Visible = true;
+    }
+
+    private void AppChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(AppModel.Link) or nameof(AppModel.Busy)) Refresh();
     }
 
     private void Refresh()
@@ -72,8 +80,8 @@ public sealed partial class Tray : IDisposable
     private void ShowMenu()
     {
         menu.Items.Clear();
-        Add("Open ADA", "", () => Open?.Invoke());
-        Add("Quick ask", app.Preferences.Shortcut ? HotKey.Label : "", () => Quick?.Invoke());
+        Add("Open ADA", "", RequestOpen);
+        Add("Quick ask", app.Preferences.Shortcut ? HotKey.Label : "", RequestQuick);
         menu.Items.Add(new Separator());
         Check("Notifications", app.Settings.Notify, on => app.Settings.Notify = on);
         Check("Start with Windows", app.Settings.StartWithWindows, on => app.Settings.StartWithWindows = on);
@@ -128,6 +136,9 @@ public sealed partial class Tray : IDisposable
 
     public void Dispose()
     {
+        app.PropertyChanged -= AppChanged;
+        clicked = null;
+        menu.IsOpen = false;
         icon.Visible = false;
         icon.Dispose();
         Release(current);

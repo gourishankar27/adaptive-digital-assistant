@@ -2,6 +2,7 @@
 
 from ada import (  # noqa: F401
     agent_models,
+    chat_models,
     consolidation_models,
     curiosity_models,
     edge_models,
@@ -24,6 +25,9 @@ from ada.errors import ServiceError
 from ada.models import Base
 
 CONTENT_TABLES = (
+    "chat_groups",
+    "chat_entries",
+    "chat_operations",
     "history_keys",
     "history_records",
     "long_voice_inputs",
@@ -95,6 +99,7 @@ CONTENT_TABLES = (
 SECURITY_METADATA_TABLES = frozenset(
     {
         "history_erasures",
+        "chat_removals",
         "device_credentials",
         "deletion_previews",
         "deletion_jobs",

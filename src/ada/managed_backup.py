@@ -81,8 +81,8 @@ def unique(values):
 def check_manifest(m):
     if (
         not isinstance(m, dict)
-        or m["format"] != FORMAT
-        or m["head"] not in ("0023", "0024")
+        or m["format"] != ("ada-postgres-backup-v12" if m["head"] == "0025" else FORMAT)
+        or m["head"] not in ("0023", "0024", "0025")
         or type(m["snapshot_at"]) is not int
         or not isinstance(m["tables"], dict)
         or not isinstance(m["history_keys"], str)
@@ -176,7 +176,9 @@ class Writer:
 
     def close(self, info):
         manifest = info | dict(
-            format=FORMAT, members=self.members, dump_sha256=self.members[0]["sha256"]
+            format="ada-postgres-backup-v12" if info["head"] == "0025" else FORMAT,
+            members=self.members,
+            dump_sha256=self.members[0]["sha256"],
         )
         check_manifest(manifest)
         footer = self._box(canonical(manifest), ["index"])

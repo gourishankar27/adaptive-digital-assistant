@@ -35,9 +35,10 @@ private class MemoryWriteStore : SessionStore {
     var saved: PendingMemory? = null
     var failSave = false; var failRemove = false; var failCheckpoint = false
     val operations = mutableListOf<String>()
-    override suspend fun readCredential(): StoredCredential? = null
-    override suspend fun saveCredential(credential: StoredCredential) = Unit
-    override suspend fun clear() { saved = null }
+    private var session: StoredCredential? = null
+    override suspend fun readCredential() = session
+    override suspend fun saveCredential(credential: StoredCredential) { session = credential }
+    override suspend fun clear() { session = null; saved = null }
     override suspend fun pending(identity: SessionIdentity): PendingMessage? = null
     override suspend fun savePending(message: PendingMessage) = Unit
     override suspend fun removePending(identity: SessionIdentity, requestId: UUID) = Unit

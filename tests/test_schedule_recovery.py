@@ -49,8 +49,8 @@ def test_native_encrypted_recovery_quarantines_running_and_future_schedules(
         phrase = "Public synthetic scheduling recovery phrase"
         saved = backup(url, binary, tmp_path, phrase, settings)
         manifest, _ = unpack(read_artifact(saved["artifact"], phrase))
-        assert manifest["head"] == "0024" and manifest["format"] == "ada-postgres-backup-v9"
-        assert len(manifest["tables"]) == 80
+        assert manifest["head"] == "0025" and manifest["format"] == "ada-postgres-backup-v11"
+        assert len(manifest["tables"]) == 84
         assert set(
             (
                 "schedule_consents",

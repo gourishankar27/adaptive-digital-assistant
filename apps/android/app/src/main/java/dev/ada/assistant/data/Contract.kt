@@ -42,6 +42,7 @@ val adaJson = Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefa
     val historical_memory_queries: Boolean, val private_project_scopes: Boolean,
     val shared_scopes: Boolean, val edge_inference: Boolean, val personality_isolation: Boolean,
     val authority: String, val provider: String, val model: String,
+    val conversation_library: String = "disabled",
     val document_ingestion: String = "unsupported", val document_uploads: Boolean = false,
     val document_retrieval: Boolean = false, val document_citations: Boolean = false,
     val document_max_bytes: Int = 0,

@@ -67,7 +67,9 @@ def check_ledger(ledger, minimum):
     """An authenticated older ledger cannot override a more recent independent floor."""
 
     def inventory(source):
-        if source["format"] != LEDGER or not isinstance(source["history"], list):
+        if source["format"] not in (LEDGER, "ada-deletion-ledger-v3") or not isinstance(
+            source["history"], list
+        ):
             raise ValueError
         result = {}
         seen = defaultdict(set)
@@ -92,6 +94,32 @@ def check_ledger(ledger, minimum):
         return result
 
     try:
+
+        def conversations(data):
+            if data["format"] == LEDGER:
+                if "conversations" in data:
+                    raise ValueError
+                return {}
+            result = {}
+            counters = defaultdict(int)
+            for record in data["conversations"]:
+                owner = record["owner_id"]
+                key = (owner, record["id"])
+                counters[owner] += 1
+                if (
+                    key in result
+                    or record["sequence"] != counters[owner]
+                    or str(UUID(owner)) != owner
+                    or str(UUID(key[1])) != key[1]
+                ):
+                    raise ValueError
+                result[key] = record
+            return result
+
+        current = conversations(ledger)
+        for key, row in conversations(minimum).items():
+            if current.get(key) != row:
+                raise ValueError
         have = inventory(ledger)
         for key, record in inventory(minimum).items():
             if have.get(key) != record:
@@ -237,13 +265,6 @@ class History:
             if version != "ada-history-keys-v1" or not isinstance(keys, dict):
                 raise ValueError
             owners = set(conn.execute(select(User.id)).scalars())
-            for entry in ledger["history"]:
-                if entry["owner_id"] not in owners:
-                    continue
-                pair = {"owner_id": entry["owner_id"], "id": entry["id"]}
-                conn.execute(delete(HistoryRecord).filter_by(**pair))
-                if not conn.execute(select(HistoryErasure.__table__).filter_by(**pair)).first():
-                    conn.execute(HistoryErasure.__table__.insert().values(**entry))
             for row in conn.execute(select(HistoryKey.__table__)).all():
                 epoch, key = keys[row.owner_id]
                 if epoch != row.epoch or len(bytes.fromhex(key)) != 32:
@@ -252,6 +273,17 @@ class History:
                 conn.execute(
                     update(HistoryKey).filter_by(owner_id=row.owner_id).values(wrapped=protected)
                 )
+            if ledger.get("conversations"):
+                from ada.chat_removal import recover_conversations
+
+                recover_conversations(conn, self, ledger)
+            for entry in ledger["history"]:
+                if entry["owner_id"] not in owners:
+                    continue
+                pair = {"owner_id": entry["owner_id"], "id": entry["id"]}
+                conn.execute(delete(HistoryRecord).filter_by(**pair))
+                if not conn.execute(select(HistoryErasure.__table__).filter_by(**pair)).first():
+                    conn.execute(HistoryErasure.__table__.insert().values(**entry))
             records = HistoryRecord.__table__
             for row in conn.execute(select(records).execution_options(stream_results=True)):
                 epoch, key = keys[row.owner_id]

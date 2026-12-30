@@ -10,6 +10,37 @@ public class ReplyTests
     private static readonly Guid Talk = Guid.NewGuid();
     private static readonly Guid Request = Guid.NewGuid();
     private readonly FakeAda ada = new();
+
+    [Fact]
+    public async Task Old_server_cannot_fall_back_to_saved_chat()
+    {
+        var (api, session) = await ada.SignedInAsync();
+        await Assert.ThrowsAsync<AdaException>(() => api.IncognitoAsync([], "synthetic", _ => { }, default));
+        Assert.Empty(ada.Calls);
+        Assert.Null(session.Pending);
+    }
+
+    [Fact]
+    public async Task Incognito_uses_one_authenticated_post_without_saved_recovery()
+    {
+        ada.Route = call => call.Path == "/v1/capabilities"
+            ? FakeAda.Json("""{"api_version":"v1","authority":"server","chat":true,"streaming":true,"conversation_library":"ada-conversations-v1"}""") : null;
+        var (api, session) = await ada.SignedInAsync();
+        ada.Route = _ => new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+        {
+            Content = new StringContent("{\"delta\":\"hi\"}\n{\"answer\":\"hi\"}\n", Encoding.UTF8, "application/x-ndjson")
+        };
+        var parts = new List<string>();
+        var result = await api.IncognitoAsync([new ChatPair("one", "two")], "three", parts.Add, default);
+        var sent = Assert.Single(ada.Calls);
+        Assert.Equal("POST", sent.Method);
+        Assert.Equal("/v1/chat-library/incognito",sent.Path);
+        Assert.NotNull(sent.Token);
+        Assert.Contains("two",sent.Body);
+        Assert.Equal("hi",result);
+        Assert.Equal(["hi"],parts);
+        Assert.Null(session.Pending);
+    }
     private string Follow => $"/v1/requests/{Request}/stream";
     private string Status => $"/v1/requests/{Request}/stream-status";
     private string Send => $"/v1/conversations/{Talk}/stream-requests";

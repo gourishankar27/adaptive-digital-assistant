@@ -1,5 +1,52 @@
 # Phase status
 
+## 2026-12-30 UTC · Phase 59 follow-up · Cross-device acceptance
+
+The [conversation library](../docs/CONVERSATION-LIBRARY.md) passed the real
+Windows lock and unlock check and the four-stage USB phone and desktop test.
+Windows tray commands return to an existing protected session. A lock clears
+the temporary window and Quick Ask reopens without its draft. A fresh Android
+sign-in applies prior removals before exposing recovery data. Both clients
+discard stale responses after a removal. The joint check exercised an offline
+restart, deletion in both directions, an unrelated draft and delivery of a
+Private reply after the other device removed its thread.
+
+The final focused Python run passed 224 tests with eight skips. Separate runs
+passed three live provider checks on PostgreSQL and 22 voice regression tests.
+All 467 Android unit tests and 57 Windows tests passed. Android lint reported
+48 warnings and zero errors. Automated checks covered large text, control
+names and keyboard focus eligibility. Spoken screen-reader output was outside
+the agreed test scope. See the [validation log](WORKLOG.md) for the test
+boundaries, earlier failures and remaining distribution limits.
+
+## 2026-12-30 UTC · Phases 51–59 · Private conversation library candidate
+
+The `feature/conversation-privacy` worktree builds on `3534fc2`. See the
+[library guide](../docs/CONVERSATION-LIBRARY.md) for use, recovery and the
+joint fixture. The private 1.1.0 candidate keeps API v1 and adds schema 0025.
+Both server switches default off. Only the authorized isolated test profile
+has been upgraded and enabled.
+
+| Phase | Observed result |
+|---|---|
+| 51 | An empty and populated migration path, old-server rejection and replay checks passed. The phone profile's 80 original tables matched the stopped backup after the four new tables were added. |
+| 52 | Groups, optional shared spaces, moving without changing memory, search, dates, page selection and exceptions are available on both clients. Android created a shared group and Windows renamed it. Android read back the change. |
+| 53 | The live provider returned the expected synthetic Incognito answer on the phone. The requested table counts stayed unchanged. Using the test server, switching apps preserved a session and screen-off cleared the unsent draft on Android. |
+| 54 | The Windows client reopened an Android Private conversation and Android read the Windows reply. A separate real-provider fixture verified encrypted storage, replay and absence of ordinary events, claims and extraction jobs. |
+| 55 | A 73-match fixture selected 71 across pages with two exceptions. The server rejected stale confirmation. Reviewed impacts include kept quotes, affected turns, linked work and blockers. |
+| 56 | A synthetic deletion preserved an exact Unicode excerpt. Overlapping reviewed speech kept only the chosen quote and removed both surrounding copies. Separate goals keep their wording and reminders. |
+| 57 | PostgreSQL recovery replayed a selective removal under a current independent record. A network-isolated rehearsal restored encrypted backups from both sides of the upgrade. Unsupported older or divergent evidence must stay quarantined. |
+| 58 | The test clients reconciled a deletion and preserved an unrelated chat. Storage tests exercised selective draft cleanup on restart. Failed independent publication kept the recovery marker until repair. |
+| 59 | Joint client checks passed on the emulator and physical Android device with an isolated Windows client, fake provider and disposable PostgreSQL. The regular Android app updated in place. This is a private test candidate. |
+
+**Open acceptance checks.** Real Windows session switching with the tray and
+Quick Ask, assistive technology, and the complete two-device offline race
+with a delayed provider response still need direct observation. Windows lock
+was simulated through the application handler. Protected chats are text only.
+Complex unsupported dependencies block removal. Device acknowledgement only
+covers clients that reconnect. Backups are on the same machine. Public release
+and distribution of private speech assets remain on hold.
+
 ## 2026-12-29 · ADA Preview voice test on a physical phone
 
 The signed Preview update ran on Android 17 alongside the existing app. The phone verified private HTTPS readiness at schema 0024, signed-in access and rejection of an anonymous account request. Continuous recording survived a 15-second pause on two live attempts. **The phone recognizer still missed the first short phrase.** Providing initial context fixed a public regression clip only. Check the opening before sending a draft.

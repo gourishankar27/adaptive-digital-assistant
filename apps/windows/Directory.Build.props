@@ -6,7 +6,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <DebugType>embedded</DebugType>
-    <Version>0.1.0</Version>
+    <Version>1.1.0</Version>
     <Company>ADA</Company>
     <Product>ADA for Windows</Product>
     <Copyright></Copyright>

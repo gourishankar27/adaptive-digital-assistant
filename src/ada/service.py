@@ -447,6 +447,10 @@ class ChatService:
                 if active:
                     raise ServiceError(409, "conversation_busy")
                 if old is None:
+                    from ada.chat_library import available, check_first
+
+                    if available(db, self.settings.conversation_controls_enabled):
+                        check_first(db, owner, conversation_id)
                     expression = self.expression.reserve_snapshot(db, conversation, request_id)
                     learning = (
                         self.learning.reserve_snapshot(

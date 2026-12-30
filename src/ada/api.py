@@ -441,6 +441,9 @@ def create_app(settings=None, provider=None, sessions=None):
 
     app.state.private_history = PrivateHistory(app.state.scheduling, settings, app.state.journal)
     app.include_router(history_router(app.state.private_history, current_user, error_responses))
+    from ada.chat_library import router as chat_library_router
+
+    app.include_router(chat_library_router(app, service, sessions, settings, current_user))
     from ada.speech_http import Speech, speech_router
 
     app.state.speech = Speech(app.state.private_history)
@@ -586,6 +589,9 @@ def create_app(settings=None, provider=None, sessions=None):
     @app.get("/v1/capabilities", response_model=CapabilitiesOutput, responses=error_responses(401))
     def capabilities(owner: str = Depends(current_user)):
         return {
+            "conversation_library": "ada-conversations-v1"
+            if settings.conversation_controls_enabled
+            else "disabled",
             "answer_quality": "ada-quality-context-v1",
             "calendar_windows": "ada-time-window-v1",
             "quality_prompt_version": "ada-baseline-v5",

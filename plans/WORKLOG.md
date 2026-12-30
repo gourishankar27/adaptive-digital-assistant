@@ -5655,3 +5655,153 @@ No installation on a physical device, live account or model request, startup cha
 - **Android regressions.** A stricter public clip test failed on the original cold start. An experimental beam decoder restored the start but produced seven segments instead of four in a two-minute replay. Rejected that change. With the original greedy decoder and one 1,280 ms silent prefill, the opening-word and silence check, public model check, Joined wake probe and accelerated 2, 10 and 30 minute inputs passed on an isolated API 37 emulator. The longer inputs yielded 4, 20 and 60 segments. They measure decoding, not microphone endurance. The ARM64 build passed 462 JVM tests. Lint recorded 48 warnings and zero errors.
 - **Offline recognition.** Used only authorized test takes for local in-memory scoring. Kept no laptop copies and made no remote inference request. Both tiny English Whisper variants recovered the opening, but each missed one clause on a single uninterrupted decode. The separately supervised faster-whisper worker now verifies the bundled detector and filters long gaps after Stop. It matched all 15 normalized words in the controlled recording in 1.08 seconds on one replay. Synthetic 15-second-gap and five-minute inputs kept both ends, and 16 and 300 seconds of silence yielded no words. The same sample informed the change. This is a component result. No live audio ingress, device grant or phone-to-laptop dictation deployment was enabled. The ordinary phone recognizer still needs work on initial words.
 - **Python checks.** The wake recording, wake trial, voice, speech contract, scoring, HTTP and playback suites passed 96 checks with 40 database fixtures skipped on the first run. All 40 passed separately on a disposable local PostgreSQL 18 instance, removed after the run. The Starlette test client emitted a deprecation warning. Ruff lint, format checks on 616 files and the Git whitespace check passed. No full repository test run or live model call was made for this change.
+
+### 2026-12-30 UTC — Phases 51–59 — private 1.1.0 candidate
+
+The working tree is based on `3534fc2` on `feature/conversation-privacy`. The
+release remains private. The regular phone package keeps its application ID.
+No public binary, device credential or private recording is included.
+
+**Behavior and storage.** API v1 advertises `ada-conversations-v1` behind the
+library switch. The separate confirmation switch defaults off. Revision 0025
+adds groups, filing, idempotent operations and an owner-specific removal
+sequence. Normal chats keep their original prompt and replay records. Private
+turns use encrypted history and scoped retrieval without normal events or
+learning. Incognito uses a separate text stream with in-memory context. It
+uses the selected provider and does not guarantee erasure at the provider.
+See the [client and recovery guide](../docs/CONVERSATION-LIBRARY.md).
+
+**Impact and recovery.** Server previews bind the selection to the owner,
+session, dependencies, choices and an expiry. A confirmed operation validates
+again, removes approved dependencies, keeps exact requested evidence, detaches
+saved work and fences deleted request IDs. Unsupported dependencies block the
+operation. Changes and acknowledgement reconcile local state. Encrypted backup
+formats v11 and v12 and deletion ledger v3 support quarantine replay. A protected
+Windows ledger directory can independently publish committed decisions and
+repair interrupted publication. Old snapshots that cannot implement the current
+erasure requirements must stay offline.
+
+**Checks actually run**
+
+- The broad SQLite and disposable PostgreSQL 18 regression run covered 2,067
+  cases outside the two separately exercised library and client-contract suites.
+  It ran during development and had 1,939 passes, 114 skips and 14 initial
+  failures. All 14 passed together in a final rerun against the corrected tree.
+  They covered the migration preflight, launcher environment, recovery inventory,
+  release metadata and loopback HTTP stream. This was not a clean single run.
+- A compatibility change referred to declarative table metadata on a mapped
+  table. Stopped the stale focused run, corrected the lookup and reran the
+  populated upgrade and disabled-feature erasure tests. The final focused run
+  had 187 passes and 8 skips across chat library, real TCP streaming, client
+  contract, recovery, schema, release, security, spoken provenance, history
+  erasure, retrieval and provider tests. Counts overlap the regression run.
+  Skips include platform-specific, optional live-provider and sandbox fixtures.
+  The test client emitted a deprecation warning. Ruff check and format checks
+  passed for 624 Python files. Regenerated OpenAPI and checked Git whitespace.
+- Android debug unit tests passed 464 cases. Lint had 48 warnings and no errors.
+  Built the isolated test packages and the regular ARM64 speech-enabled debug
+  APK, version 1.1.0-dev, code 29. Verified the signature, installed in place
+  and matched the on-device SHA-256 to the final APK. Verified the existing
+  session, library, group controls and three modes. Removed the separate
+  Preview and orphaned validation instrumentation. One launcher remains.
+- Windows 11 locked restore, 57 .NET tests and x64 publishing passed. The
+  WPF test exercised real window construction, simulated session lock, a late
+  stream callback after cancellation, retry after a missed sync acknowledgement
+  and retention of an unrelated draft. No OS-wide Windows lock was triggered.
+- The two-stage joint fixture passed on an API 37 emulator and on a USB Android
+  device with Windows and a disposable PostgreSQL schema. Android created and
+  reopened a Private chat, tested temporary chat backgrounding, created a
+  shared group and deleted a filtered selection. Windows renamed the group and
+  replied in the original Private thread. Android saw the updated name and both
+  turns. An earlier combined lock run timed out on a second sign-in. The
+  dedicated screen-off test passed on the emulator and device, including a
+  repeat on hardware. The disposable packages and test servers were removed.
+- A synthetic Incognito turn reached the configured ASU provider through the
+  phone's private HTTPS route. Before and after aggregate inventories matched
+  across 14 relevant tables. A separate temporary database used a live ASU
+  Private reply, native Windows protection, exact replay and synthetic removal.
+  Another disposable PostgreSQL test verified independent encrypted ledger
+  publication. No user conversations were selected for deletion.
+- Verified the stopped phone-test backup after an earlier online snapshot
+  diverged. A network-isolated PostgreSQL 17 restore matched all 80 tables,
+  rehearsed 0024 to 0025 and passed the live metadata check after the authorized
+  isolated upgrade. Restored and checked the 84-table encrypted post-upgrade
+  archive separately. Matched 186 final runtime files to the working tree.
+  Both loopback and private HTTPS reported ready at 0025. Anonymous library
+  access returned 401. The separate main database was outside this operation.
+
+**Still open.** A physical Windows lock and tray/Quick Ask session, screen
+readers and large text, and the complete two-way offline and delayed-reply
+matrix remain manual acceptance work. A device that stays offline cannot
+acknowledge cleanup. Same-machine backups do not cover loss of the machine.
+Keep the public release on hold. Continue with the outstanding Phase 59
+acceptance checks before considering distribution.
+
+## 2026-12-30 UTC · Phase 59 follow-up
+
+### Issues reproduced and fixed
+
+- The real Windows lock test first failed in cleanup. The tray was still
+  observing a model after disposal. Unsubscribing the listener fixed the
+  crash. The tray and Quick Ask now reactivate the protected window when
+  one is open. The repeated test used a real lock and unlock with a
+  synthetic draft, the release session handler and programmatic tray
+  commands. It verified a cleared transcript and draft, a closed temporary
+  window and an empty Quick Ask after unlock.
+- Android previously tried to purge encrypted drafts before storing the
+  verified account on first login. It now binds the credential first,
+  reconciles removals, rechecks identity, epoch and session, then exposes
+  pending work. A failed purge leaves recovery hidden for retry. A memory
+  test double that discarded every saved credential had to implement
+  credential storage for the new read-back check.
+- Regression tests reproduced a late Android open, a late Android submission
+  and a stale Windows list after removal. Both clients now reject outdated
+  results. The Android checks cover streaming and ordinary submissions, a
+  delayed list and interrupted cleanup. Windows also exercises a lost
+  acknowledgement and a stream that arrives after cancellation.
+- The Android library wraps actions and scrolls the provider disclosure with
+  the conversation. Selection and review controls have accessible names.
+  The Windows browser scrolls at minimum window size. Automated checks use
+  WPF automation peers, actual editable date fields for keyboard eligibility,
+  a doubled base font at 740 by 520 and Compose semantics and touch targets.
+  The date picker initially failed a check on its outer container. Its
+  editable child is the keyboard target.
+
+### Validation
+
+- Ran the four-stage joint fixture on an API 37 emulator at font scale 1.8
+  and on a USB Android phone using an isolated package, temporary desktop
+  profiles, a synthetic provider and disposable PostgreSQL 18. Repeated on
+  the phone after the final stale-response fixes. Each successful run passed
+  four Android stages and two Windows sessions. The test disconnects only the
+  fixture's USB route or the test HTTP handler. It covers Private and
+  Incognito, shared groups, a new password login, an offline process restart,
+  removals in both directions, a delayed Private reply after server commit,
+  a retired pending request and preservation of unrelated drafts. The test
+  packages, USB route and temporary database were removed.
+- Four delayed-provider cases passed on SQLite and PostgreSQL. An initial
+  test expected concurrent Private removal to succeed. Both engines rejected
+  it with the existing exclusive-operation check. The corrected test requires
+  the conflict, rejection of the stale preview after completion, a new review,
+  and refusal to replay the removed request.
+- The final focused pytest run passed 224 cases with eight skips and one
+  warning. It included the library, streaming HTTP, release and client
+  contracts, security, retrieval, recovery, host operations and populated
+  upgrades. Two skipped cases require PostgreSQL locks on the SQLite leg.
+  Six were opt-in provider cases. The three applicable live ASU tool probes
+  passed separately on disposable PostgreSQL with synthetic data. The
+  recording and speech scoring suites passed 22 tests. Ruff checks and
+  format checks passed. The earlier broad run above remains separate.
+- Both isolated and speech-enabled Android builds passed 467 JVM tests.
+  Lint reported 48 warnings and zero errors. Locked Windows restore,
+  57 tests and x64 publishing passed.
+- Verified the regular 1.1.0-dev APK signature, updated it in place and
+  matched the installed SHA-256. Only the regular package remained. Its
+  session and speech files were present, and the app reopened with Chat
+  library visible. No personal conversation was used for the deletion tests.
+
+Spoken Narrator and TalkBack output was excluded by request. Tray commands
+were exercised through their handlers. Physical tray clicks and system-wide
+network failures were outside this test. An offline device still needs to
+reconnect to acknowledge a removal. The distribution and backup limitations
+recorded in the preceding entry remain.

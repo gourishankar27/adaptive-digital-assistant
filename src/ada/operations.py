@@ -18,7 +18,7 @@ from pathlib import Path
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
-from sqlalchemy import create_engine, inspect, text
+from sqlalchemy import create_engine, inspect, select, text
 from sqlalchemy.engine import make_url
 
 from ada.config import Settings
@@ -213,7 +213,7 @@ def database_inventory(conn):
 def deletion_ledger(conn):
     version = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
     addition = {}
-    if version in ("0023", "0024"):
+    if version in ("0023", "0024", "0025"):
         addition["history"] = [
             dict(row)
             for row in conn.execute(
@@ -222,9 +222,22 @@ def deletion_ledger(conn):
                 )
             ).mappings()
         ]
+    if version == "0025":
+        from ada.chat_models import ChatRemoval
+
+        addition["conversations"] = [
+            dict(r)
+            for r in conn.execute(
+                select(ChatRemoval.__table__).order_by(ChatRemoval.owner_id, ChatRemoval.sequence)
+            ).mappings()
+        ]
     return {
         **addition,
-        "format": "ada-deletion-ledger-v2" if addition else "ada-deletion-ledger-v1",
+        "format": "ada-deletion-ledger-v3"
+        if version == "0025"
+        else "ada-deletion-ledger-v2"
+        if addition
+        else "ada-deletion-ledger-v1",
         "created_at": now_ms(),
         "owners": [
             dict(row)
@@ -269,8 +282,9 @@ def backup(url, pg_bin, destination, password, settings):
                     "0022",
                     "0023",
                     "0024",
+                    "0025",
                 ):
-                    raise RecoveryError("Backup requires a reviewed schema from 0015 through 0024")
+                    raise RecoveryError("Backup requires a reviewed schema from 0015 through 0025")
                 from ada.recovery_policy import validate_inventory
 
                 validate_inventory(head, inspect(conn).get_table_names(schema="public"))
@@ -288,7 +302,7 @@ def backup(url, pg_bin, destination, password, settings):
                     ],
                     pg_environment(url),
                 )
-                use_files = head in ("0023", "0024") and (
+                use_files = head in ("0023", "0024", "0025") and (
                     settings.journal_root
                     or settings.private_history_enabled
                     or conn.execute(
@@ -311,6 +325,7 @@ def backup(url, pg_bin, destination, password, settings):
                         "0022": "ada-postgres-backup-v8",
                         "0023": "ada-postgres-backup-v9",
                         "0024": "ada-postgres-backup-v9",
+                        "0025": "ada-postgres-backup-v11",
                     }[head],
                     "head": head,
                     "snapshot_at": snapshot_at,
@@ -338,7 +353,7 @@ def backup(url, pg_bin, destination, password, settings):
                         "client Keystore/cache",
                     ],
                 }
-                if head in ("0023", "0024"):
+                if head in ("0023", "0024", "0025"):
                     from ada.history import History
 
                     manifest["history_keys"] = History().export_keys(conn, password)
@@ -413,6 +428,7 @@ def unpack(payload):
                 ("ada-postgres-backup-v8", "0022"),
                 ("ada-postgres-backup-v9", "0023"),
                 ("ada-postgres-backup-v9", "0024"),
+                ("ada-postgres-backup-v11", "0025"),
             )
             or not isinstance(manifest.get("tables"), dict)
             or type(manifest.get("snapshot_at")) is not int
@@ -455,13 +471,16 @@ def restore(
     try:
         ledger = json.loads(read_artifact(ledger_path, password))
         if (
-            ledger["format"] not in ("ada-deletion-ledger-v1", "ada-deletion-ledger-v2")
+            ledger["format"]
+            not in ("ada-deletion-ledger-v1", "ada-deletion-ledger-v2", "ada-deletion-ledger-v3")
             or ledger["created_at"] < manifest["snapshot_at"]
         ):
             raise RecoveryError("A current post-backup deletion ledger is required")
     except (ValueError, KeyError):
         raise RecoveryError("Invalid deletion ledger") from None
-    if manifest["head"] in ("0023", "0024"):
+    if ledger.get("conversations") and manifest["head"] != "0025":
+        raise RecoveryError("A verified conversation-aware backup is required")
+    if manifest["head"] in ("0023", "0024", "0025"):
         from ada.history import check_ledger
 
         check_ledger(ledger, manifest["deletion_ledger"])
@@ -471,25 +490,29 @@ def restore(
     if target_database == source.database:
         raise RecoveryError("Restore cannot target the configured database")
     pg_environment(url)  # Reject query/credential ambiguity before creating anything.
-    if manifest["head"] in ("0023", "0024"):
-        # A post-snapshot timestamp alone cannot prove this is the newest ledger.
-        # Refuse recovery if the independent deletion floor cannot be established.
-        if trusted_floor is not None:
-            if Path(trusted_floor).samefile(ledger_path) or Path(trusted_floor).samefile(artifact):
-                raise RecoveryError("Independent current erasure ledger required")
-            floor = json.loads(read_artifact(trusted_floor, password))
-        else:
-            floor_engine = create_engine(url, connect_args={"connect_timeout": 5})
-            try:
-                with floor_engine.connect().execution_options(
-                    isolation_level="REPEATABLE READ"
-                ) as current:
-                    floor = deletion_ledger(current)
-            finally:
-                floor_engine.dispose()
+    # Check the independent minimum even for old snapshots. Their original
+    # ledger could predate all selective erasures and cannot replay them.
+    if trusted_floor is not None:
+        if (Path(trusted_floor).parent / "conversation-ledger.pending").exists():
+            raise RecoveryError("Unfinished conversation deletion record")
+        if Path(trusted_floor).samefile(ledger_path) or Path(trusted_floor).samefile(artifact):
+            raise RecoveryError("Independent current erasure ledger required")
+        floor = json.loads(read_artifact(trusted_floor, password))
+    else:
+        floor_engine = create_engine(url, connect_args={"connect_timeout": 5})
+        try:
+            with floor_engine.connect().execution_options(
+                isolation_level="REPEATABLE READ"
+            ) as current:
+                floor = deletion_ledger(current)
+        finally:
+            floor_engine.dispose()
+    if manifest["head"] in ("0023", "0024", "0025"):
         check_ledger(ledger, floor)
         if bundle:
             bundle.validate_floor(ledger, floor)
+    elif floor.get("conversations") or floor.get("history"):
+        raise RecoveryError("A verified erasure-aware backup is required")
     admin = create_engine(source.set(database="postgres"), isolation_level="AUTOCOMMIT")
     try:
         with admin.connect() as conn:
@@ -534,7 +557,7 @@ def restore(
                 text("UPDATE device_credentials SET revoked_at=COALESCE(revoked_at, :now)"),
                 {"now": now_ms()},
             )
-            if manifest["head"] in ("0021", "0022", "0023", "0024"):
+            if manifest["head"] in ("0021", "0022", "0023", "0024", "0025"):
                 conn.execute(
                     text("UPDATE edge_devices SET revoked_at=:now, revision=revision+1"),
                     {"now": now_ms()},
@@ -549,6 +572,7 @@ def restore(
                 "0022",
                 "0023",
                 "0024",
+                "0025",
             ):
                 conn.execute(text("UPDATE password_credentials SET verifier=NULL"))
                 conn.execute(
@@ -558,7 +582,17 @@ def restore(
         if restored_inventory != manifest["tables"]:
             raise RecoveryError("Restored row hashes/counts differ; credentials quarantined")
         with engine.begin() as conn:
-            if manifest["head"] in ("0017", "0018", "0019", "0020", "0021", "0022", "0023", "0024"):
+            if manifest["head"] in (
+                "0017",
+                "0018",
+                "0019",
+                "0020",
+                "0021",
+                "0022",
+                "0023",
+                "0024",
+                "0025",
+            ):
                 # Restored consent is not authority to resume offering questions.
                 # Verify original hashes first, then require fresh owner opt-in.
                 conn.execute(
@@ -567,7 +601,7 @@ def restore(
                     ),
                     {"now": now_ms()},
                 )
-            if manifest["head"] in ("0018", "0019", "0020", "0021", "0022", "0023", "0024"):
+            if manifest["head"] in ("0018", "0019", "0020", "0021", "0022", "0023", "0024", "0025"):
                 conn.execute(
                     text(
                         "UPDATE schedule_consents SET enabled=false, revision=revision+1, updated_at=:now"
@@ -585,7 +619,7 @@ def restore(
                         "UPDATE schedule_occurrences SET status='suppressed', reason='restored_quarantine', lease_until=NULL, lease_token=NULL WHERE status IN ('queued','running')"
                     )
                 )
-            if manifest["head"] in ("0019", "0020", "0021", "0022", "0023", "0024"):
+            if manifest["head"] in ("0019", "0020", "0021", "0022", "0023", "0024", "0025"):
                 conn.execute(
                     text(
                         "UPDATE reflection_policies SET enabled=false, settings=jsonb_set(settings::jsonb, '{enabled}', 'false')::json, revision=revision+1, last_decision='restored_quarantine', updated_at=:now"
@@ -645,7 +679,7 @@ def restore(
                         )
                     )
                     conn.execute(DeletionJob.__table__.insert().values(**entry))
-            if manifest["head"] in ("0023", "0024"):
+            if manifest["head"] in ("0023", "0024", "0025"):
                 from ada.history import History
 
                 store = History()

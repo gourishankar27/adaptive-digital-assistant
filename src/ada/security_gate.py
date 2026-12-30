@@ -23,6 +23,7 @@ class SecurityGate:
         self.settings = settings
         self._lock = threading.Lock()
         self._active = collections.Counter()
+        self._exclusive = set()
         self._rates = collections.OrderedDict()
         self._owner_rejected = collections.Counter()
         self.rejected = 0
@@ -30,6 +31,12 @@ class SecurityGate:
     def active(self, owner):
         with self._lock:
             return self._active[owner]
+
+    def exclusive(self, owner):
+        with self._lock:
+            if self._active[owner] != 1 or owner in self._exclusive:
+                raise ServiceError(409, "owner_operation_in_progress")
+            self._exclusive.add(owner)
 
     def enter(self, owner, write):
         instant = time.monotonic()
@@ -41,6 +48,8 @@ class SecurityGate:
         )
         with self._lock:
             start, count = self._rates.get(key, (instant, 0))
+            if owner in self._exclusive:
+                raise ServiceError(409, "owner_operation_in_progress")
             if instant - start >= 60:
                 start, count = instant, 0
             if count >= limit:
@@ -63,6 +72,7 @@ class SecurityGate:
         with self._lock:
             self._active[owner] -= 1
             if self._active[owner] <= 0:
+                self._exclusive.discard(owner)
                 del self._active[owner]
 
     def reset_rates(self):
@@ -149,6 +159,14 @@ class SecurityMiddleware:
                 )
                 if pending_deletion and not metadata:
                     raise ServiceError(409, "private_deletion_pending")
+                conversation_path = re.match(r"/v1/conversations/([0-9a-fA-F-]{36})(?:/|$)", path)
+                if conversation_path:
+                    from ada.chat_library import available, removed_chat
+
+                    if available(
+                        db, self.gate.settings.conversation_controls_enabled
+                    ) and removed_chat(db, principal.owner, conversation_path.group(1).lower()):
+                        raise ServiceError(410, "private_content_deleted")
                 upload = re.fullmatch(r"/v1/scopes/([^/]+)/documents/uploads/[^/]+", path)
                 if upload:
                     try:
@@ -226,7 +244,13 @@ class SecurityMiddleware:
                     elif value in (93, 125):
                         depth -= 1
             if write and path.endswith(
-                ("/messages", "/stream-requests", "/voice-requests", "/long-voice-requests")
+                (
+                    "/messages",
+                    "/stream-requests",
+                    "/voice-requests",
+                    "/long-voice-requests",
+                    "/hands-free",
+                )
             ):
                 try:
                     rid = str(UUID(json.loads(body).get("request_id", "")))
@@ -310,7 +334,19 @@ class SecurityMiddleware:
                 if message["type"] == "http.response.start":
                     sent_started = True
 
-            if write and not metadata:
+            if (
+                write
+                and not metadata
+                and path
+                not in {
+                    "/v1/chat-library/incognito",
+                    "/v1/chat-library/search",
+                    "/v1/chat-library/open",
+                    "/v1/chat-library/preview",
+                    "/v1/chat-library/changes",
+                    "/v1/chat-library/status",
+                }
+            ):
                 # Reserve revision before dispatch, never after sending a committed result.
                 # Even a failed private write attempt conservatively invalidates old previews.
                 self.credentials.advance_revision(principal.owner)

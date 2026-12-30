@@ -31,6 +31,7 @@ def run(
     instrumentation_arguments=None,
     fixture_bearer=False,
     before_stage=None,
+    fixture_password=None,
     stage_timeout=120,
 ):
     if not os.environ.get("ADA_TEST_DATABASE_URL"):
@@ -72,7 +73,7 @@ def run(
     environment = os.environ.copy()
     environment.update(
         ADA_WEB_TEST_SCHEMA="ada_web_test_" + uuid4().hex,
-        ADA_WEB_TEST_PASSWORD="Public synthetic Android passphrase 123",
+        ADA_WEB_TEST_PASSWORD=fixture_password or "Public synthetic Android passphrase 123",
         ADA_WEB_TEST_TOKEN=secrets.token_urlsafe(32),
         ADA_WEB_TEST_SECOND_TOKEN=secrets.token_urlsafe(32),
         ADA_WEB_TEST_ORDINARY_TOKEN=secrets.token_urlsafe(32),
@@ -142,24 +143,28 @@ def run(
         command("reverse", "tcp:19822", "tcp:18423")
         if fixture_bearer:
             command("shell", "run-as", package, "mkdir", "-p", "files")
-            subprocess.run(
-                [
-                    str(adb),
-                    "-s",
-                    device,
-                    "shell",
-                    "run-as",
-                    package,
-                    "sh",
-                    "-c",
-                    '"cat > files/foundation-test-token"',
-                ],
-                input=environment["ADA_WEB_TEST_ORDINARY_TOKEN"],
-                text=True,
-                capture_output=True,
-                check=True,
-                timeout=20,
-            )
+            fixtures = {"foundation-test-token": environment["ADA_WEB_TEST_ORDINARY_TOKEN"]}
+            if fixture_password:
+                fixtures["fixture-password"] = fixture_password
+            for filename, value in fixtures.items():
+                subprocess.run(
+                    [
+                        str(adb),
+                        "-s",
+                        device,
+                        "shell",
+                        "run-as",
+                        package,
+                        "sh",
+                        "-c",
+                        f'"cat > files/{filename}"',
+                    ],
+                    input=value,
+                    text=True,
+                    capture_output=True,
+                    check=True,
+                    timeout=20,
+                )
         for stage in stages or (
             "passwordLoginAndRenewBeforeProcessStop",
             "passwordRestoreAfterActualProcessStopThenRevoke",
@@ -194,10 +199,10 @@ def run(
             ):
                 safe_output = safe_output.replace(environment[key], "[redacted test credential]")
             print(safe_output)
-            if after_stage is not None:
-                after_stage(command)
             if "OK (1 test)" not in result.stdout or "FAILURES" in result.stdout:
                 raise RuntimeError("Android password validation failed")
+            if after_stage is not None:
+                after_stage(command)
             command("shell", "am", "force-stop", package)
     finally:
         removals = (

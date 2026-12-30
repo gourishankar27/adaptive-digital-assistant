@@ -151,6 +151,7 @@ public sealed class AppModel : Observable
 
     public void Failed(AdaException error)
     {
+        if (error.Code == "private_content_deleted" && !Locked) _ = BeatAsync();
         if (error.Failure == Failure.Offline && Link == Link.Online) Link = Link.Offline;
         if (error.Failure == Failure.SignedOut && Api?.Session.State != SessionState.SignedIn) Leave();
     }
@@ -185,6 +186,7 @@ public sealed class AppModel : Observable
             arriving |= Link != Link.Online;
             Link = Link.Online;
             if (arriving) await ArriveAsync();
+            else await Chat.SyncRemovedAsync(api);
             await RemindersAsync(api);
         }
         catch (AdaException error) when (error.Failure == Failure.SignedOut) { Leave(); }
@@ -217,8 +219,13 @@ public sealed class AppModel : Observable
         if (Server == address && Api is not null) return;
         http?.Dispose();
         http = new AdaHttp(address);
+        Attach(address, new AdaApi(http, new Session(http, new CredentialVault(address, profile))));
+    }
+
+    internal void Attach(ServerAddress address, AdaApi client)
+    {
         Server = address;
-        Api = new AdaApi(http, new Session(http, new CredentialVault(address, profile)));
+        Api = client;
         Raise(nameof(Server));
     }
 
