@@ -27,8 +27,8 @@ fun AgentScreen(controller: AgentController, conversation: ConversationDto?, acc
             AdaField(s.task, controller::task, Modifier.fillMaxWidth().testTag("agent-task"), label = { Text("Task") }, enabled = s.enabled && !s.busy)
             AdaField(s.asOf, controller::asOf, Modifier.fillMaxWidth(), label = { Text("As of (optional ISO time)") }, enabled = s.enabled && !s.busy)
             selectedAgentTools.forEach { name -> AdaToggle(name in s.tools, toolLabel(name), { controller.toggleTool(name) }, enabled = s.enabled && !s.busy) }
-            AdaButton({ conversation?.let(controller::start) }, enabled = s.enabled && !s.busy && conversation?.prompt_version in setOf("ada-baseline-v3", "ada-baseline-v4"), modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).testTag("agent-start")) { Text("Request tool session") }
-            if (conversation != null && conversation.prompt_version !in setOf("ada-baseline-v3", "ada-baseline-v4")) AdaHint("Explicitly upgrade this conversation's prompt before using tools.")
+            AdaButton({ conversation?.let(controller::start) }, enabled = s.enabled && !s.busy && conversation?.prompt_version in toolChatPrompts, modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).testTag("agent-start")) { Text("Request tool session") }
+            if (conversation != null && conversation.prompt_version !in toolChatPrompts) AdaHint("Explicitly upgrade this conversation's prompt before using tools.")
         } else {
             AdaHint("Account: ${account?.name ?: "Verified account"}")
             AdaHint("Server: ${p.identity.server}")

@@ -24,6 +24,9 @@ class UserOutput(BaseModel):
 
 
 class CapabilitiesOutput(BaseModel):
+    space_management: bool = False
+    tool_history_removal: bool = False
+    adaptive_tone: bool = False
     conversation_library: str = "disabled"
     device_draft_sync: str = "disabled"
     pdf_ingestion: str = "disabled"

@@ -592,6 +592,9 @@ def create_app(settings=None, provider=None, sessions=None):
             "conversation_library": "ada-conversations-v1"
             if settings.conversation_controls_enabled
             else "disabled",
+            "space_management": settings.conversation_controls_enabled,
+            "tool_history_removal": settings.conversation_controls_enabled,
+            "adaptive_tone": settings.adaptive_tone,
             "answer_quality": "ada-quality-context-v1",
             "calendar_windows": "ada-time-window-v1",
             "quality_prompt_version": "ada-baseline-v5",

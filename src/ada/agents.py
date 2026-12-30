@@ -218,6 +218,7 @@ class AgentService:
         payload["as_of"] = time_ms(body.as_of) if body.as_of else None
         fingerprint = hashed("ada-agent-input-v1", {"conversation": conversation, "input": payload})
         with self.sessions() as db:
+            self._guard_removed_run(db, owner, key)
             old = db.get(AgentRun, (owner, key))
             if old:
                 if old.input_hash != fingerprint:
@@ -244,6 +245,7 @@ class AgentService:
                 if conv is None:
                     raise ServiceError(404, "conversation_not_found")
                 owned_scope(db, owner, conv.scope_id, lock=True)
+                self._guard_removed_run(db, owner, key)
                 old = db.get(AgentRun, (owner, key))
                 if old:
                     if old.input_hash != fingerprint:
@@ -477,6 +479,16 @@ class AgentService:
         )
         approval.result = snapshot
         return snapshot
+
+    @staticmethod
+    def _guard_removed_run(db, owner, key):
+        from ada.chat_library import available
+        from ada.chat_models import ChatRemoval
+
+        if available(db, False):
+            choices = db.scalars(select(ChatRemoval.decisions).filter_by(owner_id=owner))
+            if any(key in choice.get("tool_runs", ()) for choice in choices):
+                raise ServiceError(410, "private_content_deleted")
 
     def approve(self, owner, key, step_id, body, decision="approve"):
         approval_id = str(body.approval_id)

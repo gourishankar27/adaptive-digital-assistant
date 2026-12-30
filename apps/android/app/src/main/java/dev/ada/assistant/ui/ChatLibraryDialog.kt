@@ -40,7 +40,7 @@ private fun localTime(value:Long)=DateFormat.getDateTimeInstance(DateFormat.MEDI
                 verticalArrangement=Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     Text(when {lib.mode.isNotEmpty()->lib.mode+" · "+lib.page?.provider.orEmpty().uppercase()
-                        lib.review!=null->"Review deletion"
+                        lib.review!=null || lib.direct->"Review deletion"
                         else->"Chat library"},Modifier.weight(1f).semantics { heading() },style=MaterialTheme.typography.headlineSmall)
                     AdaTextButton(onClick={if(lib.mode.isNotEmpty())lib.end() else vm.closeLibrary()}) {
                         Text(if(lib.mode.isEmpty()) "Close" else "End chat")
@@ -51,6 +51,7 @@ private fun localTime(value:Long)=DateFormat.getDateTimeInstance(DateFormat.MEDI
                 when {
                     lib.mode.isNotEmpty()->ProtectedChat(lib)
                     lib.review!=null->ReviewChats(lib,lib.review!!)
+                    lib.direct->if(!lib.busy) AdaButton(lib::preview) {Text("Retry review")}
                     else->BrowseChats(lib)
                 }
             }
@@ -208,8 +209,23 @@ private fun localTime(value:Long)=DateFormat.getDateTimeInstance(DateFormat.MEDI
 }
 
 @Composable private fun ColumnScope.ReviewChats(lib:ConversationLibrary,plan:LibraryResult) {
+    val spaceOrFile = plan.space != null || plan.document_versions.isNotEmpty()
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        plan.space?.let {
+            Text("Delete space “"+it.name+"”",style=MaterialTheme.typography.titleLarge)
+            Text("This removes the entire space and the items listed below. Cancel to keep the space and remove individual items instead.")
+        }
+        if(plan.document_versions.isNotEmpty()) {
+            Text("Remove all listed document versions from ADA. Original files on your device stay untouched.")
+            plan.document_versions.forEach { Text(it.filename+" · version "+it.version) }
+        }
         Text("Delete ${plan.ids.size} conversations and ${plan.memories.count { !it.keep }} memories.",style=MaterialTheme.typography.titleMedium)
+        val sessions = plan.counts["agent_runs"] ?: 0
+        if (sessions > 0) {
+            Text("Delete tool history for these chats", style = MaterialTheme.typography.titleMedium)
+            Text("$sessions sessions · ${plan.counts["agent_steps"] ?: 0} steps · ${plan.counts["agent_approvals"] ?: 0} decisions · ${plan.counts["agent_receipts"] ?: 0} receipts")
+            Text("This removes saved tool inputs and results. Any pending approval requests close without running.")
+        }
         plan.conversations.forEach { Text(it.title+" · "+it.mode) }
         Text("Saved turns · "+((plan.counts["requests"] ?: 0)+plan.private_turns))
         Text("Independent goals, reminders, exports and provider copies remain. ${plan.renamed_spaces} generated space names will reset.")
@@ -217,9 +233,9 @@ private fun localTime(value:Long)=DateFormat.getDateTimeInstance(DateFormat.MEDI
         plan.memories.forEach { m ->
             Card(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment=Alignment.CenterVertically) {
-                    if(m.id!=lib.forget) Checkbox(m.id in lib.keep,{lib.keep=if(it) lib.keep+m.id else lib.keep-m.id;lib.dirty=true},
+                    if(!spaceOrFile && m.id!=lib.forget) Checkbox(m.id in lib.keep,{lib.keep=if(it) lib.keep+m.id else lib.keep-m.id;lib.dirty=true},
                         Modifier.semantics { contentDescription="Keep "+m.value })
-                    Text((if(m.id==lib.forget)"Remove " else "Keep ")+m.value)
+                    Text((if(m.id==lib.forget || spaceOrFile)"Remove " else "Keep ")+m.value)
                 }
                 m.quotes.forEach { q ->
                     Text(localTime(q.at)+" · "+q.speaker+(if(q.whole)" · whole message" else " · excerpt")+(if(q.overlap)" · overlaps" else ""),
@@ -233,12 +249,25 @@ private fun localTime(value:Long)=DateFormat.getDateTimeInstance(DateFormat.MEDI
                 Modifier.semantics { contentDescription="Make reply and retry unavailable for "+turn.title+" "+localTime(turn.at) })
             Text("Make this reply and retry unavailable · "+turn.title+" · "+localTime(turn.at))
         }}
-        if(plan.blockers.isNotEmpty())Text("Review required · "+plan.blockers.joinToString().replace('_',' '))
+        plan.blockers.forEach { blocker ->
+            Text(when(blocker) {
+                "active_tool" -> "A tool session is still running. Wait for it to finish before reviewing again."
+                "linked_agent_runs", "linked_agent_steps", "linked_agent_approvals", "linked_agent_receipts" ->
+                    "A saved tool session still depends on this content. Review its chat before deleting."
+                "active_request", "active_import", "active_extraction" -> "ADA is still processing this item. Wait for it to finish and open a new review."
+                "linked_chat_groups" -> "Remove the linked group in Chat library before deleting its space."
+                "linked_history_records" -> "This space still contains saved history. Review that history separately."
+                "linked_retrieval_traces", "linked_requests" -> "A saved reply cites this document. Review the conversation first."
+                "approve_affected_turns" -> "Select the affected replies above and update the preview."
+                "dependent_private_turn" -> "A Private conversation depends on this evidence. Review those chats together."
+                else -> "Deletion paused to protect linked data · "+blocker.removePrefix("linked_").replace('_',' ')
+            },color=MaterialTheme.colorScheme.error)
+        }
         if(lib.page?.capabilities?.confirm!=true)Text("Deletion is disabled on this server.")
         if(lib.dirty)AdaOutlinedButton(lib::preview,enabled=!lib.busy){Text("Update preview")}
     }
     AdaActions {
-        AdaTextButton(lib::reset,enabled=!lib.busy){Text("Cancel")}
+        AdaTextButton(lib::cancelReview,enabled=!lib.busy){Text("Cancel")}
         AdaButton(lib::confirm,enabled=!lib.dirty && !lib.busy && plan.blockers.isEmpty() && lib.page?.capabilities?.confirm==true) {Text("Delete permanently")}
     }
 }

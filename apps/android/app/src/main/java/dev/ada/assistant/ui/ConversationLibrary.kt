@@ -25,6 +25,10 @@ internal class ConversationLibrary(
     }
     var page by mutableStateOf<LibraryResult?>(null)
     var review by mutableStateOf<LibraryResult?>(null)
+    var direct by mutableStateOf(false)
+        private set
+    private var targetSpace:String? = null
+    private var targetDocument:String? = null
     var busy by mutableStateOf(false)
     var status by mutableStateOf("")
     var query by mutableStateOf("")
@@ -60,9 +64,15 @@ internal class ConversationLibrary(
     private var uncertain:Pair<String,String>?=null
     private fun operation()=UUID.randomUUID().toString()
     private fun JsonObjectBuilder.id()=put("operation_id",operation())
-    private fun failure(error: ApiResult.Failure):Nothing = throw IllegalStateException(when(error.code) {
+    private class VisibleFailure(val description:String):Exception()
+    private fun failure(error: ApiResult.Failure):Nothing = throw VisibleFailure(when(error.code) {
         "private_content_deleted" -> deleted
         "recovery_record_unavailable" -> recovery
+        "owner_operation_in_progress" -> "Another request is running. Wait for it to finish, then update the preview."
+        "linked_content_remains", "unresolved_dependencies" -> "Other saved items still depend on this selection. Review them first."
+        "deletion_disabled" -> "The server has disabled deletion."
+        "review_changed", "review_expired" -> "This review is out of date. Update the preview before deleting."
+        "select_1_to_500" -> "This space has too many items. Remove a smaller selection first."
         else -> when(error.reason) {
         ApiFailure.TooLarge -> "The conversation is full. Start another to continue."
         ApiFailure.Conflict -> "Something changed. Refresh and review the details again."
@@ -87,16 +97,13 @@ internal class ConversationLibrary(
         job=scope.launch {
             try { block() }
             catch(e:CancellationException){throw e}
-            catch(e:IllegalStateException){if(ticket==generation) status=e.message?.takeIf { it in safeMessages } ?: "Interrupted. Refresh before continuing."}
+            catch(e:VisibleFailure){if(ticket==generation) status=e.description}
             catch(_:Exception){ if(ticket==generation) status="Could not verify the result. Refresh before continuing." }
             finally { if(ticket==generation) busy=false }
         }
     }
     private val deleted="This conversation or reply was deleted. Refresh your library."
     private val recovery="The backup record needs verification. Reconnect to check the deletion before trying again."
-    private val safeMessages=setOf(deleted,recovery,"The conversation is full. Start another to continue.",
-        "Something changed. Refresh and review the details again.","Sign in again to continue.",
-        "No longer available. Refresh the chat library.","Request interrupted. Check the result before retrying.")
     fun clear() {
         generation++
         job?.cancel()
@@ -213,18 +220,34 @@ internal class ConversationLibrary(
         input="";partial="";uncertain=null
     }
     var dirty by mutableStateOf(false)
+    fun reviewOne(chat:UUID?,space:UUID?,document:UUID?) {
+        require(listOfNotNull(chat,space,document).size==1)
+        direct=true
+        targetSpace=space?.toString()
+        targetDocument=document?.toString()
+        if(chat!=null) chosen=setOf(chat.toString())
+        preview()
+    }
+    fun cancelReview() { if (direct) vm.closeLibrary() else reset() }
     fun preview()=run {
-        if(forget==null && count !in 1..500){status="Select 1 to 500 conversations.";return@run}
+        if(direct && page==null) load(0)
+        if(targetSpace==null && targetDocument==null && forget==null && count !in 1..500){status="Select 1 to 500 conversations.";return@run}
         val data=call(LibraryAction.preview,buildJsonObject {
             id()
+            if(vm.state.value.capabilities?.tool_history_removal==true) put("include_tool_history",true)
             val frozen=review
-            if(forget!=null)put("forget",adaJson.encodeToJsonElement(listOf(forget!!)))
+            if(targetSpace!=null)put("space_id",targetSpace)
+            else if(targetDocument!=null)put("document_id",targetDocument)
+            else if(forget!=null)put("forget",adaJson.encodeToJsonElement(listOf(forget!!)))
             else if(frozen!=null)put("ids",adaJson.encodeToJsonElement(frozen.ids))
             else if(all){put("filters",filter);put("exclude",adaJson.encodeToJsonElement(chosen))}
             else put("ids",adaJson.encodeToJsonElement(chosen))
             put("keep",adaJson.encodeToJsonElement(keep));put("affected",adaJson.encodeToJsonElement(affected))
         })
         check(data.token!=null && data.operation_id!=null)
+        if(targetSpace!=null) check(data.space?.id==targetSpace)
+        if(targetDocument!=null) check(data.document_versions.map { it.source_id }.toSet()==setOf(targetDocument))
+        if(direct && targetSpace==null && targetDocument==null) check(data.ids.toSet()==chosen)
         review=data
         dirty=false
     }
@@ -232,13 +255,25 @@ internal class ConversationLibrary(
         val info=review ?: return@run
         if(dirty || info.blockers.isNotEmpty() || page?.capabilities?.confirm!=true)return@run
         dirty=true
-        val data=try { call(LibraryAction.confirm,buildJsonObject {put("operation_id",info.operation_id);put("token",info.token)}) }
-        catch(_:IllegalStateException) { call(LibraryAction.status,buildJsonObject {put("operation_id",info.operation_id)}) }
+        val result=api.library(connection,LibraryAction.confirm,buildJsonObject {
+            put("operation_id",info.operation_id);put("token",info.token)
+        })
+        currentCoroutineContext().ensureActive()
+        val data=when(result) {
+            is ApiResult.Success -> result.value
+            is ApiResult.Failure -> {
+                if(result.reason !in setOf(ApiFailure.Timeout,ApiFailure.Unreachable)) failure(result)
+                call(LibraryAction.status,buildJsonObject {put("operation_id",info.operation_id)})
+            }
+        }
         check(data.operation_id==info.operation_id && data.ids==info.ids)
+        check(data.spaces.toSet()==setOfNotNull(info.space?.id))
+        check(data.documents.toSet()==info.document_versions.map { it.source_id }.toSet())
         confirming=true
         try { vm.syncChatRemovals(connection,owner) } finally { confirming=false }
         reset()
         vm.refreshConversations()
+        if(direct) {vm.closeLibrary();return@run}
         load(0)
         status="Removed on the server. Other devices must reconnect."
     }

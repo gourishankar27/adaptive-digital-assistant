@@ -113,6 +113,12 @@ class MemoryController(
             if (state.value.scopeId == null) rows?.firstOrNull()?.let { selectScope(it.id) }
         }
     }
+    fun useNewSpace(row: dev.ada.assistant.data.ScopeDto) {
+        if (!state.value.enabled || state.value.saving) return
+        update { it.copy(scopes=it.scopes.copy(items=listOf(row)+it.scopes.items.filterNot { old -> old.id==row.id })) }
+        selectScope(row.id)
+    }
+
     fun selectScope(id: UUID) {
         if (state.value.saving || state.value.scopes.items.none { it.id == id }) return
         query++; detailSelection++; windowQuery++

@@ -17,8 +17,13 @@ enum class LibraryAction { search, groups, new, move, open, privateTurn, preview
 @Serializable data class AffectedTurn(val id:String, val title:String, val at:Long)
 @Serializable data class SelectedChat(val id:String,val title:String,val mode:String)
 @Serializable data class DetachedWork(val id:String,val description:String,val reminder:Boolean)
-@Serializable data class Removal(val ids:List<String>, val requests:List<String>, val sequence:Long)
+@Serializable data class Removal(val ids:List<String>, val requests:List<String>, val sequence:Long,
+    val spaces:List<String> = emptyList(), val documents:List<String> = emptyList())
+@Serializable data class ReviewedSpace(val id:String, val name:String, val kind:String)
+@Serializable data class ReviewedFile(val source_id:String, val filename:String, val version:Int)
 @Serializable data class LibraryResult(
+    val space:ReviewedSpace? = null, val document_versions:List<ReviewedFile> = emptyList(),
+    val spaces:List<String> = emptyList(), val documents:List<String> = emptyList(),
     val protocol:Int?=null, val provider:String="", val groups:List<ChatFolder> = emptyList(), val items:List<FiledChat> = emptyList(),
     val cursor:Int?=null,val total:Int=0,val capabilities:ChatFeatures?=null,
     val id:String?=null,val revision:Int=0,val history:List<ChatPair> = emptyList(),

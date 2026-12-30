@@ -43,7 +43,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun DocumentScreens(controller: DocumentController) {
+fun DocumentScreens(controller: DocumentController, vm: ChatViewModel? = null) {
     val state by controller.state.collectAsStateWithLifecycle()
     val focus = LocalFocusManager.current
     val context = LocalContext.current
@@ -96,18 +96,33 @@ fun DocumentScreens(controller: DocumentController) {
             DocumentScreen.Browse -> {
                 adaItem {
                     Column(verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
+                    if (vm != null) {
+                        SpaceControls(vm, state.scopes, state.scopeId, controller::selectScope, controller::loadMoreScopes,
+                            !state.saving && state.pending == null)
+                    } else {
                     AdaSettingsHeading("Owned scope")
                     state.scopes.items.forEach { scope ->
                         AdaChoice(state.scopeId == scope.id, scope.name, { controller.selectScope(scope.id) }, Modifier.testTag("document-scope-${scope.id}"), enabled = !state.saving)
                     }
                     if (state.scopes.hasMore) AdaTextButton(onClick = controller::loadMoreScopes, enabled = !state.scopes.loading) { Text("More scopes") }
+                    }
                     AdaButton(onClick = { controller.beginUpload() }, enabled = state.enabled && state.scopeId != null && state.pending == null && !state.saving,
                         modifier = Modifier.fillMaxWidth().heightIn(min = AdaSpacing.touch).testTag("document-new")) { Text(if(state.pdfEnabled) "Import document" else "Import text / Markdown") }
                     AdaTextButton(onClick = controller::refreshUploads, enabled = !state.uploads.loading, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Refresh upload status") }
                     }
                 }
                 if (state.scopes.loading || state.uploads.loading) adaItem { AdaLoading("Checking document status") }
-                items(state.uploads.items, key = { it.id }) { receipt -> DocumentReceiptCard(receipt) { controller.openUpload(receipt) } }
+                items(state.uploads.items, key = { it.id }) { receipt ->
+                    Column {
+                        DocumentReceiptCard(receipt) { controller.openUpload(receipt) }
+                        if (vm != null) {
+                            AdaTextButton({ vm.reviewDeletion(document = receipt.source_id) },
+                                Modifier.testTag("delete-document-${receipt.id}"), !state.saving && state.pending == null) {
+                                Text("Delete document and all versions", color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
+                }
                 if (state.uploads.hasMore && !state.uploads.loading) adaItem { AdaTextButton(onClick = controller::loadMoreUploads) { Text("More uploads") } }
                 if (!state.uploads.loading && state.scopeId != null && state.uploads.items.isEmpty()) adaItem { AdaCard("No documents yet", "No uploads in this scope.", AdaIcon.Sources) }
             }

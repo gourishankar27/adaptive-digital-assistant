@@ -235,7 +235,7 @@ fun ChatApp(vm: ChatViewModel, openSettings: () -> Unit) {
                 ChatDestination.Memory -> {
                     if (state.capabilities?.let { it.memory_review && it.memory_proposals == "selected_sources_v1" } == true) AdaTextButton({ vm.navigate(ChatDestination.Proposals) }, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("open-proposals")) { Text("Review memory suggestions") }
                     if (state.capabilities?.let { it.scoped_entities && it.entity_writes && it.entity_resolution == "explicit_aliases_v1" } == true) AdaTextButton({ vm.navigate(ChatDestination.Entities) }, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("open-entities")) { Text("People, projects and aliases") }
-                    MemoryScreens(vm.memory)
+                    MemoryScreens(vm.memory, vm.takeIf { state.capabilities?.space_management == true })
                 }
                 ChatDestination.Entities -> EntityScreens(vm.entities) { vm.navigate(ChatDestination.Memory) }
                 ChatDestination.Proposals -> ProposalScreens(vm.proposals) { vm.navigate(ChatDestination.Memory) }
@@ -264,7 +264,7 @@ fun ChatApp(vm: ChatViewModel, openSettings: () -> Unit) {
                 ChatDestination.Schedules -> ScheduleScreen(vm.scheduling, state.scopes.items, state.profiles.items, vm::openConversation)
                 ChatDestination.Tools -> AgentScreen(vm.agents, state.conversation, state.account, state.scopes.items.firstOrNull { it.id == state.conversation?.scope_id }?.name)
                 ChatDestination.Episodes -> EpisodeScreen(vm.episodes, state.conversation, state.scopes.items.firstOrNull { it.id == state.conversation?.scope_id }?.name)
-                ChatDestination.Documents -> DocumentScreens(vm.documents)
+                ChatDestination.Documents -> DocumentScreens(vm.documents, vm.takeIf { state.capabilities?.space_management == true })
                 ChatDestination.Settings -> AccountSettingsScreen(state, vm, openSettings)
             }
             }
@@ -373,7 +373,10 @@ private fun ConversationsScreen(state: ChatState, vm: ChatViewModel, select: (Fe
         contentPadding = androidx.compose.foundation.layout.PaddingValues(AdaSpacing.medium),
         verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium),
     ) {
-        item { StudioHomeHeader(state,vm::beginCreate,select) }
+        item { StudioHomeHeader(state, { vm.quickChat() }, select) }
+        if (state.capabilities?.conversation_library == dev.ada.assistant.data.CHAT_LIBRARY) item {
+            AdaTextButton(vm::beginCreate, Modifier.testTag("chat-options")) { Text("Choose a space or customize chat") }
+        }
         item {
             AdaOutlinedButton(onClick=vm::openLibrary, modifier=Modifier.fillMaxWidth()) {
                 Text("Chat library  ·  Groups, Private & Incognito")
@@ -396,7 +399,7 @@ private fun ConversationsScreen(state: ChatState, vm: ChatViewModel, select: (Fe
             }
         }
         if (state.conversations.items.isEmpty() && !state.conversations.loading && state.fault == null) item {
-            StatusCard("A fresh start", "Your conversations will appear here. Choose a style and a private scope when you create one.")
+            StatusCard("A fresh start", "Start a chat whenever you’re ready. You can also reuse a space for related conversations.")
         }
         items(state.conversations.items, key = { it.id }) { conversation ->
             Card(
@@ -411,10 +414,16 @@ private fun ConversationsScreen(state: ChatState, vm: ChatViewModel, select: (Fe
                     Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
                         Text(conversation.title, style = MaterialTheme.typography.titleSmall,maxLines=2,overflow=TextOverflow.Ellipsis)
                         val scope = state.scopes.items.firstOrNull { it.id == conversation.scope_id }
-                        Text("${scope?.name ?: scopeLabel(conversation.scope_kind)}  ·  ${conversation.personality.name} · ${conversation.personality.style}",
+                        val tone = if (state.capabilities?.adaptive_tone == true) "Adaptive tone" else "${conversation.personality.name} · ${conversation.personality.style}"
+                        Text("${scope?.name?.takeUnless { it == conversation.title } ?: scopeLabel(conversation.scope_kind)}  ·  $tone",
                             style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Mark(Symbol.Chevron, Modifier.size(18.dp),MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (state.capabilities?.conversation_library == dev.ada.assistant.data.CHAT_LIBRARY) {
+                        AdaTextButton({ vm.reviewDeletion(chat = conversation.id) },
+                            Modifier.testTag("delete-chat-${conversation.id}").semantics { contentDescription = "Delete chat ${conversation.title}" }) {
+                            Text("Delete", color = MaterialTheme.colorScheme.error)
+                        }
+                    } else Mark(Symbol.Chevron, Modifier.size(18.dp), MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -435,8 +444,18 @@ private fun NewConversationScreen(state: ChatState, vm: ChatViewModel) {
         verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium),
     ) {
         BackButton(vm::back)
-        ScreenHeading("A fresh conversation", "Choose how ADA speaks and where this conversation belongs.")
+        ScreenHeading("A fresh conversation", "Reuse a space for related chats, or start in a separate space.")
         StateFeedback(state)
+        if (state.capabilities?.space_management == true) {
+            SpaceControls(vm, state.scopes, state.createScopeId, vm::selectScope, vm::loadMoreScopes, !state.creating)
+            if (state.createScopeId != null) AdaTextButton({ vm.selectScope(null) }) { Text("Use a fresh private space") }
+            AdaButton({ vm.quickChat(state.createScopeId) }, Modifier.fillMaxWidth().testTag("start-in-space"),
+                !state.creating && !state.creationUncertain) {
+                Text(if (state.capabilities?.adaptive_tone == true) "Start chat with automatic tone" else "Start chat")
+            }
+            HorizontalDivider()
+            Text("Optional custom setup", style = MaterialTheme.typography.titleLarge)
+        }
         OutlinedTextField(
             state.createTitle, vm::updateCreateTitle, label = { Text("Conversation title") },
             singleLine = true, enabled = !state.creating,
@@ -477,6 +496,7 @@ private fun NewConversationScreen(state: ChatState, vm: ChatViewModel) {
             ) { Text(if (state.creatingProfile) "Creating style…" else "Create chat style") }
         } else AdaTextButton(onClick = { addStyle = true }, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Add a chat style") }
         HorizontalDivider()
+        if (state.capabilities?.space_management != true) {
         Text("Knowledge scope", style = MaterialTheme.typography.titleMedium)
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
             ChoiceRow(
@@ -494,6 +514,7 @@ private fun NewConversationScreen(state: ChatState, vm: ChatViewModel) {
         }
         if (state.scopes.loading) BusyIndicator("Loading your scopes")
         if (state.scopes.hasMore && !state.scopes.loading) AdaTextButton(onClick = vm::loadMoreScopes, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Load more scopes") }
+        }
         if (state.creationUncertain) StatusCard("Creation outcome is uncertain", "The conversation may already exist. Refresh your list and inspect it before creating another.") {
             AdaTextButton(onClick = vm::refreshConversations, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Refresh conversation list") }
             AdaTextButton(onClick = { vm.navigate(ChatDestination.Conversations) }, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Review conversations") }
@@ -534,7 +555,8 @@ private fun ConversationScreen(state: ChatState, vm: ChatViewModel, typing: Bool
         ) {
             item(key = "conversation-feedback") { StateFeedback(state, suppressFailure = state.pending?.failure != null && state.pending.failure == state.fault) }
             if (state.events.items.isEmpty() && !state.events.loading) item {
-                AdaPresenceHeading("What’s on your mind?", "This conversation uses your saved style and chosen scope.", compact = true)
+                AdaPresenceHeading("What’s on your mind?", if (state.capabilities?.adaptive_tone == true)
+                    "ADA adjusts her tone as you talk. Tell her if you want it different." else "This conversation uses your saved style and space.", compact = true)
             }
             items(state.events.items, key = { it.id }) { event ->
                 EventCard(event, state, vm)
@@ -609,7 +631,8 @@ private fun ConversationToolbar(state: ChatState, vm: ChatViewModel) {
             Column(Modifier.weight(1f).padding(horizontal = AdaSpacing.small, vertical = AdaSpacing.small)) {
                 Text(conversation.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
                 val routing = if(state.capabilities?.provider=="asu") "ASU · " else ""
-                Text("$routing${conversation.personality.name} · ${conversation.personality.style}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val tone = if (state.capabilities?.adaptive_tone == true) "Adaptive tone" else "${conversation.personality.name} · ${conversation.personality.style}"
+                Text("$routing$tone", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             AdaTextButton({ vm.requestPanel(ChatPanel.Voice) }, Modifier.testTag("chat-voice")) {
                 Mark(Symbol.Wave, Modifier.size(18.dp))
@@ -622,6 +645,10 @@ private fun ConversationToolbar(state: ChatState, vm: ChatViewModel) {
                         onClick = { menu = false; details = true }, modifier = Modifier.testTag("conversation-details"))
                     DropdownMenuItem(text = { Text("Refresh history") }, leadingIcon = { AdaIconGlyph(AdaIcon.Refresh) },
                         enabled = !state.events.loading, onClick = { menu = false; vm.refreshEvents() })
+                    if (state.capabilities?.conversation_library == dev.ada.assistant.data.CHAT_LIBRARY) {
+                        DropdownMenuItem(text = { Text("Delete chat", color = MaterialTheme.colorScheme.error) },
+                            onClick = { menu = false; vm.reviewDeletion(chat = conversation.id) }, modifier = Modifier.testTag("delete-open-chat"))
+                    }
                     if (state.capabilities?.web_research == "ada-web-research-v1") DropdownMenuItem(text = { Text("Public research") }, onClick = { menu = false; vm.navigate(ChatDestination.Research) }, modifier = Modifier.testTag("open-research"))
                     if (state.capabilities?.curiosity_protocol == "ada-curiosity-v1") DropdownMenuItem(text = { Text("Questions & curiosity") }, onClick = { menu = false; vm.navigate(ChatDestination.Curiosity) }, modifier = Modifier.testTag("open-curiosity"))
                     if (state.capabilities?.journal_protocol == JOURNAL) DropdownMenuItem(text = { Text("Journal") }, onClick = { menu = false; vm.navigate(ChatDestination.Journal) })
@@ -1131,7 +1158,8 @@ private fun SettingsProfiles(state: ChatState, vm: ChatViewModel) {
     val focus = LocalFocusManager.current
     val selected = state.profiles.items.firstOrNull { it.id == state.createProfileId }
         ?: state.selectedProfile?.takeIf { it.id == state.createProfileId }
-    Text("Choose an expression style for a new conversation. Existing conversations keep their saved style, prompt and knowledge scope.", style = MaterialTheme.typography.bodyMedium)
+    Text(if (state.capabilities?.adaptive_tone == true) "ADA adjusts tone as you talk. Saved styles are optional starting points for custom chats."
+        else "Choose an expression style for a new conversation. Existing conversations keep their saved style, prompt and knowledge scope.", style = MaterialTheme.typography.bodyMedium)
     state.conversation?.let { conversation ->
         Text("Saved in ${conversation.title}: ${conversation.personality.name} · ${conversation.personality.style} · ${conversation.personality.warmth} · ${conversation.personality.detail}", style = MaterialTheme.typography.bodySmall)
     }

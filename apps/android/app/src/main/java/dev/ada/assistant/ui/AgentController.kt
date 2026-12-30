@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 
+internal val toolChatPrompts = setOf("ada-baseline-v3", "ada-baseline-v4", "ada-baseline-v5", "ada-baseline-v6")
+
 data class AgentState(val enabled: Boolean = false, val task: String = "", val asOf: String = "", val tools: Set<String> = setOf("calculator"), val journal: AgentJournal? = null, val run: AgentRunDto? = null, val receipt: ToolReceiptDto? = null, val busy: Boolean = false, val fault: ApiFailure? = null, val notice: String? = null) {
     override fun toString() = "AgentState(redacted)"
 }
@@ -49,7 +51,7 @@ class AgentController(private val api: AdaApi, private val store: SessionStore, 
     fun toggleTool(name: String) { if (name in selectedAgentTools && state.value.journal == null && !state.value.busy) update { it.copy(tools = if (name in it.tools) it.tools - name else it.tools + name) } }
     fun start(conversation: ConversationDto) {
         val owner = identity ?: return; val s = state.value
-        if (!s.enabled || s.busy || s.journal != null || now() < cooldown || conversation.prompt_version !in setOf("ada-baseline-v3", "ada-baseline-v4")) return
+        if (!s.enabled || s.busy || s.journal != null || now() < cooldown || conversation.prompt_version !in toolChatPrompts) return
         val key = UUID.randomUUID()
         val p = try { AgentJournal(owner, conversation.scope_id, conversation.id, key, adaJson.encodeToString(AgentInputDto(key, s.task, allowed_tools = s.tools.sorted(), as_of = normalizeUtcMillis(s.asOf)))).also(::validateAgentJournal) }
         catch (_: Exception) { update { it.copy(fault = ApiFailure.Validation, notice = "Enter a task, select tools and check the optional time.") }; return }

@@ -1,5 +1,31 @@
 # Phase status
 
+## 2026-12-30 UTC · Chat, spaces and automatic delivery
+
+The [conversation library guide](../docs/CONVERSATION-LIBRARY.md) covers
+one-tap Android chat creation, optional custom setup, named spaces, and
+reviewed removal of chats, tool history, imports and spaces. The API still
+uses revision `0025`. Confirmation requires the signed-in owner, the deletion
+switch and a current preview. Unsupported dependencies stop the removal.
+The client must explicitly request tool history review to remove those chats.
+
+`ADA_ADAPTIVE_TONE` enables provider instructions for individual replies,
+including Private and Incognito. A correction in the conversation overrides
+inferred delivery preferences. This feature does not add a mood classifier,
+write emotion records, enable new capture or modify historical snapshots.
+Shared memory and access checks remain separate from style.
+
+An installation-specific launcher outside the repository starts the host
+at Windows sign-in. On the checked system a host-only restart, a second
+launch with the host already running and private HTTPS readiness passed.
+Boot before sign-in, cold Docker startup and reboot were not exercised.
+
+The [work log](WORKLOG.md) records 221 focused backend passes, 9 skips,
+467 Android JVM passes, 11 connected emulator passes and the physical
+phone and Windows checks. A live
+preview of an older chat confirmed the tool history blocker was resolved.
+All destructive tests used synthetic records.
+
 ## 2026-12-30 UTC · Phase 59 follow-up · Cross-device acceptance
 
 The [conversation library](../docs/CONVERSATION-LIBRARY.md) passed the real

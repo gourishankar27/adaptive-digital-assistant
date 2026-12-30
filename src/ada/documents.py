@@ -358,6 +358,9 @@ class DocumentService:
             if db.scalar(select(User).where(User.id == owner).with_for_update()) is None:
                 raise ServiceError(404, "scope_not_found")
             owned_scope(db, owner, scope_id, lock=True)
+            from ada.space_controls import check_import
+
+            check_import(db, owner, source_id, upload_id)
             timestamp = now_ms()
             existing = db.get(DocumentUpload, (owner, upload_id))
             if existing is not None:

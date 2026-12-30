@@ -32,7 +32,14 @@ class ChatViewModel(
     private var removalRevision = 0L
     private var openingConversation: UUID? = null
 
-    fun openLibrary() {
+    fun openLibrary() = startLibrary(null,null,null)
+
+    fun reviewDeletion(chat:UUID?=null,space:UUID?=null,document:UUID?=null) {
+        if ((space!=null || document!=null) && state.value.capabilities?.space_management!=true) return
+        startLibrary(chat,space,document)
+    }
+
+    private fun startLibrary(chat:UUID?,space:UUID?,document:UUID?) {
         if(state.value.capabilities?.conversation_library!=CHAT_LIBRARY) {
             update { it.copy(notice="Chat library is unavailable on this server. No chat was started.") }
             return
@@ -42,7 +49,10 @@ class ChatViewModel(
         closeLibrary()
         readAloud.stop()
         dictation.clear()
-        library.value=ConversationLibrary(this,viewModelScope,api,connection,owner).also { it.search() }
+        library.value=ConversationLibrary(this,viewModelScope,api,connection,owner).also {
+            if (chat!=null || space!=null || document!=null) it.reviewOne(chat,space,document)
+            else it.search()
+        }
     }
 
     fun closeLibrary() {
@@ -64,14 +74,43 @@ class ChatViewModel(
                 if(change.sequence!=last+1) throw SessionStorageException()
                 val ids=change.ids.map(UUID::fromString).toSet()
                 val requests=change.requests.map(UUID::fromString).toSet()
+                val spaces=change.spaces.map(UUID::fromString).toSet()
+                val files=change.documents.map(UUID::fromString).toSet()
                 if(unsavedComposer?.conversation in ids) { composerSave?.cancel(); unsavedComposer=null }
                 storage.withLock {
                     if(!current(epoch)) return@withLock
                     store.forgetChats(owner,dataEpoch,ids,requests)
+                    if (spaces.isNotEmpty() || files.isNotEmpty()) {
+                        store.documentPending(owner)?.takeIf { it.scopeId in spaces || it.sourceId in files }
+                            ?.let { store.removeDocumentPending(owner,it.uploadId) }
+                        store.memoryPending(owner)?.reservation?.takeIf { it.scopeId in spaces }
+                            ?.let { store.removeMemoryPending(owner, it.claimId) }
+                    }
                 }
                 if(!current(epoch)) throw SessionStorageException()
                 drafts.keys.removeAll(ids)
+                if (agents.state.value.journal?.conversationId in ids && identity == owner) {
+                    state.value.capabilities?.let { agents.setVerifiedSession(connection, owner, it) }
+                }
                 removalRevision++
+                if ((spaces.isNotEmpty() || files.isNotEmpty()) && identity==owner) {
+                    state.value.capabilities?.let { features ->
+                        val doc = documents.state.value
+                        val selected = doc.scopes.items.firstOrNull { it.id == doc.scopeId && it.id !in spaces }
+                        if (doc.scopeId in spaces || doc.detail?.source_id in files || doc.draft.sourceId in files ||
+                            doc.pending?.sourceId in files || doc.screen == DocumentScreen.Browse && !doc.saving && doc.pending == null) {
+                            documents.setVerifiedSession(connection,owner,features)
+                            if (selected != null) documents.useNewSpace(selected)
+                            if (state.value.destination == ChatDestination.Documents) documents.refreshScopes()
+                        } else documents.refreshScopes()
+                        if (spaces.isNotEmpty()) {
+                            if (memory.state.value.scopeId in spaces) {
+                                memory.setVerifiedSession(connection,owner,features)
+                                if (state.value.destination == ChatDestination.Memory) memory.activate()
+                            } else memory.refreshScopes()
+                        }
+                    }
+                }
                 val currentChat=openingConversation in ids || state.value.conversation?.id in ids ||
                     state.value.events.items.any { it.request_id in requests }
                 val pending=state.value.pending?.message
@@ -93,14 +132,20 @@ class ChatViewModel(
                 library.value?.removed(change.ids)
                 update { prior ->
                     val next=prior.copy(conversations=prior.conversations.copy(loading=false,items=prior.conversations.items.filterNot { it.id in ids }),
+                        scopes=prior.scopes.copy(loading=false,items=prior.scopes.items.filterNot { it.id in spaces }),
+                        createScopeId=prior.createScopeId?.takeUnless { it in spaces },
+                        newSpace=prior.newSpace?.takeUnless { it in spaces },
                         submittedMessages=prior.submittedMessages.filterNot { it.key in requests || it.value.conversationId in ids },
                         pending=prior.pending.takeUnless { cleared }, sources=prior.sources.filterKeys { it !in requests },
                         stream=prior.stream.takeUnless { cleared }, streamConnected=prior.streamConnected && !cleared,
                         stopping=prior.stopping && !cleared,
                         offlineDraft=prior.offlineDraft?.takeUnless { it.target.conversation in ids })
-                    if(currentChat) next.copy(conversation=null,destination=ChatDestination.Conversations,draft="",events=ChatPage(),
+                    if(currentChat) next.copy(conversation=null,destination=when(prior.destination) {
+                        ChatDestination.Documents, ChatDestination.Memory, ChatDestination.NewConversation -> prior.destination
+                        else -> ChatDestination.Conversations
+                    },draft="",events=ChatPage(),
                         sources=emptyMap(),sourceRequestId=null,sourceLabel=null,trace=null,stream=null,companion=null,
-                        notice="This conversation changed on another device.") else next
+                        notice=if (library.value?.direct == true) "Conversation deleted." else "This conversation changed on another device.") else next
                 }
                 last=change.sequence
             }
@@ -950,13 +995,14 @@ class ChatViewModel(
     fun refreshScopes() = loadScopes(true)
     fun loadMoreScopes() = loadScopes(false)
     private fun loadScopes(refresh: Boolean) {
+        val revision = removalRevision
         val page = mutableState.value.scopes
         if (page.loading || (!refresh && !page.hasMore)) return
         val offset = if (refresh) 0 else page.nextOffset
         update { it.copy(scopes = page.copy(loading = true)) }
         sessionWork { connection, epoch ->
             val rows = value(api.scopes(connection, PAGE_SIZE, offset), epoch)
-            if (!current(epoch)) return@sessionWork
+            if (!current(epoch) || revision != removalRevision) return@sessionWork
             update { it.copy(scopes = if (rows == null) it.scopes.copy(loading = false) else ChatPage(
                 merge(if (refresh) emptyList() else it.scopes.items, rows) { row -> row.id }, false, rows.size == PAGE_SIZE, offset + rows.size)) }
         }
@@ -1017,6 +1063,78 @@ class ChatViewModel(
             }
             update { it.copy(events = if (events == null) it.events.copy(loading = false) else ChatPage(
                 merge(if (refresh) emptyList() else it.events.items, events) { event -> event.id }, false, events.size == PAGE_SIZE, offset + events.size)) }
+        }
+    }
+
+    fun quickChat(space: UUID? = null) {
+        val current = state.value
+        if (current.creationUncertain) {
+            update { it.copy(destination = ChatDestination.NewConversation) }
+            return
+        }
+        if (current.capabilities?.conversation_library != CHAT_LIBRARY) {
+            beginCreate()
+            return
+        }
+        if (current.account == null || current.creating || current.connecting) return
+        val time = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("MMM d · HH:mm:ss"))
+        val body = kotlinx.serialization.json.buildJsonObject {
+            put("operation_id", kotlinx.serialization.json.JsonPrimitive(UUID.randomUUID().toString()))
+            put("mode", kotlinx.serialization.json.JsonPrimitive("normal"))
+            put("title", kotlinx.serialization.json.JsonPrimitive("Chat · $time"))
+            if (space != null) put("scope_id", kotlinx.serialization.json.JsonPrimitive(space.toString()))
+        }
+        val revision = removalRevision
+        update { it.copy(creating = true, fault = null, notice = null) }
+        sessionWork { connection, epoch ->
+            val response = api.library(connection, LibraryAction.new, body)
+            if (!current(epoch)) return@sessionWork
+            update { it.copy(creating = false) }
+            if (revision != removalRevision) { refreshConversations(); return@sessionWork }
+            if (response is ApiResult.Failure) {
+                failure(response, epoch)
+                if (current(epoch) && ambiguous(response.reason)) {
+                    update { it.copy(creationUncertain = true, notice = "Check the conversation list before starting another chat.") }
+                    refreshConversations()
+                }
+                return@sessionWork
+            }
+            val id = runCatching { UUID.fromString((response as ApiResult.Success).value.id) }.getOrNull()
+            if (id == null) {
+                update { it.copy(creationUncertain = true, notice = "Check the conversation list before starting another chat.") }
+                refreshConversations()
+                return@sessionWork
+            }
+            refreshConversations()
+            refreshScopes()
+            if (state.value.destination == current.destination) openConversation(id)
+        }
+    }
+
+    fun createNamedSpace(name: String) {
+        val label = name.trim()
+        val s = state.value
+        if (label.isEmpty() || label.length > 120 || s.connecting || s.savingSpace || s.account == null) return
+        update { it.copy(savingSpace = true, spaceNotice = null) }
+        sessionWork { connection, epoch ->
+            try {
+                val response = api.createScope(connection, ScopeInputDto(label))
+                if (!current(epoch)) return@sessionWork
+                val row = value(response, epoch)
+                if (row == null) {
+                    if (current(epoch)) update { it.copy(spaceNotice = "Could not verify creation. Refresh the list before trying again.") }
+                    return@sessionWork
+                }
+                update { it.copy(scopes = it.scopes.copy(items = listOf(row) + it.scopes.items.filterNot { old -> old.id == row.id }),
+                    newSpace = row.id, createScopeId = if (it.destination==ChatDestination.NewConversation) row.id else it.createScopeId) }
+                when (state.value.destination) {
+                    ChatDestination.Documents -> documents.useNewSpace(row)
+                    ChatDestination.Memory -> memory.useNewSpace(row)
+                    else -> Unit
+                }
+            } finally {
+                if (current(epoch)) update { it.copy(savingSpace = false) }
+            }
         }
     }
 

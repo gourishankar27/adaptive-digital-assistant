@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.ada.assistant.ui.ChatViewModel
+import dev.ada.assistant.ui.ChatDestination
 import dev.ada.assistant.data.CHAT_LIBRARY
 import dev.ada.assistant.data.AndroidSessionStore
 import java.io.File
@@ -98,6 +99,61 @@ class ConversationLibraryHttpTest {
         }
         compose.waitUntil(20000){vm.library.value?.page?.items?.any {it.id==id}==true}
         compose.runOnIdle {vm.closeLibrary()}
+        manageSpacesAndChats(vm)
+    }
+
+    private fun manageSpacesAndChats(vm: ChatViewModel) {
+        assertEquals(true, vm.state.value.capabilities?.space_management)
+        compose.runOnIdle { vm.navigate(ChatDestination.Documents) }
+        compose.waitUntil(15000) { vm.documents.state.value.enabled && !vm.documents.state.value.scopes.loading }
+        compose.onNodeWithTag("space-new").performScrollTo().performClick()
+        compose.onNodeWithTag("space-name").performTextInput("Synthetic project")
+        compose.onNodeWithTag("space-create").performClick()
+        compose.waitUntil(15000) { vm.state.value.newSpace != null && vm.documents.state.value.scopeId == vm.state.value.newSpace }
+        val space = requireNotNull(vm.state.value.newSpace)
+        compose.onNodeWithTag("delete-selected-space").performScrollTo().performClick()
+        compose.waitUntil(15000) { vm.library.value?.review?.space?.id == space.toString() }
+        compose.onNodeWithText("Cancel").performClick()
+        compose.waitUntil(10000) { vm.library.value == null }
+        assertEquals(space, vm.documents.state.value.scopeId)
+        compose.runOnIdle {
+            val docs = vm.documents
+            docs.beginUpload()
+            docs.updateDraft(docs.state.value.draft.copy(text = "Only a synthetic test document."))
+            docs.preview()
+            docs.savePreview()
+        }
+        compose.waitUntil(20000) { vm.documents.state.value.detail != null && vm.documents.state.value.uploads.items.isNotEmpty() }
+        val upload = requireNotNull(vm.documents.state.value.detail)
+        compose.runOnIdle { vm.documents.back() }
+        compose.onNodeWithTag("documents-list").performScrollToNode(hasTestTag("delete-document-${upload.id}"))
+        compose.onNodeWithTag("delete-document-${upload.id}").performScrollTo().performClick()
+        compose.waitUntil(15000) { vm.library.value?.review?.document_versions?.singleOrNull()?.source_id == upload.source_id.toString() }
+        compose.onNodeWithText("Delete permanently").assertIsEnabled().performClick()
+        compose.waitUntil(15000) { vm.library.value == null && vm.documents.state.value.uploads.items.isEmpty() && !vm.documents.state.value.uploads.loading }
+        assertEquals(space, vm.documents.state.value.scopeId)
+        compose.onNodeWithTag("documents-list").performScrollToNode(hasTestTag("delete-selected-space"))
+        compose.onNodeWithTag("delete-selected-space").performScrollTo().performClick()
+        compose.waitUntil(15000) { vm.library.value?.review?.space?.id == space.toString() }
+        compose.onNodeWithText("Delete permanently").assertIsEnabled().performClick()
+        compose.waitUntil(15000) { vm.library.value == null && vm.documents.state.value.scopeId != space }
+        assertFalse(vm.state.value.scopes.items.any { it.id == space })
+        compose.runOnIdle { vm.navigate(ChatDestination.Memory) }
+        compose.waitUntil(15000) { vm.memory.state.value.enabled && !vm.memory.state.value.scopes.loading }
+        compose.onNodeWithTag("space-new").performScrollTo().assertIsEnabled()
+        assertFalse(vm.memory.state.value.scopes.items.any { it.id == space })
+        compose.runOnIdle { vm.navigate(ChatDestination.Conversations) }
+        val existing = vm.state.value.conversations.items.map { it.id }
+        compose.onNodeWithTag("new-conversation").performScrollTo().performClick()
+        compose.waitUntil(15000) { vm.state.value.conversation?.id?.let { it !in existing } == true }
+        val chat = requireNotNull(vm.state.value.conversation).id
+        compose.runOnIdle { vm.navigate(ChatDestination.Conversations) }
+        compose.waitUntil(15000) { vm.state.value.conversations.items.any { it.id == chat } }
+        compose.onNodeWithTag("conversation-list").performScrollToNode(hasTestTag("delete-chat-$chat"))
+        compose.onNodeWithTag("delete-chat-$chat").performClick()
+        compose.waitUntil(15000) { vm.library.value?.review?.ids == listOf(chat.toString()) }
+        compose.onNodeWithText("Delete permanently").assertIsEnabled().performClick()
+        compose.waitUntil(15000) { vm.library.value == null && vm.state.value.conversations.items.none { it.id == chat } }
     }
 
     @Test fun readBackWindowsChanges() {

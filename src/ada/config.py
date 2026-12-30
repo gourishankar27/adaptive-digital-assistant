@@ -66,6 +66,7 @@ class Settings(BaseSettings):
     speech_models: str | None = Field(default=None, repr=False)
     private_history_enabled: bool = False
     conversation_controls_enabled: bool = False
+    adaptive_tone: bool = False
     conversation_deletion_enabled: bool = False
     conversation_ledger_directory: str | None = Field(default=None, repr=False)
     coaching_enabled: bool = False

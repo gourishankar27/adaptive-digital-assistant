@@ -11,6 +11,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 
 from ada import chat_contracts as wire
+from ada.agent_models import AgentRun
 from ada.chat_library import Action, Filter, Strict, digest, found, require, search
 from ada.chat_models import ChatOperation, ChatRemoval
 from ada.errors import ServiceError
@@ -26,6 +27,9 @@ BATCH = 500
 
 
 class Selection(Action):
+    include_tool_history: bool = False
+    space_id: UUID | None = None
+    document_id: UUID | None = None
     forget: list[UUID] = Field(default_factory=list, max_length=BATCH)
     ids: list[UUID] = Field(default_factory=list, max_length=BATCH)
     filters: Filter | None = None
@@ -58,6 +62,33 @@ def refs(value):
 
 
 def selection(db, owner, body):
+    if body.space_id or body.document_id:
+        from ada.space_controls import targets
+
+        require(
+            not (body.space_id and body.document_id)
+            and not (
+                body.ids
+                or body.filters
+                or body.exclude
+                or body.forget
+                or body.keep
+                or body.affected
+            ),
+            422,
+            "single_removal_target",
+        )
+        return dict(
+            **targets(
+                db,
+                owner,
+                str(body.space_id) if body.space_id else None,
+                str(body.document_id) if body.document_id else None,
+            ),
+            forget=[],
+            keep=[],
+            affected=[],
+        )
     if body.filters:
         require(
             not body.ids
@@ -244,6 +275,24 @@ def inspect_selection(db, user, choice, store):
             versions[r["id"]] = r
     source_ids = {v["source_id"] for v in versions.values()}
     impacted = linked | requests | selected | source_ids
+    tool_rows = {}
+    if "tool_runs" in choice:
+        runs = [r for r in rows["agent_runs"] if r["conversation_id"] in selected]
+        run_ids = {r["id"] for r in runs}
+        require(sorted(run_ids) == choice["tool_runs"], 409, "review_changed")
+        tool_rows["agent_runs"] = runs
+        for name in ("agent_steps", "agent_approvals", "agent_receipts"):
+            tool_rows[name] = [r for r in rows[name] if r["run_id"] in run_ids]
+        if any(r["status"] == "running" for r in runs) or any(
+            step["status"] in ("model", "executing") for step in tool_rows["agent_steps"]
+        ):
+            blockers.add("active_tool")
+        # A pending proposal can be discarded. Never approve or execute it on cleanup.
+        impacted = impacted | {r["id"] for records in tool_rows.values() for r in records}
+        for name, records in tool_rows.items():
+            removing = {r["id"] for r in records}
+            if any(r["id"] not in removing and impacted.intersection(refs(r)) for r in rows[name]):
+                blockers.add("linked_" + name)
     extractions = {r["id"] for r in rows["memory_extractions"] if impacted.intersection(refs(r))}
     forgotten_proposals = {
         r["proposal_id"] for r in rows["memory_reviews"] if r["claim_id"] in forget
@@ -303,7 +352,7 @@ def inspect_selection(db, user, choice, store):
             )
         },
     }
-    picked = {}
+    picked = dict(tool_rows)
     # Work fields hold source pins, never cached source text. The owner's saved
     # wording, revision and schedule stay intact when an evidence link disappears.
     linked_work = [r for r in rows["work_items"] if impacted.intersection(refs(r["fields"]))]
@@ -343,6 +392,12 @@ def inspect_selection(db, user, choice, store):
     }
     shared = {r["scope_id"] for k, r in (chat | private).items() if k not in selected}
     renames -= shared
+    assets = {}
+    if "space_id" in choice:
+        from ada.space_controls import review_assets
+
+        assets = review_assets(db, owner, choice, rows, tables, picked, protected, blockers, refs)
+        renames.discard(choice["space_id"])
     ident = {n: stamp(v) for n, v in picked.items() if v}
     ident.update(
         work=[stamp(v) for v in detached.values()],
@@ -354,6 +409,7 @@ def inspect_selection(db, user, choice, store):
         epoch=user.data_epoch,
     )
     result = dict(
+        **assets,
         ids=choice["ids"],
         conversations=[
             dict(
@@ -549,6 +605,8 @@ def apply(db, user, plan, operation, store, at, restoring=False):
 
 def receipt(row):
     return dict(
+        spaces=[row.decisions["space_id"]] if row.decisions.get("space_id") else [],
+        documents=row.decisions.get("document_ids", []),
         operation_id=row.id,
         sequence=row.sequence,
         ids=row.decisions["ids"],
@@ -575,6 +633,15 @@ def recover_conversations(conn, store, ledger):
                 data = record["decisions"]
                 if data["epoch"] >= user.data_epoch:
                     choices = {k: data[k] for k in ("ids", "keep", "affected", "forget")}
+                    if "tool_runs" in data:
+                        choices["tool_runs"] = data["tool_runs"]
+                    if "space_id" in data:
+                        choices.update(
+                            {
+                                k: data[k]
+                                for k in ("space_id", "document_id", "document_ids", "upload_ids")
+                            }
+                        )
                     plan = inspect_selection(db, user, choices, store)
                     if (
                         plan["signature"] != data["version"]
@@ -640,6 +707,15 @@ def install(api, access, locked, settings, app):
     def preview(body: Selection, p=Depends(access)):
         with locked(p) as (db, user):
             choice = selection(db, p.owner, body)
+            if body.include_tool_history and choice["ids"]:
+                choice["tool_runs"] = sorted(
+                    db.scalars(
+                        select(AgentRun.id).where(
+                            AgentRun.owner_id == p.owner,
+                            AgentRun.conversation_id.in_(choice["ids"]),
+                        )
+                    )
+                )
             plan = inspect_selection(db, user, choice, store)
             token = new_id()
             expires = now_ms() + 300000

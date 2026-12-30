@@ -297,6 +297,7 @@ internal class EncryptedSessionStore(
             offline=saved.offline?.takeUnless { it.target.conversation in chats },
             composerDraft=saved.composerDraft?.takeUnless { it.conversation in chats },
             voiceDraft=saved.voiceDraft?.takeUnless { it.conversationId in chats },
+            agentJournal=saved.agentJournal?.takeUnless { it.conversationId in chats },
             pending=saved.pending?.takeUnless { it.conversationId in chats || it.body.request_id in requests })
         if(next!=saved) write(next)
     }

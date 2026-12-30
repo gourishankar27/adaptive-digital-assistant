@@ -5805,3 +5805,60 @@ were exercised through their handlers. Physical tray clicks and system-wide
 network failures were outside this test. An offline device still needs to
 reconnect to acknowledge a removal. The distribution and backup limitations
 recorded in the preceding entry remain.
+
+## 2026-12-30 UTC · Android controls and automatic tone
+
+- Added a direct review from a chat row or the chat menu. Docs and Memory
+  have a shared space picker, named space creation and removal. A document
+  review identifies all its versions. Scope membership, content hashes,
+  owner checks and active work are rechecked under the removal transaction.
+  Removed upload and run IDs are fenced against replay. Recovery uses the
+  existing independent removal ledger and rejects a mismatched snapshot.
+- A read-only preview on an older chat revealed a dependency on tool history.
+  The new review accounts for saved sessions, steps, decisions and receipts.
+  Outstanding proposals can be dropped without execution. Running steps
+  still block confirmation. Older clients without this review stay blocked.
+  Android tool availability also recognizes the current chat prompt versions.
+- Sampled the configured ASU chat provider with synthetic situations. The
+  first overloaded example produced an unsolicited plan. After tightening
+  the delivery instruction, the response was brief. A listening request and
+  a one-line technical request also produced short replies. These qualitative
+  examples do not establish mood recognition accuracy.
+- Verified the existing independent deletion record against the isolated
+  installation. The host profile and application binaries were backed up
+  before switching. Kept the same database revision and private route.
+  The first launcher waited on inherited process handles. After correcting
+  the wait, the host started and the launcher reported ready. A repeat
+  launch kept the same single API process. Anonymous library access returned
+  401. No reboot, database migration or real conversation removal was run.
+
+Checks on the final feature changes
+
+- The focused pytest run passed 221 tests with nine skips and one warning
+  on SQLite and disposable PostgreSQL 18. Six optional ASU matrix cases were
+  off. Three row-lock cases skipped SQLite and passed on PostgreSQL. The
+  run included space, tool, chat, version, contract and document tests.
+  An earlier run failed two new assertions on both backends. The corrected
+  assertions read the space label from search and compare the entire user
+  sentence against the system prompt. The tool-specific regression also
+  passed separately on both databases. Ruff check and format checks passed.
+- Both the isolated and speech-enabled Android builds passed JVM tests,
+  lint and assembly. The regular build reported 467 passing tests and zero
+  skips, with 48 lint warnings and no lint errors. The saved tool journal
+  test checks preservation for another chat and cleanup after restart.
+- The four-stage Android and Windows rehearsal passed on an emulator during
+  development and on an authorized USB phone with the final changes. Two
+  early phone attempts lost the foreground. The reruns passed all four
+  phone stages and both Windows exchanges. Space creation, cancellation,
+  import removal, empty chat deletion and navigation used synthetic data.
+- The signed speech build was installed over the regular app. Its digest
+  matched the device package and the existing login and speech assets
+  remained. Checked Chat, Docs and Memory controls. On the older chat
+  mentioned by the owner, the original review blocked on tool history.
+  The final preview displayed the tool warning and enabled confirmation.
+  Canceled the review and checked the chat was still present.
+- The focused `connectedDebugAndroidTest` run passed all 11 tests with
+  zero skips on a disposable API 37 emulator. It covered memory screens,
+  literal rendering of untrusted text and Android Keystore recovery.
+  The entire instrumentation suite, spoken accessibility, alternate font
+  sizes and voice accuracy were outside this run.

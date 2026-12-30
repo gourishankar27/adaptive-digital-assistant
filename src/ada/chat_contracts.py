@@ -120,7 +120,21 @@ class DetachedWork(LibraryOutput):
     reminder: bool
 
 
+class ReviewedSpace(LibraryOutput):
+    id: UUID
+    name: str
+    kind: str
+
+
+class ReviewedDocument(LibraryOutput):
+    source_id: UUID
+    filename: str
+    version: int
+
+
 class ChatReview(LibraryOutput):
+    space: ReviewedSpace | None = None
+    document_versions: list[ReviewedDocument] = []
     operation_id: UUID
     token: UUID
     expires: int
@@ -141,6 +155,8 @@ class SyncAck(LibraryOutput):
 
 
 class ChatReceipt(SyncAck):
+    spaces: list[UUID] = []
+    documents: list[UUID] = []
     operation_id: UUID
     ids: list[UUID]
     requests: list[UUID]

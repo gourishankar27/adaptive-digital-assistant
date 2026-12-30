@@ -44,9 +44,15 @@ class SecureSessionStoreTest {
         s.saveCredential(StoredCredential(identity,"synthetic",3,true,false,UUID.randomUUID()))
         val draft = ComposerDraft(identity,3,UUID.randomUUID(),UUID.randomUUID(),"offline synthetic")
         s.saveComposerDraft(draft)
+        val run = UUID.randomUUID()
+        val body = adaJson.encodeToString(AgentInputDto.serializer(), AgentInputDto(run, "Synthetic task", allowed_tools = listOf("calculator")))
+        val journal = AgentJournal(identity, UUID.randomUUID(), draft.conversation, run, body)
+        s.saveAgentJournal(journal)
         s.forgetChats(identity,3,setOf(UUID.randomUUID()),emptySet())
+        assertEquals(journal,store(disk,keys).agentJournal(identity))
         assertEquals(draft,store(disk,keys).composerDraft(identity,3))
         s.forgetChats(identity,3,setOf(draft.conversation),emptySet())
+        assertNull(store(disk,keys).agentJournal(identity))
         assertNull(store(disk,keys).composerDraft(identity,3))
     }
     @Test fun unsentDraftIsEncryptedAndBoundAcrossRotationAndRestart() = runTest {

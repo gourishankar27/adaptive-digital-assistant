@@ -40,6 +40,7 @@ data class ChatState(
     val createTitle: String = "", val createProfileId: UUID? = null, val createScopeId: UUID? = null,
     val selectedProfile: PersonalityDto? = null,
     val creating: Boolean = false, val creationUncertain: Boolean = false,
+    val savingSpace: Boolean = false, val spaceNotice: String? = null, val newSpace: UUID? = null,
     val creatingProfile: Boolean = false, val profileUncertain: Boolean = false,
     val profileDraft: PersonalityInputDto = PersonalityInputDto(),
     val upgrading: Boolean = false,

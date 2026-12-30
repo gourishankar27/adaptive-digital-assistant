@@ -893,6 +893,8 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
     }
     private val safeErrorCodes = setOf(
         "private_content_deleted", "recovery_record_unavailable",
+        "owner_operation_in_progress", "linked_content_remains", "review_changed", "review_expired",
+        "unresolved_dependencies", "deletion_disabled", "select_1_to_500",
         "speech_wait", "speech_changed",
         "attempt_superseded", "stream_cursor_expired", "invalid_stream_cursor", "streaming_unavailable", "stream_history_limit", "stream_observer_capacity_busy", "request_cancelled", "response_too_large",
         "preference_revision_changed", "expression_session_changed", "expression_signal_stale", "expression_requires_prompt_upgrade", "expression_receipt_limit",

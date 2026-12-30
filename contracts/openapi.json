@@ -48647,6 +48647,21 @@
       },
       "CapabilitiesOutput": {
         "properties": {
+          "space_management": {
+            "type": "boolean",
+            "title": "Space Management",
+            "default": false
+          },
+          "tool_history_removal": {
+            "type": "boolean",
+            "title": "Tool History Removal",
+            "default": false
+          },
+          "adaptive_tone": {
+            "type": "boolean",
+            "title": "Adaptive Tone",
+            "default": false
+          },
           "conversation_library": {
             "type": "string",
             "title": "Conversation Library",
@@ -49580,6 +49595,24 @@
             "type": "integer",
             "title": "Sequence"
           },
+          "spaces": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Spaces",
+            "default": []
+          },
+          "documents": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Documents",
+            "default": []
+          },
           "operation_id": {
             "type": "string",
             "format": "uuid",
@@ -49626,6 +49659,24 @@
       },
       "ChatReview": {
         "properties": {
+          "space": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewedSpace"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "document_versions": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewedDocument"
+            },
+            "type": "array",
+            "title": "Document Versions",
+            "default": []
+          },
           "operation_id": {
             "type": "string",
             "format": "uuid",
@@ -62699,6 +62750,31 @@
         ],
         "title": "ReviewProvenance"
       },
+      "ReviewedDocument": {
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Source Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source_id",
+          "filename",
+          "version"
+        ],
+        "title": "ReviewedDocument"
+      },
       "ReviewedNote": {
         "properties": {
           "operation_id": {
@@ -62889,6 +62965,31 @@
           "review"
         ],
         "title": "ReviewedNote"
+      },
+      "ReviewedSpace": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind"
+        ],
+        "title": "ReviewedSpace"
       },
       "ReviewedVoiceInput": {
         "properties": {
@@ -68031,6 +68132,35 @@
             "type": "string",
             "format": "uuid",
             "title": "Operation Id"
+          },
+          "include_tool_history": {
+            "type": "boolean",
+            "title": "Include Tool History",
+            "default": false
+          },
+          "space_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Space Id"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
           },
           "forget": {
             "items": {

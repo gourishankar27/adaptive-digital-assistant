@@ -56,7 +56,7 @@ import dev.ada.assistant.data.SourceVersionDto
 
 /** Explicit owner-scoped annotations; nothing here infers or promotes model output. */
 @Composable
-fun MemoryScreens(controller: MemoryController) {
+fun MemoryScreens(controller: MemoryController, vm: ChatViewModel? = null) {
     val state by controller.state.collectAsStateWithLifecycle()
     if (!state.enabled) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AdaSpacing.large)) {
@@ -65,7 +65,7 @@ fun MemoryScreens(controller: MemoryController) {
         return
     }
     when (state.screen) {
-        MemoryScreen.Browse -> MemoryBrowse(state, controller)
+        MemoryScreen.Browse -> MemoryBrowse(state, controller, vm)
         MemoryScreen.Detail -> MemoryDetail(state, controller)
         MemoryScreen.Edit -> MemoryEdit(state, controller)
         MemoryScreen.Preview -> MemoryPreview(state, controller)
@@ -73,7 +73,7 @@ fun MemoryScreens(controller: MemoryController) {
 }
 
 @Composable
-private fun MemoryBrowse(state: MemoryState, controller: MemoryController) {
+private fun MemoryBrowse(state: MemoryState, controller: MemoryController, vm: ChatViewModel?) {
     var chooseScope by remember { mutableStateOf(false) }
     val scope = state.scopes.items.firstOrNull { it.id == state.scopeId }
     val competing = remember(state.claims.items) { competingAssertions(state.claims.items) }
@@ -88,6 +88,15 @@ private fun MemoryBrowse(state: MemoryState, controller: MemoryController) {
             MemoryFeedback(state)
             MemoryPending(state, controller)
         }
+        if (vm != null) {
+            adaItem {
+                AdaCard("Memory space", "Only memories from the selected space are shown.", AdaIcon.Layers, highlighted = scope == null) {
+                    SpaceControls(vm, state.scopes, state.scopeId, controller::selectScope, controller::loadMoreScopes,
+                        !state.saving && state.pending == null)
+                    AdaTextButton(controller::refreshScopes, enabled = !state.scopes.loading) { Text("Refresh spaces") }
+                }
+            }
+        } else {
         adaItem {
             AdaCard("Knowledge scope", "A scope controls which knowledge belongs together. Chat style does not change access.", AdaIcon.Layers, highlighted = scope == null) {
             Text(scope?.name ?: "Choose a private scope", style = MaterialTheme.typography.titleLarge)
@@ -107,6 +116,7 @@ private fun MemoryBrowse(state: MemoryState, controller: MemoryController) {
             if (state.scopes.hasMore && !state.scopes.loading) adaItem {
                 AdaOutlinedButton(onClick = controller::loadMoreScopes, modifier = Modifier.heightIn(min = AdaSpacing.touch)) { Text("Load more scopes") }
             }
+        }
         }
         if (state.scopes.loading) adaItem { MemoryProgress("Loading owned scopes") }
         if (state.scopeId != null) {
