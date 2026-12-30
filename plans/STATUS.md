@@ -1,5 +1,20 @@
 # Phase status
 
+## 2026-12-30 UTC · Natural pronunciation for Hello Ada
+
+The regular Android speech build offers [Joined pronunciation](../docs/PRIVATE-VOICE-CONVERSATIONS.md#choosing-a-pronunciation).
+Everyday stays the default. The optional detector checks blended pronunciations at
+two timings. The phone remembers one preference. Wake authorization, the alert
+interval, draft review and the server schema are unchanged.
+
+The final Samsung trial detected all five normal-speed calls from Home. Android
+recorded five app-initiated launches. This small check does not establish an
+all-day success rate. All 475 Android unit tests and 30 focused Python tests
+passed. Android lint had 48 warnings and zero errors. Similar names can still
+trigger a wake. Continuous recording survived long pauses but the on-device
+recognizer still dropped opening words. This change only affects the wake phrase.
+See the [validation record](WORKLOG.md#2026-12-30-utc--natural-pronunciation-for-hello-ada).
+
 ## 2026-12-30 UTC · Chat, spaces and automatic delivery
 
 The [conversation library guide](../docs/CONVERSATION-LIBRARY.md) covers

@@ -59,16 +59,34 @@ private class SherpaLocalSpeech(private val context: Context) : LocalSpeechRunti
                     keywordsThreshold=profile.threshold,numTrailingBlanks=profile.blanks))
             }
         } catch(t:Throwable) { files.endUse(); throw t }
-        val stream=try {engine.createStream()} catch(t:Throwable) {try {engine.release()} finally {files.endUse()}; throw t}
+        fun releaseEngine() {
+            try { engine.release() } finally { files.endUse() }
+        }
+        val streams = try {
+            WakeStreams(
+                staggered = profile.staggered,
+                open = { engine.createStream() },
+                feed = { stream, samples ->
+                    stream.acceptWaveform(samples,16000)
+                    var label = ""
+                    drainKeywords(
+                        { engine.isReady(stream) }, { engine.decode(stream) },
+                        { label = engine.getResult(stream).keyword; label.isNotEmpty() },
+                        { engine.reset(stream) }
+                    )
+                    label
+                },
+                release = { it.release() },
+            )
+        } catch (failure: Throwable) {
+            releaseEngine()
+            throw failure
+        }
         return object : WakeWordDecoder {
-            override fun accept(samples: FloatArray): Boolean {
-                stream.acceptWaveform(samples,16000)
-                return drainKeywords(
-                    { engine.isReady(stream) }, { engine.decode(stream) },
-                    { engine.getResult(stream).keyword.isNotEmpty() }, { engine.reset(stream) }
-                )
+            override fun accept(samples: FloatArray) = streams.accept(samples)
+            override fun close() {
+                try { streams.close() } finally { releaseEngine() }
             }
-            override fun close() { try {try {stream.release()} finally {engine.release()}} finally {files.endUse()} }
         }
     }
     override fun synthesizer(): LocalVoiceSynthesizer {

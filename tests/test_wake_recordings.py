@@ -64,7 +64,13 @@ def test_match_is_not_lost_to_the_next_frame():
 
 @pytest.mark.parametrize(
     "setting,profile",
-    [("everyday", "Tuned"), ("short", "Short"), ("old", "Baseline"), ("joined", "Joined")],
+    [
+        ("everyday", "Tuned"),
+        ("short", "Short"),
+        ("old", "Baseline"),
+        ("joined", "Joined"),
+        ("natural", "Natural"),
+    ],
 )
 def test_settings_match_the_phone(setting, profile):
     from pathlib import Path
@@ -92,3 +98,32 @@ def test_joined_keeps_the_everyday_path_and_adds_only_two_alternatives():
     ]
     with pytest.raises(KeyError):
         keyword_lines("unknown")
+
+
+def test_offset_accepts_only_the_two_blended_pronunciations():
+    from ada.wake_recordings import keyword_lines
+
+    first, *extra = keyword_lines("natural")
+    assert first == keyword_lines("everyday")[0]
+    assert len(extra) == 2 and all(line.endswith("@HELLO_ADA_JOINED") for line in extra)
+
+    class Detector:
+        def is_ready(self, frame):
+            return True
+
+        def decode_stream(self, frame):
+            pass
+
+        def get_result(self, frame):
+            return frame[0]
+
+        def reset_stream(self, frame):
+            frame.clear()
+
+    for label in ("HELLO_ADA", "HELLO_ADA_JOINED"):
+        stream = [label]
+        assert drain_keywords(Detector(), stream, blended_only=True) == (
+            label == "HELLO_ADA_JOINED"
+        )
+        assert not stream
+        assert drain_keywords(Detector(), [label])

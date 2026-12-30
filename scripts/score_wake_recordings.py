@@ -59,12 +59,22 @@ def spotter(tokens, files, scratch, name):
     )
 
 
-def detections(engine, samples):
+def detections(engine, samples, *, staggered=False):
     stream, hits = engine.create_stream(), []
+    offset = engine.create_stream() if staggered else None
+    if offset is not None:
+        offset.accept_waveform(16000, np.zeros(2560, np.float32))
+        drain_keywords(engine, offset, blended_only=True)
     tail = np.concatenate((samples, np.zeros(16000, np.float32)))
     for start in range(0, len(tail), 320):
-        stream.accept_waveform(16000, tail[start : start + 320])
-        if drain_keywords(engine, stream):
+        block = tail[start : start + 320]
+        stream.accept_waveform(16000, block)
+        found = drain_keywords(engine, stream)
+        if offset is not None:
+            offset.accept_waveform(16000, block)
+            second = drain_keywords(engine, offset, blended_only=True)
+            found = (found or second) and (not hits or start / 16000 - hits[-1] >= 1)
+        if found:
             hits.append(start / 16000)
     return hits
 
@@ -125,7 +135,7 @@ def main(argv):
         for name in SETTINGS:
             engine = spotter(tokens, files, Path(scratch), name)
             for row, (_, audio) in zip(rows, clips, strict=True):
-                row["hits"][name] = distinct(detections(engine, audio))
+                row["hits"][name] = distinct(detections(engine, audio, staggered=name == "natural"))
     print(f"{len(clips)} recordings scored, {skipped} skipped because of their name.")
     for name, line in summarise(rows).items():
         places = ", ".join(f"{place} {hit}/{n}" for place, (hit, n) in line["places"].items())

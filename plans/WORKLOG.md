@@ -5862,3 +5862,53 @@ Checks on the final feature changes
   literal rendering of untrusted text and Android Keystore recovery.
   The entire instrumentation suite, spoken accessibility, alternate font
   sizes and voice accuracy were outside this run.
+
+## 2026-12-30 UTC · Natural pronunciation for Hello Ada
+
+- Reproduced a laptop-only IPv4 timeout while two private networks used the
+  same address range. With the overlapping mesh network off, normal resolution,
+  forced IPv4 and forced IPv6 returned readiness 200. Ten successive IPv4
+  requests verified the intended address and certificate. No change to the
+  host, proxy, firewall or startup configuration.
+- On a Samsung, manual recording lasted 24.5 seconds through a requested
+  15-second pause. A separate 18.8-second recording retained closing words
+  but lost the opening. Long press opened Voice. Cleared the approved unsent
+  test draft and left the submitted message intact.
+- The regular app excluded the blended pronunciations tested in Preview.
+  The default missed ordinary calls. A slow call did open the app. The
+  first opt-in update persisted across process restart. The tester reported
+  two openings in three ordinary attempts.
+- Added regression tests before changing selection and decoding. The second
+  stream accepts only the two blended forms. Tests cover both streams seeing
+  every frame, merging duplicate alerts, rejecting the standard spelling
+  from the offset stream, startup failures and resource cleanup. Fixed a
+  shadowed variable in the test before the final Android build.
+- Replaying two approved recordings locally yielded 2 distinct detections
+  for Everyday, 15 for the earlier Joined option and 19 for Natural against
+  about 20 speech bursts. Across eight offsets spaced 40 ms apart, Joined
+  scored 13–18 and Natural 18–20. Both recordings informed tuning. No audio
+  was copied to disk. Median laptop CPU time for both takes rose from 4.54
+  to 7.76 seconds. Phone power consumption remains unmeasured.
+- On identical synthetic audio at three speaking rates, both Joined and
+  Natural caught six standalone calls and six followed by a question. Both
+  triggered on zero of 36 ordinary negatives and six of 36 similar phrases.
+  An unrestricted second matching window produced more false alerts.
+- Installed the signed ARM64 update in place. Checked the signer, package,
+  permissions, device digest, retained session, speech files, saved choice
+  and absence of Preview. All 475 Android unit tests passed with the speech
+  bundle. Android lint reported 48 warnings and no errors. All 30 focused
+  Python tests passed with one warning. Ruff check and formatting passed.
+  The full Python and database suites, battery drain and all-day false
+  alerts were outside this run.
+- The isolated API 37 emulator passed the native and launch checks in
+  `verify_hello_ada_android.py`. Natural produced one alert from the synthetic
+  phrase. The default detector also matched a similar name in one replay.
+  Permission denied and granted, foreground and background launches, and
+  single-activity behavior passed. No app crashes were logged. Lock and
+  process-death scenarios were outside this run.
+- The final regular build retained the opt-in. The tester reported five
+  detections in five normal-speed calls from the unlocked home screen. Android
+  recorded five new ADA vibration requests and five activity launches by ADA.
+  Verified the listener stopped and the microphone was idle afterward.
+  Rebuilding the ARM64 APK after the emulator run produced the same bytes as
+  the installed package. This short trial does not establish field accuracy.

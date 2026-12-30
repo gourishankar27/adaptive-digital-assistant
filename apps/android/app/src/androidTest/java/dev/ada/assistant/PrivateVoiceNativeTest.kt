@@ -130,6 +130,9 @@ class PrivateVoiceNativeTest {
                     InstrumentationRegistry.getInstrumentation().sendStatus(0,android.os.Bundle().apply {
                         putInt("synthetic_"+candidate.name,hits)
                     })
+                    if (candidate == WakeProfile.Natural) {
+                        assertEquals("Two timing offsets must produce one wake", 1, hits)
+                    }
                 }
             }
         } finally { samples.fill(0f); WakeProfile.reset() }

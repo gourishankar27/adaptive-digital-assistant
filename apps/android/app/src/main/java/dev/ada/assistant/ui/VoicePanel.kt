@@ -215,6 +215,25 @@ import dev.ada.assistant.audio.WakeProfile
             }
         },Modifier.testTag("voice-always-listen"),enabled=!state.modelWork,switch=true)
         Text(wakeStatus,modifier=Modifier.testTag("voice-wake-status"))
+        if (WakeProfile.regularApp(BuildConfig.DEBUG, context.packageName)) {
+            var pronunciation by remember(context) { mutableStateOf(WakeProfile.selected(context)) }
+            AdaToggle(
+                checked = pronunciation == WakeProfile.Natural,
+                label = "Joined pronunciation",
+                change = { joined ->
+                    val profile = if (joined) WakeProfile.Natural else WakeProfile.ordinary
+                    pronunciation = WakeProfile.chooseFromPanel(context, profile)
+                },
+                modifier = Modifier.testTag("voice-joined-pronunciation"),
+                enabled = !alwaysListen && !state.modelWork && WakeAuthority.listener() == null,
+                switch = true,
+            )
+            Text(
+                if (alwaysListen) "Stop listening to change pronunciation."
+                else "Try this if ADA misses words spoken together. It may use more battery or wake on similar phrases.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
         val active = WakeAuthority.current()?.takeIf { vm.wakeOwnerMatches(it) }
         if (alwaysListen && allowDraft && state.longFormEnabled && active != null) {
             AdaToggle(draftLease == active.leaseId,"Start a draft when I say Hello Ada",

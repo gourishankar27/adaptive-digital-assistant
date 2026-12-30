@@ -331,9 +331,17 @@ The ordinary detector now waits for four blank frames at threshold 0.25 (`Tuned`
 
 The question column covers 7 voices for Baseline and 11 for Tuned. The 40.5 minutes are 13.5 minutes of speech at three playback rates. Close phrases do trigger Tuned: "Hello Adam" in 8 of 11 voices and "Hello at a distance" in all 11. These are synthetic American and British voices on a computer. They do not show how the phone hears a real person. The [recording guide](HELLO-ADA-RECORDING.md) covers that measurement. The false-wake and battery gates below remain open.
 
+## Choosing a pronunciation
+
+The regular speech app starts with Everyday. If the words run together when you call ADA, stop **Always listen for Hello Ada**, select **Joined pronunciation** in Voice and turn listening back on. This preserves the Everyday keyword at its own threshold and adds two pronunciation paths. Similar phrases can wake the assistant. Try it at your usual pace, including from the unlocked home screen. The status in Voice distinguishes detection from a blocked app launch.
+
+The regular app uses the `natural` setting in the [local scorer](HELLO-ADA-RECORDING.md). One model processes each live frame through two streams. The second starts with 160 ms of synthetic silence so it checks a different alignment, without delaying the microphone. Only the blended forms can cause a wake from this second stream. Matches within one second count once. The service still limits alerts to one every five seconds. The extra work may cost battery. Turn the option off to use a single stream.
+
+The regular app and the studio preview remember the switch until you change it or remove the speech pack. The preview retains its earlier single-stream `joined` option. Changing the preference does not start the microphone, change permissions, authorize a draft or verify the speaker.
+
 ## Validation wake trial (Phase 38 A)
 
-The private validation debug build can select a fixed profile while listening is stopped. The detector processes 320-sample blocks. The debug studio preview remembers an explicit **Joined pronunciation** selection on the device until another choice or speech pack removal. It adds alternative token sequences for speech that joins the two words. The other trial settings reset on process exit. The switch never arms the listener or approves a voice draft. The ordinary app always uses the everyday setting above. A lower threshold can cause more false alarms. Never interpret keyword detection as a verified speaker.
+The private validation debug build also offers temporary profiles while listening is stopped. Those trials reset when the process exits. The detector processes 320-sample blocks.
 
 The [synthetic replay](../scripts/score_wake.py) accepts the local verified assets/speech-models path using the [isolated worker environment](LAPTOP-SPEECH.md). It tests identical waveforms against four keyword configurations using the [sherpa keyword spotter](https://k2-fsa.github.io/sherpa/onnx/kws/index.html). The trial uses two synthetic voices at five speeds with and without a half-second pause. There are 20 attempts per simulated condition. Each cell gives detections and a descriptive Wilson 95% interval. Reused synthetic speech makes those intervals unsuitable for generalizing to a person or room.
 

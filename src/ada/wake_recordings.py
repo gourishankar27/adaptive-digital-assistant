@@ -14,6 +14,7 @@ SETTINGS = {
     "0.35": (4, 0.35),
     "everyday": (4, 0.25),
     "joined": (4, 0.18),
+    "natural": (4, 0.18),
     "0.20": (4, 0.2),
     "0.15": (4, 0.15),
 }
@@ -22,22 +23,24 @@ SETTINGS = {
 def keyword_lines(name):
     """Mirror WakeProfile.keyword, including per-path scores and thresholds."""
     _, threshold = SETTINGS[name]
-    if name == "joined":
+    if name in ("joined", "natural"):
+        tag = "HELLO_ADA_JOINED" if name == "natural" else "HELLO_ADA"
         return [
             *keyword_lines("everyday"),
-            f"▁HE LL O Y D A :2.25 #{threshold} @HELLO_ADA",
-            f"▁HE LL O ▁HE AD A :2.25 #{threshold} @HELLO_ADA",
+            f"▁HE LL O Y D A :2.25 #{threshold} @{tag}",
+            f"▁HE LL O ▁HE AD A :2.25 #{threshold} @{tag}",
         ]
     return [f"{BASE} :1.8 #{threshold} @HELLO_ADA"]
 
 
-def drain_keywords(engine, stream):
+def drain_keywords(engine, stream, *, blended_only=False):
     """Match the phone's decoder, including a detection in the middle of a batch."""
     while engine.is_ready(stream):
         engine.decode_stream(stream)
-        if engine.get_result(stream):
+        keyword = engine.get_result(stream)
+        if keyword:
             engine.reset_stream(stream)
-            return True
+            return not blended_only or keyword == "HELLO_ADA_JOINED"
     return False
 
 

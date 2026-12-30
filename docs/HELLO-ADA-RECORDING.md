@@ -41,7 +41,7 @@ $env:PYTHONPATH = 'src'
 & '<speech environment>\Scripts\python.exe' scripts/score_wake_recordings.py '<main checkout>\build\private-voice\assets\speech-models' 'C:\ADA-voice'
 ```
 
-It prints hits per place for seven settings including Everyday, Short pause and Joined pronunciation, mistaken wakes in other speech and the model's spellings of the tuning phrases. Joined keeps the Everyday phrase and adds two ways of joining the words. Check for false wakes as well as hits. If you use both takes to tune a setting, record a fresh take before judging its accuracy. The scorer saves and uploads no audio. Delete the folder when you no longer need it.
+It prints hits per place for eight settings, mistaken wakes in other speech and the model's spellings of the tuning phrases. Compare `everyday` with `natural` for the regular app. The latter corresponds to **Joined pronunciation**. It checks two blended spellings at a second timing offset. The `joined` row reproduces the earlier single-stream Preview option. Count false wakes as well as hits. If you use both takes to tune a setting, record a fresh take before judging its accuracy. The scorer saves and uploads no audio. Delete the folder when you no longer need it.
 
 ## What the result decides
 
