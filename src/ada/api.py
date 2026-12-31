@@ -506,6 +506,12 @@ def create_app(settings=None, provider=None, sessions=None):
         service.capacity,
     )
     app.include_router(ask_router(app.state.calendar_ask, current_user, error_responses))
+    from ada.reminder_ask import ReminderAsks, reminder_router
+
+    app.state.reminder_ask = ReminderAsks(
+        app.state.scheduling, app.state.calendar_ask.provider, service.capacity
+    )
+    app.include_router(reminder_router(app.state.reminder_ask, current_user, error_responses))
     from ada.mail import mail_router
 
     app.include_router(mail_router(app.state.temporary, current_user, error_responses))
@@ -628,6 +634,9 @@ def create_app(settings=None, provider=None, sessions=None):
             "work_protocol": "ada-work-v1",
             "goal_coaching": "goal_coaching_v1" if settings.coaching_enabled else "disabled",
             "scheduling_background_push": False,
+            "reminder_suggestions": "ada-reminder-ask-v1"
+            if settings.provider in {"asu", "ollama"}
+            else "disabled",
             "web_search": "wikimedia-rest-v1"
             if app.state.research.broker.available and settings.web_operator_contact
             else "disabled",

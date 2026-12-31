@@ -112,34 +112,39 @@ def ranges(today):
     )
 
 
-def opening(question, now, limit):
-    ahead = [now.date() + timedelta(days=i) for i in range(14)]
-    policy = POLICY.format(
+def coming(today):
+    return ", ".join((today + timedelta(days=i)).strftime("%a %Y-%m-%d") for i in range(14))
+
+
+def one_call(provider, policy, content, spec, unclear):
+    """One closed tool choice for one owner message. Anything else is unclear, never a guess."""
+    messages = [{"role": "system", "content": policy}, {"role": "user", "content": content}]
+    message = validate_message(provider.complete(messages, [spec.native()]))
+    calls = message.get("tool_calls")
+    if not calls or calls[0]["function"]["name"] != spec.name:
+        unclear()
+    try:
+        return spec.arguments.model_validate(calls[0]["function"]["arguments"])
+    except ValidationError:
+        unclear()
+
+
+def policy_for(now, limit):
+    return POLICY.format(
         now=now.strftime("%Y-%m-%d %H:%M"),
         weekday=now.strftime("%A"),
-        ahead=", ".join(d.strftime("%a %Y-%m-%d") for d in ahead),
+        ahead=coming(now.date()),
         ranges=ranges(now.date()),
         limit=limit,
         most=MOST_DAYS,
     )
-    return [{"role": "system", "content": policy}, {"role": "user", "content": question}]
 
 
 def choose(provider, question, now, limit):
-    """One closed choice of days. Anything else is unclear, never a guess."""
     if simple := SIMPLE.fullmatch(question.strip().replace("\u2019", "'")):
         later = simple[1].casefold() == "tomorrow"
         return Days(day=(now.date() + timedelta(days=later)).isoformat(), days=1)
-    message = validate_message(
-        provider.complete(opening(question, now, limit), [READ_DAYS.native()])
-    )
-    calls = message.get("tool_calls")
-    if not calls or calls[0]["function"]["name"] != READ_DAYS.name:
-        invalid()
-    try:
-        return Days.model_validate(calls[0]["function"]["arguments"])
-    except ValidationError:
-        invalid()
+    return one_call(provider, policy_for(now, limit), question, READ_DAYS, invalid)
 
 
 class CalendarAsk:
