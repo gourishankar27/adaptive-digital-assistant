@@ -1295,9 +1295,9 @@ class ChatViewModel(
         if (voice.captureActive || (voice.state.value.draft != null && state.value.pending != null)) return
         if (voice.state.value.draft != null) voice.edit(text) else updateDraft(text)
     }
-    fun requestVoiceRecording(): Boolean {
+    fun requestVoiceRecording(stopOnPause: Boolean = false): Boolean {
         val current = state.value; val row = current.conversation ?: return false
-        if (!voice.requestRecording(current.draft)) return false
+        if (!voice.requestRecording(current.draft, stopOnPause)) return false
         voiceComposerBase = row.id to current.draft
         return true
     }

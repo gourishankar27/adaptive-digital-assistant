@@ -49,11 +49,13 @@ def post(h, cid, value, who="a"):
     )
 
 
-def test_reviewed_narrative_exact_context_replay_and_owner_isolation(harness):
+@pytest.mark.parametrize("engine", ["sherpa_zipformer_en_v1", "sherpa_parakeet_tdt_v2"])
+def test_reviewed_narrative_exact_context_replay_and_owner_isolation(harness, engine):
     h = harness
     cid, _ = make_conversation(h)
     p = attach(h)
     value = body()
+    value["transcript"]["engine_id"] = engine
     try:
         assert post(h, cid, value).status_code == 202
         assert p.entered.wait(5)

@@ -6,13 +6,18 @@ import kotlinx.serialization.Serializable
 
 const val HANDS_FREE="ada-hands-free-v1"
 const val UNREVIEWED="spoken_unreviewed"
-private const val ZIPFORMER="3810755ce7c3ab26b42a8bcf39d191308fa27fb0f53358823ba46141d03b7eb3"
+const val ZIPFORMER="3810755ce7c3ab26b42a8bcf39d191308fa27fb0f53358823ba46141d03b7eb3"
+const val SPOKEN_PARAKEET="sherpa.parakeet.tdt.v2"
+const val PARAKEET="b6678f0e972a038eb45f0f891c3a6be4a810131570e1d4b4702112a7b5aacfbb"
+/** The server accepts each model only under its own name. */
+val SPOKEN_ENGINES=mapOf(ZIPFORMER to "sherpa.zipformer.en.v1",PARAKEET to SPOKEN_PARAKEET)
 
 @Serializable data class WakeLease(val lease_id:UUID,val device_id:UUID,val data_epoch:Long){
-    fun turn(scope:UUID,text:String,duration:Long):SpokenTurn {
+    fun turn(scope:UUID,text:String,duration:Long,model:String=ZIPFORMER):SpokenTurn {
         require(eligibleSpoken(text) && duration in 1L..60000L)
         val key=UUID.randomUUID()
-        return SpokenTurn(lease_id,device_id,data_epoch,scope,key,key,duration,text,text)
+        return SpokenTurn(lease_id,device_id,data_epoch,scope,key,key,duration,text,text,
+            engine_id=SPOKEN_ENGINES.getValue(model),model_sha256=model)
     }
     override fun toString()="WakeLease(redacted)"
 }
@@ -28,7 +33,7 @@ private const val ZIPFORMER="3810755ce7c3ab26b42a8bcf39d191308fa27fb0f53358823ba
     fun valid(body:ChatInputDto)=eligibleSpoken(content) && request_id==transcript_id &&
         body==ChatInputDto(request_id,content,use_memory=false) && content==transcript && data_epoch>=0 &&
         duration_ms in 1L..60000L && version==HANDS_FREE && origin=="android_wake" &&
-        engine_id=="sherpa.zipformer.en.v1" && engine_version=="1.13.8" && model_sha256==ZIPFORMER && language=="en-US"
+        SPOKEN_ENGINES[model_sha256]==engine_id && engine_version=="1.13.8" && language=="en-US"
     override fun toString()="SpokenTurn(redacted)"
 }
 @Serializable data class SpokenEndorsement(val operation_id:UUID,val source_version_id:UUID,
@@ -41,8 +46,17 @@ data class HandsFreeGate(val unlocked:Boolean,val verified:Boolean,val privateDi
 fun eligibleSpoken(text:String)=voiceTextValid(text) && text.trim().split(Regex("\\s+")).size>=2 &&
     !Regex("\\b(e-?mails?|inbox|gmail|calendar|meetings?|appointments?|schedule|send|delete|approve|confirm|stop|cancel|purchase)\\b",
         RegexOption.IGNORE_CASE).containsMatchIn(text)
-fun captureDeadline(elapsed:Long,lastWords:Long?)=when {
+/** [quiet] is how long the microphone has heard no speech, when the recorder can tell. */
+fun captureDeadline(elapsed:Long,lastWords:Long?,quiet:Long?=null)=when {
     lastWords==null && elapsed>=8000->"drop"
-    lastWords!=null && (elapsed-lastWords>=1800 || elapsed>=59000)->"finish"
+    lastWords!=null && (pauseEnds(elapsed-lastWords,quiet,1800) || elapsed>=59000)->"finish"
     else->"wait"
 }
+/**
+ * New words can appear a moment after they were spoken, so a pause also needs a quiet microphone.
+ * In a loud room the microphone is never quiet, so no new words for long enough is a pause as well.
+ */
+fun pauseEnds(sinceWords:Long,quiet:Long?,pause:Long)=
+    sinceWords>=pause && (quiet==null || quiet>=pause*2/3 || sinceWords>=pause+2200)
+/** Reading a sentence again may change its commas and capitals. Those are not new words. */
+fun spokenKey(text:String)=text.filter(Char::isLetterOrDigit).lowercase()

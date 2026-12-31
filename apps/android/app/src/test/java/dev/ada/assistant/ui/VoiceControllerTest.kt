@@ -44,6 +44,9 @@ private class Recorder(private val continuous: Boolean=false) : SpeechCapture {
     override fun transcriptSegments()=rows
     override var availability = SpeechAvailability.Available
     override val version get()=if(continuous) "sherpa-onnx-1.13.8" else "Android synthetic test engine"
+    override var quietMs: Long? = null
+    override val engineId get()=if(continuous) LONG_VOICE_PARAKEET else "android_on_device"
+    override val adapterInfo get()=SpeechAdapterInfo(if(continuous) SPOKEN_PARAKEET else PLATFORM_ASR_ADAPTER,SpeechTask.Asr)
     var callback: CaptureListener? = null; var starts = 0; var stops = 0; var cancels = 0
     override fun start(language: String, listener: CaptureListener) { starts++; callback = listener }
     override fun stop() { stops++ }
@@ -67,6 +70,50 @@ class VoiceControllerTest {
         override fun recognizer(): StreamingSpeechDecoder = error("mic must not start on install")
         override fun wakeDetector(): WakeWordDecoder = error("no automatic wake")
         override fun synthesizer(): LocalVoiceSynthesizer = error("no automatic playback")
+    }
+
+    @Test fun theChatMicrophoneStopsAfterAPauseAndKeepsTheTranscriptForReview() = runTest {
+        val pack = LocalPack(true)
+        val local = Recorder(true)
+        val c = VoiceController(VoiceReviewApi(),VoiceReviewStore(),this,{}, {testScheduler.currentTime})
+        c.attachRuntime(pack)
+        c.attachAudio(SelectableCapture(Recorder(),local,pack),Player())
+        assertFalse(c.state.value.fluent)
+        c.setVerifiedSession(voiceConnection, voiceOwner, voiceFeatures.copy(long_voice_input=LONG_VOICE_PROTOCOL))
+        c.context(voiceConversation,true,false)
+        runCurrent()
+        assertTrue(c.state.value.fluent)
+        fun begin() {
+            assertTrue(c.requestRecording(stopOnPause=true))
+            c.permissionResult(true)
+            local.callback!!.ready()
+        }
+        begin()
+        local.callback!!.partial("Remind me to")
+        advanceTimeBy(2_000); local.callback!!.partial("Remind me to call home")
+        advanceTimeBy(2_000); local.quietMs = 0
+        local.callback!!.partial("Remind me to call home.") // The same words, read again.
+        advanceTimeBy(1_000)
+        assertEquals("still talking, words not read yet", 0, local.stops)
+        local.quietMs = 2_400
+        advanceTimeBy(600)
+        assertEquals(1, local.stops)
+        assertEquals(VoicePhase.Transcribing, c.state.value.phase)
+        val text = "Remind me to call home."
+        local.rows = listOf(TranscriptSegmentDto(UUID.randomUUID(),0,1,text,voiceHash(text)))
+        local.callback!!.result(text)
+        assertEquals(LONG_VOICE_PARAKEET, c.state.value.draft!!.transcript.engine_id)
+        runCurrent(); c.discard(); runCurrent()
+
+        local.quietMs = 0
+        begin()
+        advanceTimeBy(12_000)
+        assertEquals("speech is heard, the model is still loading", VoicePhase.Recording, c.state.value.phase)
+        local.quietMs = 6_000
+        advanceTimeBy(500)
+        assertEquals(VoicePhase.Error, c.state.value.phase)
+        assertTrue(c.state.value.notice!!.contains("didn't hear anything"))
+        c.reset()
     }
 
     @Test fun installedEnglishCaptureSurvivesNaturalPausesAndReattachment() = runTest {

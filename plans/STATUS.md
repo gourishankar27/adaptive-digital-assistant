@@ -1,5 +1,13 @@
 # Phase status
 
+## 2026-12-31 UTC · Listening runs on a stronger model on the phone
+
+With NVIDIA Parakeet placed on the phone, Chat has a microphone button again. It records at once, shows
+the words while the person speaks and stops after a pause. Nothing is sent without Send. Hello Ada uses
+the same model. Voice stays on the phone. The server accepts the new model name, so it must be updated
+before the app. Checked with synthetic speech, not yet with a real voice. See the
+[work log](WORKLOG.md#2026-12-31-utc--listening-runs-on-a-stronger-model-on-the-phone).
+
 ## 2026-12-31 UTC · Opening ADA again no longer ends a Hello Ada turn
 
 If ADA is opened a second time during "What do you have in mind?", the greeting starts over within the

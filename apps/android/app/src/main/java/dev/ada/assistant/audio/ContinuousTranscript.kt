@@ -38,6 +38,9 @@ interface LocalSpeechRuntime {
     val available: Boolean
     val installed: Boolean
     val modelDigest: String
+    val listening: ListeningEngine get() = ListeningEngine.Zipformer
+    /** Loads the listening model early, so that the first words appear sooner. */
+    fun prepare() {}
     fun install()
     fun remove()
     fun recognizer(): StreamingSpeechDecoder

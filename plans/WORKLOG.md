@@ -6221,3 +6221,27 @@ documentation. No live configuration was changed.
 - Android: 532 unit tests passed with none skipped, lint gave no errors and the same 65 warnings, and
   the debug app and device tests compiled. The device tests were not run.
 - Not checked yet: this version on the phone.
+
+## 2026-12-31 UTC · Listening runs on a stronger model on the phone
+
+- The owner reported that the first words were often lost and that everything came out in capitals, and
+  approved downloading Nemotron and Parakeet, with recognition on the phone itself.
+- Laptop comparison on 96 synthetic clips, word errors for long and short requests: the packaged
+  Zipformer about 25% and 73%, Nemotron 0.4% and 10%, Parakeet 1.4% and 6%. Parakeet was chosen: it
+  needs a third of Nemotron's time and lost no first words in the long requests.
+- Parakeet reads whole stretches, so the app reads the current stretch again about twice a second and
+  splits at a clear pause or at the quietest moment near 20 seconds. The microphone opens before the
+  model has loaded and the sound waits in memory. The model stays loaded for 30 seconds after use.
+- The files are not in the app package. `scripts/install_listening_model.py` places them over USB, and
+  the app checks their size and SHA-256. Without them the packaged model and the old screens stay.
+- The server and the app accept each model only under its own name. No migration.
+- On the Samsung, with ADA's own decoder class and the real model: 53 seconds of synthetic speech with
+  noise came out with every word, first words after 0.5 seconds of sound, at most 2.3 seconds behind
+  near the end of a long stretch, and no words from silence. Peak memory about 915 MB.
+- Python: every test ran across several parts. Six cases failed at first. Three fail in this folder
+  with and without this change, because of its private `.env`, and pass without that file. Two fail only
+  in Git Bash because of its `whoami.exe` and pass with the Windows one. One network timing case passed
+  when repeated. PostgreSQL cases were skipped, because the schema did not change. Ruff passed.
+- Android: 540 unit tests passed with none skipped, lint gave no errors and the same 65 warnings, and
+  the debug app and device tests compiled. The device tests were not run.
+- Not checked yet: a real voice, battery use, and this version in the app on the phone.

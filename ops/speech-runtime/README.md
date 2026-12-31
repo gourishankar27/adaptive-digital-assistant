@@ -24,6 +24,23 @@ The Kotlin2 JNI callback must be an explicit function object with the typed
 upstream JNI cannot reflect Kotlin's default invokedynamic lambda; the corrected
 callback is tested against the exact AAR, not a different runtime version.
 
+## Stronger listening model
+
+NVIDIA Parakeet TDT 0.6B v2, int8, about 661 MB, CC-BY-4.0. English only. It replaces the packaged
+recognizer when its files are on the phone and runs entirely there. The wake detector and the voice do
+not change. It is outside the catalogue above and never part of an app package.
+
+1. Download `sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2` from the
+   [asr-models release](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models). Its SHA256 is
+   `32138e576b4f074155bb3c51f3a7c242c741948b5fce2c6e670cfbf43ccd4775`. Unpack it.
+2. Install the private debug app and connect the phone over USB.
+3. Run `python scripts/install_listening_model.py <folder> --serial <phone>`. It checks each file on the
+   computer and again on the phone. Then close ADA and open it again.
+
+The exact files are listed in `ListeningModel.kt`. To go back to the packaged recognizer, remove
+`no_backup/listening-parakeet-v2` from the app's private storage. Listening needs about 900 MB of memory
+while it runs and for 30 seconds after.
+
 Primary sources:
 
 - [Pinned sherpa release](https://github.com/k2-fsa/sherpa-onnx/releases/tag/v1.13.8)

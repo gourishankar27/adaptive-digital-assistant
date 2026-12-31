@@ -262,6 +262,10 @@ keeps mic/Stop alive. Failed auth, expiry, privacy/permission/audio/resource
 failure or leaving ADA can interrupt it; committed checkpoints survive ordinary
 interruptions when secure storage succeeds.
 
+**Better recognition.** The [stronger listening model](../ops/speech-runtime/README.md#stronger-listening-model)
+is placed on the phone over USB. Chat then shows a microphone beside Send: tap it, speak, pause, check the
+words and tap Send. Update the server before the app, because an older server refuses its messages.
+
 **Hello Ada is experimental and separately opt-in.** In Voice controls enable
 **Always listen for Hello Ada**, allow the microphone and notifications and wait
 for the armed indicator. On an unlocked phone you can tap a wake notification.

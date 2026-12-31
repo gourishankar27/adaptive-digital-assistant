@@ -499,7 +499,7 @@ class ChatViewModelTest {
         private var rows = emptyList<TranscriptSegmentDto>()
         override val longForm = true
         override val longFormAvailable = true
-        override val modelSha256 = "a".repeat(64)
+        override val modelSha256 = PARAKEET
         override val adapterInfo = SpeechAdapterInfo("synthetic", SpeechTask.Asr)
         override val availability = SpeechAvailability.Available
         override val version = "sherpa-onnx-1.13.8"

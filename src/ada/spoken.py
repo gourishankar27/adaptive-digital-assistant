@@ -20,6 +20,12 @@ from ada.proposals import fingerprint
 from ada.stream_contracts import StreamStatus
 from ada.work_contracts import WorkInput
 
+# Each speech model is accepted only under its own name.
+MODELS = {
+    "sherpa.zipformer.en.v1": "3810755ce7c3ab26b42a8bcf39d191308fa27fb0f53358823ba46141d03b7eb3",
+    "sherpa.parakeet.tdt.v2": "b6678f0e972a038eb45f0f891c3a6be4a810131570e1d4b4702112a7b5aacfbb",
+}
+
 
 class WakeLease(WorkInput):
     lease_id: UUID
@@ -37,9 +43,12 @@ class Spoken(WakeLease):
     request_id: UUID
     scope_id: UUID
     transcript_id: UUID
-    engine_id: Literal["sherpa.zipformer.en.v1"]
+    engine_id: Literal["sherpa.zipformer.en.v1", "sherpa.parakeet.tdt.v2"]
     engine_version: Literal["1.13.8"]
-    model_sha256: Literal["3810755ce7c3ab26b42a8bcf39d191308fa27fb0f53358823ba46141d03b7eb3"]
+    model_sha256: Literal[
+        "3810755ce7c3ab26b42a8bcf39d191308fa27fb0f53358823ba46141d03b7eb3",
+        "b6678f0e972a038eb45f0f891c3a6be4a810131570e1d4b4702112a7b5aacfbb",
+    ]
     duration_ms: int = Field(strict=True, ge=1, le=60000)
     language: Literal["en-US"]
     content: str = Field(min_length=1, max_length=4000, repr=False)
@@ -58,6 +67,7 @@ class Spoken(WakeLease):
             )
             or self.content != self.transcript
             or self.transcript_id != self.request_id
+            or MODELS[self.engine_id] != self.model_sha256
         ):
             raise ValueError("complete spoken input required")
         return self

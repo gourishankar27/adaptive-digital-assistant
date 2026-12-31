@@ -138,8 +138,8 @@ internal class WakeConversation(
             if (voice().phase == VoicePhase.Recording) {
                 val start = opened ?: clock().also { opened = it; vm.voice.wakeNotice("Listening · pause when you are done"); cue(true) }
                 val heard = voice().partialText.orEmpty()
-                if (heard.isNotBlank() && heard != words) { words = heard; last = clock() - start }
-                when (captureDeadline(clock() - start, last)) {
+                if (heard.isNotBlank() && spokenKey(heard) != spokenKey(words)) { words = heard; last = clock() - start }
+                when (captureDeadline(clock() - start, last, vm.voice.quietMs)) {
                     "drop" -> { vm.voice.discard(); break }
                     "finish" -> vm.voice.stopCapture()
                 }
@@ -158,7 +158,8 @@ internal class WakeConversation(
             say(CHECK_REMINDER)
             return
         }
-        val send = grant != null && mayTalk() && wakeWords(text, draft.transcript.duration_ms, vm.wakeSessionMatches(grant),
+        val model = draft.transcript.modelSha256?.takeIf { it in SPOKEN_ENGINES }
+        val send = grant != null && model != null && mayTalk() && wakeWords(text, draft.transcript.duration_ms, vm.wakeSessionMatches(grant),
             chat.capabilities?.connected_protocol == CONNECTED) == WakeWords.Send
         val hold = if (send) vm.holdWake(grant!!) else null
         // An edit or a tap on Send while checking belongs to the person, not to this turn.
@@ -169,7 +170,7 @@ internal class WakeConversation(
         vm.voice.discard()
         withTimeoutOrNull(STORE_MS) { while (voice().draft != null) delay(STEP_MS) }
         if (voice().draft != null) { say("Check your words, then tap Send."); return }
-        val turn = hold.turn(grant!!.scope, text, draft.transcript.duration_ms)
+        val turn = hold.turn(grant!!.scope, text, draft.transcript.duration_ms, model!!)
         vm.submitWake(grant, turn) { mayTalk() }
         if (vm.state.value.pending == null) { vm.updateComposerDraft(text); say("Check your words, then tap Send.") }
         else { vm.voice.wakeNotice("Waiting for the answer"); readAnswer(turn.request_id) }

@@ -71,7 +71,7 @@ internal fun Context.unlocked()=getSystemService(KeyguardManager::class.java).le
                             override fun ready(){stage="Listening…"}
                             override fun ended(){stage="Checking words…"}
                             override fun partial(text:String) {
-                                if(text.isNotBlank() && text!=heard){heard=text;last=SystemClock.elapsedRealtime()-started}
+                                if(text.isNotBlank() && spokenKey(text)!=spokenKey(heard)){heard=text;last=SystemClock.elapsedRealtime()-started}
                             }
                             override fun checkpoint(segments:List<TranscriptSegmentDto>,duration:Long,saved:(Boolean)->Unit){saved(eligible())}
                             override fun failed(code:String){response.complete(null)}
@@ -79,7 +79,7 @@ internal fun Context.unlocked()=getSystemService(KeyguardManager::class.java).le
                         })
                         while(!response.isCompleted && eligible()) {
                             delay(80)
-                            when(captureDeadline(SystemClock.elapsedRealtime()-started,last)){
+                            when(captureDeadline(SystemClock.elapsedRealtime()-started,last,recorder.quietMs)){
                                 "drop"->{response.complete(null);break}
                                 "finish"->{recorder.stop();break}
                             }
@@ -90,7 +90,7 @@ internal fun Context.unlocked()=getSystemService(KeyguardManager::class.java).le
                             stage="No chat sent. Repeat clearly or use reviewed input."
                         } else {
                             stage="Sending unreviewed speech. The reply will appear on screen."
-                            vm.submitWake(grant,hold.turn(grant.scope,words,ms)) {
+                            vm.submitWake(grant,hold.turn(grant.scope,words,ms,recorder.modelSha256)) {
                                 context.unlocked() && context.privateDisplay() && opted &&
                                     lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
                             }

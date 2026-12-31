@@ -25,6 +25,9 @@ class SelectableCapture(private val platform: SpeechCapture, private val continu
     override val longForm get() = useContinuous
     override val longFormAvailable get() = runtime.installed
     override val modelSha256 get() = active.modelSha256
+    override val engineId get() = active.engineId
+    override val quietMs get() = active.quietMs
+    override fun prepare() = active.prepare()
     override fun selectLongForm(enabled: Boolean): Boolean {
         if(enabled && !runtime.installed) return false
         cancel(); useContinuous=enabled; return true

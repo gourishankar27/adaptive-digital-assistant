@@ -18,13 +18,19 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** App-owned 16 kHz PCM. A bounded 2 s queue fails visibly instead of dropping frames. */
+/**
+ * App-owned 16 kHz PCM. The microphone opens before the model has loaded, so the first words are kept
+ * in a bounded 30 s queue. A full queue fails visibly instead of dropping frames.
+ */
 class ContinuousSpeechCapture(private val context: Context, private val runtime: LocalSpeechRuntime) : SpeechCapture {
     override val longForm = true
     override val longFormAvailable get() = runtime.installed
     override val modelSha256 get() = runtime.modelDigest
     override val version = "sherpa-onnx-1.13.8"
-    override val adapterInfo get() = SpeechAdapterInfo("sherpa.zipformer.en.v1",SpeechTask.Asr,"Verified local files; en-US; owner-controlled recording")
+    override val adapterInfo get() = SpeechAdapterInfo(runtime.listening.adapterId,SpeechTask.Asr,"Verified local files; en-US; owner-controlled recording")
+    override val engineId get() = runtime.listening.longId
+    override val quietMs get() = current?.level?.quietMs
+    override fun prepare() = runtime.prepare()
     override val availability get() = if(runtime.installed) SpeechAvailability.Available else SpeechAvailability.NoEngine
     private val handler = Handler(Looper.getMainLooper())
     private val monitor = Any()
@@ -36,7 +42,8 @@ class ContinuousSpeechCapture(private val context: Context, private val runtime:
         val active = AtomicBoolean(true)
         val recording = AtomicBoolean(true)
         val producerDone = AtomicBoolean(false)
-        val queue = ArrayBlockingQueue<FloatArray>(100)
+        val queue = ArrayBlockingQueue<FloatArray>(1500)
+        val level = SpeechLevel()
         val transcript = ContinuousTranscript()
         var record: AudioRecord? = null
         var started = 0L
@@ -77,6 +84,7 @@ class ContinuousSpeechCapture(private val context: Context, private val runtime:
                 if(!run.active.get() || !run.recording.get()) break
                 if(size <= 0) error("Audio input stopped")
                 val samples = FloatArray(size) { pcm[it]/32768f }; pcm.fill(0)
+                run.level.add(samples)
                 if(!run.queue.offer(samples)) { samples.fill(0f); error("Decoder backpressure") }
                 run.receivedFrames+=size
                 durationMs=(run.receivedFrames*1000/16000).coerceIn(1,LONG_VOICE_DURATION)
@@ -92,8 +100,8 @@ class ContinuousSpeechCapture(private val context: Context, private val runtime:
     }
     private fun consume(run: Run) {
         try {
+            Thread({ produce(run) },"ada-local-microphone").start()
             runtime.recognizer().use { decoder ->
-                Thread({ produce(run) },"ada-local-microphone").start()
                 while(run.active.get() && (!run.producerDone.get() || run.queue.isNotEmpty())) {
                     val samples=run.queue.poll(100,TimeUnit.MILLISECONDS) ?: continue
                     try { decoder.accept(samples); run.consumedFrames+=samples.size } finally { samples.fill(0f) }

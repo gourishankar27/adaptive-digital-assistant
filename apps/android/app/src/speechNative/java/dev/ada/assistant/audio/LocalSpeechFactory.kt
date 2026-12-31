@@ -11,7 +11,27 @@ private class SherpaLocalSpeech(private val context: Context) : LocalSpeechRunti
     private val files = PackagedSpeechModels(context)
     override val available = true
     override val installed get() = files.installed
-    override val modelDigest = "3810755ce7c3ab26b42a8bcf39d191308fa27fb0f53358823ba46141d03b7eb3"
+    private val stronger = ListeningModel(java.io.File(context.noBackupFilesDir, ListeningModel.FOLDER))
+    override val listening get() = if (stronger.installed) ListeningEngine.Parakeet else ListeningEngine.Zipformer
+    override val modelDigest get() = listening.digest
+    private val background = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { Thread(it, "ada-listening-model").apply { isDaemon = true } }
+    private val parakeet = WarmEngine({
+        stronger.verify()
+        OfflineRecognizer(config=OfflineRecognizerConfig(modelConfig=OfflineModelConfig(
+            transducer=OfflineTransducerModelConfig(encoder=stronger.path("encoder.int8.onnx"),decoder=stronger.path("decoder.int8.onnx"),joiner=stronger.path("joiner.int8.onnx")),
+            tokens=stronger.path("tokens.txt"),numThreads=4,debug=false,provider="cpu",modelType="nemo_transducer")))
+    }, { it.release() }, { background.schedule(it, 30, java.util.concurrent.TimeUnit.SECONDS) })
+    override fun prepare() {
+        if (stronger.installed) background.execute { runCatching { parakeet.take(); parakeet.give() } }
+    }
+    private fun wholeSpeech(): StreamingSpeechDecoder {
+        val engine = parakeet.take()
+        return WholeSpeechDecoder({ samples ->
+            val stream = engine.createStream()
+            try { stream.acceptWaveform(samples, 16000); engine.decode(stream); engine.getResult(stream).text }
+            finally { stream.release() }
+        }, parakeet::give)
+    }
     override fun install() = files.install()
     override fun remove() { files.remove(); WakePreference(context).joined = false; WakeProfile.reset() }
     private fun model(group: String) = OnlineModelConfig(
@@ -20,6 +40,7 @@ private class SherpaLocalSpeech(private val context: Context) : LocalSpeechRunti
         else OnlineTransducerModelConfig(encoder=files.path("kws/encoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx"),decoder=files.path("kws/decoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx"),joiner=files.path("kws/joiner-epoch-12-avg-2-chunk-16-left-64.int8.onnx")),
         tokens=files.path("$group/tokens.txt"),numThreads=2,debug=false,provider="cpu",modelType=if(group=="kws") "zipformer2" else "zipformer")
     override fun recognizer(): StreamingSpeechDecoder {
+        if (stronger.installed) return wholeSpeech()
         files.beginUse("asr")
         val engine=try { OnlineRecognizer(config=OnlineRecognizerConfig(modelConfig=model("asr"),enableEndpoint=true,
             endpointConfig=EndpointConfig(rule1=EndpointRule(false,8f,0f),rule2=EndpointRule(true,2f,0f),rule3=EndpointRule(false,0f,30f)))) } catch(t:Throwable) { files.endUse(); throw t }

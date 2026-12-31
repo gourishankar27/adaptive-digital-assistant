@@ -10116,9 +10116,9 @@ export interface components {
             transcript_id: string;
             /**
              * Engine Id
-             * @constant
+             * @enum {string}
              */
-            engine_id: "sherpa_zipformer_en_v1";
+            engine_id: "sherpa_zipformer_en_v1" | "sherpa_parakeet_tdt_v2";
             /**
              * Engine Version
              * @constant
@@ -13463,9 +13463,9 @@ export interface components {
             transcript_id: string;
             /**
              * Engine Id
-             * @constant
+             * @enum {string}
              */
-            engine_id: "sherpa.zipformer.en.v1";
+            engine_id: "sherpa.zipformer.en.v1" | "sherpa.parakeet.tdt.v2";
             /**
              * Engine Version
              * @constant
@@ -13473,9 +13473,9 @@ export interface components {
             engine_version: "1.13.8";
             /**
              * Model Sha256
-             * @constant
+             * @enum {string}
              */
-            model_sha256: "3810755ce7c3ab26b42a8bcf39d191308fa27fb0f53358823ba46141d03b7eb3";
+            model_sha256: "3810755ce7c3ab26b42a8bcf39d191308fa27fb0f53358823ba46141d03b7eb3" | "b6678f0e972a038eb45f0f891c3a6be4a810131570e1d4b4702112a7b5aacfbb";
             /** Duration Ms */
             duration_ms: number;
             /**

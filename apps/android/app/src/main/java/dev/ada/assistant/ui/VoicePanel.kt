@@ -115,11 +115,13 @@ import dev.ada.assistant.audio.WakeProfile
             } finally { draftLease = null }
         }
     }
-    // Nothing here starts the microphone. "Hello Ada" and reading aloud still need a way to stop.
+    // One place beside Send: Stop while ADA listens or reads aloud, otherwise the microphone.
     if (!expanded) when (voiceStop(state)) {
         VoiceStop.Listening -> AdaIconButton(AdaIcon.Stop, "Stop listening", vm.voice::stopCapture, Modifier.testTag("voice-stop"))
         VoiceStop.Reading -> AdaIconButton(AdaIcon.Stop, "Stop reading aloud", vm.voice::stopPlayback, Modifier.testTag("voice-stop"))
-        null -> Unit
+        null -> if (state.fluent) AdaIconButton(AdaIcon.Microphone, "Start recording", {
+            if (vm.requestVoiceRecording(stopOnPause = true)) permission() else expanded = true // Voice controls say why.
+        }, Modifier.testTag("voice-start"), enabled = !vm.voice.captureActive && state.draft == null && !state.saving)
     }
     // Final/recovered transcripts are reviewed in the ordinary composer. Controls
     // remain an explicit tap, including original-ASR inspection and discard.

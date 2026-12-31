@@ -115,6 +115,7 @@ internal fun voiceStatusLine(state: VoiceState): String? {
         state.fault != null -> "Voice draft needs attention · open Voice for details"
         state.draftLoading -> "Checking encrypted voice draft…"
         state.wakeNotice != null -> state.wakeNotice
+        state.phase == VoicePhase.Recording && state.stopsOnPause -> "Listening · pause when you are done, or tap Stop"
         state.phase == VoicePhase.Recording -> "Recording · ${state.durationMs / 1000}s / ${if (state.longFormEnabled) "2h" else "60s"} · tap Stop to finish"
         state.draft != null -> if (state.saving) "Saving encrypted voice draft…" else "Review your transcript before sending"
         capturing || state.phase in setOf(VoicePhase.Denied, VoicePhase.Interrupted, VoicePhase.Error, VoicePhase.Unavailable) -> state.notice ?: voicePhaseLabel(state.phase)

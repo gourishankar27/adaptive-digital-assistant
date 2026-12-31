@@ -47,7 +47,7 @@ class SegmentInput(BaseModel):
 class LongTranscriptInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     transcript_id: UUID
-    engine_id: Literal["sherpa_zipformer_en_v1"]
+    engine_id: Literal["sherpa_zipformer_en_v1", "sherpa_parakeet_tdt_v2"]
     engine_version: Literal["sherpa-onnx-1.13.8"]
     model_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     language: Literal["en-US"]

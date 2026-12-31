@@ -82,6 +82,9 @@ def body(area):
     )
 
 
+PARAKEET = "b6678f0e972a038eb45f0f891c3a6be4a810131570e1d4b4702112a7b5aacfbb"
+
+
 def lease(b):
     return {k: b[k] for k in ("lease_id", "device_id", "data_epoch")}
 
@@ -112,6 +115,8 @@ def test_invariants_and_lease_winner(harness):
         dict(duration_ms=0),
         dict(origin="tool"),
         dict(model_sha256="0" * 64),
+        dict(model_sha256=PARAKEET),
+        dict(engine_id="sherpa.parakeet.tdt.v2"),
         dict(content="x" * 4001, transcript="x" * 4001),
     ]:
         assert ask(h, cid, b | changes).status_code == 422
@@ -121,10 +126,13 @@ def test_invariants_and_lease_winner(harness):
     assert not p.messages
 
 
-def test_unreviewed_from_first_write_recovery_and_later_exact_endorsement(harness):
+@pytest.mark.parametrize(
+    "engine", [{}, dict(engine_id="sherpa.parakeet.tdt.v2", model_sha256=PARAKEET)]
+)
+def test_unreviewed_from_first_write_recovery_and_later_exact_endorsement(harness, engine):
     h = harness
     cid, area, p = ready(h)
-    b = body(area)
+    b = body(area) | engine
     rid = b["request_id"]
     assert reserve(h, area, lease(b)).status_code == 200
     try:

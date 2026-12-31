@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 
 const val LONG_VOICE_PROTOCOL = "ada-long-reviewed-voice-v1"
 const val LONG_VOICE_ENGINE = "sherpa_zipformer_en_v1"
+const val LONG_VOICE_PARAKEET = "sherpa_parakeet_tdt_v2"
 const val LONG_VOICE_TEXT = 32768
 const val LONG_VOICE_DURATION = 7_200_000L
 
@@ -36,7 +37,7 @@ fun CapabilitiesDto.hasLongVoice() = long_voice_input == LONG_VOICE_PROTOCOL && 
         require(context_start>=0 && context_end>context_start && context_end<=reviewed_text.codePointCount(0,reviewed_text.length) && context_end-context_start<=4000)
     }
 }
-fun TranscriptInputDto.isLong() = engine_id == LONG_VOICE_ENGINE
+fun TranscriptInputDto.isLong() = engine_id == LONG_VOICE_ENGINE || engine_id == LONG_VOICE_PARAKEET
 fun VoiceDraft.contextText(): String? {
     if (!transcript.isLong()) return reviewedText
     if (reviewedText.codePointCount(0, reviewedText.length) <= 4000) return reviewedText.takeIf { voiceTextValid(it) }
