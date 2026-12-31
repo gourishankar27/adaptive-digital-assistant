@@ -1,5 +1,19 @@
 # Phase status
 
+## 2026-12-31 UTC · The approved plan went live
+
+The owner approved the merge. `main` moved to 208f6b1, ADA runs that version with hands-free and
+Calendar reading on, and the Samsung has the matching app. Gmail reading is off. The owner also
+confirmed deleting the chats missing from the running copy, so **that copy (schema 0025) is ADA's
+official database**. The original `ada` database (0022) stays untouched as an archive.
+
+The laptop's start script no longer requires the main folder to be at one exact commit. It checks a
+digest of the installed code instead, so later commits cannot stop ADA from starting. These scripts
+live outside the repository.
+
+Still open: a real Google account, a second backup copy, a recovery copy of the backup key, and a
+full restart through the new update script. See the [work log](WORKLOG.md#2026-12-31-utc--the-approved-plan-went-live).
+
 ## 2026-12-31 UTC · Coaching can suggest small first steps
 
 On Android, a goal with active coaching has **Suggest small first steps**. ADA's model reads only that

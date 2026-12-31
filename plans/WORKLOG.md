@@ -6173,3 +6173,24 @@ documentation. No live configuration was changed.
   steps, in a separate copy without PostgreSQL: 1,293 passed, 927 skipped, 10 failed.
 - The 10 failures are the same tests as in the run above. They passed in the normal project folder
   on 97dd401, which has the same code. There were no new failures.
+
+## 2026-12-31 UTC · The approved plan went live
+
+- Made a new encrypted backup of the running database and restored it in a throwaway container: 84
+  tables matched, with no usable sign-ins.
+- Moved `main` from de4d697 to 208f6b1 and restarted ADA with `ADA_HANDS_FREE_ENABLED` and
+  `ADA_CONNECTED_ENABLED` on. `/health/ready` answered ready at 0025 directly and through the proxy.
+- The first three attempts failed and were undone. ADA was off for a few minutes in all. PowerShell 7
+  passes its own module path to Windows PowerShell, which then cannot find `Get-FileHash`, so the
+  start script stopped before running any new code. Setting the path right before each call fixed it.
+- Installed the matching debug app on the Samsung over the old one. It opened to its home screen.
+- Replaced the start script's commit check with a digest of the installed code, and gave the proxy its
+  own copies of two settings files. An update script installs one commit from `main`, and puts the
+  previous version back if ADA does not start.
+- Tried that script on an isolated copy with stand-in start and stop scripts: check only, update, a
+  failed start that was undone, a commit outside `main`, and a changed file. All behaved as intended.
+- Microsoft Store Python keeps its own private copy of new files under AppData, which other programs
+  cannot see. The version record is therefore kept outside AppData.
+- With ADA running, the new start script passed its checks and left the server alone. A full stop and
+  start through the new scripts is still to be done.
+- Not checked: a real Google account, and the new Chat features on the phone.
