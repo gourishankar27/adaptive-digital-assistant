@@ -5936,5 +5936,7 @@ Scope: let other apps record while Hello Ada is on. Android app only.
   Voice Recorder started when Record was tapped about one second after opening. ADA stayed
   off the microphone through pause, resume and Home, and returned after Voice Recorder was
   left. No app crashes were logged.
+- Locked trial with the screen off: five wakes recorded, about 11 seconds apart, and no
+  activity launch by ADA.
 - All 484 Android unit tests passed with none skipped. Lint had 65 warnings and no errors.
   Python and database suites, calls, other recording apps and battery use were not checked.
