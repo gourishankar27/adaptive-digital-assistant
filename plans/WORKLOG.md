@@ -6303,3 +6303,34 @@ documentation. No live configuration was changed.
 - Android: 551 unit tests passed with none skipped, lint gave no errors and 65 warnings, and the debug
   app and device tests compiled. The device tests were not run.
 - Not checked yet: this version on the phone, and a real calendar answer in the new form.
+
+## 2026-12-31 UTC · Brooklyn is ADA's voice on both devices
+
+- The owner wanted a natural voice in place of Bella, the same on phone and laptop. Three systems were
+  measured, with the words of every clip checked by Parakeet. Phonon 31M started in 0.05 to 0.2 seconds
+  and was 3 to 7 times faster than real time on the phone's processor. Breeze TTS 2 needed 14.9 GiB of
+  graphics memory and about 3 minutes to start in its fast mode. Ming 3.0 was 1.6 to 2.1 times slower than real
+  time. The owner compared recordings and chose Brooklyn from the Phonon catalogue.
+- Phone: speech is played while it is being made, instead of one finished piece at a time. The model is
+  loaded for a reading and kept for 30 seconds after. Playback speed is changed by the phone's audio
+  player, because this model has no speed setting. Without the voice files ADA uses Bella as before.
+- Laptop: the Windows app has a speaker button under each answer and a **Read answers aloud** switch, off
+  at first. A new answer is read only while the window is in view. Locking Windows, another chat or
+  a new question stops it. The voice library is checked against its pinned hash before it is loaded.
+- Before reading, both apps now remove Markdown marks and end list lines with a pause. Brooklyn said
+  "hashtag" for a heading mark in a test.
+- The server did not change. The optional laptop-made playback on the server is off and still uses Kokoro.
+- Android's own voices can take several seconds to answer when ADA opens. ADA could not speak until then.
+  Brooklyn no longer waits for them. The simulator test found this.
+- Android: 554 unit tests passed with none skipped, and lint gave no errors and 65 warnings.
+- Simulator, API 37 with an x86-64 build of the voice library: both new device tests passed. Brooklyn
+  spoke, stopped when asked and finished at all four speeds. A 6.8 second reading took 4.1 seconds at
+  1.5x and 7.9 at 0.75x. Of the nine older voice tests, eight passed. The ninth needs a real microphone that
+  hears the phone's speaker, and the simulator ran without sound.
+- Windows: 72 tests passed, including one with the real voice that makes sound data without playing it.
+  With the test server and invented chats, reading, stopping, the sample and the automatic reading worked.
+  Reading a 3.0 second sentence took 3.7 seconds the first time and 3.4 seconds after that.
+- Python: 1,305 tests passed, 929 were skipped and 5 failed in the owner's folder under Git Bash. Two of
+  the five need the Windows `whoami` and passed in PowerShell. Three read that folder's private settings
+  and passed in a clean copy of the previous commit. The server code did not change. Ruff passed.
+- Not checked yet: Brooklyn in the app on the real phone.

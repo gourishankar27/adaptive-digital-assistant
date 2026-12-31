@@ -248,7 +248,8 @@ computer's debug key for later personal updates.
 4. Open a conversation and tap **Voice** in the header.
 5. Choose **Install bundled local speech files**. Allow staging/installed space;
    this copies from the APK, not a cloud speech service.
-6. Choose **Bella**, preview it, and optionally enable Conversation mode for replies.
+6. ADA speaks as **Brooklyn** once [her files](../ops/speech-runtime/README.md#brooklyn-adas-voice) are on the
+   phone, and as Bella before that. Preview the voice, and optionally enable Conversation mode for replies.
 7. Check that **Long-form local recording** is enabled. Verify **Continuous local recording** in
    the mode label. A new version number alone does not enable this path.
 8. Choose **Record voice** in the same controls, then **Stop recording** to finish.

@@ -21,6 +21,8 @@ Nicole, Sarah and Sky as separately selectable feminine English voices. Bella
 was preferred in the owner's public S24 FE listening comparison; the owner
 confirmed prompt Stop. This does not measure conversational accuracy or battery.
 These are candidate voices, not claims of human identity or clinical expertise.
+Since 2026-12-31 ADA speaks as Brooklyn when [her files](../ops/speech-runtime/README.md#brooklyn-adas-voice)
+are on the phone. The four older voices are then no longer offered.
 
 The bundle is about399MiB of data, plus the pinned native runtime/APK. Model
 installation copies APK assets into app-private no-backup storage; it sends no
@@ -83,7 +85,7 @@ The post-fix physical microphone/renewal checks are pending at the owner's reque
 2. Open **Voice** in the chat header. Choose
    **Install bundled local speech files**. Allow room for staging and installed
    data. A verification/storage error leaves text and platform speech usable.
-3. Choose **Bella** explicitly and use **Preview voice** before enabling reply
+3. Check the chosen voice and use **Preview voice** before enabling reply
    playback. Other installed offline voices remain choices; missing models never
    cause a hidden engine/language switch.
 4. Check **Long-form local recording**. It is selected automatically after successful installation on a compatible server. Initial language is en-US. Its visible
@@ -328,7 +330,7 @@ Open a conversation and choose **Review ADA’s voice and identity** when the se
 
 The signed-in owner can call `POST /v1/conversations/{conversation_id}/identity-upgrade`. The response contains the id, prompt version and revision. Repeating it does not add another audit entry. Absent authentication, other owners, active requests, unknown versions and downgrades fail. Personality, tool approval and source rules are independent. Agent sessions for v6 use the same identity alongside their stricter tool policy.
 
-In the private build, the matching local English pack prefers Bella if the owner has made no selection. A selected voice survives a prompt upgrade or player reattachment in the same controller. A missing selection requires a new choice. The preview uses a fixed public AI introduction and never reads a private answer. No durable cross-install preference or automatic playback is added. The foreground offline message indicates local listening only. An announcement does not prove a model has loaded or a speaker has been identified.
+In the private build, ADA prefers Brooklyn, then Bella, if the owner has made no selection. A selected voice survives a prompt upgrade or player reattachment in the same controller. A missing selection requires a new choice. The preview uses a fixed public AI introduction and never reads a private answer. No durable cross-install preference or automatic playback is added. The foreground offline message indicates local listening only. An announcement does not prove a model has loaded or a speaker has been identified.
 
 Voice quality, headset behavior and identity answers on a physical device remain open. See [owner test 4](../plans/OWNER-TODO.md).
 

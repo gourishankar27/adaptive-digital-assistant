@@ -217,6 +217,7 @@ class VoiceControllerTest {
         assertFalse(ready.offersIdentity("ada-baseline-v7"))
         val voices = listOf(SpeechVoice("neural/2","Nicole","en-US"), SpeechVoice("neural/1","Bella","en-US"))
         assertEquals("neural/1", preferredVoice(voices, "en-US", null))
+        assertEquals(BROOKLYN_VOICE, preferredVoice(voices + SpeechVoice(BROOKLYN_VOICE, "Brooklyn", "en-US"), "en-US", null))
         assertEquals("neural/2", preferredVoice(voices, "en-US", "neural/2"))
         assertNull(preferredVoice(voices, "en-US", "missing"))
         assertNull(preferredVoice(voices, "de-DE", null))

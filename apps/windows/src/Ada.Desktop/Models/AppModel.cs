@@ -1,6 +1,7 @@
 using System.Windows.Threading;
 using Ada.Client;
 using Ada.Desktop.Shell;
+using Ada.Desktop.Voice;
 
 namespace Ada.Desktop.Models;
 
@@ -22,12 +23,13 @@ public sealed class AppModel : Observable
     private HashSet<Guid> announced = [];
     private bool remindersPrimed;
 
-    public AppModel(PreferenceFile file, string profile, Startup startup)
+    public AppModel(PreferenceFile file, string profile, Startup startup, IVoice? voice = null)
     {
         this.file = file;
         this.profile = profile;
         ui = Dispatcher.CurrentDispatcher;
         Preferences = file.Load();
+        Reader = new ReaderModel(this, voice ?? new NoVoice());
         SignIn = new SignInModel(this);
         Chat = new ChatModel(this);
         Today = new TodayModel(this);
@@ -42,6 +44,7 @@ public sealed class AppModel : Observable
     }
 
     public SignInModel SignIn { get; }
+    public ReaderModel Reader { get; }
     public ChatModel Chat { get; }
     public TodayModel Today { get; }
     public MemoryModel Memory { get; }

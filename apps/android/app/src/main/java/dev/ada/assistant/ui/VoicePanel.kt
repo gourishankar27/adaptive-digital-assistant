@@ -260,7 +260,7 @@ import dev.ada.assistant.audio.WakeProfile
     }
     if (engineDetails) {
         Text("Recognition: ${if(state.longFormEnabled) "local continuous English" else "Android on-device service"} · ${speechAvailabilityLabel(state.availability)}", modifier = Modifier.testTag("voice-engine-status"))
-        Text(if(state.voiceId?.startsWith("neural/")==true) "Playback: selected local neural voice from verified bundled files." else "Playback: installed offline Android voices. Android manages their model files; ADA does not verify their model digests.")
+        Text(if(state.voiceId?.startsWith("neural/")==true) "Playback: a voice that runs on this phone, from verified files." else "Playback: installed offline Android voices. Android manages their model files; ADA does not verify their model digests.")
         Text(if(state.localModelsInstalled) "Verified bundled speech files installed. Continuous recording: ${if(state.longFormEnabled) "on" else "off"}." else if(state.localModelsIncluded) "Bundled local speech files are available to install explicitly." else "Additional local speech files are not included in this build.")
         Text("Voice names describe playback only, not recognition accuracy. Optional native speech is available only in explicitly prepared evaluation builds. Text entry remains available.")
         Text("Style: normal. This adapter offers voice and rate selection; no separate style or generated shorter reply is applied.")
@@ -366,7 +366,6 @@ import dev.ada.assistant.audio.WakeProfile
         val aloud by preference.aloud.collectAsStateWithLifecycle()
         AdaToggle(aloud, "Answer aloud when I speak", { preference.setAloud(it); if (!it) vm.voice.stopPlayback() }, Modifier.testTag("voice-answer-aloud"), switch = true)
         Text("When you ask by voice, ADA reads her answer aloud. Typed questions get a silent answer.", style = MaterialTheme.typography.bodySmall)
-        if(state.voices.any { it.id=="neural/1" }) AdaOutlinedButton(onClick={vm.voice.selectVoice("neural/1")},modifier=Modifier.testTag("voice-choose-bella")) { Text("Choose Bella · calm feminine voice") }
         var menu by remember { mutableStateOf(false) }
         Box {
             AdaOutlinedButton(onClick = { menu = true }, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("voice-choice")) { Text(state.voices.firstOrNull { it.id == state.voiceId }?.label ?: "Choose playback voice") }

@@ -3,6 +3,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using Ada.Desktop.Models;
 using Ada.Desktop.Shell;
+using Ada.Desktop.Voice;
 
 namespace Ada.Desktop;
 
@@ -16,6 +17,7 @@ public partial class App : Application
     private HotKey? hotKey;
     private HwndSource? helper;
     private DesktopSession? desktop;
+    private Brooklyn? voice;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -32,7 +34,8 @@ public partial class App : Application
         // An app that never closes should not keep a graphics card awake for one small moving orb.
         RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
 
-        app = new AppModel(new PreferenceFile(profile), profile, new Startup(new RunKey(), Environment.ProcessPath!));
+        app = new AppModel(new PreferenceFile(profile), profile, new Startup(new RunKey(), Environment.ProcessPath!),
+            voice = new Brooklyn(new BrooklynFiles(BrooklynFiles.DefaultFolder, BrooklynFiles.Pinned)));
         helper = new HwndSource(new HwndSourceParameters("ADA helper") { Width = 0, Height = 0, WindowStyle = 0 });
         desktop = new DesktopSession(app);
         hotKey = new HotKey(helper);
@@ -76,6 +79,8 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        app?.Reader.Stop();
+        voice?.Dispose();
         desktop?.Dispose();
         hotKey?.Dispose();
         tray?.Dispose();

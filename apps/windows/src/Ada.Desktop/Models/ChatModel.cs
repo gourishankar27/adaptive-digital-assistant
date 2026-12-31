@@ -21,7 +21,7 @@ public sealed partial class MessageRow : Observable
 {
     private string text = "", problem = "";
     private RowState state;
-    private bool sourcesOpen;
+    private bool sourcesOpen, reading;
 
     public required bool Mine { get; init; }
     public Guid RequestId { get; init; }
@@ -44,6 +44,8 @@ public sealed partial class MessageRow : Observable
     public bool HasSources => !Mine && !IsWriting && Labels().IsMatch(text);
     public bool SourcesOpen { get => sourcesOpen; set => Set(ref sourcesOpen, value); }
     public ObservableCollection<SourceRow> Sources { get; } = [];
+    /// <summary>ADA is reading this answer aloud.</summary>
+    public bool Reading { get => reading; set => Set(ref reading, value); }
 
     [GeneratedRegex(@"\[[MDC][1-9][0-9]*\]")]
     private static partial Regex Labels();
@@ -55,6 +57,7 @@ public sealed class ChatModel : Observable
     private const int Shown = 60;
     private readonly AppModel app;
     internal AppModel Host => app;
+    public ReaderModel Reader => app.Reader;
     private readonly Dictionary<Guid,string> drafts = [];
     private readonly SemaphoreSlim syncing = new(1, 1);
     internal event Action<ChatChange>? Removed;
@@ -295,6 +298,7 @@ public sealed class ChatModel : Observable
 
     private void Rebuild()
     {
+        app.Reader.Stop();
         Messages.Clear();
         HasEarlier = history.Count > shown;
         var recent = history.Skip(Math.Max(0, history.Count - shown)).ToList();
@@ -435,6 +439,8 @@ public sealed class ChatModel : Observable
             row.Text = update.Text;
             row.State = RowState.Settled;
             if (!IsWatched()) app.Tell("ADA answered", "Your answer is ready.", Page.Chat);
+            // A closed window stays silent, because others may be in the room.
+            else if (app.Preferences.ReadAloud && turn == mine && mine.Conversation == selected?.Id) _ = app.Reader.ReadAsync(row);
         }
         else
         {
@@ -517,6 +523,7 @@ public sealed class ChatModel : Observable
         paint.Stop();
         app.Busy = false;
         history.Clear();
+        app.Reader.Stop();
         Messages.Clear();
         Conversations.Clear();
         Spaces.Clear();

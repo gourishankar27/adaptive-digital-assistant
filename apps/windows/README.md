@@ -34,9 +34,14 @@ entry for your Windows account and removes it again when you turn it off.
 - **Today** lists tasks and goals, sets Home, Work or Public, and starts a focus period.
 - **Memory** shows what ADA remembers and asks before anything new is remembered.
 - **Journal** shows the exact file before it is saved on the ADA laptop.
+- **Read aloud** speaks an answer in Brooklyn's voice, the same one as on the phone. Use the speaker button
+  under an answer, or turn on **Read answers aloud** in Settings to hear each new answer while the window is
+  open. It is off at first. Reading stops when Windows locks, when you move to another chat and when you
+  ask something new. The voice runs on this PC. [Install her files](../../ops/speech-runtime/README.md#brooklyn-adas-voice)
+  once; without them the button is hidden.
 - **Settings** also lists what your server has switched on. Anything off says so.
 
-Voice and "Hello Ada" are not part of this app yet. Editing or replacing a memory that conflicts
+Speaking to ADA and "Hello Ada" are not part of this app yet. Editing or replacing a memory that conflicts
 with an older one, reminder rules and connected accounts are still done in the phone app.
 
 ## Privacy and sign-in
@@ -52,7 +57,7 @@ with an older one, reminder rules and connected accounts are still done in the p
 - Notices use the Windows notification center. While Do not disturb is on, Windows keeps ordinary notices
   there without a banner. Reminders still appear if Windows allows them under **Set priority notifications**.
   To name itself there, ADA adds one entry for your Windows account and a small picture in its settings folder.
-- `%LOCALAPPDATA%\ADA Desktop` holds only settings: the address, window size and choices, its picture, and the
+- `%LOCALAPPDATA%\ADA Desktop` holds only settings and the voice files: the address, window size and choices, its picture, and the
   identifier of the last open chat.
 - Addresses must use HTTPS. Plain HTTP works only for this same PC. Database and model ports are
   refused.
@@ -63,11 +68,12 @@ with an older one, reminder rules and connected accounts are still done in the p
 | --- | --- |
 | `src/Ada.Client` | Connection, sign-in, live answers and typed routes. No Windows code |
 | `src/Ada.Desktop/Shell` | Clock icon, shortcut, startup, Credential Manager, settings file |
+| `src/Ada.Desktop/Voice` | Brooklyn: the pinned files, the voice library, the sound output and what is worth reading |
 | `src/Ada.Desktop/Models` | What each page shows and does |
 | `src/Ada.Desktop/Views` | WPF pages, the orb and the shared theme |
 | `tests/Ada.Client.Tests` | Checks for the parts above, without a network |
 
-The app uses WPF and has no third-party runtime packages. The .NET 10 SDK builds the client for Windows x64. The build script restores the solution in locked mode. Use `./build.ps1 -Test` to run tests before packaging. The single-file publish setting belongs to the desktop project so publishing leaves the client library lock file unchanged.
+The app uses WPF and has no third-party runtime packages. The voice library is separate and loads only when it matches its pinned hash. The .NET 10 SDK builds the client for Windows x64. The build script restores the solution in locked mode. Use `./build.ps1 -Test` to run tests before packaging. The single-file publish setting belongs to the desktop project so publishing leaves the client library lock file unchanged.
 
 ## Check it without your real ADA
 

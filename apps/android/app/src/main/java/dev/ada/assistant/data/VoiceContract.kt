@@ -88,6 +88,11 @@ fun safeSpeechText(response: String): String {
         .replace(Regex("\\[([^]]+)]\\([^)]*\\)"), "$1")
         .replace(Regex("https?://\\S+"), "")
         .replace(Regex("`[^`]*`|<[^>]*>|\\[[MDC][1-9][0-9]*]"), "")
+        // A voice would read these marks aloud and run one list line into the next.
+        .replace(Regex("(?m)^[ \\t]*(?:#{1,6}[ \\t]+|[-*+•][ \\t]+|>[ \\t]?|\\|?[ \\t]*:?-{3,}[-:| \\t]*$|\\|)"), "")
+        .replace(Regex("[ \\t]*\\|[ \\t]*(?=\\r?\\n|$)"), "").replace(Regex("[ \\t]*\\|[ \\t]*"), ", ")
+        .replace(Regex("\\*\\*|__|~~"), "").replace(Regex("(?<![\\w*])\\*(?=\\S)([^*\\n]*\\S)\\*(?![\\w*])"), "$1")
+        .replace(Regex("(?<=[\\p{L}\\p{N})\\]\"'”’%])[ \\t]*\\r?\\n"), ".\n")
         .replace(Regex("[\\s]+"), " ").trim()
     return clean.take(12000).let { if (it.lastOrNull()?.isHighSurrogate() == true) it.dropLast(1) else it }
 }

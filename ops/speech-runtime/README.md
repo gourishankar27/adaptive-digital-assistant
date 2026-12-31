@@ -41,6 +41,47 @@ The exact files are listed in `ListeningModel.kt`. To go back to the packaged re
 `no_backup/listening-parakeet-v2` from the app's private storage. Listening needs about 900 MB of memory
 while it runs and for 30 seconds after.
 
+## Brooklyn, ADA's voice
+
+The owner chose this voice by ear on 2026-12-31. It speaks on the phone and in the Windows app from the
+same model and voice file, on the device's own processor. It replaces the Kokoro voices once its files
+are there. The Kokoro voices stay as the fallback in the packaged set. The optional laptop-made
+playback in `src/ada/speech_play.py` is off by default and still uses Kokoro.
+
+| Piece | Source |
+|---|---|
+| Model `phonon-31m` English, 8-bit, Apache-2.0 | `gradium/phonon-31m-en` on Hugging Face, revision `a924866d9e6e2ad91fc3c797d3ef28587f021026`: `config.json`, `model.q8.gguf`, `tokenizer.json` |
+| Voice "Brooklyn", Apache-2.0 | `gradium/phonon-voices`, revision `6eb682034a8b7ddf8b0cc14664975b93f1bcb403`: `voices/D6COLz20Hw7uh3UK.safetensors`, saved as `brooklyn.safetensors` |
+| Library, MIT or Apache-2.0 | `xn-ptts` 0.10.2, commit `260b0dc4735c63478c48cca9e19acdf7127b4ef7`, built here |
+
+Build the library in a checkout of that commit with Rust 1.99.0. For the PC:
+
+```bash
+CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS="-C target-cpu=x86-64-v3 -C target-feature=+crt-static" \
+  cargo build --release --locked -p ptts-ffi
+```
+
+For the phone, with NDK r28c, follow the project's `android/README.md` for arm64-v8a with
+`+dotprod,+fp16`. Put `libptts_ffi.so` in `build/private-voice/jniLibs/arm64-v8a/`, then build the bridge
+next to it:
+
+```bash
+clang --target=aarch64-linux-android26 -shared -fPIC -O2 -s -Wl,-z,max-page-size=16384 \
+  -Wl,--build-id=none -Wl,-soname,libada_voice.so -I <checkout>/ptts-ffi/include \
+  ops/speech-runtime/brooklyn_jni.c -L <folder> -lptts_ffi -o <folder>/libada_voice.so
+```
+
+The simulator needs the same two libraries for x86-64 in `jniLibs/x86_64/`, built with
+`-C target-cpu=x86-64-v3` and stripped. `BrooklynNativeTest` runs the real voice there. Phone builds leave
+those files out.
+
+The accepted SHA256 values are in `BrooklynVoice.kt`, `BrooklynFiles.cs` and `build.gradle.kts`. A new
+library build can differ byte for byte. Test it, then change its value in the same commit.
+
+Put the four model files and `ptts_ffi.dll` in one folder and run
+`python scripts/install_brooklyn.py <folder> --laptop --serial <phone>`. It checks every file before and
+after copying. The PC copy goes to `%LOCALAPPDATA%\ADA Desktop\voice`. Then close ADA and open it again.
+
 Primary sources:
 
 - [Pinned sherpa release](https://github.com/k2-fsa/sherpa-onnx/releases/tag/v1.13.8)

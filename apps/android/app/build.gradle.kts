@@ -40,6 +40,16 @@ android {
         require(aar.isFile && MessageDigest.getInstance("SHA-256").digest(aar.readBytes()).joinToString("") { "%02x".format(it) } == "633c24321e06b1fe79feafa03ea16cbc0f8a286641e2da3559bac91bdb13bd96") { "Prepare the exact pinned speech runtime first" }
         require(root.resolve("assets/speech-models/catalogue.json").readBytes().let { MessageDigest.getInstance("SHA-256").digest(it).joinToString("") { b -> "%02x".format(b) } } == "403b9e4b16a87eedaec87bcd5219c02f7f2bc44e274092fc2a237cc0a9036038")
         sourceSets["main"].java.srcDir("src/speechNative/java")
+        // Brooklyn's library is optional: ops/speech-runtime/README.md builds it. Her model stays outside the package.
+        val voice = root.resolve("jniLibs")
+        for ((name, sha) in mapOf("arm64-v8a/libptts_ffi.so" to "178d08296c025fc6d4a65a41926607b02619df3af8ecc182014cc2e5daaf2780",
+            "arm64-v8a/libada_voice.so" to "6e6a7f5aed5d9be8edf58325ea522dc9955858a57263139f301b7905ffe98f11",
+            "x86_64/libptts_ffi.so" to "202385cfffd30725c3adbe4ea140fd6481a5ab4ab9b8445a3df6dc6ff6fc7172", "x86_64/libada_voice.so" to "b2ab245d1f3b17f241b5280263419701194c0e21e400d04d9a8cd39592a931d2")) {
+            if (voice.resolve(name).isFile) {
+                require(MessageDigest.getInstance("SHA-256").digest(voice.resolve(name).readBytes()).joinToString("") { "%02x".format(it) } == sha) { "Prepare the exact pinned voice library first: $name" }
+            }
+        }
+        if (voice.isDirectory) sourceSets["main"].jniLibs.srcDir(voice)
         sourceSets["main"].assets.srcDir(root.resolve("assets"))
         sourceSets["androidTest"].assets.srcDir(root.resolve("test-assets"))
         // Run the pinned AAR's matching libraries on a validation emulator.

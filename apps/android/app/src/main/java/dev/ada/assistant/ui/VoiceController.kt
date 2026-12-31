@@ -17,7 +17,7 @@ const val VOICE_PREVIEW_TEXT = "Hello, I’m ADA, your AI assistant. We can take
 internal fun preferredVoice(voices: List<SpeechVoice>, language: String, selected: String?): String? {
     if (selected != null) return voices.firstOrNull { it.id == selected }?.id
     val matching = voices.filter { it.language.equals(language, true) }
-    return matching.firstOrNull { it.id == "neural/1" }?.id ?: matching.firstOrNull()?.id
+    return listOf(BROOKLYN_VOICE, "neural/1").firstOrNull { id -> matching.any { it.id == id } } ?: matching.firstOrNull()?.id
 }
 interface SpeechCapture {
     val longForm: Boolean get() = false

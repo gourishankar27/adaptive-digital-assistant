@@ -39,10 +39,10 @@ def check(folder, files):
                 raise ValueError(f"Model file differs from the pinned one: {name}")
 
 
-def install(folder, serial, package, adb):
+def install(folder, serial, package, adb, files=None, name=FOLDER):
     if not re.fullmatch(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+", package):
         raise ValueError("Invalid package name")
-    files = pinned()
+    files = files or pinned()
     check(folder, files)
 
     def run(*command):
@@ -50,7 +50,7 @@ def install(folder, serial, package, adb):
             [adb, "-s", serial, *command], check=True, capture_output=True, text=True
         ).stdout
 
-    target = f"no_backup/{FOLDER}"
+    target = f"no_backup/{name}"
     try:
         run("shell", f"mkdir -p {STAGING}")
         run("push", *(str(folder / name) for name in files), STAGING + "/")

@@ -29,8 +29,20 @@ interface StreamingSpeechDecoder : AutoCloseable {
     fun finish()
 }
 interface WakeWordDecoder : AutoCloseable { fun accept(samples: FloatArray): Boolean }
+/** Takes 24 kHz audio as it is made. Returning false stops the voice. */
+fun interface SpokenAudio { fun accept(samples: FloatArray): Boolean }
 interface LocalVoiceSynthesizer : AutoCloseable {
     val sampleRate: Int
+    /** False when the player has to change the speed instead. */
+    val changesSpeed: Boolean get() = true
+    fun speak(text: String, voice: Int, speed: Float, cancelled: () -> Boolean, heard: SpokenAudio) {
+        var at = 0
+        while (at < text.length && !cancelled()) {
+            val end = spokenPieceEnd(text, at)
+            if (!heard.accept(generate(text.substring(at, end), voice, speed, cancelled))) return
+            at = end
+        }
+    }
     fun generate(text: String, voice: Int, speed: Float, cancelled: () -> Boolean): FloatArray
 }
 
@@ -46,4 +58,6 @@ interface LocalSpeechRuntime {
     fun recognizer(): StreamingSpeechDecoder
     fun wakeDetector(): WakeWordDecoder
     fun synthesizer(): LocalVoiceSynthesizer
+    val brooklynInstalled: Boolean get() = false
+    fun brooklyn(): LocalVoiceSynthesizer = error("Brooklyn is not installed")
 }

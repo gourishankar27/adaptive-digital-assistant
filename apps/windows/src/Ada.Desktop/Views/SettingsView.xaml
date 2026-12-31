@@ -20,6 +20,16 @@
                 </Border>
                 <Border Style="{StaticResource Card}" Margin="7" Padding="24">
                     <StackPanel>
+                        <TextBlock Text="Voice" Style="{StaticResource Heading}" Margin="0,0,0,16" />
+                        <CheckBox Style="{StaticResource Switch}" Content="Read answers aloud" IsChecked="{Binding ReadAloud}" IsEnabled="{Binding Reader.Installed}" />
+                        <TextBlock Text="Brooklyn, the same voice as on your phone, reads each new answer while ADA is open in front of you. The speaker button under an answer reads just that one." Style="{StaticResource Small}" TextWrapping="Wrap" Margin="54,2,0,14" />
+                        <Button Content="{Binding Reader.TryText}" HorizontalAlignment="Left" Command="{Binding Reader.Try}" Visibility="{Binding Reader.Installed, Converter={StaticResource Shown}}" />
+                        <TextBlock Text="Brooklyn is not on this PC yet." Style="{StaticResource Small}" Foreground="{StaticResource Rose}" Visibility="{Binding Reader.Missing, Converter={StaticResource Shown}}" />
+                        <TextBlock Text="The voice runs on this PC. Nothing is sent anywhere or saved." Style="{StaticResource Quiet}" Margin="0,14,0,0" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="7" Padding="24">
+                    <StackPanel>
                         <TextBlock Text="Privacy" Style="{StaticResource Heading}" Margin="0,0,0,16" />
                         <CheckBox Style="{StaticResource Switch}" Content="Hide ADA from screenshots and screen sharing" IsChecked="{Binding HideFromCapture}" />
                         <TextBlock Text="Others see a black window in calls and recordings." Style="{StaticResource Small}" TextWrapping="Wrap" Margin="54,2,0,14" />

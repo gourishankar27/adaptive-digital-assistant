@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.media.PlaybackParams
 import android.os.Handler
 import android.os.Looper
 import dev.ada.assistant.ui.*
@@ -13,7 +14,7 @@ import java.util.concurrent.atomic.AtomicLong
 class PrivateSpeechStack(context: Context) {
     val runtime=LocalSpeechFactory.create(context.applicationContext)
     val capture=SelectableCapture(AndroidSpeechCapture(context),ContinuousSpeechCapture(context,runtime),runtime)
-    val playback=SelectablePlayback(AndroidSpeechPlayback(context),NeuralSpeechPlayback(context,runtime),runtime)
+    val playback=SelectablePlayback(AndroidSpeechPlayback(context),NeuralSpeechPlayback(context,runtime))
 }
 
 class SelectableCapture(private val platform: SpeechCapture, private val continuous: SpeechCapture, private val runtime: LocalSpeechRuntime) : SpeechCapture {
@@ -40,10 +41,14 @@ class SelectableCapture(private val platform: SpeechCapture, private val continu
     override fun close() { platform.close(); continuous.close() }
 }
 
-class SelectablePlayback(private val platform: SpeechPlayback, private val neural: SpeechPlayback, private val runtime: LocalSpeechRuntime) : SpeechPlayback {
-    override val adapterInfo get() = SpeechAdapterInfo("ada.local-playback.v2",SpeechTask.Tts,"Installed platform voices; optional evaluated Kokoro voices")
+class SelectablePlayback(private val platform: SpeechPlayback, private val neural: SpeechPlayback) : SpeechPlayback {
+    override val adapterInfo get() = SpeechAdapterInfo("ada.local-playback.v2",SpeechTask.Tts,"Installed platform voices; optional local neural voices")
     override fun initialize(ready: (List<SpeechVoice>) -> Unit) {
-        platform.initialize { p -> neural.initialize { n -> ready(p.map { it.copy(id="platform/${it.id}") }+n) } }
+        neural.initialize { n ->
+            // Android's own voices can take seconds to answer. ADA's voice does not wait for them.
+            if(n.isNotEmpty()) ready(n)
+            platform.initialize { p -> ready(p.map { it.copy(id="platform/${it.id}") }+n) }
+        }
     }
     override fun play(text: String, voice: String, speed: Float, finished: (String?) -> Unit) {
         stop()
@@ -63,7 +68,7 @@ internal fun spokenPieceEnd(text: String, at: Int): Int {
     return end
 }
 
-/** One <=240-character synthesis and one AudioTrack buffer at a time; no WAV/file output. */
+/** Plays a local voice while it is still speaking. No audio is written to a file. */
 class NeuralSpeechPlayback(context: Context, private val runtime: LocalSpeechRuntime) : SpeechPlayback {
     private val executor=Executors.newSingleThreadExecutor()
     private val handler=Handler(Looper.getMainLooper())
@@ -71,33 +76,33 @@ class NeuralSpeechPlayback(context: Context, private val runtime: LocalSpeechRun
     private val audio=AudioSession(context) { fail("interrupted") }
     @Volatile private var track: AudioTrack?=null
     private var completion: ((String?) -> Unit)?=null
-    override val adapterInfo get() = SpeechAdapterInfo("sherpa.kokoro.en.v019",SpeechTask.Tts,"Local evaluation; no network or voice cloning")
-    override fun initialize(ready: (List<SpeechVoice>) -> Unit) = ready(if(!runtime.installed) emptyList() else listOf(
+    override val adapterInfo get() = SpeechAdapterInfo(if(runtime.brooklynInstalled) "phonon.brooklyn.q8" else "sherpa.kokoro.en.v019",SpeechTask.Tts,"On this phone; no network or voice cloning")
+    override fun initialize(ready: (List<SpeechVoice>) -> Unit) = ready(if(runtime.brooklynInstalled) listOf(
+        SpeechVoice(BROOKLYN_VOICE,"Brooklyn · ADA's voice","en-US")) else if(!runtime.installed) emptyList() else listOf(
         SpeechVoice("neural/1","Bella · feminine English · local neural","en-US"),
         SpeechVoice("neural/2","Nicole · feminine English · local neural","en-US"),
         SpeechVoice("neural/3","Sarah · feminine English · local neural","en-US"),
         SpeechVoice("neural/4","Sky · feminine English · local neural","en-US")))
     override fun play(text: String, voice: String, speed: Float, finished: (String?) -> Unit) {
         stop(); val key=generation.get(); completion=finished
-        val sid=voice.removePrefix("neural/").toIntOrNull()
-        if(!runtime.installed || sid !in 1..4 || text.length>12000 || text.isBlank() || speed !in setOf(.75f,1f,1.25f,1.5f)) { fail("voice_unavailable"); return }
+        val brooklyn=voice==BROOKLYN_VOICE
+        val sid=if(brooklyn) 0 else voice.removePrefix("neural/").toIntOrNull() ?: -1
+        if(!(if(brooklyn) runtime.brooklynInstalled else runtime.installed && sid in 1..4) || text.length>12000 || text.isBlank() || speed !in setOf(.75f,1f,1.25f,1.5f)) { fail("voice_unavailable"); return }
         if(!VoiceAudioCoordinator.acquire(this,VoiceAudioCoordinator.Use.Playback) { fail("interrupted") } || !audio.acquire()) { fail("interrupted"); return }
         executor.execute {
             try {
-                runtime.synthesizer().use { engine ->
+                (if(brooklyn) runtime.brooklyn() else runtime.synthesizer()).use { engine ->
                     val minimum=AudioTrack.getMinBufferSize(engine.sampleRate,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_FLOAT)
                     require(minimum>0)
                     val player=AudioTrack.Builder().setAudioAttributes(speechAudioAttributes())
                         .setAudioFormat(AudioFormat.Builder().setSampleRate(engine.sampleRate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).setEncoding(AudioFormat.ENCODING_PCM_FLOAT).build())
-                        .setTransferMode(AudioTrack.MODE_STREAM).setBufferSizeInBytes(maxOf(minimum,engine.sampleRate/5*4)).build()
+                        .setTransferMode(AudioTrack.MODE_STREAM).setBufferSizeInBytes(maxOf(minimum,engine.sampleRate/5*4)*2).build()
                     track=player
                     try {
                         require(player.state==AudioTrack.STATE_INITIALIZED)
+                        if(speed!=1f && !engine.changesSpeed) player.playbackParams=PlaybackParams().setSpeed(speed).setPitch(1f)
                         player.play()
-                        var at=0
-                        while(at<text.length && generation.get()==key) {
-                            val end=spokenPieceEnd(text,at)
-                            val samples=engine.generate(text.substring(at,end),requireNotNull(sid),speed) { generation.get()!=key }
+                        engine.speak(text,sid,speed,{ generation.get()!=key }) { samples ->
                             try {
                                 var offset=0
                                 while(offset<samples.size && generation.get()==key) {
@@ -105,7 +110,7 @@ class NeuralSpeechPlayback(context: Context, private val runtime: LocalSpeechRun
                                     require(written>0); offset+=written
                                 }
                             } finally { samples.fill(0f) }
-                            at=end
+                            generation.get()==key
                         }
                         if(generation.get()==key) {
                             // AudioTrack writes are backpressured. Drain the small remaining hardware buffer.

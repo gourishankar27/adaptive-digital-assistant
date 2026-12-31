@@ -37,6 +37,28 @@
                         <StackPanel Orientation="Horizontal" Margin="-8,4,0,0" Visibility="{Binding IsWriting, Converter={StaticResource Shown}, ConverterParameter=not}">
                             <Button Style="{StaticResource IconButton}" Width="30" Height="28" FontSize="13" Content="&#xE8C8;" ToolTip="Copy" Click="Copy" AutomationProperties.Name="Copy answer"
                                     Visibility="{Binding HasText, Converter={StaticResource Shown}}" />
+                            <Button Width="30" Height="28" FontSize="13" Command="{Binding DataContext.Reader.Read, RelativeSource={RelativeSource AncestorType=v:ChatView}}" CommandParameter="{Binding}">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource IconButton}">
+                                        <Setter Property="Content" Value="&#xE767;" />
+                                        <Setter Property="ToolTip" Value="Read aloud" />
+                                        <Setter Property="AutomationProperties.Name" Value="Read answer aloud" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Reading}" Value="True">
+                                                <Setter Property="Content" Value="&#xE71A;" />
+                                                <Setter Property="ToolTip" Value="Stop reading" />
+                                                <Setter Property="AutomationProperties.Name" Value="Stop reading" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding HasText}" Value="False">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding DataContext.Reader.Installed, RelativeSource={RelativeSource AncestorType=v:ChatView}}" Value="False">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
                             <Button Style="{StaticResource Subtle}" Content="Sources" FontSize="12" Visibility="{Binding HasSources, Converter={StaticResource Shown}}"
                                     Command="{Binding DataContext.ShowSources, RelativeSource={RelativeSource AncestorType=v:ChatView}}" CommandParameter="{Binding}" />
                             <TextBlock Text="{Binding Time}" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="6,0,0,0" />

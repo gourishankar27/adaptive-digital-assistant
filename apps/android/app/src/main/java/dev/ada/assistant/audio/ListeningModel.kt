@@ -29,7 +29,7 @@ class ListeningModel(private val root: File, private val files: List<ListeningFi
         val stamp = files.joinToString("\n") { "${it.sha256} ${File(root, it.name).lastModified()}" }
         if (marker.isFile && marker.readText() == stamp) return
         marker.delete()
-        for (file in files) require(sha256(File(root, file.name)) == file.sha256) { "Listening model differs from the pinned files" }
+        for (file in files) require(sha256(File(root, file.name)) == file.sha256) { "A model file differs from the pinned one" }
         marker.writeText(stamp)
     }
 

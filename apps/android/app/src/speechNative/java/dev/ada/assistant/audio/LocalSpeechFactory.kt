@@ -15,14 +15,36 @@ private class SherpaLocalSpeech(private val context: Context) : LocalSpeechRunti
     override val listening get() = if (stronger.installed) ListeningEngine.Parakeet else ListeningEngine.Zipformer
     override val modelDigest get() = listening.digest
     private val background = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { Thread(it, "ada-listening-model").apply { isDaemon = true } }
+    private val voice = brooklynFiles(context.noBackupFilesDir)
     // The first check of new files takes seconds, so it runs when ADA opens and not during a first turn.
-    init { if (stronger.installed) background.execute { runCatching { stronger.verify() } } }
+    init { for (model in listOf(voice, stronger)) if (model.installed) background.execute { runCatching { model.verify() } } }
     private val parakeet = WarmEngine({
         stronger.verify()
         OfflineRecognizer(config=OfflineRecognizerConfig(modelConfig=OfflineModelConfig(
             transducer=OfflineTransducerModelConfig(encoder=stronger.path("encoder.int8.onnx"),decoder=stronger.path("decoder.int8.onnx"),joiner=stronger.path("joiner.int8.onnx")),
             tokens=stronger.path("tokens.txt"),numThreads=4,debug=false,provider="cpu",modelType="nemo_transducer")))
     }, { it.release() }, { background.schedule(it, 30, java.util.concurrent.TimeUnit.SECONDS) })
+    override val brooklynInstalled get() = voice.installed && BrooklynNative.available
+    private val brooklyn = WarmEngine({
+        voice.verify()
+        BrooklynNative.open(voice.path(""), voice.path("brooklyn.safetensors")).also { require(it != 0L) { "Brooklyn did not start" } }
+    }, BrooklynNative::close, { background.schedule(it, 30, java.util.concurrent.TimeUnit.SECONDS) })
+    override fun brooklyn(): LocalVoiceSynthesizer {
+        require(brooklynInstalled)
+        val engine = brooklyn.take()
+        return object : LocalVoiceSynthesizer {
+            override val sampleRate get() = 24_000
+            override val changesSpeed get() = false
+            override fun speak(text: String, voice: Int, speed: Float, cancelled: () -> Boolean, heard: SpokenAudio) =
+                synchronized(brooklyn) { check(cancelled() || BrooklynNative.speak(engine, text.replace('\u0000', ' ').toByteArray() + 0, heard)) }
+            override fun generate(text: String, voice: Int, speed: Float, cancelled: () -> Boolean): FloatArray {
+                val parts = mutableListOf<FloatArray>()
+                speak(text, voice, speed, cancelled) { parts += it; !cancelled() }
+                return FloatArray(parts.sumOf { it.size }).also { all -> parts.fold(0) { at, part -> part.copyInto(all, at); at + part.size } }
+            }
+            override fun close() = brooklyn.give()
+        }
+    }
     override fun prepare() {
         if (stronger.installed) background.execute { runCatching { parakeet.take(); parakeet.give() } }
     }

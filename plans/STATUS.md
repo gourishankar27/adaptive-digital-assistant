@@ -1,5 +1,12 @@
 # Phase status
 
+## 2026-12-31 UTC · ADA speaks as Brooklyn on the phone and the laptop
+
+The owner chose the Phonon voice Brooklyn. The phone app uses it in place of Bella, and the Windows app
+can now read answers aloud with the same voice. It runs on each device. The laptop has it. The phone
+still needs the new app and the voice files. See the
+[work log](WORKLOG.md#2026-12-31-utc--brooklyn-is-adas-voice-on-both-devices).
+
 ## 2026-12-31 UTC · ADA answers calendar questions in the chat and speaks when spoken to
 
 A calendar question now gets a normal reply in the chat, and permission is one tap in the same place.
