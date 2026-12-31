@@ -546,6 +546,8 @@ private fun ConversationScreen(state: ChatState, vm: ChatViewModel, typing: Bool
     }
     val calendar by vm.calendar.state.collectAsStateWithLifecycle()
     CalendarAnswerExpiry(vm.calendar, calendar)
+    val reminder by vm.reminders.state.collectAsStateWithLifecycle()
+    val reminderState by vm.scheduling.state.collectAsStateWithLifecycle()
     BoxWithConstraints(Modifier.widthIn(max = AdaLayout.reading).fillMaxSize()) {
       val totalMaxHeight = maxHeight
       val hasPending = state.pending?.message?.conversationId == conversation.id
@@ -602,11 +604,15 @@ private fun ConversationScreen(state: ChatState, vm: ChatViewModel, typing: Bool
                 val screen = calendarScreen()
                 CalendarAnswerCard(vm.calendar, calendar, screen) { vm.navigate(ChatDestination.Connected); vm.connected.open(it) }
             }
+            if (reminder.step != ReminderStep.Idle) item(key = "reminder-answer") {
+                ReminderAnswerCard(vm.reminders, reminder, reminderState, state.draft.isBlank() && state.pending == null && !state.connecting,
+                    { vm.scheduling.setEnabled(true) }, { vm.navigate(ChatDestination.Schedules) }, vm::sendReminderAsMessage)
+            }
             if (hasPending) item(key = "request-recovery") { PendingPanel(state, vm, AdaLayout.pendingMax, scrollWithin = false) }
         }
-        LaunchedEffect(conversation.id, state.events.items.lastOrNull()?.id, state.pending?.phase, calendar.step) {
+        LaunchedEffect(conversation.id, state.events.items.lastOrNull()?.id, state.pending?.phase, calendar.step, reminder.step) {
             // Follow new messages/status transitions, not every streamed token or a reader's scroll.
-            if ((followLatest || calendar.step == CalendarStep.Asking) && (state.events.items.isNotEmpty() || hasPending || calendar.step != CalendarStep.Idle)) {
+            if ((followLatest || calendar.step == CalendarStep.Asking || reminder.step == ReminderStep.Asking) && (state.events.items.isNotEmpty() || hasPending || calendar.step != CalendarStep.Idle || reminder.step != ReminderStep.Idle)) {
                 autoScrolling = true
                 try { list.animateScrollToItem((list.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)) }
                 finally { autoScrolling = false }
@@ -790,7 +796,8 @@ private fun EventCard(event: EventDto, state: ChatState, vm: ChatViewModel) {
             }
             if (event.role == "assistant" && event.request_status == "completed" && !spoken && state.capabilities?.work_protocol == WORK_PROTOCOL) AdaTextButton({ vm.saveNextAction(event) }, modifier = Modifier.testTag("save-next-action-${event.request_id}")) { Text("Save next action") }
             if(user && !spoken && state.capabilities?.outreach_protocol==dev.ada.assistant.data.OUTREACH &&
-                state.capabilities.work_protocol==WORK_PROTOCOL && dev.ada.assistant.data.possiblePromise(event,System.currentTimeMillis())){
+                state.capabilities.work_protocol==WORK_PROTOCOL && dev.ada.assistant.data.possiblePromise(event,System.currentTimeMillis(),
+                    state.capabilities.promise_suggestions==dev.ada.assistant.data.PROMISE_NOTICE)){
                 val panel by vm.modes.state.collectAsStateWithLifecycle()
                 var hide by remember(event.id){mutableStateOf(false)}
                 val m=panel.mode

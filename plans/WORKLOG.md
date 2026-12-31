@@ -6037,3 +6037,27 @@ helper, tests and documentation. No live configuration was changed.
   passed, 900 skipped, 12 failed. The 12 need this folder's virtual environment, cache folder or
   location, and all passed when their eight files were repeated here.
 - Not checked: a real Google account, Google's approval form and the phone.
+
+## 2026-12-31 UTC · Reminders can be asked for in Chat
+
+Scope: the first two parts of the owner's third next step, a model behind reminders and promises.
+Server routes, the Android app, tests and documentation. No live configuration was changed.
+
+- Added `schedules/suggest`. The model returns a day, a clock time or a delay, and the server works
+  out the moment. It saves nothing. Android shows the text and time, and the owner's tap runs the
+  existing preview and confirmation. An unconfirmed save keeps its operation under Reminders.
+- Invented sentences went to the live ASU model. "Every Monday" first started on a Friday, so a
+  weekly reminder without a day now asks for one. After that all 21 sentences gave the expected
+  result.
+- A reminder that mentions a meeting is no longer taken for a calendar question.
+- The promise review on Android also accepts looser sentences. The model runs after the owner's
+  tap and outside the transaction, access is checked again afterwards, and only exact words from
+  the message are used. The first instructions missed clear promises. The revised ones gave the
+  expected result for all 18 invented sentences, 10 of which must be refused.
+- Android: 515 unit tests passed with none skipped, the debug app built, and lint gave no errors
+  and the same 65 warnings. Instrumentation tests were not run.
+- Promise, reminder, calendar question, contract, schedule, outreach and mode tests on SQLite and a
+  throwaway PostgreSQL 17: 139 passed, 4 skipped, 7 failed. The 7 were in the calendar question
+  file, whose cases shared one fake model between databases. After that fix the file gave 23
+  passed. Ruff check and format passed. The full Python suite was not repeated.
+- Not checked: the phone, a real reminder from Chat to notification, and the running server.

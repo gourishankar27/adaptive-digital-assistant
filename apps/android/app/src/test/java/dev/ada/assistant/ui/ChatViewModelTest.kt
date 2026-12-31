@@ -117,6 +117,11 @@ private class ContinuousChatPlayer:SpeechPlayback {
 
 private class ChatApiMock(val store: MemorySessionStore) : AdaApi by unsupportedChatApi() {
     var unreviewedPosts=0
+    val reminderQuestions=mutableListOf<String>()
+    override suspend fun reminderSuggest(c:ConnectionCredential,id:UUID,b:ReminderQuestion):ApiResult<ReminderSuggestion>{
+        reminderQuestions+=b.message
+        return ApiResult.Success(ReminderSuggestion(REMINDER_ASK,id,"Call Mom",b.timezone,"2030-01-01","2030-01-01T17:00",null,"once",1))
+    }
     val calendarQuestions=mutableListOf<CalendarQuestion>()
     override suspend fun calendarGrant(c:ConnectionCredential,id:UUID,b:ConnectedChoice?)=ApiResult.Success(ConnectedGrant(CONNECTED,id,"calendar",
         c.dataEpoch!!,0,1,true,"",UUID.randomUUID(),7,true,System.currentTimeMillis()+200000,"Demo"))
@@ -376,6 +381,39 @@ class ChatViewModelTest {
         assertEquals(CalendarAnswerState(),vm.calendar.state.value)
         vm.disconnect();advanceUntilIdle()
     }
+    private fun allowReminders(vm:ChatViewModel)=vm.reminders.attach(ConnectionCredential.parse("http://localhost:8000","synthetic-test-token",true)!!.also{it.dataEpoch=0},true)
+    @Test fun aReminderAskedForInChatWaitsForItsOwnTap()=runTest {
+        val (vm,api,store)=ready(connected=true)
+        allowReminders(vm)
+        // A meeting inside a reminder is not a calendar question.
+        vm.updateDraft("Remind me about my meeting tomorrow");vm.send();advanceUntilIdle()
+        assertEquals(listOf("Remind me about my meeting tomorrow"),api.reminderQuestions)
+        assertEquals(ReminderStep.Choose,vm.reminders.state.value.step)
+        assertEquals("",vm.state.value.draft)
+        assertTrue(api.sent.isEmpty() && api.calendarQuestions.isEmpty() && store.journal==null)
+        // Another message leaves the open reminder in place, and leaving the app does too.
+        vm.updateDraft("Tell me about bees");vm.send();advanceUntilIdle()
+        vm.observeForeground(false);vm.observeForeground(true);runCurrent()
+        assertEquals(1,api.sent.size);assertEquals(ReminderStep.Choose,vm.reminders.state.value.step)
+        vm.disconnect();advanceUntilIdle()
+        assertEquals(ReminderAnswerState(),vm.reminders.state.value)
+    }
+    @Test fun aReminderCanBeSentAsAnOrdinaryMessageInstead()=runTest {
+        val (vm,api,_)=ready()
+        val words="Remind me to call Mom"
+        vm.updateDraft(words);vm.send();advanceUntilIdle()
+        assertEquals("Servers without reminders in Chat get the message",words,api.sent.single().content)
+        allowReminders(vm)
+        vm.updateDraft(words);vm.send();advanceUntilIdle()
+        assertEquals(1,api.sent.size)
+        vm.updateDraft("Half a thought");vm.sendReminderAsMessage(words);advanceUntilIdle()
+        assertEquals("Half a thought",vm.state.value.draft);assertEquals(1,api.sent.size)
+        vm.updateDraft("");vm.sendReminderAsMessage(words);advanceUntilIdle()
+        assertEquals(words,api.sent.last().content);assertEquals(2,api.sent.size)
+        assertEquals(1,api.reminderQuestions.size)
+        assertEquals(ReminderAnswerState(),vm.reminders.state.value)
+        vm.disconnect();advanceUntilIdle()
+    }
     @Test fun offlineReviewChecksFirstAndRecoversWithoutPosting()=runTest {
         val (vm,api,store)=ready()
         vm.editOffline(null,"Why is the sky blue?");advanceUntilIdle()
@@ -543,6 +581,21 @@ class ChatViewModelTest {
         wake("Read my inbox", spoken = true, connected = true) { vm, api, _ ->
             assertTrue(api.calendarQuestions.isEmpty()); assertNull(vm.voice.state.value.draft); assertNull(api.store.voice)
             assertEquals(0, api.unreviewedPosts); assertTrue(api.sent.isEmpty() && api.voicePosts.isEmpty())
+        }
+    }
+    @Test fun aSpokenReminderIsPreparedButNeverSavedOrSent() = runTest {
+        for ((text, connected) in listOf("Remind me to send the report tomorrow" to false, "Remind me about my meeting tomorrow" to true))
+            wake(text, spoken = true, connected = connected, before = ::allowReminders) { vm, api, _ ->
+                assertEquals(listOf(text), api.reminderQuestions)
+                assertEquals(ReminderStep.Choose, vm.reminders.state.value.step)
+                assertNull(vm.voice.state.value.draft); assertNull(api.store.voice)
+                assertTrue(api.calendarQuestions.isEmpty())
+                assertEquals(0, api.unreviewedPosts); assertTrue(api.sent.isEmpty() && api.voicePosts.isEmpty())
+            }
+        // A server that does not take unreviewed speech never sees the words before a tap.
+        wake("Remind me to call Mom", spoken = false, before = ::allowReminders) { vm, api, _ ->
+            assertTrue(api.reminderQuestions.isEmpty())
+            assertEquals("Remind me to call Mom", vm.voice.state.value.draft!!.reviewedText)
         }
     }
     @Test fun silenceALockedPhoneAndAnUnfinishedMessageSendNothing() = runTest {

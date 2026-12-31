@@ -1,5 +1,21 @@
 # Phase status
 
+## 2026-12-31 UTC · Reminders can be asked for in Chat
+
+"Remind me to call Mom tomorrow at 5" in an Android chat, typed or after "Hello Ada", now opens a
+card with the understood text and time. The owner's tap saves it through the existing preview and
+confirmation. The model reads one message, and the server works out the moment and keeps only the
+owner's words. No schema change. See
+[the behaviour and its limits](../docs/DURABLE-SCHEDULING-AND-REMINDERS.md#ask-for-a-reminder-in-chat).
+
+A promise in a looser sentence can now be reviewed as a task on Android. The model reads that one
+message after the owner's tap and may only copy its words. Outreach, which shows the offer, is
+still off on the running server.
+
+Neither part has been tried on the phone or is on the running server. The Windows app has neither.
+Coaching still uses fixed wording. See the
+[work log](WORKLOG.md#2026-12-31-utc--reminders-can-be-asked-for-in-chat).
+
 ## 2026-12-31 UTC · Google accepts ADA's calendar requests
 
 The connected Calendar and Gmail client left out request fields that Google's live server

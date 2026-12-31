@@ -46,6 +46,14 @@ def test_message_becomes_exact_local_time():
         ({"day": "2026-12-30"}, None, "past"),
         ({"day": "2027-01-04"}, None, "time"),
         ({}, None, "time"),
+        # A repeat moves on to its next day, and a weekly one never guesses its weekday.
+        (
+            {"day": "2026-12-31", "time": "09:00", "frequency": "weekly"},
+            "2027-01-07T09:00",
+            None,
+        ),
+        ({"day": "2026-12-31", "time": "09:00", "frequency": "daily"}, "2027-01-01T09:00", None),
+        ({"time": "18:00", "frequency": "weekly"}, None, "time"),
     ],
 )
 def test_time_is_worked_out_or_asked_for(arguments, start, needs):
@@ -63,7 +71,7 @@ def test_only_the_owners_words_are_used():
 
 def test_repeats_always_end():
     assert pick(time="08:00", frequency="daily")[0]["count"] == 30
-    assert pick(time="08:00", frequency="weekly")[0]["count"] == 12
+    assert pick(day="2027-01-04", time="08:00", frequency="weekly")[0]["count"] == 12
     assert pick(time="08:00", frequency="daily", count=5)[0]["count"] == 5
     assert pick(time="08:00", count=5)[0]["count"] == 1
 

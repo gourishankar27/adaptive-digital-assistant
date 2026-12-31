@@ -1,5 +1,6 @@
 """A calendar question in Chat picks days, reads once and is never saved."""
 
+from copy import deepcopy
 from datetime import date, datetime
 from uuid import uuid4
 
@@ -81,7 +82,7 @@ def test_question_becomes_one_bounded_read_and_leaves_no_trace(harness, tmp_path
     ],
 )
 def test_unclear_choice_reads_nothing(harness, tmp_path, provider):
-    ask, f, _ = prepare(harness, tmp_path, provider)
+    ask, f, _ = prepare(harness, tmp_path, deepcopy(provider))
     reply = ask()
     assert reply.status_code == 422 and not f.calls
     assert "PRIVATE-QUESTION" not in reply.text

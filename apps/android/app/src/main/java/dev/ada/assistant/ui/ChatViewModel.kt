@@ -195,6 +195,7 @@ class ChatViewModel(
     val bedtime = BedtimeController(api, viewModelScope) { expire() }
     val connected = ConnectedController(api, viewModelScope) { expire() }
     val calendar = CalendarAnswers(api, viewModelScope) { expire() }
+    val reminders = ReminderAnswers(api, viewModelScope, { expire() }) { scope, definition, done -> scheduling.remind(scope, definition, done) }
     val modes = ModeController(api, viewModelScope,store) { expire() }
     val station = StationController(api, viewModelScope) { expire() }
     val personal = PersonalController(api, viewModelScope) { expire() }
@@ -290,7 +291,7 @@ class ChatViewModel(
     val expression = ExpressionController(api, store, viewModelScope, { expire() })
     val learning = LearningController(api, store, viewModelScope, { expire() })
     val voice = VoiceController(api, store, viewModelScope, { expire() }, voiceClock)
-        .also { it.askCalendar = { words -> askCalendar(words, spoken = true) } }
+        .also { it.askCalendar = { words -> askReminder(words) || askCalendar(words, spoken = true) } }
     val security = SecurityController(api, store, viewModelScope, { expire() },
         { server, token -> rotateCredential(server, token) },
         { expire(null, "Saved server content was deleted. Local private recovery data was cleared. Backups and offline devices may retain copies.") })
@@ -348,6 +349,7 @@ class ChatViewModel(
         edge.observeVisible(next.destination == ChatDestination.Edge)
         voice.context(next.conversation, next.destination == ChatDestination.Chat, next.pending != null)
         val conversationChanged = previousConversation != next.conversation?.id
+        if (conversationChanged) reminders.clear()
         if (previous == ChatDestination.Chat && (next.destination != ChatDestination.Chat || conversationChanged)) {
             calendar.clear()
             readAloud.stop()
@@ -426,7 +428,7 @@ class ChatViewModel(
         proposals.reset()
         agents.reset()
         research.reset()
-        hideCompanion(); curiosity.reset(); curiosityTurns.clear(); scheduling.reset(); reflection.reset(); work.reset(); readAloud.stop(); readAloud.bind(null,false); dictation.bind(null,false); privateHistory.bind(null,false); observations.bind(null,false); bedtime.bind(null,false); connected.bind(null,false); calendar.attach(null,false); modes.bind(null,false); station.bind(null,false); personal.bind(null,false); study.bind(null,false); codeSession.bind(null,false); debate.bind(null,false); vision.bind(null,false); life.bind(null,false); journal.bind(null, false); edge.reset()
+        hideCompanion(); curiosity.reset(); curiosityTurns.clear(); scheduling.reset(); reflection.reset(); work.reset(); readAloud.stop(); readAloud.bind(null,false); dictation.bind(null,false); privateHistory.bind(null,false); observations.bind(null,false); bedtime.bind(null,false); connected.bind(null,false); calendar.attach(null,false); reminders.attach(null,false); modes.bind(null,false); station.bind(null,false); personal.bind(null,false); study.bind(null,false); codeSession.bind(null,false); debate.bind(null,false); vision.bind(null,false); life.bind(null,false); journal.bind(null, false); edge.reset()
         episodes.reset()
         expression.reset()
         learning.reset()
@@ -728,6 +730,7 @@ class ChatViewModel(
         bedtime.bind(connection, features.bedtime_protocol == BEDTIME)
         connected.bind(connection, features.connected_protocol == CONNECTED)
         calendar.attach(connection, features.connected_protocol == CONNECTED)
+        reminders.attach(connection, features.reminder_suggestions == REMINDER_ASK && features.scheduling_protocol == "ada-scheduling-v1")
         modes.bind(connection, features.outreach_protocol==OUTREACH)
         station.bind(connection, features.station_protocol==STATION)
         personal.bind(connection, features.personal_protocol==PERSONAL)
@@ -880,7 +883,7 @@ class ChatViewModel(
         if(!foreground || mutableState.value.capabilities?.outreach_protocol!=OUTREACH ||
             event !in mutableState.value.events.items)return
         navigate(ChatDestination.Work)
-        work.fromPromise(event,selected,kind)
+        work.fromPromise(event,selected,kind,mutableState.value.capabilities?.promise_suggestions==PROMISE_NOTICE)
     }
     fun saveNextAction(event: EventDto) {
         val selected = mutableState.value.conversation?.scope_id ?: return
@@ -1505,17 +1508,42 @@ class ChatViewModel(
         val row=current.conversation ?: return false
         if(!foreground || current.destination!=ChatDestination.Chat || current.pending!=null ||
             current.capabilities?.connected_protocol!=CONNECTED) return false
-        return calendar.ask(row.scope_id,question,spoken)
+        if(!calendar.ask(row.scope_id,question,spoken))return false
+        reminders.done()
+        return true
+    }
+    /** Prepares a reminder for review in the open chat. Returns whether the words were taken. */
+    fun askReminder(message:String):Boolean {
+        val current=state.value
+        val row=current.conversation ?: return false
+        if(!foreground || current.destination!=ChatDestination.Chat || current.pending!=null || !reminders.ask(row.scope_id,message)) return false
+        calendar.clear()
+        return true
+    }
+    /** The owner meant an ordinary message, so the same words go through the usual send. */
+    fun sendReminderAsMessage(message:String) {
+        val current=state.value
+        if(current.connecting || current.pending!=null || current.draft.isNotBlank() || voice.captureActive ||
+            voice.state.value.draft!=null || voice.state.value.draftLoading) return
+        reminders.clear()
+        updateDraft(message)
+        sendInput(reminder=false)
     }
 
     fun sendReviewedVoice() { if(!state.value.connecting) voice.approvedDraft()?.let { sendInput(it) } }
-    private fun sendInput(voiceDraft: VoiceDraft? = null, approveVoice: Boolean = false) {
+    private fun sendInput(voiceDraft: VoiceDraft? = null, approveVoice: Boolean = false, reminder: Boolean = true) {
         val current = mutableState.value
         val verified = identity ?: return
         val row = current.conversation ?: return
         if (current.pending != null || current.capabilities?.chat != true) return
         if (voiceDraft != null && (current.capabilities?.hasVoiceInput() != true || voiceDraft.identity != verified || voiceDraft.conversationId != row.id || voiceDraft.scopeId != row.scope_id)) return
         val content = if(voiceDraft != null) voiceDraft.contextText() ?: return else current.draft
+        // Before the calendar check: "remind me about my meeting" asks for a reminder, not for events.
+        if(reminder && askReminder(content)){
+            if(voiceDraft!=null) voice.discard()
+            else { update{it.copy(notice=null,draft="")}; saveDraft() }
+            return
+        }
         if(current.capabilities?.connected_protocol==CONNECTED && (temporaryIntent(content) ||
             voiceDraft!=null && (temporaryIntent(voiceDraft.transcript.original_text) || temporaryIntent(voiceDraft.reviewedText)))){
             val asked=askCalendar(content,spoken=voiceDraft!=null)
@@ -1536,6 +1564,7 @@ class ChatViewModel(
             if(longVoice) voiceDraft?.reviewedText else null,if(longVoice && voiceDraft!!.reviewedText.codePointCount(0,voiceDraft.reviewedText.length)>4000) voiceDraft.contextStart ?: return else 0,
             if(longVoice) credential?.dataEpoch ?: return else null,voiceDraft?.conversationStyle ?: "listen")
         calendar.clear()
+        reminders.done()
         // Reserve synchronously before starting a coroutine so a second tap cannot race persistence.
         update { it.copy(pending = PendingState(message, PendingPhase.Journaling), fault = null, notice = null) }
         val epoch = generation

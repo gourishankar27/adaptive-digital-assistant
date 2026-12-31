@@ -44,7 +44,7 @@ evening and 8 to 11 mean the morning. "Noon" is 12:00 and "midnight" is 00:00. F
 "morning", "afternoon", "evening" or "later" without a clock time, leave time out.
 For "in 20 minutes" or "in 2 hours" set only in_minutes.
 Set frequency to daily or weekly only when the message asks to repeat, and count only
-when it says how many times.
+when it says how many times. For "every Monday" set day to the first coming Monday.
 Reply unavailable when the message asks for several different reminders, for a repeat that
 is not daily or weekly, or to change or delete a reminder.
 """
@@ -142,14 +142,16 @@ def place(picked, now):
     day = date.fromisoformat(picked.day) if picked.day else None
     if day and day < now.date():
         return None, None, "past"
-    if not picked.time:
+    # A weekly reminder without a day would silently start on today's weekday.
+    if not picked.time or (picked.frequency == "weekly" and not day):
         return day, None, "time"
     clock = time.fromisoformat(picked.time)
     moment = datetime.combine(day or now.date(), clock)
     if moment <= now:
-        if day:
+        if day and picked.frequency == "once":
             return day, None, "past"
-        moment += timedelta(days=1)
+        # The next one of a repeat, or the next time that clock time comes round.
+        moment += timedelta(days=7 if picked.frequency == "weekly" else 1)
     return moment.date(), moment, None
 
 

@@ -49330,6 +49330,11 @@
             "title": "Reminder Suggestions",
             "default": "disabled"
           },
+          "promise_suggestions": {
+            "type": "string",
+            "title": "Promise Suggestions",
+            "default": "disabled"
+          },
           "web_research": {
             "type": "string",
             "title": "Web Research",

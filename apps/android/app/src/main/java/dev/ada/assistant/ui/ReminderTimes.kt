@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
@@ -55,9 +56,9 @@ internal object ReminderTimes {
 }
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
-@Composable internal fun ReminderTimePicker(value: String, zone: String, change: (LocalDateTime) -> Unit) {
+@Composable internal fun ReminderTimePicker(value: String, zone: String, day: LocalDate? = null, change: (LocalDateTime) -> Unit) {
     val chosen = ReminderTimes.parse(value)
-    val base = chosen ?: ReminderTimes.now(zone).plusHours(1).withSecond(0).withNano(0)
+    val base = chosen ?: day?.atTime(9, 0) ?: ReminderTimes.now(zone).plusHours(1).withSecond(0).withNano(0)
     var choosing by remember { mutableStateOf<String?>(null) }
     val clock24 = android.text.format.DateFormat.is24HourFormat(LocalContext.current)
     val time = DateTimeFormatter.ofPattern(ReminderTimes.clock(clock24))
@@ -68,7 +69,7 @@ internal object ReminderTimes {
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
             AdaOutlinedButton({ choosing = "date" }, Modifier.testTag("schedule-date")) {
-                Text(chosen?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)) ?: "Choose a date")
+                Text((chosen?.toLocalDate() ?: day)?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)) ?: "Choose a date")
             }
             AdaOutlinedButton({ choosing = "time" }, Modifier.testTag("schedule-time")) { Text(chosen?.format(time) ?: "Choose a time") }
         }

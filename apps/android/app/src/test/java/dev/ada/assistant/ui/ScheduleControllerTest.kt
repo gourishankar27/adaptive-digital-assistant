@@ -30,6 +30,8 @@ private class ScheduleTestStore : SessionStore {
 private fun unusedScheduleApi() = java.lang.reflect.Proxy.newProxyInstance(AdaApi::class.java.classLoader, arrayOf(AdaApi::class.java)) { _, method, _ -> error("Unexpected ${method.name}") } as AdaApi
 private class ScheduleTestApi(val store: ScheduleTestStore) : AdaApi by unusedScheduleApi() {
     var posts = 0; var gets = 0; var unknown = false; var busy = false
+    var refuse: Pair<String, ApiFailure>? = null
+    var firstLocal = "2030-01-01T08:00"
     var inboxWait: CompletableDeferred<Unit>? = null
     var policy = SchedulePolicyDto("ada-scheduling-v1",1,false,true,"foreground_in_app",false)
     var rows = emptyList<ScheduleInboxDto>()
@@ -45,15 +47,16 @@ private class ScheduleTestApi(val store: ScheduleTestStore) : AdaApi by unusedSc
     override suspend fun scheduleReceipt(connection: ConnectionCredential, operation: UUID): ApiResult<ScheduleReceiptDto> { gets++; return saved[operation]?.let { ApiResult.Success(it) } ?: ApiResult.Failure(ApiFailure.NotFound) }
     override suspend fun scheduleWrite(connection: ConnectionCredential, operation: SchedulePending): ApiResult<ScheduleReceiptDto> {
         assertTrue(store.journal!!.operations.contains(operation)); posts++; posted += operation
+        refuse?.let { (kind, fault) -> if (operation.kind == kind) return ApiResult.Failure(fault) }
         if (busy) return ApiResult.Failure(ApiFailure.Busy(60))
         if (unknown) return ApiResult.Failure(ApiFailure.Unreachable)
         if (operation.kind == "preview") {
             val requested = adaJson.decodeFromString<SchedulePreviewDto>(operation.body).definition
             return ApiResult.Success(ScheduleReceiptDto("ada-scheduling-v1",operation.operationId,"preview","completed",
-                definition=requested.copy(expires_at="2030-01-02T00:00:00.123000Z"), occurrences=listOf(SchedulePlanDto(1,"2030-01-01T08:00")), timezone_data="tzdata-test",preview_expires_at=Long.MAX_VALUE,created_at=1))
+                definition=requested.copy(expires_at="2030-01-02T00:00:00.123000Z"), occurrences=listOf(SchedulePlanDto(1,firstLocal)), timezone_data="tzdata-test",preview_expires_at=Long.MAX_VALUE,created_at=1))
         }
         if (operation.kind == "policy") policy = policy.copy(revision = policy.revision + 1, enabled = adaJson.decodeFromString<SchedulePolicyWriteDto>(operation.body).enabled)
-        return ApiResult.Success(ScheduleReceiptDto("ada-scheduling-v1", operation.operationId, operation.kind, "completed", created_at = 1))
+        return ApiResult.Success(ScheduleReceiptDto("ada-scheduling-v1", operation.operationId, operation.kind, "completed", schedule_id = operation.scheduleId, created_at = 1))
     }
 }
 
@@ -142,6 +145,42 @@ class ScheduleControllerTest {
         api.busy = true; controller.setEnabled(true); runCurrent(); assertEquals(1, api.posts)
         api.busy = false; controller.setEnabled(false); runCurrent()
         assertEquals(2, api.posts); assertFalse(controller.state.value.policy!!.enabled)
+    }
+    @Test fun aReminderApprovedInChatIsPreviewedAndConfirmedOnce() = runTest {
+        val definition = ScheduleDefinitionDto(text="Call Mom",timezone="Etc/UTC",start_local="2030-01-01T08:00",expires_at="2030-01-02T00:00:00.123Z")
+        suspend fun remind(change: (ScheduleTestApi, ScheduleTestStore) -> Unit): Triple<RemindResult?, ScheduleTestApi, ScheduleController> {
+            val store = ScheduleTestStore(); val api = ScheduleTestApi(store)
+            api.policy = api.policy.copy(enabled = true)
+            val controller = ScheduleController(api, store, backgroundScope) {}
+            controller.setVerifiedSession(scheduleConn, scheduleOwner, scheduleCaps); runCurrent()
+            change(api, store)
+            var result: RemindResult? = null
+            controller.remind(UUID.randomUUID(), definition) { assertNull(result); result = it }; runCurrent()
+            return Triple(result, api, controller)
+        }
+        val (saved, api, controller) = remind { _, _ -> }
+        assertEquals(RemindResult.Saved, saved)
+        assertEquals(listOf("preview", "confirm"), api.posted.map { it.kind })
+        val confirm = adaJson.decodeFromString<ScheduleConfirmDto>(api.posted.last().body)
+        assertEquals(api.posted.first().operationId, confirm.preview_id); assertEquals(1, confirm.consent_revision)
+        assertTrue(controller.state.value.pending.isEmpty() && api.store.journal!!.operations.isEmpty()); assertNull(controller.state.value.preview)
+
+        assertEquals(RemindResult.Waiting, remind { a, _ -> a.policy = a.policy.copy(globally_enabled = false) }.first)
+        val off = remind { a, _ -> a.policy = a.policy.copy(enabled = false) }
+        assertEquals(RemindResult.Off, off.first); assertEquals(0, off.second.posts)
+        // A time the server moved, or could not use, is never confirmed for the owner.
+        for (change in listOf<(ScheduleTestApi) -> Unit>({ it.firstLocal = "2030-01-02T08:00" }, { it.refuse = "preview" to ApiFailure.Validation })) {
+            val moved = remind { a, _ -> change(a) }
+            assertEquals(RemindResult.Rejected, moved.first); assertEquals(1, moved.second.posts); assertTrue(moved.second.store.journal!!.operations.isEmpty())
+        }
+        assertEquals(RemindResult.Failed, remind { a, _ -> a.refuse = "preview" to ApiFailure.Unreachable }.first)
+        assertEquals(RemindResult.Failed, remind { a, _ -> a.refuse = "confirm" to ApiFailure.Conflict }.first)
+        val disk = remind { _, s -> s.fail = true }
+        assertEquals(RemindResult.Failed, disk.first); assertEquals(0, disk.second.posts)
+        // An unknown outcome keeps its exact operation, so Reminders can check it instead of saving twice.
+        val lost = remind { a, _ -> a.refuse = "confirm" to ApiFailure.Unreachable }
+        assertEquals(RemindResult.Unconfirmed, lost.first)
+        assertEquals(lost.second.posted.last(), lost.third.state.value.pending.single())
     }
     @Test fun forgedUnsupportedKindNeverConstructsAWriteRoute() {
         assertThrows(IllegalStateException::class.java) { schedulePath(SchedulePending(UUID.randomUUID(),"reflection_shell","{}")) }

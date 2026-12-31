@@ -8,6 +8,12 @@
   used with a real account. See [Google Calendar](docs/GOOGLE-CALENDAR.md#separate-desktop-enrollment).
 - Ask about your calendar in an Android chat, typed or spoken. The answer is a temporary card that
   is never saved. See [questions from Chat](docs/GOOGLE-CALENDAR.md#questions-from-chat).
+- Ask for a reminder in an Android chat, typed or after "Hello Ada". ADA prepares the text and time
+  for you to check, and saves it only when you tap **Set reminder**. See
+  [reminders from Chat](docs/DURABLE-SCHEDULING-AND-REMINDERS.md#ask-for-a-reminder-in-chat).
+- Find a promise in looser sentences on Android, such as "I need to send Sam the slides before
+  Monday". ADA's model reads the message only after you tap to review it. Outreach stays off
+  by default. See [a promise in chat](docs/OUTREACH.md#a-promise-in-chat).
 - Add a searchable Android Explore tab, continuous dictation with the optional speech pack and clearer feature setup. The voice composer stays open through pauses until the owner stops recording or a safety or resource limit is reached.
 - Add [ADA for Windows](apps/windows/README.md) with Quick Ask, chat, Today, Memory and Journal. Preserve the optional voice client's saved session when the initial network connection fails.
 - Keep the beginning and end of the most recent long answer in follow-up context when space permits. The saved answer stays intact.

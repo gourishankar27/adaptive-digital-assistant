@@ -69,6 +69,7 @@ class CapabilitiesOutput(BaseModel):
     scheduling_protocol: str = "disabled"
     scheduling_background_push: bool = False
     reminder_suggestions: str = "disabled"
+    promise_suggestions: str = "disabled"
     web_research: str = "disabled"
     web_search: str = "disabled"
     answer_quality: str = "unsupported"

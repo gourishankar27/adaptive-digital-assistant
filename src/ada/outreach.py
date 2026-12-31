@@ -87,6 +87,7 @@ class Outreach(Modes):
     def __init__(self, scheduler, settings):
         super().__init__(scheduler, settings)
         self.sources = {}
+        self.reader = self.capacity = None  # Set where a model may look for a promise.
         self.future = lambda db, user, scope, now: {}
 
     def pause(self, db, u, row, cfg, cause):

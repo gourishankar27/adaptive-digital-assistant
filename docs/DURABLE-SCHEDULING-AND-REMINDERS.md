@@ -99,6 +99,26 @@ private installation were not updated during implementation.
    appropriate. Edit requires a new preview/confirmation. Delete requires explicit
    confirmation and suppresses further occurrences; it is not full account erasure.
 
+### Ask for a reminder in Chat
+
+In an open Android chat, type something like "Remind me to call Mom tomorrow at 5", or say it
+after "Hello Ada". ADA shows a card with the text and the time she understood. You can change
+both. Nothing is saved until you tap **Set reminder**, also when you asked by voice.
+
+- If you name no clock time, or one that has passed, the card asks you to choose. "Tomorrow
+  morning" counts as no clock time.
+- Without am or pm, hours 1 to 7 mean afternoon or evening and 8 to 11 mean morning.
+- Repeats are daily or weekly and always end: 30 days or 12 weeks unless you say how many times.
+- Ask for one reminder at a time. Changing or deleting one still happens on **Reminders & inbox**.
+- **Send as a message** sends the same words as an ordinary chat message instead.
+- If saving cannot be confirmed, the change waits under **Unconfirmed changes** on the Reminders
+  page. Check it there before you set the reminder again.
+
+`POST /v1/scopes/{scope_id}/schedules/suggest` prepares the card. ADA's model reads that one
+message and the current date, and the server works out the final moment. The route saves nothing
+and does not log the message. Your words are used for the reminder text, never added ones. The
+card then uses the ordinary preview and confirmation. The capability is `reminder_suggestions`.
+
 ## 3. Schedule an optional question
 
 Enable the separate **Questions & curiosity** policy, later inbox and intended

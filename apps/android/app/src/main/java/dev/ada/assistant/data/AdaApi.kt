@@ -139,6 +139,8 @@ interface AdaApi {
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun calendarAsk(c:ConnectionCredential,id:UUID, b:CalendarQuestion):ApiResult<CalendarAnswer> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun reminderSuggest(c:ConnectionCredential,id:UUID, b:ReminderQuestion):ApiResult<ReminderSuggestion> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun providerAnswer(c:ConnectionCredential,id:UUID, op:UUID,b:ProviderChoice):ApiResult<PrivateCard> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun dismissCard(c:ConnectionCredential,id:UUID, op:UUID):ApiResult<PrivateCard> =
@@ -498,6 +500,8 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         call(c,"scopes/$id/connected/calendar/read",adaJson.encodeToString(b))
     override suspend fun calendarAsk(c:ConnectionCredential,id:UUID, b:CalendarQuestion):ApiResult<CalendarAnswer> =
         call(c,"scopes/$id/connected/calendar/ask",adaJson.encodeToString(b))
+    override suspend fun reminderSuggest(c:ConnectionCredential,id:UUID, b:ReminderQuestion):ApiResult<ReminderSuggestion> =
+        call(c,"scopes/$id/schedules/suggest",adaJson.encodeToString(b))
     override suspend fun providerAnswer(c:ConnectionCredential,id:UUID, op:UUID,b:ProviderChoice):ApiResult<PrivateCard> =
         call(c,"scopes/$id/connected/turns/$op/answer",adaJson.encodeToString(b))
     override suspend fun dismissCard(c:ConnectionCredential,id:UUID, op:UUID):ApiResult<PrivateCard> =

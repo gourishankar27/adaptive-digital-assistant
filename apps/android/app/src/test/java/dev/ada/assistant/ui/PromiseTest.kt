@@ -16,6 +16,13 @@ class PromiseTest{
         assertFalse(possiblePromise(e.copy(trust_class=UNREVIEWED),1100))
         assertFalse(possiblePromise(e.copy(request_status="failed"),1100))
         assertFalse(possiblePromise(e,86401000))
+        for(text in listOf("Ugh, I need to finish the slides before Monday","I’m going to visit Mom on Sunday")){
+            assertFalse(text,possiblePromise(e.copy(content=text),1100))
+            assertTrue(text,possiblePromise(e.copy(content=text),1100,wide=true))
+        }
+        for(text in listOf("Do I have to call Lee?","The weather is nice","I will "+"x".repeat(1000)))
+            assertFalse(text,possiblePromise(e.copy(content=text),1100,wide=true))
+        assertFalse(possiblePromise(e.copy(trust_class=UNREVIEWED),1100,wide=true))
         val pin=SourcePinDto(e.source_version_id,1,voiceHash(e.content),0,e.content.length)
         val card=PromiseCard(area,e.id,e.request_id,UUID.randomUUID(),"call Lee tomorrow","Lee","tomorrow","Review",pin)
         assertTrue(card.valid(e,area))

@@ -17,6 +17,9 @@ data class ScheduleState(val supported: Boolean = false, val busy: Boolean = fal
     override fun toString() = "ScheduleState(redacted)"
 }
 
+/** How one reminder approved in Chat ended. Unconfirmed keeps its exact saved operation for Reminders. */
+enum class RemindResult { Saved, Waiting, Off, Rejected, Failed, Unconfirmed }
+
 /** GET-only restart and visible-only polling. Every POST has an encrypted exact reservation. */
 class ScheduleController(private val api: AdaApi, private val store: SessionStore,
     private val scope: CoroutineScope, private val unauthorized: () -> Unit) {
@@ -139,8 +142,7 @@ class ScheduleController(private val api: AdaApi, private val store: SessionStor
         if (op.kind == "open") require(receipt.conversation_id == adaJson.decodeFromString<ScheduleOpenDto>(op.body).conversation_id)
         if (op.kind == "preview") {
             val requested = adaJson.decodeFromString<SchedulePreviewDto>(op.body).definition
-            val returned = requireNotNull(receipt.definition)
-            require(returned.copy(expires_at = requested.expires_at) == requested && java.time.OffsetDateTime.parse(returned.expires_at).toInstant() == java.time.OffsetDateTime.parse(requested.expires_at).toInstant())
+            requireSame(requested, receipt)
             val pin = requested.source
             val original = receipt.source
             if (pin == null) require(original == null)
@@ -158,6 +160,50 @@ class ScheduleController(private val api: AdaApi, private val store: SessionStor
         if (!current(epoch)) return
         pending(owner, epoch)
         load(c, epoch)
+    }
+    private fun requireSame(requested: ScheduleDefinitionDto, receipt: ScheduleReceiptDto) {
+        val returned = requireNotNull(receipt.definition)
+        require(returned.copy(expires_at = requested.expires_at) == requested && java.time.OffsetDateTime.parse(returned.expires_at).toInstant() == java.time.OffsetDateTime.parse(requested.expires_at).toInstant())
+    }
+    /**
+     * Saves one reminder the owner has just approved in Chat, with the usual preview and confirmation.
+     * Reminders keeps its own open preview. The answer is dropped after a sign-out.
+     */
+    fun remind(scopeId: UUID, definition: ScheduleDefinitionDto, done: (RemindResult) -> Unit) {
+        if (!state.value.supported || connection == null || identity == null || System.currentTimeMillis() < cooldown) { done(RemindResult.Failed); return }
+        work { c, owner, epoch ->
+            var confirm: SchedulePending? = null
+            val result = try { remind(c, owner, epoch, scopeId, definition) { confirm = it } }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { if (confirm == null) RemindResult.Failed else RemindResult.Unconfirmed }
+            if (current(epoch)) done(result)
+        }
+    }
+    private suspend fun remind(c: ConnectionCredential, owner: SessionIdentity, epoch: Long, scopeId: UUID,
+        definition: ScheduleDefinitionDto, confirming: (SchedulePending) -> Unit): RemindResult {
+        val policy = accept(api.schedulePolicy(c), epoch) ?: return RemindResult.Failed
+        if (current(epoch) && policy.revision >= (state.value.policy?.revision ?: 0)) update { it.copy(policy = policy) }
+        if (!policy.enabled) return RemindResult.Off
+        val previewBody = SchedulePreviewDto(UUID.randomUUID(), definition)
+        val preview = SchedulePending(previewBody.operation_id, "preview", adaJson.encodeToString(previewBody), scopeId = scopeId)
+        store.saveScheduleOperation(owner, preview)
+        val reply = try { api.scheduleWrite(c, preview) } finally { withContext(NonCancellable) { store.removeScheduleOperation(owner, preview.operationId) } }
+        if (reply is ApiResult.Failure && reply.reason == ApiFailure.Validation) return RemindResult.Rejected
+        val receipt = accept(reply, epoch) ?: return RemindResult.Failed
+        require(receipt.version == "ada-scheduling-v1" && receipt.operation_id == preview.operationId && receipt.action == "preview" && receipt.state == "completed")
+        requireSame(definition, receipt)
+        val planned = receipt.occurrences.orEmpty()
+        // The owner approved this exact first time, so a moved one is never confirmed for them.
+        if (planned.size !in 1..definition.count || planned.first().local != definition.start_local) return RemindResult.Rejected
+        val body = ScheduleConfirmDto(UUID.randomUUID(), preview.operationId, 0, policy.revision)
+        val op = SchedulePending(body.operation_id, "confirm", adaJson.encodeToString(body), scopeId = scopeId, scheduleId = UUID.randomUUID())
+        store.saveScheduleOperation(owner, op); confirming(op); pending(owner, epoch)
+        submit(c, owner, op, epoch)
+        return when {
+            op.operationId in state.value.receipts -> if (policy.globally_enabled) RemindResult.Saved else RemindResult.Waiting
+            store.scheduleJournal(owner)?.operations.orEmpty().any { it.operationId == op.operationId } -> RemindResult.Unconfirmed
+            else -> RemindResult.Failed
+        }
     }
     private suspend fun submit(c: ConnectionCredential, owner: SessionIdentity, op: SchedulePending, epoch: Long) {
         val result = api.scheduleWrite(c, op)

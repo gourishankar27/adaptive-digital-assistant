@@ -58,9 +58,11 @@ internal class WakeConversation(
         try {
             if (!greet() || !mayTalk() || !vm.wakeOwnerMatches(grant) || !idle()) { vm.voice.wakeNotice(null); return }
             vm.calendar.clear()
+            vm.reminders.clear()
             listen()
             // A calendar question was taken before it became a draft. Its answer is on screen only.
             if (vm.calendar.state.value.step != CalendarStep.Idle) { vm.voice.wakeNotice(null); return }
+            if (vm.reminders.state.value.step != ReminderStep.Idle) { say(CHECK_REMINDER); return }
             val draft = voice().draft
             if (draft == null) {
                 say(if (!mayTalk()) null else if (voice().phase == VoicePhase.Error) voice().notice else "I didn't hear anything. Say Hello Ada to try again.")
@@ -130,6 +132,12 @@ internal class WakeConversation(
         val text = draft.transcript.original_text
         val chat = vm.state.value
         val grant = WakeAuthority.current()?.takeIf { vm.wakeOwnerMatches(it) }
+        // The words follow the same rule as other spoken turns. Saving the reminder still needs a tap.
+        if (grant != null && mayTalk() && vm.wakeSessionMatches(grant) && vm.askReminder(text)) {
+            vm.voice.discard()
+            say(CHECK_REMINDER)
+            return
+        }
         val send = grant != null && mayTalk() && wakeWords(text, draft.transcript.duration_ms, vm.wakeSessionMatches(grant),
             chat.capabilities?.connected_protocol == CONNECTED) == WakeWords.Send
         val hold = if (send) vm.holdWake(grant!!) else null
@@ -166,6 +174,7 @@ internal class WakeConversation(
     }
 
     companion object {
+        const val CHECK_REMINDER = "Check the reminder, then tap Set reminder."
         const val STEP_MS = 80L
         const val OPEN_MS = 15_000L
         const val VOICE_READY_MS = 2_000L

@@ -93,15 +93,20 @@ class WorkController(private val api: AdaApi, private val store: SessionStore, p
     fun fields(value: WorkFieldsDto) { val draft = state.value.draft ?: return; if (state.value.pending.any { it.operationId == draft.body.operation_id }) return; sequence++; update { it.copy(draft = draft.copy(body = draft.body.copy(fields = value, preview_hash = null)), preview = null, busy = false) } }
     fun reminderChoice(value: String) { val d = state.value.draft ?: return; if (value !in setOf("none","review_after_save") || state.value.pending.any { it.operationId == d.body.operation_id }) return; sequence++; update { it.copy(draft=d.copy(body=d.body.copy(reminder_choice=value)),preview=null,busy=false) } }
     fun closeDraft() { sequence++; update { it.copy(draft = null, preview = null, busy = false) } }
-    fun fromPromise(event:EventDto,area:UUID,kind:String){
+    fun fromPromise(event:EventDto,area:UUID,kind:String,wide:Boolean=false){
         if(!state.value.supported || !visible || !foreground || kind !in setOf("task","goal") ||
-            !possiblePromise(event,System.currentTimeMillis()))return
+            !possiblePromise(event,System.currentTimeMillis(),wide))return
         val seq=++sequence
         update { it.copy(scope=area,items=emptyList(),draft=null,preview=null,busy=true) }
         launch { c,_,e->
-            val card=accept(api.reviewPromise(c,area,event.source_version_id),e)?:return@launch
+            val reply=api.reviewPromise(c,area,event.source_version_id)
+            if(wide && current(e) && sequence==seq && reply is ApiResult.Failure && reply.reason==ApiFailure.NotFound){
+                update { it.copy(busy=false,notice="ADA found no single commitment in that message. Nothing was saved.") }
+                return@launch
+            }
+            val card=accept(reply,e)?:return@launch
             if(!current(e) || sequence!=seq || !foreground || !visible)return@launch
-            require(card.valid(event,area) && possiblePromise(event,System.currentTimeMillis()))
+            require(card.valid(event,area) && possiblePromise(event,System.currentTimeMillis(),wide))
             val fields=WorkFieldsDto(kind,card.action,pins=listOf(card.pin))
             val note=listOfNotNull(card.prompt,card.person?.let{"Person · "+it},card.when_text?.let{"Time mentioned · "+it},
                 "Edit the wording and enter an exact date if needed. Nothing is scheduled.").joinToString(" ")

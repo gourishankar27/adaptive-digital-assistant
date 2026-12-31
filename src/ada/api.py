@@ -529,6 +529,10 @@ def create_app(settings=None, provider=None, sessions=None):
     app.include_router(mode_router(app.state.outreach, current_user, error_responses))
     from ada.promises import promise_router
 
+    notices = settings.provider in {"asu", "ollama"}
+    if notices:
+        app.state.outreach.reader = app.state.calendar_ask.provider
+        app.state.outreach.capacity = service.capacity
     app.include_router(promise_router(app.state.outreach, current_user, error_responses))
     from ada.station import Broker, station_router
 
@@ -658,6 +662,7 @@ def create_app(settings=None, provider=None, sessions=None):
             "connected_protocol": "ada-connected-v1" if settings.connected_enabled else "disabled",
             "calendar_creation": settings.connected_enabled and settings.calendar_creation_enabled,
             "outreach_protocol": "ada-outreach-v1" if settings.outreach_enabled else "disabled",
+            "promise_suggestions": "ada-promise-notice-v1" if notices else "disabled",
             "outreach_notifications": settings.outreach_enabled and settings.outreach_notifications,
             "station_protocol": "ada-station-v1" if settings.station_enabled else "disabled",
             "station_measure": settings.station_enabled and settings.station_measure,

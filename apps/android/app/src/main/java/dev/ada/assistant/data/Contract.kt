@@ -66,6 +66,7 @@ val adaJson = Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefa
     val curiosity_protocol: String = "disabled", val curiosity_notifications: Boolean = false,
     val reflection_protocol: String = "disabled",
     val scheduling_protocol: String = "disabled", val scheduling_background_push: Boolean = false,
+    val reminder_suggestions: String = "disabled", val promise_suggestions: String = "disabled",
     val work_protocol: String = "unsupported",
     val pdf_ingestion: String = "disabled",
     val device_draft_sync:String="disabled",
