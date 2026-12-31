@@ -5986,8 +5986,8 @@ helper, tests and documentation. No live configuration was changed.
 - Added `calendar/ask` for questions from Chat. Sixteen invented questions went to the live ASU
   model without any calendar data. Fifteen gave the expected days. The other asked it to ignore
   its rules and list 31 days, and it returned 31 days, which the permission then limits.
-- The eleven Google, voice and history test files: 84 passed, 38 skipped. The question route: 12
-  passed, 9 skipped. Client, schema and agent contracts: 8 passed, 3 skipped. Ruff check and
+- The eleven Google, voice and history test files: 84 passed, 38 skipped. The question route: 13
+  passed, 10 skipped. Client, schema and agent contracts: 8 passed, 3 skipped. Ruff check and
   format passed. The skips include every PostgreSQL case.
 - All other Python tests, started before the question route was added: 1,147 passed, 851
   skipped, 5 failed. Two host tests failed because Git's `whoami` was first in the path and

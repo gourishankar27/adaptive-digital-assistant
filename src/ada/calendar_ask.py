@@ -7,6 +7,7 @@ choice then goes through the same checked, temporary read as the Calendar page.
 
 import re
 from datetime import date, datetime, timedelta
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
@@ -78,6 +79,8 @@ READ_DAYS = ToolSpec(
 class CalendarQuestion(Operation):
     timezone: str = Field(min_length=1, max_length=80)
     question: str = Field(min_length=1, max_length=500, repr=False)
+    # A spoken question needs the separate voice choice of the same permission.
+    origin: Literal["typed", "voice"] = "typed"
 
 
 class CalendarAnswer(Card):
@@ -153,6 +156,8 @@ class CalendarAsk:
             not grant.enabled
             or b.account_id != grant.account_id
             or b.expected_revision != grant.revision
+            or b.origin == "voice"
+            and not grant.voice
         ):
             denied()
         try:
@@ -178,7 +183,7 @@ class CalendarAsk:
                 expected_epoch=b.expected_epoch,
                 expected_revision=b.expected_revision,
                 account_id=b.account_id,
-                origin="typed",
+                origin=b.origin,
                 timezone=b.timezone,
                 day=picked.day,
                 days=days,

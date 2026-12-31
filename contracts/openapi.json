@@ -48767,6 +48767,15 @@
             "maxLength": 500,
             "minLength": 1,
             "title": "Question"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "typed",
+              "voice"
+            ],
+            "title": "Origin",
+            "default": "typed"
           }
         },
         "additionalProperties": false,

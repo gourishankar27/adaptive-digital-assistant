@@ -98,6 +98,7 @@ def test_no_model_call_without_permission_or_capacity(harness, tmp_path):
     assert ask(account_id=str(uuid4())).status_code == 409
     assert ask(question="").status_code == 422
     assert ask(timezone="bad/zone").status_code == 422
+    assert ask(origin="background").status_code == 422
     s.clock = lambda: CLOCK + 2 * 86400000
     assert ask().status_code == 409
     s.clock = lambda: CLOCK
@@ -116,6 +117,39 @@ def test_no_model_call_without_permission_or_capacity(harness, tmp_path):
     assert capacity.acquire(blocking=False) and capacity.acquire(blocking=False)
     capacity.release()
     capacity.release()
+
+
+def test_spoken_question_needs_the_voice_choice(harness, tmp_path):
+    h = harness
+    path, _, f, a, _ = connect(h, tmp_path)
+    provider = h["app"].state.calendar_ask.provider = Picker(
+        *[{"day": "2026-03-08", "days": 1}] * 2
+    )
+
+    def ask(revision, origin):
+        body = dict(
+            operation_id=str(uuid4()),
+            expected_epoch=0,
+            expected_revision=revision,
+            account_id=a["account_id"],
+            timezone="America/New_York",
+            question=QUESTION,
+            origin=origin,
+        )
+        return h["client"].post(path + "/calendar/ask", headers=h["a"], json=body)
+
+    assert ask(1, "voice").status_code == 200
+    url = path + "/calendar/access"
+    now = h["client"].get(url, headers=h["a"]).json()
+    quiet = a | dict(
+        operation_id=str(uuid4()),
+        expected_sequence=now["sequence"],
+        expected_revision=now["revision"],
+        voice=False,
+    )
+    assert h["client"].put(url, headers=h["a"], json=quiet).status_code == 200
+    assert ask(2, "voice").status_code == 409 and len(provider.seen) == len(f.calls) == 1
+    assert ask(2, "typed").status_code == 200
 
 
 def test_words_and_length_are_kept_within_the_grant():
