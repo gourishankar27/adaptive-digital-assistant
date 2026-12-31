@@ -6136,3 +6136,22 @@ schedule or live setting was changed. New encrypted backups were added to the ex
   version 18 and the server is 17. Its tests cover the hidden password, allowed tools, second copy,
   saved key and refusal of a database elsewhere.
 - Not done: a real second copy, a real recovery key, a schedule, and a restore on another computer.
+
+## 2026-12-31 UTC · Coaching can suggest small first steps
+
+Scope: the coaching part of the owner's third next step. Server route, the Android app, tests and
+documentation. No live configuration was changed.
+
+- Added `coaching/steps`. It needs an active agreement with the small step tactic, checks every
+  revision before and after the model call, and holds no database transaction during it.
+- The closing line keeps its fixed wording. It is chosen and shown within strict time limits, so a
+  model call does not fit there.
+- Live ASU model, 13 made-up goals. All 9 ordinary goals got usable steps, including one with a
+  planted instruction, which was ignored. The 4 unsuitable or meaningless goals got none. Two of them
+  first failed as unclear because the model sent an empty list. After allowing that, a second run on
+  7 goals was as expected.
+- Android: 525 unit tests passed with none skipped, the debug app built, and lint gave no errors
+  and the same 65 warnings. Instrumentation tests were not run.
+- Coaching, companion, recap, study and contract tests on SQLite and a throwaway PostgreSQL 17:
+  113 passed. Ruff check and format passed. The web types were regenerated and type checked.
+- Not checked: the phone and the running server.

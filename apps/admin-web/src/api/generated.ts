@@ -1760,6 +1760,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/work/{item_id}/coaching/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** First Steps */
+        post: operations["first_steps_v1_work__item_id__coaching_steps_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/work/{item_id}/coaching/purge-preview": {
         parameters: {
             query?: never;
@@ -6172,6 +6189,11 @@ export interface components {
              * @default disabled
              */
             study_questions: string;
+            /**
+             * Coaching Steps
+             * @default disabled
+             */
+            coaching_steps: string;
             /**
              * Selection Protocol
              * @default disabled
@@ -13635,6 +13657,37 @@ export interface components {
             chunk_id: string;
             /** Quote Hash */
             quote_hash: string;
+        };
+        /** SuggestSteps */
+        SuggestSteps: {
+            /** Scope Id */
+            scope_id: string;
+            /** Expected Epoch */
+            expected_epoch: number;
+            /** Expected Sequence */
+            expected_sequence: number;
+            /** Expected Revision */
+            expected_revision: number;
+            /** Expected Work Revision */
+            expected_work_revision: number;
+        };
+        /** SuggestedStep */
+        SuggestedStep: {
+            /** Text */
+            text: string;
+            /** Minutes */
+            minutes: number;
+        };
+        /** SuggestedSteps */
+        SuggestedSteps: {
+            /** Item Id */
+            item_id: string;
+            /** Revision */
+            revision: number;
+            /** Work Revision */
+            work_revision: number;
+            /** Steps */
+            steps: components["schemas"]["SuggestedStep"][];
         };
         /** Suggestion */
         Suggestion: {
@@ -27497,6 +27550,122 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Detail"];
+                };
+            };
+            /** @description Sanitized error code */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized validation issues or error code; input is omitted */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Sanitized error code */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+        };
+    };
+    first_steps_v1_work__item_id__coaching_steps_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuggestSteps"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestedSteps"];
                 };
             };
             /** @description Sanitized error code */

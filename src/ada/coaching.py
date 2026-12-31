@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy import func, select
 
 from ada.coach_feedback import describe, feedback
+from ada.coach_steps import SuggestedSteps, SuggestSteps, suggest
 from ada.coaching_contracts import (
     VERSION,
     Agreement,
@@ -45,6 +46,7 @@ class Coach:
     def __init__(self, work, settings):
         self.work, self.settings, self.history, self.clock = work, settings, History(), now_ms
         self.sessions = work.sessions
+        self.writer = self.capacity = None
 
     def _owner(self, db, owner, principal):
         user = self.work.scheduler._owner(db, owner, principal)
@@ -329,6 +331,10 @@ def coaching_router(service, current_user, errors):
     @router.post(path + "/events", response_model=Detail, responses=failures)
     def report(item_id: UUID, body: Feedback, request: Request, owner: principal):
         return invoke(feedback, service, owner, str(item_id), body, request.scope["ada.principal"])
+
+    @router.post(path + "/steps", response_model=SuggestedSteps, responses=failures)
+    def first_steps(item_id: UUID, body: SuggestSteps, request: Request, owner: principal):
+        return invoke(suggest, service, owner, str(item_id), body, request.scope["ada.principal"])
 
     @router.post(path + "/purge-preview", response_model=PurgePlan, responses=failures)
     def purge_preview(item_id: UUID, body: BoundOperation, request: Request, owner: principal):

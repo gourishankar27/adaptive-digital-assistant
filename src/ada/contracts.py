@@ -56,6 +56,7 @@ class CapabilitiesOutput(BaseModel):
     future_clips: bool = False
     study_protocol: str = "disabled"
     study_questions: str = "disabled"
+    coaching_steps: str = "disabled"
     selection_protocol: str = "disabled"
     debate_protocol: str = "disabled"
     frame_protocol: str = "disabled"

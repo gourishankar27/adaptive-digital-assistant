@@ -1,5 +1,15 @@
 # Phase status
 
+## 2026-12-31 UTC · Coaching can suggest small first steps
+
+On Android, a goal with active coaching has **Suggest small first steps**. ADA's model reads only that
+goal and gives up to three steps. Nothing is stored, and a step becomes a task only through the usual
+preview. No schema change. See
+[the behaviour and its limits](../docs/COACHING.md#small-first-steps-on-request).
+
+It has not been used on the phone or on the running server. See the
+[work log](WORKLOG.md#2026-12-31-utc--coaching-can-suggest-small-first-steps).
+
 ## 2026-12-31 UTC · Backups of the Docker database can be made and rehearsed
 
 `scripts/container_backup.py` makes an encrypted backup, copies it to a second place, saves the backup

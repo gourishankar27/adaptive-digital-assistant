@@ -287,6 +287,7 @@ interface AdaApi {
     suspend fun journalRecover(c:ConnectionCredential,id:UUID,body:JournalRepair):ApiResult<JournalReceipt> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun journalReceipt(c: ConnectionCredential, id: UUID, op:UUID): ApiResult<JournalReceipt> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun coachSteps(connection: ConnectionCredential, item: UUID, body: CoachStepsAsk): ApiResult<CoachSteps> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun coachPurgePreview(connection: ConnectionCredential, item: UUID, body: CoachBound): ApiResult<CoachPurgePlan> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun coachPurge(connection: ConnectionCredential, op: WorkPending): ApiResult<CoachDetail> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun coachingFeedback(connection: ConnectionCredential, op: WorkPending): ApiResult<CoachDetail> = ApiResult.Failure(ApiFailure.IncompatibleContract)
@@ -656,6 +657,8 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         call(c,"scopes/$id/journal/recover",adaJson.encodeToString(body))
     override suspend fun journalReceipt(c: ConnectionCredential, id: UUID, op:UUID): ApiResult<JournalReceipt> =
         call(c, "scopes/$id/journal/receipts/$op")
+    override suspend fun coachSteps(connection: ConnectionCredential, item: UUID, body: CoachStepsAsk) =
+        call<CoachSteps>(connection, "work/$item/coaching/steps", adaJson.encodeToString(body))
     override suspend fun coachPurgePreview(connection: ConnectionCredential, item: UUID, body: CoachBound) =
         call<CoachPurgePlan>(connection, "work/$item/coaching/purge-preview", adaJson.encodeToString(body))
     override suspend fun coachPurge(connection: ConnectionCredential, op: WorkPending): ApiResult<CoachDetail> =

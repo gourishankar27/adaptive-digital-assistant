@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.serialization.encodeToString
 
 data class WorkDraft(val scope: UUID, val item: UUID, val body: WorkWriteDto) { override fun toString() = "WorkDraft(redacted)" }
-data class WorkState(val purge: CoachPurgePlan? = null, val coachEnabled: Boolean = false, val coach: CoachDetail? = null, val supported: Boolean = false, val busy: Boolean = false,
+data class WorkState(val stepsEnabled: Boolean = false, val steps: CoachSteps? = null, val stepNotice: String? = null, val purge: CoachPurgePlan? = null, val coachEnabled: Boolean = false, val coach: CoachDetail? = null, val supported: Boolean = false, val busy: Boolean = false,
     val scopes: List<ScopeDto> = emptyList(), val scope: UUID? = null, val offset: Int = 0,
     val items: List<WorkItemDto> = emptyList(), val draft: WorkDraft? = null, val preview: WorkPreviewDto? = null,
     val selected: Map<UUID, UUID> = emptyMap(), val brief: WorkBriefDto? = null,
@@ -26,7 +26,7 @@ class WorkController(private val api: AdaApi, private val store: SessionStore, p
     private fun update(f: (WorkState) -> WorkState) {
         val next = f(state.value)
         mutable.value = if (next.coach == null || next.coach != state.value.coach || next.busy)
-            next.copy(purge = null) else next
+            next.copy(purge = null).let { if (it.coach == null || it.coach != state.value.coach) it.copy(steps = null, stepNotice = null) else it } else next
     }
     private fun current(e: Long) = e == epoch && owner != null
     fun reset() { epoch++; sequence++; jobs.toList().forEach { it.cancel() }; jobs.clear(); connection = null; owner = null; cooldown = 0; mutable.value = WorkState() }
@@ -55,7 +55,7 @@ class WorkController(private val api: AdaApi, private val store: SessionStore, p
         }) }; return null
     }
     fun setVerifiedSession(c: ConnectionCredential, who: SessionIdentity, caps: CapabilitiesDto) {
-        reset(); connection = c; owner = who; update { it.copy(supported = caps.work_protocol == WORK_PROTOCOL, coachEnabled = caps.work_protocol == WORK_PROTOCOL && caps.goal_coaching == COACH_PROTOCOL) }
+        reset(); connection = c; owner = who; update { it.copy(supported = caps.work_protocol == WORK_PROTOCOL, coachEnabled = caps.work_protocol == WORK_PROTOCOL && caps.goal_coaching == COACH_PROTOCOL, stepsEnabled = caps.coaching_steps == COACH_STEPS) }
         if (!state.value.supported) return
         launch { conn, identity, e ->
             val saved = store.workJournal(identity)?.operations.orEmpty(); if (!current(e)) return@launch
@@ -190,6 +190,40 @@ class WorkController(private val api: AdaApi, private val store: SessionStore, p
             require(detail.matches(row.id, row.scope_id, c.dataEpoch) && detail.work_revision == row.revision)
             update { it.copy(coach = detail, busy = false) }
         }
+    }
+
+    /** Sends this one goal to ADA's model after the owner's tap. Nothing is saved or changed. */
+    fun suggestSteps() {
+        val policy = state.value.coach ?: return
+        if (!visible || !foreground || !state.value.coachEnabled || !state.value.stepsEnabled || state.value.busy ||
+            state.value.scope != policy.scope_id || policy.state != "active" || policy.settings?.tactics?.contains("step") != true) return
+        val body = CoachStepsAsk(policy.scope_id, policy.epoch, policy.sequence, policy.revision, policy.work_revision)
+        val query = ++sequence
+        update { it.copy(busy = true, steps = null, stepNotice = null) }
+        launch { c, _, e ->
+            val reply = api.coachSteps(c, policy.item_id, body)
+            if (!current(e) || query != sequence || !foreground || !visible || state.value.coach != policy) return@launch
+            val fault = (reply as? ApiResult.Failure)?.reason
+            val notice = when {
+                fault == ApiFailure.Conflict && reply.code == "coaching_steps_unsuitable" -> "ADA doesn't suggest steps for this goal."
+                fault == ApiFailure.Validation -> "ADA found no clear first step. Try again, or make the goal more specific."
+                fault == null || fault == ApiFailure.Unauthorized || fault == ApiFailure.Conflict -> null
+                else -> "ADA could not suggest steps this time. Try again later."
+            }
+            if (notice != null) { update { it.copy(busy = false, stepNotice = notice) }; return@launch }
+            val steps = accept(reply, e) ?: return@launch
+            require(steps.matches(policy))
+            update { it.copy(busy = false, steps = steps) }
+        }
+    }
+
+    /** Opens the normal task draft. It is saved only after the usual preview and confirmation. */
+    fun draftStep(goal: WorkItemDto, step: CoachStep) {
+        val shown = state.value.steps ?: return
+        if (state.value.busy || step !in shown.steps || shown.item_id != goal.id || shown.work_revision != goal.revision ||
+            state.value.scope != goal.scope_id) return
+        begin("task")
+        state.value.draft?.let { fields(it.body.fields.copy(description = step.text, goal_id = goal.id)) }
     }
 
     fun previewCoachPurge() {

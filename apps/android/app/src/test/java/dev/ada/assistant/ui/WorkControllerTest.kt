@@ -35,6 +35,9 @@ private class WorkTestApi(private val store: WorkTestStore) : AdaApi by noWorkAp
         policy=policy!!.copy(revision=0,state="off",reason="not_enrolled",sequence=3)
         return ApiResult.Failure(ApiFailure.Conflict)
     }
+    var stepAsks=mutableListOf<CoachStepsAsk>()
+    var stepReply:ApiResult<CoachSteps> = ApiResult.Failure(ApiFailure.Timeout)
+    override suspend fun coachSteps(connection:ConnectionCredential,item:UUID,body:CoachStepsAsk):ApiResult<CoachSteps> { stepAsks+=body; return stepReply }
     var feedbackWrites=0
     override suspend fun coachingFeedback(connection:ConnectionCredential,op:WorkPending):ApiResult<CoachDetail> {
         require(op in store.rows)
@@ -101,6 +104,39 @@ class WorkControllerTest {
         c.retry(op);runCurrent()
         c.setVerifiedSession(workCredential,workOwner,caps);runCurrent()
         assertTrue(store.rows.isEmpty());assertEquals(1,api.purges);c.reset()
+    }
+
+    @Test fun suggestedStepsSaveNothingAndOnlyOpenATaskDraft()=runTest {
+        val(c,api,store)=ready()
+        val item=UUID.randomUUID()
+        val goal=WorkItemDto(WORK_PROTOCOL,item,workScopeId,1,WorkFieldsDto("goal","Public lesson"),
+            overdue=false,provenance="owner_created",sources=emptyList(),created_at=1,updated_at=1)
+        val terms=CoachSettings(listOf("step"),"UTC","08:00","19:00")
+        api.policy=CoachDetail(COACH_PROTOCOL,item,workScopeId,0,0,1,1,"active","waiting_for_opening",settings=terms)
+        val caps=adaJson.decodeFromString<CapabilitiesDto>(fixture("capabilities-current.json")).copy(work_protocol=WORK_PROTOCOL,goal_coaching=COACH_PROTOCOL)
+        suspend fun open(features:CapabilitiesDto){
+            c.setVerifiedSession(workCredential,workOwner,features);c.observeVisible(false);c.observeVisible(true);c.refresh();runCurrent()
+            c.selectScope(workScopeId);runCurrent();c.inspectCoaching(goal);runCurrent()
+        }
+        open(caps.copy(coaching_steps="disabled"));c.suggestSteps();runCurrent()
+        assertTrue(api.stepAsks.isEmpty())
+        api.policy=api.policy!!.copy(state="paused")
+        open(caps.copy(coaching_steps=COACH_STEPS));c.suggestSteps();runCurrent()
+        assertTrue(api.stepAsks.isEmpty())
+        api.policy=api.policy!!.copy(state="active")
+        open(caps.copy(coaching_steps=COACH_STEPS));c.suggestSteps();runCurrent()
+        assertEquals("ADA could not suggest steps this time. Try again later.",c.state.value.stepNotice)
+        assertEquals(CoachStepsAsk(workScopeId,0,0,1,1),api.stepAsks.single())
+        val step=CoachStep("Open the lesson",5)
+        api.stepReply=ApiResult.Success(CoachSteps(item,1,1,listOf(step)))
+        c.suggestSteps();runCurrent()
+        assertNull(c.state.value.stepNotice);assertEquals(listOf(step),c.state.value.steps?.steps)
+        c.draftStep(goal,step.copy(text="Something else"));assertNull(c.state.value.draft)
+        c.draftStep(goal,step)
+        val draft=requireNotNull(c.state.value.draft).body.fields
+        assertEquals("Open the lesson",draft.description);assertEquals(item,draft.goal_id);assertEquals("task",draft.kind)
+        assertEquals(0,api.writes);assertTrue(store.rows.isEmpty())
+        c.observeForeground(false);assertNull(c.state.value.steps);c.reset()
     }
 
     @Test fun feedbackIsEncryptedBeforeDispatchAndClearsOnlyOnExactReceipt()=runTest {

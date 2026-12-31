@@ -23,6 +23,9 @@
   Gmail inbox only, shows short parts of at most three messages and saves nothing. Off by default and
   not yet used with a real account. See
   [mail questions](docs/GOOGLE-CALENDAR.md#mail-questions-from-chat).
+- Ask ADA for up to three small first steps on a goal you are being coached on, on Android. Nothing is
+  saved until you turn a step into a task. See
+  [coaching](docs/COACHING.md#small-first-steps-on-request).
 - Back up an ADA database that runs in Docker, copy the backup to a second place, and rehearse
   restoring it, with `scripts/container_backup.py`. See
   [operations](docs/ALWAYS-ON-OPERATIONS.md#4-rehearse-backup-integrity-and-restore-before-scheduling).

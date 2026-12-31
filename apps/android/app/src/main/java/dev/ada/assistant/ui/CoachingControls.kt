@@ -12,7 +12,8 @@ import java.time.ZoneId
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun CoachingControls(controller: WorkController, goal: WorkItemDto, policy: CoachDetail, busy: Boolean, plan: CoachPurgePlan?) {
+internal fun CoachingControls(controller: WorkController, goal: WorkItemDto, policy: CoachDetail, busy: Boolean, plan: CoachPurgePlan?,
+    suggest: Boolean = false, steps: CoachSteps? = null, stepNotice: String? = null) {
     key(goal.id, goal.revision, policy.revision, policy.sequence) {
         val stored = policy.settings
         var tactics by remember { mutableStateOf(stored?.tactics ?: listOf("step", "question")) }
@@ -38,6 +39,18 @@ internal fun CoachingControls(controller: WorkController, goal: WorkItemDto, pol
         policy.feedback?.let { Text("Last feedback · ${it.replace('_',' ')}") }
         policy.counts.toSortedMap().forEach { (label, count) ->
             Text("${label.replace('_',' ').replace('.', ' ')} · $count")
+        }
+        if (suggest && policy.state == "active" && stored?.tactics?.contains("step") == true) {
+            AdaHint("ADA's model reads only this goal's text and suggests a few small first steps. Nothing is saved.")
+            AdaOutlinedButton({ controller.suggestSteps() }, enabled = !busy,
+                modifier = Modifier.fillMaxWidth().testTag("coach-steps")) { Text("Suggest small first steps") }
+            stepNotice?.let { AdaNotice(it) }
+            steps?.takeIf { it.matches(policy) }?.steps?.forEachIndexed { i, step ->
+                SafeChatText(step.text, links = false)
+                AdaHint("About ${step.minutes} minutes")
+                AdaTextButton({ controller.draftStep(goal, step) }, enabled = !busy,
+                    modifier = Modifier.testTag("coach-step-$i")) { Text("Make this a task") }
+            }
         }
         val feedbackId = policy.feedback_id
         val offerId = policy.feedback_offer_id

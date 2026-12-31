@@ -102,6 +102,7 @@ val adaJson = Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefa
     val history_protocol: String = "disabled",
     val journal_protocol: String = "disabled",
     val goal_coaching: String = "disabled",
+    val coaching_steps: String = "disabled",
 )
 
 fun CapabilitiesDto.offersIdentity(version: String): Boolean =

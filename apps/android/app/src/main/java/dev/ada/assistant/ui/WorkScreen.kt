@@ -106,7 +106,7 @@ import java.util.UUID
                     AdaOutlinedButton({ controller.inspectCoaching(row) }, enabled = !s.busy,
                         modifier = Modifier.testTag("work-coaching-${row.id}")) { Text("Coach me on this goal") }
                     s.coach?.takeIf { it.item_id == row.id && it.work_revision == row.revision }?.let {
-                        CoachingControls(controller, row, it, s.busy, s.purge)
+                        CoachingControls(controller, row, it, s.busy, s.purge, s.stepsEnabled, s.steps, s.stepNotice)
                     }
                 }
                 AdaTextButton({ controller.history(row); historyOffset=0 }) { Text("Revision history") }

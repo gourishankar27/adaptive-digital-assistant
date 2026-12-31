@@ -22,6 +22,14 @@ An enabled client can call `POST /v1/requests/{request_id}/coaching` after the a
 
 Rendering is a separate, temporary line in the same bubble. There is no change to saved answers, prompt snapshots, speech playback or work. A companion suppresses a second curiosity question. Hiding it, leaving the screen, disabling memory or backgrounding clears the client state. If a presentation response is lost, the client never repeats it automatically. Server presentation authorization does not establish that the owner saw it or found it useful.
 
+## Small first steps on request
+
+`POST /v1/work/{item_id}/coaching/steps` asks ADA's model for up to three small first steps. It works only after the owner taps **Suggest small first steps** on a goal with active coaching that allows the small step tactic. The agreed hours limit when ADA speaks up by itself, so they do not block this tap.
+
+The model sees only the goal's own text and the agreed tone. The server refuses a goal that contains a topic to avoid. It leaves out a step with a link, a question, a topic to avoid, or a number or name that the goal does not contain. The name check relies on capital letters, so it can miss some. The model declines goals about health, food, weight, medicine, feelings, law, money decisions or harming anyone. That judgment belongs to the model and can be wrong.
+
+Nothing is stored, and the goal, agreement and feedback do not change. **Make this a task** opens the normal task draft linked to the goal, which still needs its own preview and confirmation. The closing line below an answer keeps its fixed wording. The Windows app does not have this.
+
 ## Feedback and progress
 
 Use the buttons in the reply or a short direct answer to the immediately previous offer within ten minutes. Work shows the latest report and a correction control. Silence gives no vote. A report of progress is separate from helpfulness and never marks a goal complete. "Not today" on an offer runs to the next midnight in the agreed zone. An explicit standalone statement of illness or struggle can hold active coaching in that scope even without a previous offer. No diagnosis or reason enters coaching history. The original chat remains subject to normal chat retention.

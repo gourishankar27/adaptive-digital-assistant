@@ -67,6 +67,24 @@ val coachTactics = listOf("step", "question", "timing", "rehearse", "encourage")
     val reservation_id: UUID? = null, val offer: GoalOffer? = null,
 ) { override fun toString() = "CoachCompanion(redacted)" }
 
+const val COACH_STEPS = "ada-coach-steps-v1"
+
+@Serializable data class CoachStepsAsk(
+    val scope_id: UUID, val expected_epoch: Long, val expected_sequence: Long,
+    val expected_revision: Int, val expected_work_revision: Int
+) { override fun toString() = "CoachStepsAsk(redacted)" }
+
+@Serializable data class CoachStep(val text: String, val minutes: Int) {
+    fun valid() = text.isNotBlank() && text.length <= 160 && text.none { it.isISOControl() } && minutes in 2..30
+    override fun toString() = "CoachStep(redacted)"
+}
+
+@Serializable data class CoachSteps(val item_id: UUID, val revision: Int, val work_revision: Int, val steps: List<CoachStep>) {
+    fun matches(policy: CoachDetail) = item_id == policy.item_id && revision == policy.revision &&
+        work_revision == policy.work_revision && steps.size in 1..3 && steps.all { it.valid() }
+    override fun toString() = "CoachSteps(redacted)"
+}
+
 val coachRatings = mapOf("helped" to "Helped", "unhelpful" to "Didn't help",
     "bad_timing" to "Bad timing", "wrong" to "That's wrong", "progress" to "I took a step", "dismiss" to "Dismiss")
 
