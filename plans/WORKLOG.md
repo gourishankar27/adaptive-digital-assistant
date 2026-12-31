@@ -6033,4 +6033,7 @@ helper, tests and documentation. No live configuration was changed.
   app built, and lint gave no errors and the same 65 warnings. Instrumentation tests were not run.
 - On a throwaway PostgreSQL 17: the calendar, mail, event, workspace and life search cases that
   need it gave 37 passed, and the 17 spoken-turn tests passed.
+- The full Python suite ran on the joined version in a copy without the private `.env`: 1,238
+  passed, 900 skipped, 12 failed. The 12 need this folder's virtual environment, cache folder or
+  location, and all passed when their eight files were repeated here.
 - Not checked: a real Google account, Google's approval form and the phone.
