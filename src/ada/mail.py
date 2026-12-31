@@ -1,4 +1,4 @@
-"""Ephemeral, attributed extracts from a fixed subject and inbox window."""
+"""Ephemeral, attributed extracts from a fixed sender, subject and inbox window."""
 
 import re
 from collections import Counter
@@ -34,9 +34,13 @@ def timestamp(message):
     return value.astimezone(timezone.utc)
 
 
-def eligible(m, b, at):
+def eligible(m, b, at, sender=None):
     labels = m["labelIds"]
-    if not isinstance(labels, list) or not isinstance(m["subject"], str):
+    if (
+        not isinstance(labels, list)
+        or not isinstance(m["subject"], str)
+        or not isinstance(m["sender"], str)
+    ):
         raise ValueError
     if (
         "internalDate" in m
@@ -47,7 +51,8 @@ def eligible(m, b, at):
         "INBOX" in labels
         and not {"SPAM", "TRASH", "DRAFT"}.intersection(labels)
         and b.start <= at < b.end
-        and b.query.casefold() in m["subject"].casefold()
+        and (not b.query or b.query.casefold() in m["subject"].casefold())
+        and (not sender or sender.casefold() in m["sender"].casefold())
     )
 
 
@@ -79,6 +84,7 @@ def extract(body):
 
 @dataclass(repr=False)
 class Inbox:
+    sender: str | None = None
     searched: bool = False
     pending: list = field(default_factory=list)
     lines: list = field(default_factory=list)
@@ -89,7 +95,9 @@ class MailTurn(Turn):
     def arguments(self):
         b = self.bound
         if not self.job.searched:
-            q = f'in:inbox after:{int(b.start.timestamp())} before:{int(b.end.timestamp())} subject:"{b.query}"'
+            q = f"in:inbox after:{int(b.start.timestamp())} before:{int(b.end.timestamp())}"
+            q += f' from:"{self.job.sender}"' if self.job.sender else ""
+            q += f' subject:"{b.query}"' if b.query else ""
             return "search_threads", dict(
                 query=q, pageSize=5, view="THREAD_VIEW_SUMMARY", includeTrash=False
             )
@@ -123,7 +131,7 @@ class MailTurn(Turn):
             seen.add(mid)
             at = timestamp(m)
             j.partial |= int(thread.get("messageCount", 1)) > 1
-            if eligible(m, self.bound, at):
+            if eligible(m, self.bound, at, j.sender):
                 j.pending.append((at, mid, tid, m["subject"], m["sender"]))
             else:
                 j.partial = True
@@ -143,7 +151,7 @@ class MailTurn(Turn):
             or not isinstance(sender, str)
             or m["subject"] != subject
             or timestamp(m) != at
-            or not eligible(m, self.bound, at)
+            or not eligible(m, self.bound, at, j.sender)
         ):
             raise ValueError
         body, partial = extract(m["plaintextBody"])
@@ -175,6 +183,24 @@ class MailTurn(Turn):
             lines=j.lines or ["No matching messages in this sample."],
             partial=j.partial,
         )
+
+
+def literal(words, pattern=r"[\w .'-]{1,96}"):
+    """Words that cannot add a Gmail search operator."""
+    return bool(re.fullmatch(pattern, words)) and any(x.isalnum() for x in words)
+
+
+def read_mail(manager, owner, scope, p, body, sender=None):
+    if (
+        body.query is not None
+        and not literal(body.query)
+        or sender is not None
+        and not literal(sender, r"[\w .'@+-]{1,96}")
+    ):
+        invalid()
+    turn = MailTurn(manager.service.issue(owner, scope, p, body, "gmail"), Inbox(sender), "inline")
+    manager.remember(turn)
+    return manager.run(turn, p)
 
 
 def mail_router(manager, current_user, errors):
@@ -215,14 +241,6 @@ def mail_router(manager, current_user, errors):
     def temporary_mail(
         scope_id: UUID, request: Request, body: MailQuery, owner: str = Depends(current_user)
     ):
-        if not re.fullmatch(r"[\w .'-]{1,96}", body.query) or not any(
-            x.isalnum() for x in body.query
-        ):
-            invalid()
-        p = request.scope["ada.principal"]
-        bound = manager.service.issue(owner, str(scope_id), p, body, "gmail")
-        turn = MailTurn(bound, Inbox(), "inline")
-        manager.remember(turn)
-        return manager.run(turn, p)
+        return read_mail(manager, owner, str(scope_id), request.scope["ada.principal"], body)
 
     return r

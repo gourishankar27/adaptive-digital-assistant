@@ -81,7 +81,7 @@ val adaJson = Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefa
     val station_protocol:String="disabled",
     val station_measure:Boolean=false,
     val calendar_changes:Boolean=false,
-    val gmail_read:Boolean=false,
+    val gmail_read:Boolean=false,val mail_questions:String="disabled",
     val station_projects:Boolean=false,
     val station_github:Boolean=false,
     val calendar_deletion:Boolean=false,

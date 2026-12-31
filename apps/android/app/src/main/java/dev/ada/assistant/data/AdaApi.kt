@@ -189,6 +189,8 @@ interface AdaApi {
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun mailGrant(c:ConnectionCredential,id:UUID, b:ConnectedChoice?):ApiResult<ConnectedGrant> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun mailAsk(c:ConnectionCredential,id:UUID, b:CalendarQuestion):ApiResult<CalendarAnswer> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun mailRead(c:ConnectionCredential,id:UUID, b:CalendarRead):ApiResult<PrivateCard> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun deleteAccess(c:ConnectionCredential,id:UUID, b:ConnectedChoice?):ApiResult<ConnectedGrant> =
@@ -554,6 +556,8 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         call(c,"scopes/$id/connected/calendar/reconcile",adaJson.encodeToString(b))
     override suspend fun mailGrant(c:ConnectionCredential,id:UUID, b:ConnectedChoice?):ApiResult<ConnectedGrant> =
         call(c,"scopes/$id/connected/gmail/access",b?.let { adaJson.encodeToString(it) },put=b!=null)
+    override suspend fun mailAsk(c:ConnectionCredential,id:UUID, b:CalendarQuestion):ApiResult<CalendarAnswer> =
+        call(c,"scopes/$id/connected/gmail/ask",adaJson.encodeToString(b))
     override suspend fun mailRead(c:ConnectionCredential,id:UUID, b:CalendarRead):ApiResult<PrivateCard> =
         call(c,"scopes/$id/connected/gmail/read",adaJson.encodeToString(b))
     override suspend fun deleteAccess(c:ConnectionCredential,id:UUID, b:ConnectedChoice?):ApiResult<ConnectedGrant> =

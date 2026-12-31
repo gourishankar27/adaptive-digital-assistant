@@ -189,7 +189,7 @@ class Connected(PrivateSources):
         until = data.get("expires_at", 0)
         enabled = bool(access.enabled and match and self.clock() < until)
         if source == "gmail":
-            access.warning = "Read-only Gmail. Send literal subject and time range to Google. Up to three inbox message excerpts, on screen only. Content-free receipts."
+            access.warning = "Read-only Gmail. Send the subject words, sender and time range you ask for to Google. Up to three inbox message excerpts, on screen only. Content-free receipts."
         if source == REMOVE:
             access.warning = "Delete one reviewed private event per tap. Recovery is not guaranteed. Separate from rescheduling."
             if enabled:

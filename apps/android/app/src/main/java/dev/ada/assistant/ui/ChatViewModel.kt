@@ -729,7 +729,7 @@ class ChatViewModel(
         observations.bind(connection, features.observation_protocol == OBSERVATIONS)
         bedtime.bind(connection, features.bedtime_protocol == BEDTIME)
         connected.bind(connection, features.connected_protocol == CONNECTED)
-        calendar.attach(connection, features.connected_protocol == CONNECTED)
+        calendar.attach(connection, features.connected_protocol == CONNECTED, features.gmail_read && features.mail_questions == MAIL_ASK)
         reminders.attach(connection, features.reminder_suggestions == REMINDER_ASK && features.scheduling_protocol == "ada-scheduling-v1")
         modes.bind(connection, features.outreach_protocol==OUTREACH)
         station.bind(connection, features.station_protocol==STATION)
@@ -1253,7 +1253,7 @@ class ChatViewModel(
     private fun saveDraft() {
         val s = mutableState.value
         val row = s.conversation ?: return
-        if(s.capabilities?.connected_protocol==CONNECTED && temporaryIntent(s.draft)){
+        if(s.capabilities?.connected_protocol==CONNECTED && (temporaryIntent(s.draft) || calendar.wantsMail(s.draft))){
             drafts.remove(row.id)
             credential?.dataEpoch?.let {epoch -> identity?.let {owner->
                 queueComposer(ComposerDraft(owner,epoch,row.id,row.scope_id,"",false,false,""),true)
@@ -1452,7 +1452,7 @@ class ChatViewModel(
             voice.state.value.draft==null && state.value.draft.isEmpty()
         if(!ready() || state.value.pending!=null || turn.device_id!=wakeDevice ||
             turn.scope_id!=grant.scope || turn.data_epoch!=grant.dataEpoch || !turn.valid(body)) return
-        if(state.value.capabilities?.connected_protocol==CONNECTED && temporaryIntent(turn.content)){
+        if(state.value.capabilities?.connected_protocol==CONNECTED && (temporaryIntent(turn.content) || calendar.wantsMail(turn.content))){
             update{it.copy(notice=TEMPORARY_NOTICE)}
             return
         }
@@ -1500,7 +1500,7 @@ class ChatViewModel(
     }
 
     /**
-     * Answers a calendar question in the open chat without saving or sending it as a message.
+     * Answers a calendar or mail question in the open chat without saving or sending it as a message.
      * Returns whether it was taken. Reading only: changes keep their own page and tap.
      */
     fun askCalendar(question:String,spoken:Boolean):Boolean {
@@ -1544,7 +1544,7 @@ class ChatViewModel(
             else { update{it.copy(notice=null,draft="")}; saveDraft() }
             return
         }
-        if(current.capabilities?.connected_protocol==CONNECTED && (temporaryIntent(content) ||
+        if(current.capabilities?.connected_protocol==CONNECTED && (temporaryIntent(content) || calendar.wantsMail(content) ||
             voiceDraft!=null && (temporaryIntent(voiceDraft.transcript.original_text) || temporaryIntent(voiceDraft.reviewedText)))){
             val asked=askCalendar(content,spoken=voiceDraft!=null)
             update{it.copy(notice=if(asked)null else TEMPORARY_NOTICE,draft="")}

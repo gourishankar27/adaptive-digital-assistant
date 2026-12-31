@@ -89,6 +89,9 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
     private var privateReadKey=0L
     private var restoreRecordingMode:Pair<SessionIdentity,Boolean>?=null
     private var connected=false
+    private var mail=false
+    /** Words that must go to a temporary answer and never into a stored draft. */
+    private fun temporary(text:String)=connected && (temporaryIntent(text) || mail && mailQuestion(text))
     /** Takes a spoken calendar question for a temporary answer. False leaves it unanswered. */
     var askCalendar:(String)->Boolean={false}
     private var serverVoiceInput=false
@@ -147,6 +150,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
     fun detachAudio() { audioKey++; interruptCapture(); stopPlayback(); input?.close(); output?.close(); input = null; output = null; update { it.copy(voices = emptyList(), voiceId = null, captureAdapter = null, playbackAdapter = null, availability = SpeechAvailability.NoEngine) } }
     fun reset(preserveWake:Boolean=false) {
         connected=false
+        mail=false
         serverVoiceInput=false
         if(preserveWake) identity?.let {restoreRecordingMode=it to state.value.longFormEnabled} else restoreRecordingMode=null
         sessionRenewing=false;privateReadKey++
@@ -168,6 +172,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
         val selected = previouslyContinuous || (!keepShort && features.hasLongVoice() && runtime?.installed == true)
         reset(WakeAuthority.listener()?.let { it.identity==verified && it.dataEpoch==c.dataEpoch }==true); connection = c; identity = verified
         connected=features.connected_protocol==CONNECTED
+        mail=features.gmail_read && features.mail_questions==MAIL_ASK
         serverVoiceInput=features.hasVoiceInput()
         shortByChoice = keepShort
         val restored=!selected || (features.hasLongVoice() && input?.longFormAvailable==true && selectRecorder(true))
@@ -180,6 +185,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
         if(identity!=verified || connection?.dataEpoch!=c.dataEpoch || conversation!=row.id || scopeId!=row.scope_id ||
             !foreground || !visible || !state.value.longFormEnabled || !features.hasLongVoice() || !features.hasVoiceInput()) return false
         connected=features.connected_protocol==CONNECTED
+        mail=features.gmail_read && features.mail_questions==MAIL_ASK
         connection=c;sessionRenewing=false;serverVoiceInput=features.hasVoiceInput()
         update {it.copy(history=emptyList(),historyLoading=false,lineage=null,longLineage=null,lineageRequest=null)}
         return true
@@ -300,7 +306,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
                 if (!allowed() || !recorder.longForm) { saved(false); return }
                 val text = segments.joinToString(" ") { it.text }
                 // Calendar and mail words are never stored. Keep listening, so the rest is heard too.
-                if(connected && temporaryIntent(combineVoiceText(prefix,text))) {saved(true);return}
+                if(temporary(combineVoiceText(prefix,text))) {saved(true);return}
                 val transcript = TranscriptInputDto(transcriptId,LONG_VOICE_ENGINE,recorder.version,language,duration,text,recorder.modelSha256,segments)
                 val draft = VoiceDraft(verified,cid,sid,transcript,combineVoiceText(prefix,text),conversationStyle=state.value.conversationStyle)
                 scope.launch {
@@ -334,7 +340,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
             override fun result(text: String) {
                 if (!allowed()) return
                 captureKey++; timer?.cancel(); recorder.cancel()
-                if(connected && temporaryIntent(combineVoiceText(prefix,text))){
+                if(temporary(combineVoiceText(prefix,text))){
                     val asked=prefix.isBlank() && askCalendar(text)
                     // Earlier words without a calendar mention may already have a checkpoint.
                     if(capturedCheckpoint) { update{it.copy(phase=VoicePhase.Idle)}; discard() }
@@ -381,7 +387,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
     fun edit(text: String) { val draft = state.value.draft ?: return; val next = draft.copy(reviewedText=text,approved=false,contextStart=null,contextEnd=null); update { it.copy(draft = next) }; if (voiceTextValid(text,if(draft.transcript.isLong()) LONG_VOICE_TEXT else 4000)) persist(next) else update { it.copy(fault = ApiFailure.Validation, notice = "Use 1–4000 valid Unicode characters before approving.") } }
     fun approve(approved: Boolean) { val draft = state.value.draft ?: return; if (draft.contextText() == null) return; val next = draft.copy(approved = approved); update { it.copy(draft = next) }; persist(next) }
     private fun persist(draft: VoiceDraft) {
-        if(connected && (temporaryIntent(draft.reviewedText) || temporaryIntent(draft.transcript.original_text))){
+        if(temporary(draft.reviewedText) || temporary(draft.transcript.original_text)){
             saver?.cancel()
             update {it.copy(saving=false,notice=TEMPORARY_NOTICE)}
             return

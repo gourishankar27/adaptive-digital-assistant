@@ -515,6 +515,12 @@ def create_app(settings=None, provider=None, sessions=None):
     from ada.mail import mail_router
 
     app.include_router(mail_router(app.state.temporary, current_user, error_responses))
+    from ada.mail_ask import MailAsk, mail_ask_router
+
+    app.state.mail_ask = MailAsk(
+        app.state.temporary, app.state.calendar_ask.provider, service.capacity
+    )
+    app.include_router(mail_ask_router(app.state.mail_ask, current_user, error_responses))
     from ada.calendar_changes import change_router
 
     app.include_router(change_router(app.state.temporary, current_user, error_responses))
@@ -673,6 +679,9 @@ def create_app(settings=None, provider=None, sessions=None):
             and settings.calendar_creation_enabled
             and settings.calendar_changes_enabled,
             "gmail_read": settings.connected_enabled and settings.gmail_enabled,
+            "mail_questions": "ada-mail-ask-v1"
+            if notices and settings.connected_enabled and settings.gmail_enabled
+            else "disabled",
             "station_projects": settings.station_enabled and settings.station_projects,
             "station_github": settings.station_enabled
             and settings.station_projects

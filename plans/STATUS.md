@@ -1,5 +1,15 @@
 # Phase status
 
+## 2026-12-31 UTC · Mail questions can be answered in Chat
+
+"Any mail from Ana this week?" in an Android chat, typed or spoken, now opens a temporary card with
+the existing Gmail extracts. The model picks only days, a sender and subject words, and never sees
+mail. Reading only, under the separate Gmail permission. No schema change. See
+[the behaviour and its limits](../docs/GOOGLE-CALENDAR.md#mail-questions-from-chat).
+
+Gmail stays off. It has not been used with a real account, on the phone or on the running server.
+See the [work log](WORKLOG.md#2026-12-31-utc--mail-questions-can-be-answered-in-chat).
+
 ## 2026-12-31 UTC · ADA's model can suggest study questions
 
 From one open excerpt on Android, the model suggests up to five questions with exact answers. The

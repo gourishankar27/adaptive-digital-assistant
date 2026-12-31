@@ -10,6 +10,15 @@ fun temporaryIntent(text:String)=temporaryWords.containsMatchIn(text)
 private val otherSources=Regex("""\b(?:gmail|google\s+drive|inbox|e-?mails?)\b""",RegexOption.IGNORE_CASE)
 /** Calendar wording that Chat can answer. Mail and Drive keep their separate page. */
 fun calendarQuestion(text:String)=temporaryIntent(text) && !otherSources.containsMatchIn(text)
+const val MAIL_ASK="ada-mail-ask-v1"
+private val mailWords=Regex("""\b(?:gmail|inbox|e-?mails?|mail)\b""",RegexOption.IGNORE_CASE)
+private val asksForMail=Regex("""^(?:(?:hey |ok |okay )?ada[, ]+)?(?:please )?(?:do|did|have|has|is|are|was|were|any|what|which|who|show|check|read|find|look|tell me|can you (?:show|check|read|find|look))\b.*\b(?:(?:any|new|latest|recent) (?:e-?mails?|mail)|(?:e-?mails?|mail) (?:from|about|today|yesterday|this|last|come|came|arrive)|e-?mail(?:ed)? me|(?:my|the) (?:gmail|inbox|e-?mails?|mail))\b""",RegexOption.IGNORE_CASE)
+private val changesMail=Regex("""\b(?:should|how|write|draft|compose|reply|respond|answer|send|rewrite|proofread|delete|archive|say|google\s+drive|calendar)\b""",RegexOption.IGNORE_CASE)
+/** A question about received mail. Writing help and ordinary talk about an e-mail stay normal messages. */
+fun mailQuestion(text:String):Boolean{
+    val words=text.trim().replace(Regex("""\s+""")," ")
+    return mailWords.containsMatchIn(words) && asksForMail.containsMatchIn(words) && !changesMail.containsMatchIn(words)
+}
 const val TEMPORARY_NOTICE="Use Temporary Calendar from the message menu for connected data. This request was not sent."
 fun parseSpokenDate(phrase:String):Int?{
     val value=phrase.trim().trimEnd('.','?','!').lowercase()
@@ -36,7 +45,8 @@ fun parseSpokenDate(phrase:String):Int?{
 }
 @Serializable data class CalendarAnswer(val scope_id:UUID,val operation_id:UUID,val account_id:UUID,val state:String,
     val label:String,val timezone:String,val observed_at:Long,val expires_at:Long,val day:String,val days:Int,val asked_days:Int,
-    val words:String?=null,val lines:List<String> = emptyList(),val partial:Boolean=false,val challenge:ProviderPrompt?=null){
+    val words:String?=null,val lines:List<String> = emptyList(),val partial:Boolean=false,val challenge:ProviderPrompt?=null,
+    val sender:String?=null){
     override fun toString()="CalendarAnswer(redacted)"
 }
 @Serializable data class ProviderPrompt(val challenge_id:UUID,val title:String,val message:String){

@@ -29,6 +29,7 @@ class Mail:
         }
         self.ask = False
         self.total = 1
+        self.queries = []
 
     def handle(self, r):
         if r.url.host != "gmailmcp.googleapis.com":
@@ -56,11 +57,8 @@ class Mail:
             args = p["arguments"]
             if n == "search_threads":
                 assert args["pageSize"] == 5 and args["view"] == "THREAD_VIEW_SUMMARY"
-                assert (
-                    "subject:" in args["query"]
-                    and QUERY in args["query"]
-                    and "in:inbox" in args["query"]
-                )
+                assert args["query"].startswith("in:inbox after:") and "trash" not in args["query"]
+                self.queries.append(args["query"])
                 result = {
                     "threads": [
                         dict(
@@ -120,6 +118,7 @@ def test_mail_loopback_temporary_subject_only(harness, tmp_path):
             out.json()["partial"]
             and len(m.sent) == 4
             and set(m.sent) == {"search_threads", "get_message"}
+            and m.queries[0].endswith(f' subject:"{QUERY}"')
         )
         assert http.post(q, json=b).status_code == 409
         assert http.get(path + "/turns/" + b["operation_id"]).status_code == 410

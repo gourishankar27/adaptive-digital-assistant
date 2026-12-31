@@ -43,6 +43,7 @@ class CapabilitiesOutput(BaseModel):
     station_measure: bool = False
     calendar_changes: bool = False
     gmail_read: bool = False
+    mail_questions: str = "disabled"
     station_projects: bool = False
     station_github: bool = False
     calendar_deletion: bool = False

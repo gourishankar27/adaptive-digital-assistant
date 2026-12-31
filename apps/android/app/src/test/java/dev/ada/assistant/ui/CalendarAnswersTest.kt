@@ -145,6 +145,51 @@ class CalendarAnswersTest {
         assertEquals("All day until Sunday, 3 January",plain("2027-01-01 to 2027-01-04 · confirmed · Trip").time)
         assertEquals(CalendarEntry(null,null,"something else"),plain("something else"))
     }
+    private inner class MailApi(private val mail:ConnectedGrant):Api(mail) {
+        override suspend fun calendarGrant(c:ConnectionCredential,id:UUID,b:ConnectedChoice?):ApiResult<ConnectedGrant> =error("Mail must not open the calendar")
+        override suspend fun mailGrant(c:ConnectionCredential,id:UUID,b:ConnectedChoice?):ApiResult<ConnectedGrant>{
+            assertNull("Asking must never change a permission",b)
+            return ApiResult.Success(mail)
+        }
+        override suspend fun mailAsk(c:ConnectionCredential,id:UUID,b:CalendarQuestion):ApiResult<CalendarAnswer>{
+            asked+=b
+            val now=System.currentTimeMillis()
+            return ApiResult.Success(change(CalendarAnswer(id,b.operation_id,b.account_id,"partial","Demo",b.timezone,now,now+110000,
+                "2026-12-28",4,4,lines=listOf("Message 1 · x"),partial=true,sender="Ana")))
+        }
+    }
+    @Test fun aMailQuestionUsesOnlyTheMailPermission()=runTest{
+        val on=grant().copy(source="gmail")
+        val api=MailApi(on)
+        val ctrl=controller(api)
+        assertFalse("Mail stays off until the server offers it",ctrl.ask(scope,"Any mail from Ana this week?",false))
+        ctrl.attach(ConnectionCredential.parse("https://cards.example/","fixture",false)!!.also{it.dataEpoch=0},true,mail=true)
+        assertTrue(ctrl.ask(scope,"Any mail from Ana this week?",false));runCurrent()
+        val state=ctrl.state.value
+        assertEquals(CalendarStep.Answered,state.step)
+        assertTrue(state.mail)
+        assertEquals("Ana",state.answer!!.sender)
+        // A reply about the calendar permission is not accepted for mail.
+        val wrong=controller(MailApi(grant()))
+        wrong.attach(ConnectionCredential.parse("https://cards.example/","fixture",false)!!.also{it.dataEpoch=0},true,mail=true)
+        wrong.ask(scope,"Check my inbox",false);runCurrent()
+        assertEquals(CalendarStep.Failed,wrong.state.value.step)
+    }
+    @Test fun onlyQuestionsAboutReceivedMailAreTaken(){
+        for(text in listOf("Any mail from Ana this week?","Do I have any new emails?","What did my professor email me yesterday?","Check my inbox",
+            "Hey Ada, show mail from the bank","Is there an email about the lab schedule?","can you read my email","Did any mail come today?"))
+            assertTrue(text,mailQuestion(text))
+        for(text in listOf("I got an email from my boss that upset me","Write an email to my professor","How do I answer the email from Sam?",
+            "What should I say in my email?","Send an email to Ana","Delete all mail from Amazon","What is e-mail?","Is Gmail better than Outlook?",
+            "Compare my calendar with my inbox","My email is not working","What do I have today?"))
+            assertFalse(text,mailQuestion(text))
+    }
+    @Test fun aMailLineIsReadableAndAnythingElseIsShownUnchanged(){
+        val e=mailEntry("Message 1 · 2026-12-29T10:05-07:00 · Ana <ana@example.invalid> · Trip · plan\nExtract · We leave at 9. Bring food.",Locale.UK)
+        assertEquals(listOf("Ana <ana@example.invalid>","Trip · plan","We leave at 9. Bring food."),listOf(e.sender,e.subject,e.extract))
+        assertTrue(e.time!!.startsWith("Tuesday, 29 December"))
+        assertEquals("Message 1 · odd",mailEntry("Message 1 · odd").subject)
+    }
 }
 
 private fun unexpected():AdaApi=java.lang.reflect.Proxy.newProxyInstance(AdaApi::class.java.classLoader,arrayOf(AdaApi::class.java)){_,_,_->error("Unexpected call")} as AdaApi

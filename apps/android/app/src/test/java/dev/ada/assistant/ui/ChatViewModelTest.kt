@@ -370,7 +370,7 @@ class ChatViewModelTest {
         vm.navigate(ChatDestination.Settings);runCurrent()
         assertEquals(CalendarAnswerState(),vm.calendar.state.value)
         vm.openConversation(conversation.id);advanceUntilIdle()
-        // Mail keeps its own page.
+        // This server does not offer mail questions, so mail keeps its own page.
         vm.updateDraft("Read my inbox");vm.send();advanceUntilIdle()
         assertTrue(vm.state.value.notice.orEmpty().contains("Temporary"))
         assertEquals(1,api.calendarQuestions.size)

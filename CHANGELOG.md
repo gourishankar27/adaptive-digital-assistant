@@ -19,6 +19,10 @@
   [a written recap](docs/LIFE.md#a-written-recap).
 - Let ADA's model suggest study questions for an open excerpt on Android, or write your own. A card
   is saved only when you confirm it. See [study and practice](docs/STUDY.md).
+- Ask about received mail in an Android chat, such as "Any mail from Ana this week?". ADA reads your
+  Gmail inbox only, shows short parts of at most three messages and saves nothing. Off by default and
+  not yet used with a real account. See
+  [mail questions](docs/GOOGLE-CALENDAR.md#mail-questions-from-chat).
 - Add a searchable Android Explore tab, continuous dictation with the optional speech pack and clearer feature setup. The voice composer stays open through pauses until the owner stops recording or a safety or resource limit is reached.
 - Add [ADA for Windows](apps/windows/README.md) with Quick Ask, chat, Today, Memory and Journal. Preserve the optional voice client's saved session when the initial network connection fails.
 - Keep the beginning and end of the most recent long answer in follow-up context when space permits. The saved answer stays intact.

@@ -147,28 +147,31 @@ def choose(provider, question, now, limit):
     return one_call(provider, policy_for(now, limit), question, READ_DAYS, invalid)
 
 
+def allowed(service, owner, scope, p, b, source="calendar"):
+    """The current grant and the owner's local time. The read checks the same facts again."""
+    grant = service.access(owner, scope, p, source)
+    if b.expected_epoch != grant.epoch:
+        raise ServiceError(410, "connected_erased")
+    if (
+        not grant.enabled
+        or b.account_id != grant.account_id
+        or b.expected_revision != grant.revision
+        or b.origin == "voice"
+        and not grant.voice
+    ):
+        denied()
+    try:
+        return grant, datetime.fromtimestamp(service.clock() / 1000, zone(b.timezone))
+    except (ValueError, OverflowError, OSError):
+        invalid()
+
+
 class CalendarAsk:
     def __init__(self, manager, provider, capacity):
         self.manager, self.provider, self.capacity = manager, provider, capacity
 
     def ask(self, owner, scope, p, b):
-        service = self.manager.service
-        grant = service.access(owner, scope, p)
-        # The same facts are checked again when the read is reserved.
-        if b.expected_epoch != grant.epoch:
-            raise ServiceError(410, "connected_erased")
-        if (
-            not grant.enabled
-            or b.account_id != grant.account_id
-            or b.expected_revision != grant.revision
-            or b.origin == "voice"
-            and not grant.voice
-        ):
-            denied()
-        try:
-            now = datetime.fromtimestamp(service.clock() / 1000, zone(b.timezone))
-        except (ValueError, OverflowError, OSError):
-            invalid()
+        grant, now = allowed(self.manager.service, owner, scope, p, b)
         if not self.capacity.acquire(blocking=False):
             raise ServiceError(503, "generation_capacity_busy")
         try:

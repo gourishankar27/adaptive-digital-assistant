@@ -6102,3 +6102,22 @@ documentation. No live configuration was changed.
 - Not checked: the phone, a real document and the running server.
 - The generated web types were already behind the API contract on main. They were regenerated.
   The contract check, type check and all 73 web unit tests passed.
+
+## 2026-12-31 UTC · Mail questions can be answered in Chat
+
+Scope: the owner's fifth next step, Gmail for reading only. Server route, the Android app, tests and
+documentation. No live configuration was changed and Gmail stays off.
+
+- Added `connected/gmail/ask`. It shares the permission check with the calendar question. The Gmail
+  reader accepts an optional sender and no longer needs subject words. The existing read route still
+  requires them.
+- The model sees only the question. The server builds the search from plain words and checks inbox,
+  date, sender and subject again. Six unsafe or invalid choices read nothing.
+- 14 invented questions went to the live ASU model with a fixed date. 13 gave the expected choice,
+  and all 5 requests to send, delete, reply or look elsewhere were refused. For "my professor" it
+  set no sender, which reads all of that day's mail. That was accepted.
+- Android: 524 unit tests passed with none skipped, the debug app built, and lint gave no errors
+  and the same 65 warnings. Instrumentation tests were not run.
+- Mail, calendar question and contract tests on SQLite and a throwaway PostgreSQL 17: 54 passed.
+  Ruff check and format passed. The web types were regenerated and type checked.
+- Not checked: a real Google account, the phone and the running server.

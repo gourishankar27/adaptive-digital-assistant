@@ -602,7 +602,7 @@ private fun ConversationScreen(state: ChatState, vm: ChatViewModel, typing: Bool
             }
             if (calendar.step != CalendarStep.Idle) item(key = "calendar-answer") {
                 val screen = calendarScreen()
-                CalendarAnswerCard(vm.calendar, calendar, screen) { vm.navigate(ChatDestination.Connected); vm.connected.open(it) }
+                CalendarAnswerCard(vm.calendar, calendar, screen) { vm.navigate(ChatDestination.Connected); vm.connected.open(it, calendar.mail) }
             }
             if (reminder.step != ReminderStep.Idle) item(key = "reminder-answer") {
                 ReminderAnswerCard(vm.reminders, reminder, reminderState, state.draft.isBlank() && state.pending == null && !state.connecting,
