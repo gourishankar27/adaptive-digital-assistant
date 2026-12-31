@@ -632,6 +632,18 @@ class ChatViewModelTest {
             assertEquals(1, api.unreviewedPosts); assertNull(vm.voice.state.value.draft)
         }
     }
+    @Test fun helloAdaOnAnotherAdaScreenReturnsToTheChatAndKeepsListening() = runTest {
+        val authority = dev.ada.assistant.audio.WakeAuthority
+        var lease: UUID? = null
+        wake("Tell me about bees", spoken = true, before = {
+            lease = authority.current()!!.leaseId
+            it.navigate(ChatDestination.Conversations)
+        }) { vm, api, audio ->
+            assertEquals(ChatDestination.Chat, vm.state.value.destination)
+            assertEquals("Listening was not switched off", lease, authority.current()?.leaseId)
+            assertTrue("ADA says: $WAKE_GREETING" in audio.order); assertEquals(1, api.unreviewedPosts)
+        }
+    }
     @Test fun aTurnCutOffByALockOrWhileListeningIsNotStartedOver() = runTest {
         val calls = dev.ada.assistant.audio.WakeCalls
         wake("Tell me about bees", spoken = true, mayRepeat = { false }, interrupt = { _, _, job, _ ->

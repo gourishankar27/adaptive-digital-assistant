@@ -1,5 +1,11 @@
 # Phase status
 
+## 2026-12-31 UTC · Two faults from the first spoken conversations are fixed
+
+Longer answers could fail to be read aloud, and "Hello Ada" said on another ADA screen switched
+listening off. Both are fixed in code and not yet on the phone. See the
+[work log](WORKLOG.md#2026-12-31-utc--two-faults-from-the-first-spoken-conversations).
+
 ## 2026-12-31 UTC · The microphone keeps a message open
 
 After the first try with a real voice, both the chat microphone and Hello Ada wait for five quiet

@@ -6266,3 +6266,18 @@ documentation. No live configuration was changed.
 - Android: 541 unit tests passed with none skipped, lint gave no errors and the same 65
   warnings, and the debug app and device tests compiled. The device tests were not run.
 - Not checked yet: this version by voice.
+
+## 2026-12-31 UTC · Two faults from the first spoken conversations
+
+- The phone's audio history from the owner's test of 81bef69 shows three full greetings, one of them
+  from another app. Sound started 1.6 to 2.4 seconds after ADA claimed the speaker, and the microphone
+  opened about 0.4 seconds after the greeting ended. ADA's recordings were not silenced.
+- One answer started playing and stopped after 0.05 seconds with no sound. Splitting an answer could
+  make a piece of 241 characters, and the local voice refuses more than 240. That is the likely cause;
+  the error itself was not in the log. Pieces now never pass the limit.
+- "Hello Ada" on another ADA screen was heard, but listening stopped 57 ms later and no greeting came.
+  Opening the loaded chat again cleared it for a moment, which revoked the wake. ADA now goes back to
+  the loaded chat. The new test fails on the old code.
+- Android: 543 unit tests passed with none skipped, lint gave no errors and 65 warnings, and the debug
+  app and device tests compiled. The device tests were not run.
+- Not checked yet: both fixes on the phone, a spoken follow-up question and the locked phone.

@@ -110,7 +110,9 @@ internal class WakeConversation(
                     return@withTimeoutOrNull grant
                 if (!asked && chat.account != null && !chat.connecting && chat.destination != ChatDestination.Chat) {
                     asked = true
-                    vm.openConversation(call.conversation)
+                    // Opening a loaded chat again would clear it for a moment, which ends Hello Ada.
+                    if (chat.conversation?.id == call.conversation) vm.navigate(ChatDestination.Chat)
+                    else vm.openConversation(call.conversation)
                 }
                 delay(STEP_MS)
             }

@@ -55,6 +55,14 @@ class SelectablePlayback(private val platform: SpeechPlayback, private val neura
     override fun close() { platform.close(); neural.close() }
 }
 
+/** Ends a piece after a space where possible. The local voice refuses more than 240 characters. */
+internal fun spokenPieceEnd(text: String, at: Int): Int {
+    var end=minOf(text.length,at+240)
+    if(end<text.length) { val space=text.lastIndexOf(' ',end-1); if(space>at+80) end=space+1 }
+    if(end<text.length && text[end-1].isHighSurrogate()) end--
+    return end
+}
+
 /** One <=240-character synthesis and one AudioTrack buffer at a time; no WAV/file output. */
 class NeuralSpeechPlayback(context: Context, private val runtime: LocalSpeechRuntime) : SpeechPlayback {
     private val executor=Executors.newSingleThreadExecutor()
@@ -88,9 +96,7 @@ class NeuralSpeechPlayback(context: Context, private val runtime: LocalSpeechRun
                         player.play()
                         var at=0
                         while(at<text.length && generation.get()==key) {
-                            var end=minOf(text.length,at+240)
-                            if(end<text.length) { val space=text.lastIndexOf(' ',end); if(space>at+80) end=space+1 }
-                            if(end<text.length && text[end-1].isHighSurrogate()) end--
+                            val end=spokenPieceEnd(text,at)
                             val samples=engine.generate(text.substring(at,end),requireNotNull(sid),speed) { generation.get()!=key }
                             try {
                                 var offset=0
