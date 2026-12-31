@@ -52,6 +52,7 @@ class DesignHardeningTest {
     @Test fun unknownProtocolValuesNeverImplyCompletedWork() {
         assertEquals("Completed", statusLabel("completed"))
         assertEquals("Outcome unconfirmed", statusLabel(null))
+        listOf("unread", "acknowledged", "dismissed", "snoozed", "delivered", "suppressed", "deleted", "finite_plan_complete").forEach { assertFalse(statusLabel(it).startsWith("Unrecognized")) }
         assertTrue(statusLabel("future-server-state").startsWith("Unrecognized"))
         assertEquals("search index rebuild", jobLabel("lexical_rebuild"))
         assertEquals("Step by step", preferenceLabel("stepwise"))

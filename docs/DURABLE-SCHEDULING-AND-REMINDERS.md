@@ -2,8 +2,8 @@
 
 Phase 27 adds private, reviewed reminders and optional curiosity questions to the
 ADA inbox. The server dispatcher and each owner's scheduling consent are **off
-by default**. Android checks the inbox while foregrounded; there is no background
-push provider, device registration, notification permission or lock-screen text.
+by default**. There is still no background push provider or device registration.
+[Phone and laptop notices](#notices-on-the-phone-and-laptop) are raised by the apps themselves.
 An offline or sleeping laptop cannot dispatch. An offline/backgrounded phone can
 see durable items after reconnecting, without a promise of timely notification.
 
@@ -281,3 +281,26 @@ is unavailable. No Phase 28 reflection, later integrations or deployment is incl
 ## Optional contact adapter
 
 The original inbox contract stays in place. The separate [Phase 41 adapter](OUTREACH.md) checks fresh reminder occurrences, current permissions and schedule generation before offering a generic alert. No copy of the text travels through a notification. Disabled capabilities or offline checks leave the ordinary inbox usable.
+
+## Notices on the phone and laptop
+
+**Phone.** On **Reminders & inbox**, turn on **Notify me when a reminder is due** under
+**On this phone**. It is off until you do, applies to that phone and account only, and needs
+Android's notification permission. It does not need ADA to be open.
+
+- The phone keeps the time of the next reminder and sets one exact alarm. When it rings, ADA
+  reads the inbox through the normal signed-in API and shows what is due. The server still
+  decides. Reminder text is not stored on the phone by this feature.
+- The full text is marked private. Where your phone hides private notifications on the lock
+  screen, it shows only "You have a reminder".
+- If the ADA computer cannot be reached, the phone says once that a reminder is due, then
+  tries again after 1, 5, 15 and 30 minutes and then hourly, up to 24 times.
+- Reminders that were already waiting when you turned it on are not announced. A snoozed
+  reminder is announced again when it returns. Handling one elsewhere clears its notice the
+  next time the phone looks. Conversation starters never notify.
+- The phone learns about new or changed reminders while ADA is open on it, at each alarm, and
+  after a restart or app update. Force-stopping ADA removes the alarm until you open it again.
+
+**Laptop.** The Windows app checks every 30 seconds and raises a Windows reminder with general
+wording only. Windows can let reminders through Do not disturb under **Set priority
+notifications**. A reminder that comes due while Windows is locked is announced after unlocking.

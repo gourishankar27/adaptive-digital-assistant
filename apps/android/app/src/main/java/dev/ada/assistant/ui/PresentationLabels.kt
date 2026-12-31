@@ -26,6 +26,18 @@ internal fun statusLabel(value: String?): String = when (value) {
     "accepted", "approved" -> "Approved"
     "rejected", "denied" -> "Declined"
     "superseded" -> "Replaced"
+    "unread" -> "New"
+    "acknowledged" -> "Acknowledged"
+    "dismissed" -> "Dismissed"
+    "snoozed" -> "Snoozed"
+    "delivered" -> "Delivered"
+    "suppressed" -> "Not delivered"
+    "deleted" -> "Deleted"
+    "finite_plan_complete" -> "All dates are done"
+    "missed_latest_only" -> "Missed, a later one was used"
+    "attempt_limit" -> "Stopped after several tries"
+    "generation_changed" -> "The schedule was changed"
+    "curiosity_consent_changed" -> "Question settings changed"
     else -> "Unrecognized status; inspect technical details"
 }
 

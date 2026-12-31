@@ -137,7 +137,7 @@ import java.util.UUID
         }
         if (s.occurrences.isNotEmpty()) adaItem {
             AdaSettingsGroup("Delivery receipts", "schedule-receipts") {
-                s.occurrences.forEach { row -> Text("${Instant.ofEpochMilli(row.scheduled_for)} · ${statusLabel(row.state)}${row.reason?.let { " · ${statusLabel(it)}" } ?: ""}") }
+                s.occurrences.forEach { row -> Text("${ReminderTimes.label(row.scheduled_for, s.schedules.firstOrNull { it.id == row.schedule_id }?.definition?.timezone, clock24)} · ${statusLabel(row.state)}${row.reason?.let { " · ${statusLabel(it)}" } ?: ""}") }
                 FlowRow {
                     AdaTextButton({ controller.occurrencePage(false) }, enabled = s.occurrenceOffset > 0) { Text("Newer receipts") }
                     AdaTextButton({ controller.occurrencePage(true) }, enabled = s.occurrences.size == 100 && s.occurrenceOffset < 900) { Text("Older receipts") }

@@ -826,3 +826,16 @@ ADA, and the old setting missed a third of clear synthetic phrases. The validati
 An unreachable server no longer revokes an unexpired ordinary grant. The grant is never
 extended without a server check, so listening still ends at its verified expiry. The
 unlimited offline trial remains restricted to validation builds.
+
+## 2026-12-31 — Reminder notices without a push service
+
+The owner asked for reminders that reach them with ADA closed. A push provider would send
+reminder activity through a third party, and the existing quiet checks run every 15 minutes at
+best. The phone therefore sets its own exact alarm for the next reminder and asks the server
+when it rings. `USE_EXACT_ALARM` fits a privately installed reminder app; a store release would
+need a new review. The switch is off by default, and text is hidden wherever Android hides
+private notifications. The server's `background_push` stays false because it pushes nothing.
+
+On Windows, icon balloons are discarded during Do not disturb. The app now uses the notification
+center, which adds Microsoft's Windows projection to the build and one registry entry for the
+Windows account. Wording stays general.
