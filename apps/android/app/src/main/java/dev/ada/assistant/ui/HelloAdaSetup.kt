@@ -21,6 +21,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ada.assistant.audio.HelloAdaService
+import dev.ada.assistant.audio.MicFirst
 import dev.ada.assistant.audio.OpenAda
 import dev.ada.assistant.audio.WakeArmInputs
 import dev.ada.assistant.audio.WakeArmPolicy
@@ -42,6 +43,24 @@ import java.util.UUID
         val page = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${context.packageName}".toUri())
         runCatching { context.startActivity(page) }
     }, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("voice-wake-open-allow")) { Text("Let Hello Ada open ADA") }
+}
+
+/** Samsung Voice Recorder will not start while another app listens, so ADA has to notice it opening. */
+@Composable fun HelloAdaMicFirstPermission() {
+    val context = LocalContext.current
+    if (!remember { MicFirst.installed(context) }) return
+    var allowed by remember { mutableStateOf(MicFirst.allowed(context)) }
+    LifecycleResumeEffect(Unit) { allowed = MicFirst.allowed(context); onPauseOrDispose { } }
+    if (allowed) {
+        Text("Hello Ada pauses while Voice Recorder is open.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("voice-wake-mic-first-allowed"))
+        return
+    }
+    Text("Voice Recorder will not record while ADA is listening. With Android’s “Usage data access”, ADA can pause when you open it. This is a broad permission that shows ADA which apps you open. ADA only checks for Voice Recorder, on this phone, and keeps no record.", modifier = Modifier.testTag("voice-wake-mic-first-needed"))
+    AdaButton(onClick = {
+        val page = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, "package:${context.packageName}".toUri())
+        runCatching { context.startActivity(page) }
+            .onFailure { runCatching { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) } }
+    }, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("voice-wake-mic-first-allow")) { Text("Pause for Voice Recorder") }
 }
 
 internal fun helloAdaPermissions() = buildList {

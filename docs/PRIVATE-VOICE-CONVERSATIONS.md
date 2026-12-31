@@ -195,10 +195,23 @@ A background wake cannot start this draft. Wake detection cannot authenticate a 
 
 ADA's own recording and playback **pause** the wake through one process-wide audio
 coordinator and it resumes when they finish (Phase 33.1); the wake never pre-empts
-them. A microphone route change (for example headphones), a silenced client, mic
-mute or read error closes the wake microphone and retries after 1, 2, 4 and 8
-seconds; five failures in a row stop it with a notification, and 30 seconds of
-clean listening resets the count. Swiping ADA away from recents no longer stops it.
+them. A microphone route change (for example headphones), mic mute, a read error or
+silence that no other recording explains closes the wake microphone and retries after
+1, 2, 4 and 8 seconds; five failures in a row stop it with a notification, and 30
+seconds of clean listening resets the count.
+
+When another app records, Android gives that app the audio. ADA then closes the wake
+microphone, waits for as long as the recording lasts and listens again one second after
+it ends. Samsung Voice Recorder is different: it refuses to start while any app has the
+microphone open. With Android's **Usage data access**, ADA checks about twice a second
+whether Voice Recorder is on screen and closes the wake microphone while it is. The
+permission is optional and broad, because it can show an app which apps you open. ADA
+compares the name of the app on screen with Voice Recorder in memory, and never stores,
+logs or sends it. Without the access, stop Hello Ada before recording there. Resuming a
+paused recording from the notification or lock screen can still be refused.
+
+Android reserves its low-power wake word hardware for preinstalled apps, so Hello Ada has
+to keep the ordinary microphone open and the green microphone indicator stays on. Swiping ADA away from recents no longer stops it.
 Ringing, call and communication modes pause capture separately from the five
 fault retries. Logout and permission removal still stop the listener.
 A conversation switch revokes the old grant. With the switch on, ADA

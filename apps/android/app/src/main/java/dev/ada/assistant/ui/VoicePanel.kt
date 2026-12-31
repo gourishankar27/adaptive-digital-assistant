@@ -242,7 +242,7 @@ import dev.ada.assistant.audio.WakeProfile
                 style=MaterialTheme.typography.bodySmall)
         }
         Text("Listening stays on this device. When locked, a wake only vibrates. Stop listening turns off automatic re-arm.", style=MaterialTheme.typography.bodySmall)
-        if (alwaysListen) HelloAdaOpenPermission()
+        if (alwaysListen) { HelloAdaOpenPermission(); HelloAdaMicFirstPermission() }
         if(permissionDenied || (alwaysListen && !helloAdaPermissionsGranted(context))) {
             Text("Allow microphone and notifications in Android settings to use Hello Ada.",color=MaterialTheme.colorScheme.error)
             AdaTextButton({context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,

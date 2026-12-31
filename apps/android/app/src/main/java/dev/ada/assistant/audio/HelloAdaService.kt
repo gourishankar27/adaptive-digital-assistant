@@ -25,7 +25,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * "Armed" (this service running with a live [WakeAuthority] grant) is separate from "mic open".
  * ADA's own recording or playback pauses the wake through [VoiceAudioCoordinator]; releasing
  * the audio resumes it. When another app records, the wake closes its microphone and waits
- * for as long as that app needs ([WakeSharing]). Route changes, mute and read errors retry
+ * for as long as that app needs ([WakeSharing]). With the owner's usage data access it also
+ * lets go as soon as an app that refuses to share is opened ([MicFirst]). Route changes, mute and read errors retry
  * with a backoff ([WakeRetryPolicy]) and give up visibly after five failures in a row.
  */
 class HelloAdaService : Service() {
@@ -40,7 +41,7 @@ class HelloAdaService : Service() {
         const val ARMED="Armed · listening locally for Hello Ada"
         const val LOCAL_ONLY="ADA is listening locally · Server offline"
         const val PAUSED="Paused while ADA uses the microphone"
-        const val YIELDED="Paused while another app uses the microphone"
+        const val YIELDED="Paused so another app can use the microphone"
         const val GAVE_UP="Hello Ada stopped: microphone unavailable. Open ADA to turn it back on."
         const val UNREACHABLE="Hello Ada stopped: ADA's server could not be reached. Open ADA to turn it back on."
         const val NOT_VERIFIED="Hello Ada stopped: ADA could not confirm your sign-in. Open ADA to turn it back on."
@@ -66,6 +67,7 @@ class HelloAdaService : Service() {
     private val lock=Object()
     private var paused=false            // guarded by lock
     private var record: AudioRecord?=null // guarded by lock
+    @Volatile private var micFirst=false
     private var cpu: PowerManager.WakeLock?=null
     private var nextCue=0L
     @Volatile private var generation=0L
@@ -124,6 +126,7 @@ class HelloAdaService : Service() {
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ADA:HelloAda")
                 .apply { setReferenceCounted(false); acquire(WakeNetworkDelay.CPU_MS) }
             guardJob = auth.launch(Dispatchers.Main) { guardListener(key, authority) }
+            if (MicFirst.installed(this)) auth.launch { watchScreen(key) }
             Thread({ listen(runtime,authority,key) },"ada-local-wake").start()
             if (authority.persistent) {
                 watchConnection(key)
@@ -181,6 +184,17 @@ class HelloAdaService : Service() {
                 withTimeoutOrNull(wait - 5000) { reconnect.receive() }
             } else delay(wait)
         }
+    }
+
+    private suspend fun watchScreen(key: Long) {
+        val watch = MicFirstWatch(this)
+        try {
+            while (currentCoroutineContext().isActive && key == generation && running.get()) {
+                // Losing the access or a failed query must not leave the wake paused.
+                micFirst = runCatching { watch.onScreen() }.getOrDefault(false)
+                delay(MicFirstWatch.CHECK_MS)
+            }
+        } finally { if (key == generation) micFirst = false }
     }
 
     private suspend fun guardListener(key: Long, initial: WakeAuthority.Grant) {
@@ -322,7 +336,7 @@ class HelloAdaService : Service() {
     }
 
     /** Android hides which app records, but not that one does. */
-    private fun othersRecording(mine: Int?) = WakeSharing.others(
+    private fun othersRecording(mine: Int?) = micFirst || WakeSharing.others(
         getSystemService(AudioManager::class.java).activeRecordingConfigurations.map { it.clientAudioSessionId }, mine)
 
     /** Has no time limit: a long recording elsewhere must not turn Hello Ada off. */
@@ -367,6 +381,7 @@ class HelloAdaService : Service() {
             if(!armed(key,grant)) return MicEnd.Stopped
             if(synchronized(lock) { paused }) return MicEnd.Paused
             if (pauseForCall(audio.mode)) return MicEnd.Call
+            if(micFirst) return MicEnd.Taken
             if(audio.isMicrophoneMute) return MicEnd.Failed
             if(Build.VERSION.SDK_INT>=29 && microphone.activeRecordingConfiguration?.isClientSilenced==true)
                 return if(othersRecording(microphone.audioSessionId)) MicEnd.Taken else MicEnd.Failed
@@ -451,7 +466,7 @@ class HelloAdaService : Service() {
         val previousLease = lease
         val message = if(running.get() && reason.startsWith("Not armed") && previousLease?.let { WakeAuthority.expired(it) }==true)
             UNREACHABLE else reason
-        generation++; running.set(false); lease=null; publicCue=null; mutable.value=message
+        generation++; running.set(false); lease=null; micFirst=false; publicCue=null; mutable.value=message
         if (revokeGrant && previousLease != null) WakeAuthority.revokeLease(previousLease)
         guardJob?.cancel(); guardJob = null
         network?.let { callback ->
