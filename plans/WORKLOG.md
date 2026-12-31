@@ -5963,3 +5963,10 @@ Android and Windows apps only.
 - All 491 Android unit tests passed with none skipped, with 65 lint warnings and no errors. The
   instrumentation tests compiled and were not run. All 60 Windows tests passed. Python and
   database suites were not rerun.
+- Later trials: with the process ended beforehand, the alarm started the app and the notice was
+  posted 4 seconds after the reminder's time. Ending the process also ends Hello Ada, which needs
+  the visible app to listen again. A tapped notice opened Reminders. The owner's lock screen shows
+  icons only, so the public text could not be confirmed there.
+- The tapped page first asked for a space because none had loaded. It now waits for one. This and
+  the separate section for finished schedules brought the Android unit tests to 492, none skipped.
+  The section itself was not looked at on the phone.

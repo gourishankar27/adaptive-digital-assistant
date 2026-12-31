@@ -10,9 +10,10 @@ notification center, because Windows discards icon balloons during Do not distur
 No server or schema change.
 
 One reminder was checked end to end on the owner's devices: the phone posted it with the screen
-off, and the laptop showed it with Do not disturb on. All 491 Android unit tests and 60 Windows
-tests passed. An unreachable server, a restarted phone, recurring reminders and a stopped app
-process were not tried on the phone. See the [work log](WORKLOG.md#2026-12-31-utc--reminders-reach-the-phone-and-laptop).
+off, and the laptop showed it with Do not disturb on. A later one also arrived with the app
+process stopped. Finished schedules now sit in their own section, and a tapped notice opens
+Reminders with a space chosen. All 492 Android unit tests and 60 Windows tests passed. An
+unreachable server, a restarted phone and recurring reminders were not tried on the phone. See the [work log](WORKLOG.md#2026-12-31-utc--reminders-reach-the-phone-and-laptop).
 
 ## 2026-12-31 UTC · Hello Ada shares the microphone
 
