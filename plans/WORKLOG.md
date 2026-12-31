@@ -6121,3 +6121,18 @@ documentation. No live configuration was changed and Gmail stays off.
 - Mail, calendar question and contract tests on SQLite and a throwaway PostgreSQL 17: 54 passed.
   Ruff check and format passed. The web types were regenerated and type checked.
 - Not checked: a real Google account, the phone and the running server.
+
+## 2026-12-31 UTC · Backups of the Docker database can be made and rehearsed
+
+Scope: the part of the owner's second next step that needs no decision. No database, start script,
+schedule or live setting was changed. New encrypted backups were added to the existing folder.
+
+- Rehearsed the newest existing backup, from 29 December, with the current deletion list. ADA refused
+  it: "Conversation evidence changed. A newer verified backup is required". The exact mismatch was
+  not traced. Until today it was the newest backup.
+- Made new backups of the running database and restored them in a throwaway PostgreSQL 17 container.
+  All 84 tables matched by row count and hash, and no restored sign-in was usable. ADA stayed ready.
+- Added `scripts/container_backup.py`, because the only PostgreSQL client tools on this laptop are
+  version 18 and the server is 17. Its tests cover the hidden password, allowed tools, second copy,
+  saved key and refusal of a database elsewhere.
+- Not done: a real second copy, a real recovery key, a schedule, and a restore on another computer.

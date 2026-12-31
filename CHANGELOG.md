@@ -23,6 +23,9 @@
   Gmail inbox only, shows short parts of at most three messages and saves nothing. Off by default and
   not yet used with a real account. See
   [mail questions](docs/GOOGLE-CALENDAR.md#mail-questions-from-chat).
+- Back up an ADA database that runs in Docker, copy the backup to a second place, and rehearse
+  restoring it, with `scripts/container_backup.py`. See
+  [operations](docs/ALWAYS-ON-OPERATIONS.md#4-rehearse-backup-integrity-and-restore-before-scheduling).
 - Add a searchable Android Explore tab, continuous dictation with the optional speech pack and clearer feature setup. The voice composer stays open through pauses until the owner stops recording or a safety or resource limit is reached.
 - Add [ADA for Windows](apps/windows/README.md) with Quick Ask, chat, Today, Memory and Journal. Preserve the optional voice client's saved session when the initial network connection fails.
 - Keep the beginning and end of the most recent long answer in follow-up context when space permits. The saved answer stays intact.

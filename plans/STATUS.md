@@ -1,5 +1,15 @@
 # Phase status
 
+## 2026-12-31 UTC · Backups of the Docker database can be made and rehearsed
+
+`scripts/container_backup.py` makes an encrypted backup, copies it to a second place, saves the backup
+key under a passphrase and rehearses a restore. A backup of the running database was restored in a
+throwaway container. ADA refused to restore the backup of 29 December, made before chats were deleted.
+
+Still open: no backup is scheduled, there is no second copy, and the key has no recovery copy, so
+losing this Windows account would lose the backups. See the
+[work log](WORKLOG.md#2026-12-31-utc--backups-of-the-docker-database-can-be-made-and-rehearsed).
+
 ## 2026-12-31 UTC · Mail questions can be answered in Chat
 
 "Any mail from Ana this week?" in an Android chat, typed or spoken, now opens a temporary card with

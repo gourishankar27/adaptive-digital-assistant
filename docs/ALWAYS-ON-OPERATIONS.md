@@ -160,6 +160,16 @@ Backups are limited to256MiB; current snapshot queries have a30-second statement
 timeout, and PostgreSQL tools have bounded execution. Scheduled backup execution
 is limited to15minutes. A stopped attempt remains unverified.
 
+**Database in Docker.** `scripts/container_backup.py` makes the same backup with the PostgreSQL tools
+inside the database's container, so matching Windows tools are not needed. `make` backs up, `rehearse`
+restores the newest backup into a throwaway container and removes it, and `save-key` writes the backup
+key to another place under a passphrase you type. Until you do that, backups open only for this
+Windows account. `make --copy-to <folder>` also checks a second copy, and
+`rehearse --recovery-key <file>` proves the saved key works. Nothing is scheduled or pruned.
+
+After a chat is deleted, ADA can refuse to restore a backup made before that deletion. Make a new
+backup after deleting chats, and rehearse it.
+
 Integrity verification is **not** a restore drill. Obtain the exact encrypted
 artifact and sufficiently current ledger filenames from the protected receipt,
 then explicitly restore to a fresh isolated name:
