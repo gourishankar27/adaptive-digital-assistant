@@ -6091,7 +6091,7 @@ documentation. No live configuration was changed.
   optional question that must not contain its answer.
 - Six invented passages went to the live ASU model: two science or history texts, one in Spanish,
   a sum, a passage with an instruction and one with almost no content. Each gave usable questions
-  with exact answers, and the instruction was ignored. 13 of 19 calls first failed with HTTP 500
+  with exact answers, and the instruction was ignored. 11 of 17 calls failed with HTTP 500
   from the service.
 - Android: 521 unit tests passed with none skipped, the debug app built, and lint gave no errors
   and the same 65 warnings. Instrumentation tests were not run.
@@ -6100,3 +6100,5 @@ documentation. No live configuration was changed.
 - Correction: an earlier note in STATUS said outreach was off on the running server. Its start file
   switches on outreach, study and private reviews.
 - Not checked: the phone, a real document and the running server.
+- The generated web types were already behind the API contract on main. They were regenerated.
+  The contract check, type check and all 73 web unit tests passed.
