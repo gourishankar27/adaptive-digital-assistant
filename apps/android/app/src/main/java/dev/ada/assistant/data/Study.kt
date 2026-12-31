@@ -11,12 +11,26 @@ fun studySpan(text:String,from:Int,to:Int):String?{
 }
 @Serializable data class NewCard(val operation_id:UUID,val expected_epoch:Long,val expected_sequence:Long,val expected_revision:Int,
     val topic:String,val days:Int,val timezone:String,val chunk_id:UUID,val quote_hash:String,val answer:String,val breaks:Boolean,
-    val review:String="confirm"){override fun toString()="NewCard(redacted)"}
+    val review:String="confirm",val question:String?=null){override fun toString()="NewCard(redacted)"}
 @Serializable data class StudyCard(val record_id:UUID,val revision:Int,val topic:String,val difficulty:Int,
     val due_at:Long,val until:Long,val outcome:String,val active:Boolean,val question:String?=null,val chunk_id:UUID?=null){
     override fun toString()="StudyCard(redacted)"
 }
 @Serializable data class StudyCards(val items:List<StudyCard>)
+const val STUDY_WRITER="ada-study-writer-v1"
+@Serializable data class SuggestQuestions(val operation_id:UUID,val expected_epoch:Long,val expected_sequence:Long,val expected_revision:Int,
+    val chunk_id:UUID,val quote_hash:String)
+@Serializable data class StudySuggestion(val topic:String,val question:String,val answer:String){
+    override fun toString()="StudySuggestion(redacted)"
+}
+@Serializable data class StudySuggestions(val chunk_id:UUID,val quote_hash:String,val items:List<StudySuggestion>){
+    override fun toString()="StudySuggestions(redacted)"
+    /** Each answer must be in the passage exactly once, or the card could not be saved. */
+    fun matches(chunk:DocumentChunkDto)=chunk_id==chunk.id && quote_hash==chunk.quote_hash && items.size in 1..5 && items.all{
+        it.topic.length in 1..60 && it.question.length in 5..200 && it.answer.length in 1..80 &&
+            chunk.quote.indexOf(it.answer).let{at->at>=0 && at==chunk.quote.lastIndexOf(it.answer)} &&
+            !it.question.contains(it.answer,ignoreCase=true)}
+}
 @Serializable data class StudyBreak(val request_id:UUID,val conversation_id:UUID)
 @Serializable data class Practice(val operation_id:UUID,val expected_epoch:Long,val expected_sequence:Long,val expected_revision:Int,
     val record_id:UUID,val revision:Int,val action:String,val response:String?=null,val review:String="confirm"){

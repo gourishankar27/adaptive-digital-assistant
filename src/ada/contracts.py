@@ -54,6 +54,7 @@ class CapabilitiesOutput(BaseModel):
     voice_mood: bool = False
     future_clips: bool = False
     study_protocol: str = "disabled"
+    study_questions: str = "disabled"
     selection_protocol: str = "disabled"
     debate_protocol: str = "disabled"
     frame_protocol: str = "disabled"

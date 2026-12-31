@@ -6,6 +6,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ada.assistant.data.*
 import dev.ada.assistant.audio.clipDigest
@@ -14,11 +15,14 @@ import kotlinx.coroutines.*
 
 data class StudyState(val a:SourceAccess?=null,val cards:List<StudyCard> = emptyList(),
     val documents:List<DocumentUploadDto> = emptyList(),val chunks:List<DocumentChunkDto> = emptyList(),
-    val result:StudyResult?=null,val busy:Boolean=false,val failed:Boolean=false){
+    val result:StudyResult?=null,val busy:Boolean=false,val failed:Boolean=false,
+    /** The passage the owner asked about, what ADA's model suggested for it, and why it could not. */
+    val asked:UUID?=null,val suggestions:List<StudySuggestion> = emptyList(),val notice:String?=null){
     override fun toString()="StudyState(redacted)"
 }
 class StudyController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
     PrivateScreen<StudyState>(api,tasks,expired,{StudyState()}) {
+    var writing=false
     override fun busy(value:Boolean){s=s.copy(busy=value)}
     override fun failed(){s=StudyState(failed=true)}
     fun open(id:UUID,body:SourceConsent?=null,offer:StudyCard?=null){
@@ -51,14 +55,33 @@ class StudyController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
             val list=read(n,api.documentChunks(c,d.source_version_id,8,offset))
             require(list.all{it.scope_id==a.scope_id && it.source_version_id==d.source_version_id &&
                 it.quote_hash==clipDigest(it.quote.toByteArray())})
-            s=s.copy(chunks=list)
+            s=s.copy(chunks=list,asked=null,suggestions=emptyList(),notice=null)
         }
     }
-    fun add(a:SourceAccess,chunk:DocumentChunkDto,topic:String,days:Int,answer:String,breaks:Boolean){
+    /** Sends this one passage to ADA's model after the owner's tap. No card is made. */
+    fun suggest(a:SourceAccess,chunk:DocumentChunkDto){
+        if(!writing || s.busy || a!=s.a || chunk !in s.chunks)return
+        s=s.copy(asked=chunk.id,suggestions=emptyList(),notice=null)
+        request{c,n->
+            val reply=api.studySuggest(c,a.scope_id,SuggestQuestions(UUID.randomUUID(),a.epoch,a.sequence,a.revision,chunk.id,chunk.quote_hash))
+            val fault=(reply as? ApiResult.Failure)?.reason
+            val notice=when{
+                fault==ApiFailure.Validation->"ADA found no clear question in this excerpt. Try another one or write your own."
+                fault==ApiFailure.Conflict && reply.code=="study_nothing_new"->"You already have cards for the questions ADA found here."
+                fault!=null && fault!=ApiFailure.Unauthorized && fault!=ApiFailure.Conflict->"ADA could not suggest questions this time. Try again or write your own."
+                else->null
+            }
+            if(current(n) && notice!=null){s=s.copy(notice=notice);return@request}
+            val result=read(n,reply)
+            require(result.matches(chunk))
+            s=s.copy(suggestions=result.items)
+        }
+    }
+    fun add(a:SourceAccess,chunk:DocumentChunkDto,topic:String,days:Int,answer:String,breaks:Boolean,question:String?=null){
         if(a!=s.a || chunk !in s.chunks)return
         request{c,n->
             val card=read(n,api.studyAdd(c,a.scope_id,NewCard(UUID.randomUUID(),a.epoch,a.sequence,a.revision,
-                topic,days,TimeZone.getDefault().id,chunk.id,chunk.quote_hash,answer,breaks)))
+                topic,days,TimeZone.getDefault().id,chunk.id,chunk.quote_hash,answer,breaks,question=question?.trim()?.ifEmpty{null})))
             load(c,n,a.scope_id,offer=card)
         }
     }
@@ -120,21 +143,36 @@ class StudyController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
     var days by remember{mutableStateOf("14")}
     var answer by remember{mutableStateOf("")}
     var breaks by remember{mutableStateOf(false)}
-    var selected by remember{mutableStateOf(s.chunks.first())}
+    var question by remember{mutableStateOf("")}
+    var selected by remember{mutableStateOf(s.chunks.firstOrNull{it.id==s.asked}?:s.chunks.first())}
+    val givesAway=answer.isNotBlank() && question.contains(answer,ignoreCase=true)
     AdaCard("Choose the excerpt","Imported excerpts are untrusted. Select one and check the key.",AdaIcon.Sources,highlighted=true){
-        AdaOptions(s.chunks.map{it to "Lines ${it.line_start}–${it.line_end}"},selected){selected=it;answer=""}
+        AdaOptions(s.chunks.map{it to "Lines ${it.line_start}–${it.line_end}"},selected){selected=it;answer="";question=""}
         s.documents.firstOrNull{it.source_version_id==selected.source_version_id}?.let{d->
             val last=s.chunks.last().ordinal
             if(last<d.chunk_count)AdaTextButton({ctrl.pages(a,d,last)}){Text("Next excerpts")}
         }
         AdaCallout(selected.quote,icon=AdaIcon.Sources)
+        if(ctrl.writing){
+            AdaOutlinedButton({ctrl.suggest(a,selected)},Modifier.fillMaxWidth().testTag("study-suggest")){Text("Suggest questions")}
+            if(s.asked==selected.id){
+                s.notice?.let{AdaNotice(it)}
+                s.suggestions.forEach{x->
+                    AdaChoice(question==x.question && answer==x.answer,x.question,{topic=x.topic;question=x.question;answer=x.answer},detail="Answer · "+x.answer)
+                }
+                if(s.suggestions.isNotEmpty())AdaHint("Written by ADA’s model from this excerpt. Pick one, check it, then confirm the card below.")
+            }
+            AdaField(question,{question=it.take(200)},label={Text("Question · optional")})
+            if(givesAway)AdaHint("The question contains its answer.")
+        }
         AdaField(topic,{topic=it.take(60)},label={Text("Topic")},singleLine=true)
         AdaField(answer,{answer=it.take(80)},label={Text("Exact missing term · unique in excerpt")},singleLine=true)
         AdaField(days,{days=it.filter(Char::isDigit).take(2)},label={Text("Study days · 1 to 90")},singleLine=true)
         AdaToggle(breaks,"Offer on a typed study break at home",{breaks=it})
         if(breaks)AdaHint("Try “I have five minutes free to study.” in a current chat with memory and outreach on.")
-        AdaButton({ctrl.add(a,selected,topic,days.toInt(),answer,breaks)},Modifier.fillMaxWidth(),enabled=topic.isNotBlank() &&
-            (days.toIntOrNull()?:0) in 1..90 && answer.isNotBlank() && selected.quote.contains(answer)){Text("Confirm card")}
+        AdaButton({ctrl.add(a,selected,topic,days.toInt(),answer,breaks,question)},Modifier.fillMaxWidth(),enabled=topic.isNotBlank() &&
+            (days.toIntOrNull()?:0) in 1..90 && answer.isNotBlank() && selected.quote.contains(answer) &&
+            !givesAway && (question.isBlank() || question.trim().length>=5)){Text("Confirm card")}
     }
 }
 @Composable private fun PracticePanel(ctrl:StudyController,a:SourceAccess,result:StudyResult){

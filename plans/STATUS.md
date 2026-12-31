@@ -1,5 +1,15 @@
 # Phase status
 
+## 2026-12-31 UTC · ADA's model can suggest study questions
+
+From one open excerpt on Android, the model suggests up to five questions with exact answers. The
+server applies the existing card rules, and only the owner's confirmation saves a card. A card can
+now hold a written question. It is an optional field in the encrypted record, so there is no
+schema change. See [the behaviour and its limits](../docs/STUDY.md).
+
+It has not been tried on the phone, with a real document or on the running server. See the
+[work log](WORKLOG.md#2026-12-31-utc--adas-model-can-suggest-study-questions).
+
 ## 2026-12-31 UTC · ADA's model can write a recap
 
 An open recap draft on Android can be turned into at most 10 sentences, each tied to its records.
@@ -8,8 +18,7 @@ includes them for that recap. Nothing is saved. No schema change. Phase 48 had k
 of private reviews, so this is a new, separate tap. See
 [the behaviour and its limits](../docs/LIFE.md#a-written-recap).
 
-It has not been tried on the phone, with real records or on the running server. Study questions
-are not written by the model yet. See the
+It has not been tried on the phone, with real records or on the running server. See the
 [work log](WORKLOG.md#2026-12-31-utc--adas-model-can-write-a-recap).
 
 ## 2026-12-31 UTC · Reminders can be asked for in Chat
@@ -21,8 +30,8 @@ owner's words. No schema change. See
 [the behaviour and its limits](../docs/DURABLE-SCHEDULING-AND-REMINDERS.md#ask-for-a-reminder-in-chat).
 
 A promise in a looser sentence can now be reviewed as a task on Android. The model reads that one
-message after the owner's tap and may only copy its words. Outreach, which shows the offer, is
-still off on the running server.
+message after the owner's tap and may only copy its words. Outreach shows the offer. The running
+server has it switched on, and each space still needs its own permission.
 
 Neither part has been tried on the phone or is on the running server. The Windows app has neither.
 Coaching still uses fixed wording. See the

@@ -219,6 +219,8 @@ interface AdaApi {
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun studyAdd(c:ConnectionCredential,id:UUID, b:NewCard):ApiResult<StudyCard> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun studySuggest(c:ConnectionCredential,id:UUID, b:SuggestQuestions):ApiResult<StudySuggestions> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun studyPractice(c:ConnectionCredential,id:UUID, b:Practice):ApiResult<StudyResult> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun studyBreak(c:ConnectionCredential,id:UUID, b:StudyBreak):ApiResult<StudyCards> =
@@ -582,6 +584,8 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         call(c,"scopes/$id/study/cards")
     override suspend fun studyAdd(c:ConnectionCredential,id:UUID, b:NewCard):ApiResult<StudyCard> =
         call(c,"scopes/$id/study/cards",adaJson.encodeToString(b))
+    override suspend fun studySuggest(c:ConnectionCredential,id:UUID, b:SuggestQuestions):ApiResult<StudySuggestions> =
+        call(c,"scopes/$id/study/suggest",adaJson.encodeToString(b))
     override suspend fun studyPractice(c:ConnectionCredential,id:UUID, b:Practice):ApiResult<StudyResult> =
         call(c,"scopes/$id/study/practice",adaJson.encodeToString(b))
     override suspend fun studyBreak(c:ConnectionCredential,id:UUID, b:StudyBreak):ApiResult<StudyCards> =

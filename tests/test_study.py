@@ -2,6 +2,7 @@
 
 from uuid import uuid4
 
+from test_calendar_ask import Picker
 from test_companion import turn
 from test_document_api import upload
 from test_history import TestVault
@@ -171,3 +172,79 @@ def test_desktop_reviews_only_selected_scope_and_current_card(harness):
     assert pc.lesson(one, "correct")["card"]["difficulty"] == 2
     with pytest.raises(module.Refused):
         pc.lesson(one, "correct")
+
+
+NOTES = "Mitosis makes 2 cells. Meiosis makes four cells. The spindle pulls chromosomes apart."
+
+
+def writer(*items, **kw):
+    from ada.study_writer import WRITE
+
+    rows = [dict(topic="Cell division", question=q, answer=a) for q, a in items]
+    return Picker({"questions": rows}, name=WRITE.name, **kw)
+
+
+def suggesting(h, text=NOTES):
+    _, scope, p, s = ready(h)
+    b, v = create(h, scope, text, "spindle")
+    s.capacity = h["app"].state.reminder_ask.capacity
+    keys = "operation_id expected_epoch expected_sequence expected_revision chunk_id quote_hash"
+    return scope, p, s, b, {k: b[k] for k in keys.split()}, v
+
+
+def test_suggested_questions_pass_card_rules_and_are_saved_only_by_the_owner(harness):
+    h = harness
+    _, p, s, b, ask, _ = suggesting(h)
+    assert post(h, p + "/suggest", ask).json()["detail"] == "study_unavailable"
+    good = ("What pulls chromosomes apart?", "spindle")
+    s.writer = writer(
+        ("How many cells does meiosis make?", "four"),
+        ("Which part repeats?", "cells"),
+        ("What does the spindle do?", "spindle"),
+        good,
+        ("What makes energy?", "mitochondria"),
+    )
+    result = post(h, p + "/suggest", ask).json()
+    assert [(x["question"], x["answer"]) for x in result["items"]] == [
+        ("How many cells does meiosis make?", "four"),
+        good,
+    ]
+    assert not h["client"].get(p + "/cards", headers=h["a"]).json()["items"]
+    assert post(h, p + "/cards", b | dict(question="Is it the spindle?")).status_code == 422
+    card = post(h, p + "/cards", b | dict(question=good[0])).json()
+    assert card["question"].startswith(good[0]) and "spindle" not in card["question"]
+    # A passage part that already has a card is not suggested again.
+    s.writer = writer(("How many cells does meiosis make?", "four"), good)
+    again = post(h, p + "/suggest", ask).json()["items"]
+    assert [x["answer"] for x in again] == ["four"]
+    s.writer = writer(good)
+    assert post(h, p + "/suggest", ask).json()["detail"] == "study_nothing_new"
+
+
+def test_suggestions_need_current_access_and_a_current_document(harness):
+    h = harness
+    scope, p, s, _, ask, v = suggesting(h)
+    s.writer = writer(("What does it make?", "energy"))
+    assert post(h, p + "/suggest", ask, None).status_code == 401
+    assert post(h, p + "/suggest", ask, "b").status_code == 404
+    for changes, code in [
+        ({"expected_epoch": 5}, 410),
+        ({"expected_revision": 9}, 409),
+        ({"quote_hash": "0" * 64}, 409),
+        ({"chunk_id": str(uuid4())}, 409),
+    ]:
+        assert post(h, p + "/suggest", ask | changes).status_code == code
+    assert not s.writer.seen
+    assert post(h, p + "/suggest", ask).json()["detail"] == "study_unclear"
+    s.writer = writer(error="provider_timeout")
+    assert post(h, p + "/suggest", ask).json()["detail"] == "study_unavailable"
+
+    class Late(Picker):
+        def complete(self, messages, tools):
+            # A new document version arrives, so no transaction is open here.
+            upload(h, scope, b"replacement", source_id=v["source_id"]).raise_for_status()
+            return super().complete(messages, tools)
+
+    late = writer(("How many cells does meiosis make?", "four"))
+    s.writer = Late(*late.arguments, name=late.name)
+    assert post(h, p + "/suggest", ask).json()["detail"] == "study_changed"

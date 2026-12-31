@@ -31,6 +31,7 @@ class NewCard(Reviewed):
     quote_hash: str = Field(pattern="^[a-f0-9]{64}$")
     answer: str = Field(min_length=1, max_length=80, repr=False)
     breaks: StrictBool
+    question: str | None = Field(None, min_length=5, max_length=200, repr=False)
 
 
 class Practice(Reviewed):
@@ -97,6 +98,15 @@ class StudyResult(WorkInput):
 
 def invalid():
     raise ServiceError(422, "study_invalid")
+
+
+def asks(question, answer):
+    """A question must be plain text and must not contain its own answer."""
+    return (
+        question.isprintable()
+        and bool(question.strip())
+        and answer.casefold() not in question.casefold()
+    )
 
 
 def changed():
@@ -183,7 +193,7 @@ def card(row, d, c):
         masked = c.quote[: c.answer_start] + " […] " + c.quote[c.answer_end :]
         question = (
             [
-                "Recall the missing term or result.",
+                d.get("ask") or "Recall the missing term or result.",
                 "Explain why the missing part fits.",
                 "Work through a new example using the missing part.",
             ][d["level"] - 1]
@@ -237,6 +247,7 @@ class Study(ReviewedSources):
             return SelectionAccess(scope_id=scope, epoch=u.data_epoch)
 
     version = "ada-study-v1"
+    writer = capacity = None  # Set where a model may suggest questions.
     warning = (
         "Use only the reviewed document selection. Erase cards separately from document history."
     )
@@ -259,6 +270,8 @@ class Study(ReviewedSources):
                 or not b.topic.isprintable()
                 or not b.topic.strip()
                 or not b.answer.strip()
+                or b.question is not None
+                and not asks(b.question, b.answer)
             ):
                 invalid()
             pair = resolve(db, u, scope, b.chunk_id, b.quote_hash, now)
@@ -295,6 +308,7 @@ class Study(ReviewedSources):
                 right=i + len(b.answer),
                 arithmetic=arithmetic(c.quote, i, b.answer),
                 breaks=b.breaks,
+                ask=b.question,
                 streak=0,
                 offered=0,
             )
@@ -465,6 +479,12 @@ def study_router(service, current_user, errors):
     @router.post("/cards", response_model=StudyCard)
     def add_study_card(body: NewCard, call: run):
         return call(service.cards, body)
+
+    from ada.study_writer import Suggestions, SuggestQuestions, suggest
+
+    @router.post("/suggest", response_model=Suggestions)
+    def suggest_questions(body: SuggestQuestions, call: run):
+        return call(suggest, service, body)
 
     @router.post("/practice", response_model=StudyResult)
     def study_practice(body: Practice, call: run):

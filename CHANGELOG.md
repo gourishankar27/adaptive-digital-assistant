@@ -17,6 +17,8 @@
 - Let ADA's model write a short recap from an open draft on Android. Each sentence shows its
   records, private topics stay out unless you include them, and nothing is saved. See
   [a written recap](docs/LIFE.md#a-written-recap).
+- Let ADA's model suggest study questions for an open excerpt on Android, or write your own. A card
+  is saved only when you confirm it. See [study and practice](docs/STUDY.md).
 - Add a searchable Android Explore tab, continuous dictation with the optional speech pack and clearer feature setup. The voice composer stays open through pauses until the owner stops recording or a safety or resource limit is reached.
 - Add [ADA for Windows](apps/windows/README.md) with Quick Ask, chat, Today, Memory and Journal. Preserve the optional voice client's saved session when the initial network connection fails.
 - Keep the beginning and end of the most recent long answer in follow-up context when space permits. The saved answer stays intact.

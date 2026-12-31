@@ -563,8 +563,8 @@ def create_app(settings=None, provider=None, sessions=None):
     app.state.life.personal = app.state.personal
     app.state.life.sensors = app.state.observations
     if notices:
-        app.state.life.writer = app.state.calendar_ask.provider
-        app.state.life.capacity = service.capacity
+        app.state.life.writer = app.state.study.writer = app.state.calendar_ask.provider
+        app.state.life.capacity = app.state.study.capacity = service.capacity
     app.include_router(life_router(app.state.life, current_user, error_responses))
     from ada.spoken import HandsFree, spoken_router
 
@@ -688,6 +688,9 @@ def create_app(settings=None, provider=None, sessions=None):
             "energy_checkins": settings.energy_checkins,
             "voice_mood": app.state.personal.available("tone"),
             "future_clips": app.state.personal.available("clips"),
+            "study_questions": "ada-study-writer-v1"
+            if notices and settings.study_enabled
+            else "disabled",
             "study_protocol": "ada-study-v1" if settings.study_enabled else "disabled",
             "selection_protocol": "ada-selection-v1" if settings.debug_selection else "disabled",
             "debate_protocol": "ada-debate-v1" if settings.debate else "disabled",

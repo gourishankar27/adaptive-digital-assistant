@@ -6081,3 +6081,22 @@ documentation. No live configuration was changed.
 - Recap, look back, meeting and contract tests on SQLite and a throwaway PostgreSQL 17: 30 passed.
   Ruff check and format passed. The full Python suite was not repeated.
 - Not checked: the phone, real records and the running server.
+
+## 2026-12-31 UTC · ADA's model can suggest study questions
+
+Scope: the study half of the owner's fourth next step. Server route, the Android app, tests and
+documentation. No live configuration was changed.
+
+- Added `study/suggest` for one open, current excerpt. It stores nothing. A new card accepts an
+  optional question that must not contain its answer.
+- Six invented passages went to the live ASU model: two science or history texts, one in Spanish,
+  a sum, a passage with an instruction and one with almost no content. Each gave usable questions
+  with exact answers, and the instruction was ignored. 13 of 19 calls first failed with HTTP 500
+  from the service.
+- Android: 521 unit tests passed with none skipped, the debug app built, and lint gave no errors
+  and the same 65 warnings. Instrumentation tests were not run.
+- Study, document and contract tests on SQLite and a throwaway PostgreSQL 17: 23 passed. Ruff check
+  and format passed.
+- Correction: an earlier note in STATUS said outreach was off on the running server. Its start file
+  switches on outreach, study and private reviews.
+- Not checked: the phone, a real document and the running server.

@@ -734,7 +734,7 @@ class ChatViewModel(
         modes.bind(connection, features.outreach_protocol==OUTREACH)
         station.bind(connection, features.station_protocol==STATION)
         personal.bind(connection, features.personal_protocol==PERSONAL)
-        study.bind(connection, features.study_protocol==STUDY)
+        study.bind(connection, features.study_protocol==STUDY); study.writing=features.study_questions==STUDY_WRITER
         codeSession.bind(connection, features.selection_protocol==SELECTION)
         debate.bind(connection, features.debate_protocol==DEBATE)
         vision.bind(connection, frameProcessor(features.frame_protocol)!=null)
