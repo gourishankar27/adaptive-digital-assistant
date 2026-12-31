@@ -162,7 +162,7 @@ class DesignGapsUiTest {
         val options = compose.onNodeWithTag("message-options-dialog").assertIsDisplayed()
         assertTrue(options.fetchSemanticsNode().boundsInRoot.height <= compose.activity.resources.displayMetrics.heightPixels)
         compose.onNodeWithTag("message-options-done").assertIsDisplayed().performClick()
-        compose.onNodeWithTag("voice-toggle").performTouchInput { longClick() } // Long-press opens Voice controls; a tap records.
+        compose.onNodeWithTag("chat-voice").performClick()
         capture("$mode-voice", "voice-controls-dialog")
         compose.onNodeWithTag("voice-controls-close").performClick()
 

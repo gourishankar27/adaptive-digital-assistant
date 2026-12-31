@@ -981,18 +981,8 @@ private fun Composer(state: ChatState, vm: ChatViewModel, maximumHeight: Dp) {
                 AdaTextButton({offline=true}){Text("Review offline question")}
             state.conversation?.let { HandsFreePanel(vm,it) }
             if(state.capabilities?.playback_protocol=="ada-speech-v1") LaptopPlaybackPanel(state,vm)
-            if (voiceState.enabled || vm.voice.captureActive || voiceState.draft != null) {
-                Text(when {
-                    voiceState.fault != null -> "Voice draft needs attention · open Voice for details"
-                    voiceState.draftLoading -> "Checking encrypted voice draft…"
-                    voiceState.wakeNotice != null -> voiceState.wakeNotice.orEmpty()
-                    voiceState.phase == VoicePhase.Recording -> "Recording · ${voiceState.durationMs / 1000}s / ${if(voiceState.longFormEnabled) "2h" else "60s"} · tap mic to finish"
-                    voiceState.draft != null -> if (voiceState.saving) "Saving encrypted voice draft…" else "Review your transcript before sending"
-                    vm.voice.captureActive || voiceState.phase in setOf(VoicePhase.Denied, VoicePhase.Interrupted, VoicePhase.Error, VoicePhase.Unavailable) -> voiceState.notice ?: voicePhaseLabel(voiceState.phase)
-                    else -> if (voiceState.longFormEnabled) "Continuous  ·  Tap mic to start and stop"
-                        else if (voiceState.modelWork) "Setting up continuous recording…"
-                        else "Short recording  ·  Pauses may end your turn"
-                }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            voiceStatusLine(voiceState)?.let { line ->
+                Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = AdaSpacing.medium, vertical=3.dp).testTag("voice-composer-status"))
             }

@@ -65,4 +65,7 @@ internal object WakeSharing {
 
     /** True when a recording other than the wake's own session [mine] is active. */
     fun others(activeSessions: List<Int>, mine: Int?): Boolean = activeSessions.any { it != mine }
+
+    /** Every tenth 20 ms frame, and only with ADA in front. Behind another app, Android silences the wake itself. */
+    fun checkNow(frame: Int, adaInFront: Boolean): Boolean = adaInFront && frame % 10 == 0
 }

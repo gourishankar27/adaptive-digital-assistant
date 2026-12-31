@@ -58,7 +58,6 @@ import dev.ada.assistant.audio.WakeProfile
         }
     }
     var expanded by remember(chat.conversation?.id) { mutableStateOf(false) }
-    var shortAccepted by remember(chat.conversation?.id) { mutableStateOf(false) }
     val context = LocalContext.current
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val permanent = !granted && (context as? Activity)?.shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO) == false
@@ -116,23 +115,12 @@ import dev.ada.assistant.audio.WakeProfile
             } finally { draftLease = null }
         }
     }
-    MicButton(onClick = {
-        when {
-            state.phase == VoicePhase.Recording -> vm.voice.stopCapture()
-            vm.voice.captureActive -> Unit // Permission, language check or transcript: wait for it.
-            state.localModelsIncluded && !state.localModelsInstalled && state.longFormSupported && !shortAccepted -> expanded = true
-            vm.requestVoiceRecording() -> permission()
-            else -> expanded = true // Voice controls show why recording could not start.
-        }
-    }, onLongClick = { expanded = true }, recording = state.phase == VoicePhase.Recording,
-        modifier = Modifier.testTag("voice-toggle").semantics {
-            stateDescription = when {
-                vm.voice.captureActive -> "Recording or processing on device"
-                state.draft != null -> "Transcript ready for review"
-                state.playing || state.playbackLoading -> "Reply playback active"
-                else -> if (expanded) "Open" else "Closed"
-            }
-        })
+    // Nothing here starts the microphone. "Hello Ada" and reading aloud still need a way to stop.
+    if (!expanded) when (voiceStop(state)) {
+        VoiceStop.Listening -> AdaIconButton(AdaIcon.Stop, "Stop listening", vm.voice::stopCapture, Modifier.testTag("voice-stop"))
+        VoiceStop.Reading -> AdaIconButton(AdaIcon.Stop, "Stop reading aloud", vm.voice::stopPlayback, Modifier.testTag("voice-stop"))
+        null -> Unit
+    }
     // Final/recovered transcripts are reviewed in the ordinary composer. Controls
     // remain an explicit tap, including original-ASR inspection and discard.
     LaunchedEffect(state.draft?.transcript?.transcript_id) {
@@ -157,7 +145,6 @@ import dev.ada.assistant.audio.WakeProfile
                         verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
                         if (!canDismiss) Text("Stop or discard the recording before closing.", style = MaterialTheme.typography.bodySmall)
                         VoiceControlsContent(vm, state, chat, draftLease, !manualOnly, { draftLease=it }) {
-                            if (!state.longFormEnabled) shortAccepted = true
                             if (vm.requestVoiceRecording()) permission()
                         }
                     }
@@ -188,7 +175,7 @@ import dev.ada.assistant.audio.WakeProfile
     Text(if (state.longFormEnabled) "Continuous local recording" else "Android short recording",
         style=MaterialTheme.typography.titleLarge, modifier=Modifier.testTag("voice-recording-mode"))
     Text(when {
-        state.longFormEnabled -> "Tap the mic, pause as you speak, then tap again to finish. The screen stays awake while recording. Locking or leaving this chat interrupts it."
+        state.longFormEnabled -> "Choose Record voice, pause as you speak, then choose Stop recording. The screen stays awake while recording. Locking or leaving this chat interrupts it."
         !state.localModelsIncluded -> "Pauses may end your turn. Continuous recording needs the PersonalVoice APK."
         !state.longFormSupported -> "Pauses may end your turn. This server does not offer long voice messages."
         else -> "Pauses may end your turn. Use continuous English recording to talk through silence."

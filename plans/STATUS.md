@@ -1,5 +1,12 @@
 # Phase status
 
+## 2026-12-31 UTC · Chat has no microphone button
+
+At the owner's request the button beside Send is gone. **Record voice** stays in **Voice** at the top
+of a chat. A Stop appears beside Send only while ADA is recording or reading an answer aloud. With
+ADA in front, Hello Ada now gives the microphone to the keyboard and other apps. See the
+[work log](WORKLOG.md#2026-12-31-utc--chat-has-no-microphone-button).
+
 ## 2026-12-31 UTC · The approved plan went live
 
 The owner approved the merge. `main` moved to 208f6b1, ADA runs that version with hands-free and

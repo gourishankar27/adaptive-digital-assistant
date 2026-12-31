@@ -30,7 +30,7 @@ class LaptopSpeechController(api:AdaApi,scope:CoroutineScope,expired:()->Unit):
     private val device=UUID.randomUUID()
     private var recorder:LaptopCapture?=null
     override fun busy(value:Boolean){ s=s.copy(busy=value) }
-    override fun failed(){ s=DictationState(notice="Laptop unavailable or capture interrupted. Part or all of the recording may be missing. Close and use the phone mic to repeat it.") }
+    override fun failed(){ s=DictationState(notice="Laptop unavailable or capture interrupted. Part or all of the recording may be missing. Close this and record again, or type your message.") }
     fun open(id:UUID,change:SourceConsent?=null) {
         clear()
         request { c,n ->
@@ -110,7 +110,7 @@ class LaptopSpeechController(api:AdaApi,scope:CoroutineScope,expired:()->Unit):
                             permission.launch(Manifest.permission.RECORD_AUDIO)
                         else controller.record(context)
                     },Modifier.fillMaxWidth()){Text("Record over Tailscale")}
-                    AdaHint("After granting microphone access, tap Record again. For a longer recording use the phone mic.")
+                    AdaHint("After granting microphone access, tap Record again. For a longer recording use Voice at the top of the chat.")
                 }
                 if(result!=null) {
                     var draft by remember(result.transcript_id){mutableStateOf(result.text)}

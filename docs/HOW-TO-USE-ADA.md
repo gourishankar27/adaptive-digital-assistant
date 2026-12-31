@@ -245,13 +245,13 @@ computer's debug key for later personal updates.
 1. Connect both devices to Tailscale; keep the laptop awake with API/proxy running.
 2. Enter `https://ada.your-tailnet.ts.net` as server, without `/admin/`.
 3. Run **Check server without signing in**, then use the enrolled username/passphrase.
-4. Open a conversation and tap **Voice** in the header. A long press on the microphone opens the same controls.
+4. Open a conversation and tap **Voice** in the header.
 5. Choose **Install bundled local speech files**. Allow staging/installed space;
    this copies from the APK, not a cloud speech service.
 6. Choose **Bella**, preview it, and optionally enable Conversation mode for replies.
 7. Check that **Long-form local recording** is enabled. Verify **Continuous local recording** in
    the mode label. A new version number alone does not enable this path.
-8. Tap the microphone to start and tap it again to finish, or use Record then Stop.
+8. Choose **Record voice** in the same controls, then **Stop recording** to finish.
    Pauses may commit internal segments but do not finish this mode.
 9. Edit the composer, then Send explicitly. Nothing sends on Stop/wake/silence/
    reconnect. Above4000 characters, choose the exact reply-context excerpt before

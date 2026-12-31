@@ -159,7 +159,7 @@ internal class WakeConversation(
     private suspend fun readAnswer(request: UUID) {
         withTimeoutOrNull(ANSWER_MS) { while (mayTalk() && vm.state.value.pending?.message?.body?.request_id == request) delay(STEP_MS) }
         if (!mayTalk() || !idle() || vm.state.value.sources[request]?.response == null) { vm.voice.wakeNotice(null); return }
-        vm.voice.wakeNotice("Reading the answer · tap the mic to stop and talk")
+        vm.voice.wakeNotice("Reading the answer · tap Stop to end")
         vm.voice.play(request)
         while (voice().playing || voice().playbackLoading) {
             if (!mayTalk()) { vm.voice.stopPlayback(); break }

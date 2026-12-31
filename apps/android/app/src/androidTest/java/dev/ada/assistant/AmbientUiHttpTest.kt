@@ -132,11 +132,12 @@ class AmbientUiHttpTest {
     }
     private fun assertCompactChatControls() {
         compose.onNodeWithTag("open-curiosity").assertDoesNotExist()
+        compose.onNodeWithTag("voice-stop").assertDoesNotExist()
         compose.onNodeWithTag("message-options").assertDoesNotExist()
         compose.onNodeWithTag("voice-controls-dialog").assertDoesNotExist()
         compose.onNodeWithTag("message-options-dialog").assertDoesNotExist()
         val density = compose.activity.resources.displayMetrics.density
-        val controls = listOf("composer-menu", "voice-toggle", "send").map { tag ->
+        val controls = listOf("composer-menu", "send").map { tag ->
             val node = compose.onNodeWithTag(tag).assertIsDisplayed()
             node.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription))
             val bounds = node.fetchSemanticsNode().boundsInRoot
@@ -144,7 +145,7 @@ class AmbientUiHttpTest {
             assertTrue("$tag needs a 48dp touch height", bounds.height >= 47.5f * density)
             bounds
         }
-        assertTrue("Attach, microphone and Send belong on one compact line", controls.maxOf { it.center.y } - controls.minOf { it.center.y } <= 8f * density)
+        assertTrue("Attach and Send belong on one compact line", controls.maxOf { it.center.y } - controls.minOf { it.center.y } <= 8f * density)
         val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
         val history = compose.onNodeWithTag("chat-history").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val composer = compose.onNodeWithTag("chat-composer-surface").fetchSemanticsNode().boundsInRoot
@@ -197,7 +198,7 @@ class AmbientUiHttpTest {
         assertNull(vm.state.value.pending)
         assertTrue(vm.state.value.events.items.isEmpty())
 
-        compose.onNodeWithTag("voice-toggle").performTouchInput { longClick() } // Long-press opens Voice controls; a tap records.
+        compose.onNodeWithTag("chat-voice").performClick()
         compose.onNodeWithTag("voice-controls-dialog").assertIsDisplayed()
         compose.onNodeWithTag("voice-controls-close").assertIsDisplayed().performClick()
         compose.onNodeWithTag("voice-controls-dialog").assertDoesNotExist()
@@ -284,7 +285,7 @@ class AmbientUiHttpTest {
         val composer = compose.onNodeWithTag("chat-composer-surface").fetchSemanticsNode().boundsInRoot
         assertTrue("Composer must sit above the IME", kotlin.math.abs(composer.bottom - (root.bottom - imeBottom)) < 80f)
         val density = compose.activity.resources.displayMetrics.density
-        listOf("composer-menu", "voice-toggle", "send").forEach { tag ->
+        listOf("composer-menu", "send").forEach { tag ->
             val bounds = compose.onNodeWithTag(tag).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
             assertTrue("$tag must keep its full touch height while typing", bounds.height >= 47.5f * density)
             assertTrue("$tag must remain inside the visible app above the keyboard", bounds.top >= root.top && bounds.bottom <= composer.bottom + 1f)

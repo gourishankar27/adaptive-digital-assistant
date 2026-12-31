@@ -97,3 +97,28 @@ internal fun voicePhaseLabel(value: VoicePhase): String = when (value) {
     VoicePhase.Transcribing -> "Preparing transcript"
     else -> "Voice input ready for review"
 }
+
+internal enum class VoiceStop { Listening, Reading }
+
+/** What the composer's Stop would end now. The greeting after "Hello Ada" is too short to need one. */
+internal fun voiceStop(state: VoiceState): VoiceStop? = when {
+    state.phase == VoicePhase.Recording -> VoiceStop.Listening
+    state.playbackRequest != null && (state.playing || state.playbackLoading) -> VoiceStop.Reading
+    else -> null
+}
+
+/** The line under the message box, or null when nothing about voice needs attention. */
+internal fun voiceStatusLine(state: VoiceState): String? {
+    val capturing = state.phase in setOf(VoicePhase.Permission, VoicePhase.Checking, VoicePhase.Recording, VoicePhase.Transcribing)
+    if (!state.enabled && !capturing && state.draft == null) return null
+    return when {
+        state.fault != null -> "Voice draft needs attention · open Voice for details"
+        state.draftLoading -> "Checking encrypted voice draft…"
+        state.wakeNotice != null -> state.wakeNotice
+        state.phase == VoicePhase.Recording -> "Recording · ${state.durationMs / 1000}s / ${if (state.longFormEnabled) "2h" else "60s"} · tap Stop to finish"
+        state.draft != null -> if (state.saving) "Saving encrypted voice draft…" else "Review your transcript before sending"
+        capturing || state.phase in setOf(VoicePhase.Denied, VoicePhase.Interrupted, VoicePhase.Error, VoicePhase.Unavailable) -> state.notice ?: voicePhaseLabel(state.phase)
+        state.modelWork -> "Setting up continuous recording…"
+        else -> null
+    }
+}

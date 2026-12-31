@@ -43,7 +43,7 @@ class VoicePermissionDialogTest {
         compose.waitUntil(20_000) { vm.state.value.account != null }
         compose.runOnIdle { vm.openConversation(conversation.id) }
         compose.waitUntil(20_000) { vm.state.value.conversation?.id == conversation.id && !vm.state.value.events.loading }
-        compose.onNodeWithTag("voice-toggle").performScrollTo().performTouchInput { longClick() } // Long-press opens Voice controls; a tap records.
+        compose.onNodeWithTag("chat-voice").performClick()
         compose.onNodeWithTag("voice-controls-dialog").assertIsDisplayed()
     }
     private fun clickPermission(vararg endings: String) {

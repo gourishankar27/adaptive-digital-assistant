@@ -59,7 +59,7 @@ internal fun Context.unlocked()=getSystemService(KeyguardManager::class.java).le
                     try {
                         stage="Checking the current session…"
                         val hold=vm.holdWake(grant)
-                        if(hold==null || !eligible()){stage="Wake unavailable. Use the phone mic.";return@launch}
+                        if(hold==null || !eligible()){stage="Wake unavailable. Type your message.";return@launch}
                         val started=SystemClock.elapsedRealtime()
                         var last:Long?=null
                         var heard=""

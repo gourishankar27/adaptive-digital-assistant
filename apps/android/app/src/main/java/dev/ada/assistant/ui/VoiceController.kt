@@ -127,7 +127,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
                     !success -> "Could not change speech files. Stop audio, check free space and retry."
                     !selected -> "Continuous recording could not start. Verify your local files."
                     remove -> "Local files removed. Android short recording may stop on silence."
-                    input?.longForm == true -> "Continuous recording ready. Tap the mic to start and tap again to finish."
+                    input?.longForm == true -> "Continuous recording ready."
                     else -> "Local files verified. This server does not offer continuous recording."
                 }) }
             val key = audioKey
@@ -260,7 +260,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
     /** A stopped activity is a real departure, including Home while the prompt is open. */
     fun permissionHostStopped() { if (state.value.phase == VoicePhase.Permission) interruptCapture() }
     val captureActive get() = state.value.phase in setOf(VoicePhase.Permission, VoicePhase.Checking, VoicePhase.Recording, VoicePhase.Transcribing)
-    /** Why a tap on the mic cannot start recording now, shown in Voice controls; null when silent. */
+    /** Why recording cannot start now, shown in Voice controls; null when silent. */
     private fun recordingBlocked(): String? = when {
         !state.value.enabled -> null // Voice controls already explain the unavailable state.
         identity == null -> "Sign in before recording."
@@ -319,7 +319,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
                     saved(success)
                 }
             }
-            override fun ready() { if (allowed()) { started = now(); update { it.copy(phase = VoicePhase.Recording, notice = "Recording on device. Tap the microphone to stop, then edit and Send. Discard abandons this recording.") } } }
+            override fun ready() { if (allowed()) { started = now(); update { it.copy(phase = VoicePhase.Recording, notice = "Recording on device. Tap Stop, then edit and Send. Discard abandons this recording.") } } }
             override fun ended() { if (allowed()) { stoppedAt = now(); update { it.copy(phase = VoicePhase.Transcribing, notice = "Finishing the on-device transcript") } } }
             override fun partial(text: String) {
                 if (allowed() && state.value.phase == VoicePhase.Recording && voiceTextValid(text,if(recorder.longForm) LONG_VOICE_TEXT else 4000)) update { it.copy(partialText = combineVoiceText(prefix, text)) }

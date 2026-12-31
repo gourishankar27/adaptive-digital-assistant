@@ -50,19 +50,18 @@ class LongVoiceUiHttpTest {
         val voice = vm.voice.state
         assertTrue(voice.value.localModelsIncluded)
         assertFalse(voice.value.localModelsInstalled)
-        compose.onNodeWithTag("voice-toggle").performTouchInput { click() }
+        compose.onNodeWithTag("chat-voice").performClick()
         compose.onNodeWithTag("voice-install-local").performScrollTo().performClick()
         compose.waitUntil(60000) { voice.value.localModelsInstalled && voice.value.longFormEnabled }
-        compose.onNodeWithTag("voice-controls-close").performClick()
         assertFalse(displayHeld())
-        compose.onNodeWithTag("voice-toggle").performTouchInput { click() }
+        compose.onNodeWithTag("voice-record").performScrollTo().performClick()
         compose.waitUntil(20000) { voice.value.phase == VoicePhase.Recording || voice.value.phase == VoicePhase.Error }
         assertEquals(VoicePhase.Recording, voice.value.phase)
         assertTrue(displayHeld())
         compose.waitUntil(25000) { voice.value.durationMs >= 15000 || voice.value.phase != VoicePhase.Recording }
         assertEquals(VoicePhase.Recording, voice.value.phase)
         assertTrue(displayHeld())
-        compose.onNodeWithTag("voice-toggle").performTouchInput { click() }
+        compose.onNodeWithTag("voice-stop-recording").performScrollTo().performClick()
         compose.waitUntil(10000) { !vm.voice.captureActive }
         assertFalse(displayHeld())
         assertTrue(runBlocking { (api.events(c, conversation.id) as ApiResult.Success).value }.isEmpty())

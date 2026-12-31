@@ -22,9 +22,9 @@ Modes operate on a selected scope. When the server supports outreach the top con
 
 ## Talk through a pause
 
-1. In an open conversation, tap **Voice** in the header. Alternatively use **Voice** on the home screen and pick a chat. Tapping the microphone with the optional speech pack still uninstalled also opens setup.
+1. In an open conversation, tap **Voice** in the header. Alternatively use **Voice** on the home screen and pick a chat. Chat has no microphone button of its own.
 2. Choose **Install bundled local speech files** and allow about 400 MiB of additional storage. Wait for **Continuous local recording**. Verification uses bundled data. If the label says **Android short recording**, Android can end capture during a pause.
-3. Close the controls, tap the mic, wait for the recording indicator, speak a sentence, pause for 15 seconds and continue. Leave the conversation visible. While continuous recording is active, ADA [keeps the display awake](https://developer.android.com/develop/background-work/background-tasks/awake/screen-on). Locking the device or leaving the conversation interrupts capture. Tap again to finish. Check both parts in the editable draft. **Send** approves the wording. No silence event submits a draft.
+3. Choose **Record voice**, wait for the recording indicator, speak a sentence, pause for 15 seconds and continue. Leave the conversation visible. While continuous recording is active, ADA [keeps the display awake](https://developer.android.com/develop/background-work/background-tasks/awake/screen-on). Locking the device or leaving the conversation interrupts capture. Choose **Stop recording** to finish. Check both parts in the editable draft. **Send** approves the wording. No silence event submits a draft.
 4. Continuous recognition uses English on the device. The existing limits are two hours, 32,768 characters and 512 segments. Long messages can require choosing a shorter context excerpt. For Android's short recognizer switch off long-form recording. Keyboard dictation still works in the text field under the keyboard's own privacy settings.
 5. When the server advertises ASU, normal generation sends the reviewed text and selected context to ASU. The wake detector and continuous recognizer run on the device.
 

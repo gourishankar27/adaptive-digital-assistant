@@ -337,7 +337,10 @@ class HelloAdaService : Service() {
 
     /** Android hides which app records, but not that one does. */
     private fun othersRecording(mine: Int?) = micFirst || WakeSharing.others(
-        getSystemService(AudioManager::class.java).activeRecordingConfigurations.map { it.clientAudioSessionId }, mine)
+        getSystemService(AudioManager::class.java).activeRecordingConfigurations
+            // Screen mirroring records what the phone plays, not the microphone.
+            .filter { it.clientAudioSource != MediaRecorder.AudioSource.REMOTE_SUBMIX }
+            .map { it.clientAudioSessionId }, mine)
 
     /** Has no time limit: a long recording elsewhere must not turn Hello Ada off. */
     private fun waitForOthers(key: Long, grant: WakeAuthority.Grant) {
@@ -377,6 +380,7 @@ class HelloAdaService : Service() {
         val pcm=ShortArray(320)
         val audio=getSystemService(AudioManager::class.java)
         var route:Int?=null
+        var frames=0
         while(true) {
             if(!armed(key,grant)) return MicEnd.Stopped
             if(synchronized(lock) { paused }) return MicEnd.Paused
@@ -385,6 +389,8 @@ class HelloAdaService : Service() {
             if(audio.isMicrophoneMute) return MicEnd.Failed
             if(Build.VERSION.SDK_INT>=29 && microphone.activeRecordingConfiguration?.isClientSilenced==true)
                 return if(othersRecording(microphone.audioSessionId)) MicEnd.Taken else MicEnd.Failed
+            // With ADA in front, Android silences the keyboard's microphone instead of this one.
+            if(WakeSharing.checkNow(frames++,OpenAda.visible()) && othersRecording(microphone.audioSessionId)) return MicEnd.Taken
             val id=microphone.routedDevice?.id
             if(id!=null) { if(route!=null && route!=id) return MicEnd.Failed; route=id }
             val count=microphone.read(pcm,0,pcm.size,AudioRecord.READ_BLOCKING)

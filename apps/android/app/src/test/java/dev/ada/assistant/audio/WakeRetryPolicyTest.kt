@@ -61,6 +61,11 @@ class WakeRetryPolicyTest {
         assertTrue(WakeSharing.others(listOf(7), null))
     }
 
+    @Test fun theWakeLooksForTheKeyboardMicrophoneOnlyWithAdaInFront() {
+        assertEquals(5, (0 until 50).count { WakeSharing.checkNow(it, true) })
+        assertEquals(0, (0 until 50).count { WakeSharing.checkNow(it, false) })
+    }
+
     @Test fun yieldingToOtherAppsNeverUsesUpTheRetries() {
         val policy = WakeRetryPolicy()
         repeat(20) { policy.opened(it * 100L); policy.closed(it * 100L + 20) }
