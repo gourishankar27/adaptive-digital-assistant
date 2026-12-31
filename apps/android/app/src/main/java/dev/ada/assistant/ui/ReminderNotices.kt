@@ -173,8 +173,12 @@ class ReminderReceiver : BroadcastReceiver() {
         delay(500)
         withContext(Dispatchers.IO) { runCatching { if (ReminderNotices.on(context)) ReminderNotices.check(context, rang = false) } }
     }
-    LaunchedEffect(asked, chat.account?.owner, chat.capabilities) {
-        if (asked && chat.account != null && chat.capabilities != null) { vm.navigate(ChatDestination.Schedules); answered() }
+    val spaces = chat.scopes.items.isNotEmpty()
+    LaunchedEffect(asked, chat.account?.owner, chat.capabilities, spaces) {
+        if (asked && chat.account != null && chat.capabilities != null) {
+            if (!spaces) delay(4000) // After a cold start the page needs a space to show its schedules.
+            vm.navigate(ChatDestination.Schedules); answered()
+        }
     }
 }
 

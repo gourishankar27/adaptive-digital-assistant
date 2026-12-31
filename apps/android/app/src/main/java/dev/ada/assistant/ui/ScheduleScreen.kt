@@ -24,6 +24,11 @@ import java.util.UUID
     var showForm by remember(s.scopeId) { mutableStateOf(false) }
     var deletion by remember { mutableStateOf<ScheduleDto?>(null) }
     var selectedProfile by remember(profiles) { mutableStateOf(profiles.firstOrNull()?.id) }
+    val (finished, current) = s.schedules.partition(ReminderPlan::finished)
+    val card: @Composable (ScheduleDto) -> Unit = { row ->
+        ScheduleCard(row, s.busy, s.policy?.enabled == true, clock24, controller,
+            { editing = row; showForm = true; controller.clearPreview() }, { deletion = row })
+    }
     deletion?.let { row -> AdaConfirmation("Delete this schedule?", "Further occurrences will be suppressed. Existing inbox items and receipts follow your saved-content retention policy.", "Delete schedule", { deletion = null }, { controller.action(row, "delete"); deletion = null }, "schedule-delete") }
     LazyColumn(Modifier.fillMaxSize().testTag("schedule-screen"), contentPadding = PaddingValues(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium)) {
         adaItem {
@@ -112,27 +117,12 @@ import java.util.UUID
                 AdaTextButton({ controller.inboxPage(false) }, enabled = s.inboxOffset > 0 && !s.busy) { Text("Newer inbox items") }
                 AdaTextButton({ controller.inboxPage(true) }, enabled = s.inbox.size == 100 && s.inboxOffset < 900 && !s.busy) { Text("Older inbox items") }
             }
-            AdaSectionHeading("Schedules"); if (s.schedules.isEmpty()) AdaHint("No schedules in this scope.")
+            AdaSectionHeading("Schedules"); if (current.isEmpty()) AdaHint("Nothing is coming up in this space.")
         }
-        items(s.schedules, key = { "schedule-${it.id}" }) { row ->
-            AdaPanel {
-                Column(Modifier.fillMaxWidth().padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
-                    Text(row.definition?.text?.takeIf { it.isNotBlank() } ?: row.definition?.topic?.let { "Optional $it question" } ?: "Deleted schedule", style = MaterialTheme.typography.titleMedium)
-                    AdaStatusPill(statusLabel(row.state), if (row.state == "active") AdaTone.Success else AdaTone.Quiet)
-                    AdaHint("${row.delivered} delivered · ${row.missed} missed")
-                    row.next_at?.let { AdaHint("Next: ${ReminderTimes.label(it, row.definition?.timezone, clock24)}") }
-                    row.reason?.let { AdaHint(statusLabel(it)) }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
-                        if (row.state != "deleted") {
-                            AdaTextButton({ editing = row; showForm = true; controller.clearPreview() }) { Text("Edit") }
-                            if (row.state == "active") AdaTextButton({ controller.action(row, "pause") }, enabled = !s.busy) { Text("Pause") }
-                            if (row.state in setOf("paused", "quarantined")) AdaTextButton({ controller.action(row, "reauthorize") }, enabled = s.policy?.enabled == true && !s.busy) { Text("Reauthorize") }
-                            if (row.state == "active") AdaTextButton({ controller.action(row, "snooze") }, enabled = !s.busy) { Text("Snooze 1 hour") }
-                            AdaTextButton({ deletion = row }, enabled = !s.busy) { Text("Delete") }
-                        }
-                        AdaTextButton({ controller.inspect(row) }) { Text("Delivery receipts") }
-                    }
-                }
+        items(current, key = { "schedule-${it.id}" }) { row -> card(row) }
+        if (finished.isNotEmpty()) adaItem {
+            AdaSettingsGroup("Finished (${finished.size})", "schedule-finished") {
+                Column(verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) { finished.forEach { row -> card(row) } }
             }
         }
         if (s.occurrences.isNotEmpty()) adaItem {
@@ -208,5 +198,29 @@ import java.util.UUID
                     frequency = frequency, count = number, fold = fold, gap = gap, allowed_start = a, allowed_end = b, expires_at = until), editing)
             } catch (_: Exception) { error = "Check the reminder text, local date/time, IANA timezone, allowed hours, occurrence count and expiry." }
         }, enabled = !busy, modifier = Modifier.testTag("schedule-preview")) { Text("Preview occurrences") }
+    }
+}
+
+/** One schedule with its actions. Finished ones use the same card inside their own section. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable private fun ScheduleCard(row: ScheduleDto, busy: Boolean, consent: Boolean, clock24: Boolean, controller: ScheduleController, edit: () -> Unit, delete: () -> Unit) {
+    AdaPanel {
+        Column(Modifier.fillMaxWidth().padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
+            Text(row.definition?.text?.takeIf { it.isNotBlank() } ?: row.definition?.topic?.let { "Optional $it question" } ?: "Deleted schedule", style = MaterialTheme.typography.titleMedium)
+            AdaStatusPill(statusLabel(row.state), if (row.state == "active") AdaTone.Success else AdaTone.Quiet)
+            AdaHint("${row.delivered} delivered · ${row.missed} missed")
+            row.next_at?.let { AdaHint("Next: ${ReminderTimes.label(it, row.definition?.timezone, clock24)}") }
+            row.reason?.let { AdaHint(statusLabel(it)) }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
+                if (row.state != "deleted") {
+                    AdaTextButton(edit) { Text("Edit") }
+                    if (row.state == "active") AdaTextButton({ controller.action(row, "pause") }, enabled = !busy) { Text("Pause") }
+                    if (row.state in setOf("paused", "quarantined")) AdaTextButton({ controller.action(row, "reauthorize") }, enabled = consent && !busy) { Text("Reauthorize") }
+                    if (row.state == "active") AdaTextButton({ controller.action(row, "snooze") }, enabled = !busy) { Text("Snooze 1 hour") }
+                    AdaTextButton(delete, enabled = !busy) { Text("Delete") }
+                }
+                AdaTextButton({ controller.inspect(row) }) { Text("Delivery receipts") }
+            }
+        }
     }
 }

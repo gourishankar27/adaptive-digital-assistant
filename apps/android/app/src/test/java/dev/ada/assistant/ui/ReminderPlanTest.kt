@@ -32,6 +32,11 @@ class ReminderPlanTest {
         assertTrue(late.overdue); assertEquals(now + 90, late.next)
     }
 
+    @Test fun onlyFinishedSchedulesLeaveTheUpcomingList() {
+        val rows = listOf("active", "paused", "quarantined", "completed", "deleted").map { schedule(null, it) }
+        assertEquals(listOf("completed", "deleted"), rows.filter(ReminderPlan::finished).map { it.state })
+    }
+
     @Test fun retriesSlowDownAndStop() {
         assertEquals(now + 60_000, ReminderPlan.retry(now, 0)); assertEquals(now + 3_600_000, ReminderPlan.retry(now, 9))
         assertNull(ReminderPlan.retry(now, ReminderPlan.MOST_TRIES))

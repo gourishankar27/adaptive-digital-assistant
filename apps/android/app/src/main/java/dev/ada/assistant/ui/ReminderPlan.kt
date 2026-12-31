@@ -29,6 +29,9 @@ internal object ReminderPlan {
             next = times.filter { it > now }.minOrNull(), overdue = times.any { it <= now })
     }
 
+    /** Nothing more will come from it, so it does not belong among the upcoming ones. */
+    fun finished(row: ScheduleDto) = row.state in setOf("completed", "deleted", "expired")
+
     /** One reminder may come back after a snooze, so its time is part of what was shown. */
     fun key(item: ScheduleInboxDto) = "${item.id}@${item.available_at}"
 
