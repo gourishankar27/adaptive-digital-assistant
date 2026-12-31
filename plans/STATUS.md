@@ -12,10 +12,24 @@ The features stay off.
 A new route answers a calendar question written in ordinary words. The model picks only the
 days to read and never sees calendar content, and the read itself is the existing temporary
 one. This adds one model call to the phase 40 read path, which its plan had excluded; the
-owner asked for calendar answers inside Chat. No app uses the route yet.
+owner asked for calendar answers inside Chat. The Android app shows the answer as a temporary
+card in the open chat, also for a spoken question when the permission allows voice.
 
 No Google account has been connected. Real events, approval prompts, event creation and mail
 content remain unverified. See the [work log](WORKLOG.md#2026-12-31-utc--google-accepts-adas-calendar-requests).
+
+## 2026-12-31 UTC · Hello Ada starts a conversation
+
+On an unlocked phone the wake phrase now opens the listening chat, ADA asks "What do you have in
+mind?" aloud, listens for one turn, sends it after a pause and reads the answer aloud. Spoken
+follow-ups in the same chat can use earlier spoken turns. Typed and reviewed turns still never do.
+Requests about email, calendars or actions wait in the message box. A locked phone still only
+vibrates. See [the behaviour and its limits](../docs/PRIVATE-VOICE-CONVERSATIONS.md#talking-to-ada-after-hello-ada).
+Sending without a tap needs `ADA_HANDS_FREE_ENABLED`. No schema change.
+
+All 496 Android unit tests and the related server tests passed. It has not been tried on the phone
+yet, and the running server does not have the setting on yet. See the
+[work log](WORKLOG.md#2026-12-31-utc--hello-ada-starts-a-conversation).
 
 ## 2026-12-31 UTC · Reminders reach the phone and laptop
 
@@ -27,9 +41,11 @@ notification center, because Windows discards icon balloons during Do not distur
 No server or schema change.
 
 One reminder was checked end to end on the owner's devices: the phone posted it with the screen
-off, and the laptop showed it with Do not disturb on. All 491 Android unit tests and 60 Windows
-tests passed. An unreachable server, a restarted phone, recurring reminders and a stopped app
-process were not tried on the phone. See the [work log](WORKLOG.md#2026-12-31-utc--reminders-reach-the-phone-and-laptop).
+off, and the laptop showed it with Do not disturb on. A later one also arrived with the app
+process stopped. Finished schedules now sit in their own section, and a tapped notice opens
+Reminders with a space chosen. An unreachable server, a phone restart and a daily reminder were
+then tried on the phone and worked. After the restart the reminder's text had to wait until the
+owner opened Tailscale. All 492 Android unit tests and 60 Windows tests passed. See the [work log](WORKLOG.md#2026-12-31-utc--reminders-reach-the-phone-and-laptop).
 
 ## 2026-12-31 UTC · Hello Ada shares the microphone
 

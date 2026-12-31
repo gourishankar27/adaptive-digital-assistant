@@ -60,8 +60,8 @@ data class VoiceState(val enabled: Boolean = false, val availability: SpeechAvai
     val playing: Boolean = false, val playbackLoading: Boolean = false, val playbackRequest: UUID? = null,
     val history: List<VoiceLineageDto> = emptyList(), val historyLoading: Boolean = false,
     val lineage: VoiceLineageDto? = null, val longLineage: LongVoiceLineageDto? = null, val lineageRequest: UUID? = null,
-    val fault: ApiFailure? = null, val notice: String? = null) {
-    val keepScreenOn: Boolean get() = longFormEnabled && phase == VoicePhase.Recording
+    val fault: ApiFailure? = null, val notice: String? = null, val wakeNotice: String? = null) {
+    val keepScreenOn: Boolean get() = (longFormEnabled && phase == VoicePhase.Recording) || wakeNotice != null
     override fun toString() = "VoiceState(redacted)"
 }
 
@@ -89,6 +89,8 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
     private var privateReadKey=0L
     private var restoreRecordingMode:Pair<SessionIdentity,Boolean>?=null
     private var connected=false
+    /** Takes a spoken calendar question for a temporary answer. False leaves it unanswered. */
+    var askCalendar:(String)->Boolean={false}
     private var serverVoiceInput=false
     // A mode choice belongs to the verified session. Selecting a decoder never opens the mic.
     private var shortByChoice = false
@@ -297,7 +299,8 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
             override fun checkpoint(segments: List<TranscriptSegmentDto>, duration: Long, saved: (Boolean) -> Unit) {
                 if (!allowed() || !recorder.longForm) { saved(false); return }
                 val text = segments.joinToString(" ") { it.text }
-                if(connected && temporaryIntent(combineVoiceText(prefix,text))) {saved(false);return}
+                // Calendar and mail words are never stored. Keep listening, so the rest is heard too.
+                if(connected && temporaryIntent(combineVoiceText(prefix,text))) {saved(true);return}
                 val transcript = TranscriptInputDto(transcriptId,LONG_VOICE_ENGINE,recorder.version,language,duration,text,recorder.modelSha256,segments)
                 val draft = VoiceDraft(verified,cid,sid,transcript,combineVoiceText(prefix,text),conversationStyle=state.value.conversationStyle)
                 scope.launch {
@@ -332,7 +335,10 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
                 if (!allowed()) return
                 captureKey++; timer?.cancel(); recorder.cancel()
                 if(connected && temporaryIntent(combineVoiceText(prefix,text))){
-                    update{it.copy(phase=VoicePhase.Error,partialText=null,notice=TEMPORARY_NOTICE)}
+                    val asked=prefix.isBlank() && askCalendar(text)
+                    // Earlier words without a calendar mention may already have a checkpoint.
+                    if(capturedCheckpoint) { update{it.copy(phase=VoicePhase.Idle)}; discard() }
+                    update{it.copy(phase=if(asked)VoicePhase.Idle else VoicePhase.Error,partialText=null,notice=if(asked)null else TEMPORARY_NOTICE)}
                     return
                 }
                 val elapsedBase = ((if (stoppedAt > 0) stoppedAt else now()) - (if (started > 0) started else checkingStarted)).coerceIn(1,if(recorder.longForm) LONG_VOICE_DURATION else 60_000)
@@ -444,6 +450,18 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
             if (current(e,s) && key == playbackKey) update { it.copy(playing = false, notice = if (error == null) "Voice preview finished" else "Voice preview stopped. Text remains available; choose an installed voice or try again.") }
         }
     }
+    /** One fixed line after a wake. No private text, request, draft or saved reply. False when nothing can speak. */
+    fun greet(line: String, finished: (Boolean) -> Unit): Boolean {
+        val player = output ?: return false; val selected = state.value.voiceId ?: return false
+        if (identity == null || !visible || !foreground || captureActive) return false
+        stopPlayback(); val key = playbackKey; val e = epoch; val s = selection
+        update { it.copy(playing = true) }
+        player.play(line, selected, state.value.speed) { error ->
+            if (current(e,s) && key == playbackKey) { update { it.copy(playing = false) }; finished(error == null) }
+        }
+        return true
+    }
+    fun wakeNotice(text: String?) = update { it.copy(wakeNotice = text) }
     fun play(request: UUID) {
         val c = connection ?: return; val cid = conversation ?: return; val player = output ?: return
         val selected = state.value.voiceId ?: return
@@ -456,7 +474,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
                 is ApiResult.Success -> {
                     if (!current(e,s) || key != playbackKey || !visible || !foreground) return@launch
                     val row = result.value
-                    if (row.input_trust!="user_explicit" || row.request_id != request || row.conversation_id != cid || row.status != "completed" || row.response == null) { update { it.copy(playbackLoading = false, notice = "Playback is available only for an owned completed reply.") }; return@launch }
+                    if (row.input_trust !in setOf("user_explicit",UNREVIEWED) || row.request_id != request || row.conversation_id != cid || row.status != "completed" || row.response == null) { update { it.copy(playbackLoading = false, notice = "Playback is available only for an owned completed reply.") }; return@launch }
                     val text = safeSpeechText(row.response)
                     if (text.isBlank()) { update { it.copy(playbackLoading = false, notice = "This reply has no plain text to read. It remains available on screen.") }; return@launch }
                     update { it.copy(playing = true, playbackLoading = false, notice = "Reading completed reply text (up to 12,000 characters). Sources remain on screen.") }

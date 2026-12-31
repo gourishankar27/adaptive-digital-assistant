@@ -419,8 +419,12 @@ class HelloAdaService : Service() {
         if (localOnly) { report(LOCAL_ONLY); return }
         // The time and outcome separate "not heard" from "heard, but Android did not open ADA".
         val heard = "Hello Ada detected at ${java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date())}"
-        when (WakeLaunchPolicy.decide(interactive, locked,
-            verified = true, visible = OpenAda.visible(), mayOpen = OpenAda.allowed(this))) {
+        val action = WakeLaunchPolicy.decide(interactive, locked,
+            verified = true, visible = OpenAda.visible(), mayOpen = OpenAda.allowed(this))
+        // A locked phone only vibrates, so nothing waits for the unlock.
+        if (action != WakeAction.Cue) WakeAuthority.current()?.takeIf { it.leaseId == lease }
+            ?.let { WakeCalls.heard(WakeCall(it, SystemClock.elapsedRealtime())) }
+        when (action) {
             WakeAction.Cue -> report("$heard · unlock and open ADA to continue")
             WakeAction.AlreadyOpen -> report("$heard · ADA was open")
             WakeAction.OfferTap -> { report("$heard · tap to open ADA"); offerTap() }

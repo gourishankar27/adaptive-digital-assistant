@@ -544,6 +544,8 @@ private fun ConversationScreen(state: ChatState, vm: ChatViewModel, typing: Bool
             if (list.isScrollInProgress && !autoScrolling) followLatest = !list.canScrollForward
         }
     }
+    val calendar by vm.calendar.state.collectAsStateWithLifecycle()
+    CalendarAnswerExpiry(vm.calendar, calendar)
     BoxWithConstraints(Modifier.widthIn(max = AdaLayout.reading).fillMaxSize()) {
       val totalMaxHeight = maxHeight
       val hasPending = state.pending?.message?.conversationId == conversation.id
@@ -585,7 +587,7 @@ private fun ConversationScreen(state: ChatState, vm: ChatViewModel, typing: Bool
                             Column(Modifier.padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
                                 Text("ADA", style = MaterialTheme.typography.labelLarge)
                                 SafeChatText(response.response)
-                                if(response.input_trust=="user_explicit") ReadReplyButton(vm, requestId)
+                                ReadReplyButton(vm, requestId)
                                 val labels = Regex("\\[([MDC][1-9][0-9]*)]").findAll(response.response).map { it.groupValues[1] }.distinct().toList()
                                 labels.forEach { label ->
                                     AdaTextButton(onClick = { vm.openSources(requestId, label) }, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("source-chip-$label")) { Text("Source [$label]") }
@@ -596,11 +598,15 @@ private fun ConversationScreen(state: ChatState, vm: ChatViewModel, typing: Bool
                     }
                 }
             }
+            if (calendar.step != CalendarStep.Idle) item(key = "calendar-answer") {
+                val screen = calendarScreen()
+                CalendarAnswerCard(vm.calendar, calendar, screen) { vm.navigate(ChatDestination.Connected); vm.connected.open(it) }
+            }
             if (hasPending) item(key = "request-recovery") { PendingPanel(state, vm, AdaLayout.pendingMax, scrollWithin = false) }
         }
-        LaunchedEffect(conversation.id, state.events.items.lastOrNull()?.id, state.pending?.phase) {
+        LaunchedEffect(conversation.id, state.events.items.lastOrNull()?.id, state.pending?.phase, calendar.step) {
             // Follow new messages/status transitions, not every streamed token or a reader's scroll.
-            if (followLatest && (state.events.items.isNotEmpty() || hasPending)) {
+            if ((followLatest || calendar.step == CalendarStep.Asking) && (state.events.items.isNotEmpty() || hasPending || calendar.step != CalendarStep.Idle)) {
                 autoScrolling = true
                 try { list.animateScrollToItem((list.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)) }
                 finally { autoScrolling = false }
@@ -972,6 +978,7 @@ private fun Composer(state: ChatState, vm: ChatViewModel, maximumHeight: Dp) {
                 Text(when {
                     voiceState.fault != null -> "Voice draft needs attention · open Voice for details"
                     voiceState.draftLoading -> "Checking encrypted voice draft…"
+                    voiceState.wakeNotice != null -> voiceState.wakeNotice.orEmpty()
                     voiceState.phase == VoicePhase.Recording -> "Recording · ${voiceState.durationMs / 1000}s / ${if(voiceState.longFormEnabled) "2h" else "60s"} · tap mic to finish"
                     voiceState.draft != null -> if (voiceState.saving) "Saving encrypted voice draft…" else "Review your transcript before sending"
                     vm.voice.captureActive || voiceState.phase in setOf(VoicePhase.Denied, VoicePhase.Interrupted, VoicePhase.Error, VoicePhase.Unavailable) -> voiceState.notice ?: voicePhaseLabel(voiceState.phase)

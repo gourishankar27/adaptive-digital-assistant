@@ -5963,6 +5963,36 @@ Android and Windows apps only.
 - All 491 Android unit tests passed with none skipped, with 65 lint warnings and no errors. The
   instrumentation tests compiled and were not run. All 60 Windows tests passed. Python and
   database suites were not rerun.
+- Later trials: with the process ended beforehand, the alarm started the app and the notice was
+  posted 4 seconds after the reminder's time. Ending the process also ends Hello Ada, which needs
+  the visible app to listen again. A tapped notice opened Reminders. The owner's lock screen shows
+  icons only, so the public text could not be confirmed there.
+- The tapped page first asked for a space because none had loaded. It now waits for one. This and
+  the separate section for finished schedules brought the Android unit tests to 492, none skipped.
+  The section was later seen on the phone, closed, with the finished schedules counted.
+- Unreachable server: with only ADA's network blocked, the phone said at the reminder's time that
+  one was due and ADA could not be reached. With the network back, the first retry a minute later
+  replaced it with the reminder.
+- Daily reminder and restart: the phone was still starting at the reminder's time and was unlocked
+  nine seconds after it. Android ran ADA's restart check 69 seconds after the unlock. Tailscale
+  was off, so the unreachable notice appeared. The text followed once the owner opened Tailscale
+  and ADA. The next alarm was then set for the following day. The test schedule was deleted.
+
+## 2026-12-31 UTC · Hello Ada starts a conversation
+
+- The owner asked that the phrase also greet them, listen in the chat and send without a tap, then
+  for spoken answers and follow-up questions. The one-turn protocol from Phase 38 B now also runs
+  in the regular private app, with its own switch. Its word filter and trust label are unchanged.
+- The microphone opens only after the greeting has finished. A test records the order of speaker
+  and microphone use. A wake is held in memory for up to twelve seconds and used once.
+- Server: a spoken turn may take earlier spoken turns of the same chat as history. A test checks
+  that a typed turn does not, and that the spoken answers are refused as evidence.
+- The screen stays on from the greeting until the answer has been read.
+- All 496 Android unit tests passed with none skipped, with 65 lint warnings and no errors. The
+  instrumentation tests compiled and were not run.
+- On SQLite and a throwaway PostgreSQL 17: 17 spoken-turn tests passed, and 17 related test files
+  gave 413 passed and 7 skipped. The full Python suite was not run for this change.
+- Not checked yet: the greeting, recognition and spoken answer on the physical phone.
 
 ## 2026-12-31 UTC · Google accepts ADA's calendar requests
 
@@ -5994,4 +6024,13 @@ helper, tests and documentation. No live configuration was changed.
   passed with the Windows one. Three in the consolidation provider, frame and last seen files
   failed because this laptop's private `.env` changes limits and one-shot mode. They passed with
   these changes in a copy without that file, and unchanged `main` passed there too.
-- Not checked: a real Google account, Google's approval form, PostgreSQL and the phone.
+- Android: a typed calendar question in a chat becomes a temporary card. The existing check
+  that such words never enter the draft or journal now covers this too.
+- With connected accounts on, a pause while recording calendar words ended the recording, because
+  the refused checkpoint counted as a storage failure. The words are now left out of storage and
+  the recording goes on. The finished question goes to the card without becoming a voice draft.
+- Joined with the Hello Ada branch: all 505 Android unit tests passed with none skipped, the debug
+  app built, and lint gave no errors and the same 65 warnings. Instrumentation tests were not run.
+- On a throwaway PostgreSQL 17: the calendar, mail, event, workspace and life search cases that
+  need it gave 37 passed, and the 17 spoken-turn tests passed.
+- Not checked: a real Google account, Google's approval form and the phone.

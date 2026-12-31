@@ -290,6 +290,7 @@ class ChatViewModel(
     val expression = ExpressionController(api, store, viewModelScope, { expire() })
     val learning = LearningController(api, store, viewModelScope, { expire() })
     val voice = VoiceController(api, store, viewModelScope, { expire() }, voiceClock)
+        .also { it.askCalendar = { words -> askCalendar(words, spoken = true) } }
     val security = SecurityController(api, store, viewModelScope, { expire() },
         { server, token -> rotateCredential(server, token) },
         { expire(null, "Saved server content was deleted. Local private recovery data was cleared. Backups and offline devices may retain copies.") })

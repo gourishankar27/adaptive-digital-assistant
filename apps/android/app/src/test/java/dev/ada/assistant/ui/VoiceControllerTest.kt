@@ -241,10 +241,10 @@ class VoiceControllerTest {
         c.reset()
     }
     private data class Rig(val c: VoiceController, val api: VoiceReviewApi, val store: VoiceReviewStore, val input: Recorder, val output: Player)
-    private fun TestScope.ready(continuous:Boolean=false): Rig {
+    private fun TestScope.ready(continuous:Boolean=false, connected:Boolean=false): Rig {
         val store = VoiceReviewStore(); val api = VoiceReviewApi(); val recorder = Recorder(continuous); val player = Player()
         val c = VoiceController(api, store, this, {}, { testScheduler.currentTime })
-        c.attachAudio(recorder, player); c.setVerifiedSession(voiceConnection, voiceOwner, voiceFeatures.copy(long_voice_input=if(continuous) LONG_VOICE_PROTOCOL else "unsupported"))
+        c.attachAudio(recorder, player); c.setVerifiedSession(voiceConnection, voiceOwner, voiceFeatures.copy(long_voice_input=if(continuous) LONG_VOICE_PROTOCOL else "unsupported",connected_protocol=if(connected) CONNECTED else "disabled"))
         c.context(voiceConversation, true, false); runCurrent()
         return Rig(c, api, store, recorder, player)
     }
@@ -261,6 +261,26 @@ class VoiceControllerTest {
         c.observeForeground(false); c.observeForeground(true); runCurrent()
         assertEquals("Public completed segment",c.state.value.draft!!.transcript.original_text)
         assertFalse(c.state.value.draft!!.approved); assertNull(c.approvedDraft()); c.reset()
+    }
+    @Test fun calendarWordsKeepListeningWithoutBeingStoredAndAreAskedOnce() = runTest {
+        for(taken in listOf(true,false)) {
+            val(c,_,store,input)=ready(true,connected=true)
+            val asked=mutableListOf<String>(); c.askCalendar={asked+=it;taken}
+            assertTrue(c.requestRecording()); c.permissionResult(true); input.callback!!.ready()
+            val mic=input.callback!!
+            fun row(n:Int,text:String)=TranscriptSegmentDto(UUID.randomUUID(),n,n*2000L+2000,text,voiceHash(text))
+            val first=row(0,"Good morning"); val second=row(1,"what is on my calendar")
+            mic.checkpoint(listOf(first),2000) {}; runCurrent(); assertNotNull(store.draft)
+            var going=false
+            mic.checkpoint(listOf(first,second),4000) {going=it}; runCurrent()
+            assertTrue("A refusal here would end the recording",going)
+            assertFalse(store.draft!!.transcript.original_text.contains("calendar"))
+            assertEquals(VoicePhase.Recording,c.state.value.phase)
+            mic.result("Good morning what is on my calendar next week"); runCurrent()
+            assertEquals(listOf("Good morning what is on my calendar next week"),asked)
+            assertNull(store.draft); assertNull(c.state.value.draft); assertFalse(c.captureActive)
+            c.reset()
+        }
     }
     @Test fun explicitDiscardRemovesContinuousCheckpointsAndRejectsLateSaving() = runTest {
         val(c,_,store,input)=ready(true)

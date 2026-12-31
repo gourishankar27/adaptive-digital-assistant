@@ -6,6 +6,8 @@
   account now uses the ordinary ADA sign-in and explains what went wrong. A zero-length event
   or an empty day no longer fails the whole calendar read. Still off by default and not yet
   used with a real account. See [Google Calendar](docs/GOOGLE-CALENDAR.md#separate-desktop-enrollment).
+- Ask about your calendar in an Android chat, typed or spoken. The answer is a temporary card that
+  is never saved. See [questions from Chat](docs/GOOGLE-CALENDAR.md#questions-from-chat).
 - Add a searchable Android Explore tab, continuous dictation with the optional speech pack and clearer feature setup. The voice composer stays open through pauses until the owner stops recording or a safety or resource limit is reached.
 - Add [ADA for Windows](apps/windows/README.md) with Quick Ask, chat, Today, Memory and Journal. Preserve the optional voice client's saved session when the initial network connection fails.
 - Keep the beginning and end of the most recent long answer in follow-up context when space permits. The saved answer stays intact.
@@ -13,6 +15,11 @@
   A locked phone still only vibrates. The wake setting is more sensitive, listening
   survives short server outages, and ADA tells you when it stops. See the
   [recording guide](docs/HELLO-ADA-RECORDING.md) for tuning it to your voice.
+- After "Hello Ada" on an unlocked phone, ADA asks "What do you have in mind?", listens in
+  the chat, sends what you say when you pause and reads the answer aloud. Spoken follow-up
+  questions work in the same chat. Requests about email, calendars or actions
+  wait for a tap. Sending without a tap needs `ADA_HANDS_FREE_ENABLED` on the server. See
+  [talking to ADA](docs/PRIVATE-VOICE-CONVERSATIONS.md#talking-to-ada-after-hello-ada).
 - Add a read-only Google Calendar connection for the laptop's terminal: `ada google
   connect`, `check`, `ask` and `disconnect`. It is not in chat or the Android app yet.
   See [Google Calendar](docs/GOOGLE-CALENDAR.md).

@@ -300,6 +300,8 @@ Android's notification permission. It does not need ADA to be open.
   next time the phone looks. Conversation starters never notify.
 - The phone learns about new or changed reminders while ADA is open on it, at each alarm, and
   after a restart or app update. Force-stopping ADA removes the alarm until you open it again.
+- After a restart, a reminder can only be read once the phone's private connection to the ADA
+  computer is back. On the owner's phone Tailscale stayed off until it was opened.
 
 **Laptop.** The Windows app checks every 30 seconds and raises a Windows reminder with general
 wording only. Windows can let reminders through Do not disturb under **Set priority
