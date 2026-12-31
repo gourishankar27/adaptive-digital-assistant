@@ -362,6 +362,10 @@ import dev.ada.assistant.audio.WakeProfile
     } else Text("Additional local speech models are not included in this build. Platform speech stays available.",style=MaterialTheme.typography.bodySmall)
     if (state.voices.isEmpty()) Text("No installed offline playback voice is available. Replies remain readable.")
     else {
+        val preference = remember { WakePreference(context) }
+        val aloud by preference.aloud.collectAsStateWithLifecycle()
+        AdaToggle(aloud, "Answer aloud when I speak", { preference.setAloud(it); if (!it) vm.voice.stopPlayback() }, Modifier.testTag("voice-answer-aloud"), switch = true)
+        Text("When you ask by voice, ADA reads her answer aloud. Typed questions get a silent answer.", style = MaterialTheme.typography.bodySmall)
         if(state.voices.any { it.id=="neural/1" }) AdaOutlinedButton(onClick={vm.voice.selectVoice("neural/1")},modifier=Modifier.testTag("voice-choose-bella")) { Text("Choose Bella · calm feminine voice") }
         var menu by remember { mutableStateOf(false) }
         Box {

@@ -1,5 +1,11 @@
 # Phase status
 
+## 2026-12-31 UTC · ADA answers calendar questions in the chat and speaks when spoken to
+
+A calendar question now gets a normal reply in the chat, and permission is one tap in the same place.
+Questions asked by voice are answered aloud. Better voices are being measured and are not in the app.
+See the [work log](WORKLOG.md#2026-12-31-utc--calendar-answers-in-the-chat-and-spoken-replies).
+
 ## 2026-12-31 UTC · Two faults from the first spoken conversations are fixed
 
 Longer answers could fail to be read aloud, and "Hello Ada" said on another ADA screen switched

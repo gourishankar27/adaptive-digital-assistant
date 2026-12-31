@@ -107,7 +107,9 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
     private var connected=false
     private var mail=false
     /** Words that must go to a temporary answer and never into a stored draft. */
-    private fun temporary(text:String)=connected && (temporaryIntent(text) || mail && mailQuestion(text))
+    private fun temporary(text:String)=connected && (temporaryIntent(text) || follows(text) || mail && mailQuestion(text))
+    /** A short follow-up to the calendar answer on screen. */
+    var follows:(String)->Boolean={false}
     /** Takes a spoken calendar question for a temporary answer. False leaves it unanswered. */
     var askCalendar:(String)->Boolean={false}
     private var serverVoiceInput=false
@@ -375,9 +377,16 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
                 if (!allowed()) return
                 captureKey++; timer?.cancel(); recorder.cancel()
                 if(temporary(combineVoiceText(prefix,text))){
-                    val asked=prefix.isBlank() && askCalendar(text)
+                    val asked=askCalendar(combineVoiceText(prefix,text).trim())
                     // Earlier words without a calendar mention may already have a checkpoint.
                     val before = continuing
+                    if(before!=null && asked) {
+                        // The words in the message box were the start of this question.
+                        continuing=null; capturedCheckpoint=false
+                        update{it.copy(draft=before,partialText=null)}
+                        clearDraft()
+                        return
+                    }
                     if(before!=null) { if(capturedCheckpoint) putBack(before) }
                     else if(capturedCheckpoint) { update{it.copy(phase=VoicePhase.Idle)}; discard() }
                     update{it.copy(phase=if(asked)VoicePhase.Idle else VoicePhase.Error,partialText=null,notice=if(asked)null else TEMPORARY_NOTICE)}
@@ -546,6 +555,19 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
         update { it.copy(playing = true) }
         player.play(line, selected, state.value.speed) { error ->
             if (current(e,s) && key == playbackKey) { update { it.copy(playing = false) }; finished(error == null) }
+        }
+        return true
+    }
+    /** One temporary answer, read once. The words come from the screen and are not saved. */
+    fun say(id: UUID, line: String): Boolean {
+        val player = output ?: return false; val selected = state.value.voiceId ?: return false
+        val text = safeSpeechText(line)
+        if (identity == null || !visible || !foreground || captureActive || text.isBlank()) return false
+        stopPlayback(); val key = playbackKey; val e = epoch; val s = selection
+        update { it.copy(playing = true, playbackRequest = id) }
+        player.play(text, selected, state.value.speed) { error ->
+            if (current(e,s) && key == playbackKey) update { it.copy(playing = false, playbackRequest = null,
+                notice = if (error == null) it.notice else "Reading stopped. The answer is still on screen.") }
         }
         return true
     }

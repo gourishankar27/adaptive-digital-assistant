@@ -6,7 +6,24 @@ import kotlinx.serialization.Serializable
 
 const val CONNECTED="ada-connected-v1"
 private val temporaryWords=Regex("""\b(?:gmail|google\s+drive|calendar|inbox|my\s+(?:e-?mails?|meetings?|appointments?|schedule)|what do i have (?:today|tomorrow)|when is my next (?:meeting|appointment))\b""",RegexOption.IGNORE_CASE)
-fun temporaryIntent(text:String)=temporaryWords.containsMatchIn(text)
+private const val NAMED_DAY="""(?:today|tonight|tomorrow|(?:the )?day after tomorrow|(?:(?:this|next|the coming) )?(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:this|next) (?:week|weekend|month)|(?:the )?(?:next|coming) (?:few|couple of|\d{1,2}|two|three|four|five|six|seven|ten|fourteen|fifteen) (?:days|weeks))"""
+private const val OPENING="""^(?:(?:(?:hey|hi|ok|okay)[, ]+)?ada[, ]+)?(?:(?:so|and|hey|hi|ok|okay)[, ]+)?(?:can you (?:please )?tell me |please tell me |tell me )?"""
+/** Whole questions about the owner's days that never say "calendar". Anything longer stays an ordinary message. */
+private val dayQuestions=listOf(
+    """what(?:'s| is| all is) (?:in|on|coming up|planned|scheduled|lined up|for)(?: for| on| in)? $NAMED_DAY""",
+    """what (?:do|will) i have (?:(?:planned|scheduled|coming up|going on) )?(?:for |on |in )?$NAMED_DAY""",
+    """(?:do i have|have i got|is there) (?:anything|something|any plans|any events)(?: (?:planned|scheduled|coming up|going on))?(?: for| on| in)? $NAMED_DAY""",
+    """(?:am i|will i be) (?:free|busy|available)(?: on| in)? $NAMED_DAY(?: (?:morning|afternoon|evening|night))?""",
+    """(?:what does|how does|how is) my (?:day|week|weekend|month) look(?:ing)?(?: like)?""",
+    """what(?:'s| is) (?:on )?my agenda(?: for)?(?: $NAMED_DAY)?""",
+).map{Regex("$OPENING$it[ .?!]*$",RegexOption.IGNORE_CASE)}
+private val followUp=Regex("""^(?:(?:and|so|ok|okay)[, ]+)?(?:(?:what|how) about )?(?:for |on |in )?$NAMED_DAY[ .?!]*$""",RegexOption.IGNORE_CASE)
+private fun plain(text:String)=text.trim().replace('\u2019','\'').replace(Regex("""\s+""")," ")
+fun temporaryIntent(text:String)=temporaryWords.containsMatchIn(text) || plain(text).let{words->dayQuestions.any{it.matches(words)}}
+/** "And what about Friday?" right after a calendar answer. */
+fun calendarFollowUp(text:String)=followUp.matches(plain(text))
+private val changesCalendar=Regex("""\b(?:add|create|book|put|move|cancel|delete|remove|reschedule|set up|change)\b""",RegexOption.IGNORE_CASE)
+fun calendarChange(text:String)=changesCalendar.containsMatchIn(text)
 private val otherSources=Regex("""\b(?:gmail|google\s+drive|inbox|e-?mails?)\b""",RegexOption.IGNORE_CASE)
 /** Calendar wording that Chat can answer. Mail and Drive keep their separate page. */
 fun calendarQuestion(text:String)=temporaryIntent(text) && !otherSources.containsMatchIn(text)

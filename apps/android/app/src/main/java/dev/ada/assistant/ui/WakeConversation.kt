@@ -44,6 +44,8 @@ internal class WakeConversation(
     private val mayTalk: () -> Boolean,
     /** The screen is on and unlocked, so a turn cut off before listening may start over. */
     private val mayRepeat: () -> Boolean,
+    /** The owner wants answers read aloud. */
+    private val aloud: () -> Boolean = { true },
     /** True: the microphone is open. False: the greeting could not be spoken. */
     private val cue: (Boolean) -> Unit,
 ) {
@@ -77,11 +79,11 @@ internal class WakeConversation(
         if (!voice().longFormEnabled) { say("Turn on continuous recording in Voice to talk after Hello Ada."); return }
         try {
             if (!greet() || !mayTalk() || !vm.wakeOwnerMatches(grant) || !idle()) { vm.voice.wakeNotice(null); return }
-            vm.calendar.clear()
+            vm.calendar.settle(open = true)
             vm.reminders.clear()
             listening = true
             listen()
-            // A calendar question was taken before it became a draft. Its answer is on screen only.
+            // A calendar question was taken before it became a draft. ReplyReader reads its answer.
             if (vm.calendar.state.value.step != CalendarStep.Idle) { vm.voice.wakeNotice(null); return }
             if (vm.reminders.state.value.step != ReminderStep.Idle) { say(CHECK_REMINDER); return }
             val draft = voice().draft
@@ -189,7 +191,7 @@ internal class WakeConversation(
     /** Only while the phone stays unlocked and ADA stays in front. The text is on screen either way. */
     private suspend fun readAnswer(request: UUID) {
         withTimeoutOrNull(ANSWER_MS) { while (mayTalk() && vm.state.value.pending?.message?.body?.request_id == request) delay(STEP_MS) }
-        if (!mayTalk() || !idle() || vm.state.value.sources[request]?.response == null) { vm.voice.wakeNotice(null); return }
+        if (!aloud() || !mayTalk() || !idle() || vm.state.value.sources[request]?.response == null) { vm.voice.wakeNotice(null); return }
         vm.voice.wakeNotice("Reading the answer · tap Stop to end")
         vm.voice.play(request)
         while (voice().playing || voice().playbackLoading) {
@@ -232,7 +234,8 @@ internal fun wakeTalkSupported(context: Context) = WakeProfile.regularApp(BuildC
         if (!on || !wakeTalkSupported(context)) { WakeCalls.clear(); return@LaunchedEffect }
         val talk = WakeConversation(vm, SystemClock::elapsedRealtime,
             { context.mayTalk() && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) },
-            { context.unlocked() && context.getSystemService(PowerManager::class.java).isInteractive }) { listening ->
+            { context.unlocked() && context.getSystemService(PowerManager::class.java).isInteractive },
+            { WakePreference(context).aloud.value }) { listening ->
             // A tone would be recorded once the microphone is open, so that moment is only felt.
             if (listening) context.getSystemService(Vibrator::class.java)?.vibrate(VibrationEffect.createOneShot(40, VibrationEffect.DEFAULT_AMPLITUDE))
             else launch {

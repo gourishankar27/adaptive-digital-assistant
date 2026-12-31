@@ -363,6 +363,19 @@ class VoiceControllerTest {
             c.reset()
         }
     }
+    @Test fun aCalendarQuestionSpokenInTwoGoesIsAskedAsOneAndLeavesNothingBehind() = runTest {
+        val(c,_,store,input)=ready(true,connected=true)
+        val asked=mutableListOf<String>(); c.askCalendar={asked+=it;true}
+        c.requestRecording(); c.permissionResult(true); input.callback!!.ready()
+        input.rows=listOf(TranscriptSegmentDto(UUID.randomUUID(),0,2000,"Good morning",voiceHash("Good morning")))
+        advanceTimeBy(2500); input.callback!!.result("Good morning"); runCurrent()
+        assertNotNull(store.draft)
+        assertTrue(c.requestRecording()); c.permissionResult(true); input.callback!!.ready()
+        input.callback!!.result("what is on my calendar"); runCurrent()
+        assertEquals(listOf("Good morning what is on my calendar"),asked)
+        assertNull(store.draft); assertNull(c.state.value.draft); assertEquals(VoicePhase.Idle,c.state.value.phase)
+        c.reset()
+    }
     @Test fun explicitDiscardRemovesContinuousCheckpointsAndRejectsLateSaving() = runTest {
         val(c,_,store,input)=ready(true)
         c.requestRecording(); c.permissionResult(true); input.callback!!.ready()

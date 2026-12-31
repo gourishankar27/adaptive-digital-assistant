@@ -118,6 +118,7 @@ class MainActivity : ComponentActivity() {
             }
             HelloAdaAutoArm(viewModel)
             dev.ada.assistant.ui.HelloAdaConversation(viewModel)
+            dev.ada.assistant.ui.SpokenReplies(viewModel)
             dev.ada.assistant.ui.ReminderNoticeUpdates(viewModel, remindersAsked.value) { remindersAsked.value = false }
             AdaTheme(palette = appearance.palette, dark = dark, reduceMotion = appearance.reduceMotion) {
                 AdaAppFrame {

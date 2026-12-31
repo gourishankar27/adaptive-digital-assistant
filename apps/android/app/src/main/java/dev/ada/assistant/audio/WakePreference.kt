@@ -36,6 +36,20 @@ class WakePreference(context: Context) {
         if (!on) WakeCalls.clear()
     }
 
+    /** Answers to spoken questions are read aloud. On until the owner turns it off. */
+    val aloud: StateFlow<Boolean>
+        get() {
+            synchronized(Companion) {
+                if (!aloudLoaded) { sharedAloud.value = prefs.getBoolean(ALOUD, true); aloudLoaded = true }
+            }
+            return sharedAloud.asStateFlow()
+        }
+
+    fun setAloud(on: Boolean) {
+        prefs.edit { putBoolean(ALOUD, on) }
+        synchronized(Companion) { sharedAloud.value = on; aloudLoaded = true }
+    }
+
     var joined: Boolean
         get() = prefs.getBoolean("joined_pronunciation", false)
         set(value) { prefs.edit { putBoolean("joined_pronunciation", value) } }
@@ -61,6 +75,9 @@ class WakePreference(context: Context) {
         private const val KEY = "always_listen"
         private const val LOCAL_OFFLINE = "offline_keyword_only"
         private const val TALK = "talk_after_wake"
+        private const val ALOUD = "answer_aloud"
+        private val sharedAloud = MutableStateFlow(true)
+        private var aloudLoaded = false
         private val sharedTalk = MutableStateFlow(true)
         private var talkLoaded = false
         private val shared = MutableStateFlow(false)

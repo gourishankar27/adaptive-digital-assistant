@@ -562,9 +562,19 @@ private fun ConversationScreen(state: ChatState, vm: ChatViewModel, typing: Bool
                 AdaPresenceHeading("What’s on your mind?", if (state.capabilities?.adaptive_tone == true)
                     "ADA adjusts her tone as you talk. Tell her if you want it different." else "This conversation uses your saved style and space.", compact = true)
             }
+            // Calendar turns are not chat messages, so each one is shown after the message it followed.
+            val shown = state.events.items.filter { it.role == "assistant" }.mapTo(mutableSetOf()) { it.request_id }
+            state.submittedMessages.values.filter { it.conversationId == conversation.id }.mapTo(shown) { it.body.request_id }
+            val placed = calendar.earlier.groupBy { it.after }
+            placed[null]?.let { turns -> item(key = "calendar-first") { CalendarTurns(turns) } }
             items(state.events.items, key = { it.id }) { event ->
-                EventCard(event, state, vm)
-                if (event.role == "assistant") CuriosityChatCard(vm.curiosity, request = event.request_id)
+                Column(verticalArrangement = Arrangement.spacedBy(AdaSpacing.medium)) {
+                    EventCard(event, state, vm)
+                    if (event.role == "assistant") {
+                        CuriosityChatCard(vm.curiosity, request = event.request_id)
+                        placed[event.request_id]?.let { CalendarTurns(it) }
+                    }
+                }
             }
             item { CuriosityChatCard(vm.curiosity, conversation = conversation.id) }
             if (state.events.loading) item { BusyIndicator("Loading recorded messages") }
@@ -600,9 +610,11 @@ private fun ConversationScreen(state: ChatState, vm: ChatViewModel, typing: Bool
                     }
                 }
             }
+            val loose = placed.filterKeys { it != null && it !in shown }.values.flatten()
+            if (loose.isNotEmpty()) item(key = "calendar-loose") { CalendarTurns(loose) }
             if (calendar.step != CalendarStep.Idle) item(key = "calendar-answer") {
                 val screen = calendarScreen()
-                CalendarAnswerCard(vm.calendar, calendar, screen) { vm.navigate(ChatDestination.Connected); vm.connected.open(it, calendar.mail) }
+                CalendarAnswerCard(vm.calendar, calendar, screen, { vm.navigate(ChatDestination.Connected); vm.connected.open(it, calendar.mail) }, vm::sendCalendarAsMessage)
             }
             if (reminder.step != ReminderStep.Idle) item(key = "reminder-answer") {
                 ReminderAnswerCard(vm.reminders, reminder, reminderState, state.draft.isBlank() && state.pending == null && !state.connecting,
@@ -610,7 +622,7 @@ private fun ConversationScreen(state: ChatState, vm: ChatViewModel, typing: Bool
             }
             if (hasPending) item(key = "request-recovery") { PendingPanel(state, vm, AdaLayout.pendingMax, scrollWithin = false) }
         }
-        LaunchedEffect(conversation.id, state.events.items.lastOrNull()?.id, state.pending?.phase, calendar.step, reminder.step) {
+        LaunchedEffect(conversation.id, state.events.items.lastOrNull()?.id, state.pending?.phase, calendar.id, calendar.step, reminder.step) {
             // Follow new messages/status transitions, not every streamed token or a reader's scroll.
             if ((followLatest || calendar.step == CalendarStep.Asking || reminder.step == ReminderStep.Asking) && (state.events.items.isNotEmpty() || hasPending || calendar.step != CalendarStep.Idle || reminder.step != ReminderStep.Idle)) {
                 autoScrolling = true

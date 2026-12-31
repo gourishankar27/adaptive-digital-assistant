@@ -370,9 +370,9 @@ class ChatViewModelTest {
         vm.navigate(ChatDestination.Settings);runCurrent()
         assertEquals(CalendarAnswerState(),vm.calendar.state.value)
         vm.openConversation(conversation.id);advanceUntilIdle()
-        // This server does not offer mail questions, so mail keeps its own page.
+        // This server does not offer mail questions. ADA says so in the chat, and nothing leaves without a tap.
         vm.updateDraft("Read my inbox");vm.send();advanceUntilIdle()
-        assertTrue(vm.state.value.notice.orEmpty().contains("Temporary"))
+        assertEquals(CalendarStep.Elsewhere,vm.calendar.state.value.step)
         assertEquals(1,api.calendarQuestions.size)
         assertTrue(api.sent.isEmpty() && store.composer==null)
         vm.updateDraft("When is my next meeting?");vm.send();advanceUntilIdle()
@@ -577,6 +577,33 @@ class ChatViewModelTest {
             assertEquals(text, vm.voice.state.value.draft!!.reviewedText)
             assertFalse(vm.voice.state.value.draft!!.approved)
             assertEquals(0, api.unreviewedPosts); assertTrue(api.sent.isEmpty() && api.voicePosts.isEmpty())
+        }
+    }
+    @Test fun wordsThatWereNotACalendarQuestionCanStillBeSentWithATap()=runTest {
+        val (vm,api,_)=ready(connected=true)
+        vm.updateDraft("Compare my calendar with Gmail");vm.send();advanceUntilIdle()
+        assertTrue(api.sent.isEmpty())
+        vm.sendCalendarAsMessage(vm.calendar.state.value.question);advanceUntilIdle()
+        assertEquals("Compare my calendar with Gmail",api.sent.single().content)
+        assertEquals(CalendarStep.Idle,vm.calendar.state.value.step)
+        vm.disconnect();advanceUntilIdle()
+    }
+    @Test fun aSpokenCalendarQuestionIsAnsweredAloudOnceAndATypedOneSilently() = runTest {
+        wake("What is on my calendar tomorrow", spoken = true, connected = true) { vm, _, audio ->
+            var may = false
+            val reader = ReplyReader(vm) { may }
+            val job = backgroundScope.launch { reader.run() }
+            runCurrent()
+            assertEquals("A locked phone or a call stays silent", 1, audio.order.count { it.startsWith("ADA says") })
+            job.cancel(); may = true
+            backgroundScope.launch { ReplyReader(vm) { may }.run() }; runCurrent()
+            assertTrue(calendarReply(vm.calendar.state.value).endsWith("Sensitive event."))
+            assertEquals("ADA says: ${calendarReply(vm.calendar.state.value)}", audio.order.last { it.startsWith("ADA says") })
+            val said = audio.order.count { it.startsWith("ADA says") }
+            vm.askCalendar("What is on my calendar on Friday", spoken = false); runCurrent()
+            assertEquals(CalendarStep.Answered, vm.calendar.state.value.step)
+            assertEquals(1, vm.calendar.state.value.earlier.size)
+            assertEquals(said, audio.order.count { it.startsWith("ADA says") })
         }
     }
     @Test fun aSpokenCalendarQuestionIsAnsweredOnScreenAndNeverStored() = runTest {

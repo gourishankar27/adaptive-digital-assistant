@@ -6281,3 +6281,25 @@ documentation. No live configuration was changed.
 - Android: 543 unit tests passed with none skipped, lint gave no errors and 65 warnings, and the debug
   app and device tests compiled. The device tests were not run.
 - Not checked yet: both fixes on the phone, a spoken follow-up question and the locked phone.
+
+## 2026-12-31 UTC · Calendar answers in the chat, and spoken replies
+
+- The owner reported that ADA did not answer in words when a message mentioned the calendar. The answer
+  was a temporary card. For a spoken question without the voice permission, or an unclear one, it only
+  offered the Calendar page. Some words were dropped with a notice. The database shows two calendar
+  reads earlier that day and none during this test. The permission itself is encrypted, so which case
+  the owner met is not known.
+- Calendar questions and replies are now chat bubbles in normal sentences, made on the phone from the
+  checked event lines. They stay in memory until the chat is left or the phone locks, instead of two
+  minutes. Mail keeps its two minutes.
+- One tap in the chat allows reading for 30 days, up to 31 days at a time, including voice, and then
+  answers the question. Asking alone never changes a permission.
+- More wordings are understood, and a short follow-up works right after an answer. A message ADA cannot
+  use as a question keeps its words and can be sent with a tap.
+- A calendar question that continues earlier words in the message box is asked as one question. Before,
+  it was dropped.
+- Answers to spoken messages and spoken calendar questions are read aloud. A switch in Voice turns it off.
+- The server did not change.
+- Android: 551 unit tests passed with none skipped, lint gave no errors and 65 warnings, and the debug
+  app and device tests compiled. The device tests were not run.
+- Not checked yet: this version on the phone, and a real calendar answer in the new form.
