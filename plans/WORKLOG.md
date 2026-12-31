@@ -5969,4 +5969,11 @@ Android and Windows apps only.
   icons only, so the public text could not be confirmed there.
 - The tapped page first asked for a space because none had loaded. It now waits for one. This and
   the separate section for finished schedules brought the Android unit tests to 492, none skipped.
-  The section itself was not looked at on the phone.
+  The section was later seen on the phone, closed, with the finished schedules counted.
+- Unreachable server: with only ADA's network blocked, the phone said at the reminder's time that
+  one was due and ADA could not be reached. With the network back, the first retry a minute later
+  replaced it with the reminder.
+- Daily reminder and restart: the phone was still starting at the reminder's time and was unlocked
+  nine seconds after it. Android ran ADA's restart check 69 seconds after the unlock. Tailscale
+  was off, so the unreachable notice appeared. The text followed once the owner opened Tailscale
+  and ADA. The next alarm was then set for the following day. The test schedule was deleted.
