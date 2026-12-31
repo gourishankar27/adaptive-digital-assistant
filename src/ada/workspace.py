@@ -299,14 +299,22 @@ class WorkspaceSession:
         if time.monotonic() >= self.expires:
             raise GoogleError("google_sign_in_expired")
         rid = str(uuid4())
-        args = {} if method == "server/discover" else params | {"_meta": META}
-        packet = {"jsonrpc": "2.0", "id": rid, "method": method, "params": args}
+        packet = {
+            "jsonrpc": "2.0",
+            "id": rid,
+            "method": method,
+            "params": params | {"_meta": META},
+        }
         headers = {
             "Authorization": "Bearer " + self.token,
             "Accept": "application/json, text/event-stream",
             "MCP-Protocol-Version": PROTOCOL,
             "Accept-Language": "en",
+            # Google answers 400 "Header mismatch" unless these repeat the body.
+            "Mcp-Method": method,
         }
+        if method == "tools/call":
+            headers["Mcp-Name"] = params["name"]
         try:
             started = time.monotonic()
             with (

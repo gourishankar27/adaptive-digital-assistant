@@ -153,8 +153,24 @@ def test_cursor_cannot_change_request_or_add_a_tool(harness):
     assert pages.partial and "trap" not in str(pages.lines) and "<b>" not in str(pages.lines)
     with pytest.raises(ServiceError):
         pages.arguments()
+    midnight = {"dateTime": "2026-03-08T00:00:00-05:00"}
+    day = CalendarPages(b)
+    assert not day.accept(dict(events=[event(start=midnight, end=midnight), event(2)]))
+    assert len(day.lines) == 2
+    free = CalendarPages(b)
+    assert not free.accept(dict(accessRole="owner", summary="Synthetic")) and not free.lines
     for data in [
         dict(),
+        dict(summary="Synthetic"),
+        dict(accessRole="owner", events=None),
+        dict(
+            events=[
+                event(
+                    start={"dateTime": "2026-03-07T23:00:00-05:00"},
+                    end={"dateTime": "2026-03-07T23:00:00-05:00"},
+                )
+            ]
+        ),
         dict(events=[{}]),
         dict(events=[event()] * 11),
         dict(events=[event(start={"dateTime": "2036-01-01T01:00:00Z"})]),

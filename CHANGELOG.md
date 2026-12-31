@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fix the in-app Google connection, which Google's server refused in every case. Connecting an
+  account now uses the ordinary ADA sign-in and explains what went wrong. A zero-length event
+  or an empty day no longer fails the whole calendar read. Still off by default and not yet
+  used with a real account. See [Google Calendar](docs/GOOGLE-CALENDAR.md#separate-desktop-enrollment).
 - Add a searchable Android Explore tab, continuous dictation with the optional speech pack and clearer feature setup. The voice composer stays open through pauses until the owner stops recording or a safety or resource limit is reached.
 - Add [ADA for Windows](apps/windows/README.md) with Quick Ask, chat, Today, Memory and Journal. Preserve the optional voice client's saved session when the initial network connection fails.
 - Keep the beginning and end of the most recent long answer in follow-up context when space permits. The saved answer stays intact.

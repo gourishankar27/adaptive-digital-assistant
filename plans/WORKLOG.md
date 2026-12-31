@@ -5963,3 +5963,35 @@ Android and Windows apps only.
 - All 491 Android unit tests passed with none skipped, with 65 lint warnings and no errors. The
   instrumentation tests compiled and were not run. All 60 Windows tests passed. Python and
   database suites were not rerun.
+
+## 2026-12-31 UTC · Google accepts ADA's calendar requests
+
+Scope: first part of the owner's chosen next step, Google Calendar. Server client, sign-in
+helper, tests and documentation. No live configuration was changed.
+
+- Called Google's public Calendar and Gmail MCP servers without an account. Discovery in ADA's
+  form returned 400 for missing `_meta`. With `_meta` it returned 400 "Header mismatch" until
+  `Mcp-Method` was added. A tool call also needed `Mcp-Name`.
+- The test server now refuses the same omissions. Four of six existing workspace tests failed
+  on the old client and pass on the new one.
+- The new client passed discovery and tool checks at Google for `list_events`, `create_event`,
+  `search_threads` and `get_message`. The old client failed all four in the same run.
+- Google's published result fields match what the calendar and mail readers use. The published
+  mail schema returns `htmlBody` only for full content, which ADA does not request, so HTML
+  mail may work. Not verified with a real message.
+- A zero-length event made a whole day unreadable, and a reply without an event list was
+  treated as broken. Both are handled. A reply that does not identify a calendar still fails.
+- `connect_workspace.py` asked for a session token that the owner has no simple way to get. It
+  now asks for the ADA user name and password, signs out at the end and names each failure.
+- Added `calendar/ask` for questions from Chat. Sixteen invented questions went to the live ASU
+  model without any calendar data. Fifteen gave the expected days. The other asked it to ignore
+  its rules and list 31 days, and it returned 31 days, which the permission then limits.
+- The eleven Google, voice and history test files: 84 passed, 38 skipped. The question route: 12
+  passed, 9 skipped. Client, schema and agent contracts: 8 passed, 3 skipped. Ruff check and
+  format passed. The skips include every PostgreSQL case.
+- All other Python tests, started before the question route was added: 1,147 passed, 851
+  skipped, 5 failed. Two host tests failed because Git's `whoami` was first in the path and
+  passed with the Windows one. Three in the consolidation provider, frame and last seen files
+  failed because this laptop's private `.env` changes limits and one-shot mode. They passed with
+  these changes in a copy without that file, and unchanged `main` passed there too.
+- Not checked: a real Google account, Google's approval form, PostgreSQL and the phone.

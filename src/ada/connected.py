@@ -457,7 +457,9 @@ class CalendarPages:
         self.seen.add(key)
         start, left = time(row["start"])
         end, right = time(row["end"])
-        if end <= start or start >= self.bound.end or end <= self.bound.start:
+        # A zero-length entry is valid in Google Calendar and must not hide the whole day.
+        early = end <= self.bound.start and start < self.bound.start
+        if end < start or start >= self.bound.end or early:
             raise ValueError
         title = " ".join((clean(row.get("summary"), 120) or "(untitled)").split())
         status = row.get("status", "confirmed")
@@ -469,7 +471,8 @@ class CalendarPages:
         if self.done:
             denied()
         try:
-            rows = data["events"]
+            # An empty list may be left out of the reply. Accept that only from a calendar.
+            rows = data.get("events", []) if data.get("accessRole") else data["events"]
             self.owned = self.owned and data.get("accessRole") == "owner"
             cursor = data.get("nextPageToken") or None
             if not isinstance(rows, list) or len(rows) > 10:

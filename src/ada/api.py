@@ -498,6 +498,14 @@ def create_app(settings=None, provider=None, sessions=None):
 
     app.state.temporary = Temporary(app.state.connected)
     app.include_router(temporary_router(app.state.temporary, current_user, error_responses))
+    from ada.calendar_ask import PLAN_SECONDS, CalendarAsk, ask_router
+
+    app.state.calendar_ask = CalendarAsk(
+        app.state.temporary,
+        agent_provider(settings, max_seconds=PLAN_SECONDS),
+        service.capacity,
+    )
+    app.include_router(ask_router(app.state.calendar_ask, current_user, error_responses))
     from ada.mail import mail_router
 
     app.include_router(mail_router(app.state.temporary, current_user, error_responses))

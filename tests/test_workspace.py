@@ -84,6 +84,15 @@ class GoogleFixture:
         assert url in ENDPOINTS.values() and r.headers["MCP-Protocol-Version"] == PROTOCOL
         body = json.loads(r.content)
         params = body["params"]
+        # Google's own server refused each of these on 2026-12-31, discovery included.
+        meta = params.get("_meta", {})
+        if (
+            meta.get("io.modelcontextprotocol/protocolVersion") != PROTOCOL
+            or "io.modelcontextprotocol/clientCapabilities" not in meta
+            or r.headers.get("Mcp-Method") != body["method"]
+            or r.headers.get("Mcp-Name") != params.get("name")
+        ):
+            return httpx.Response(400, json={"error": {"code": -32020}, "id": body["id"]})
         if body["method"] == "server/discover":
             data = {
                 "_meta": {

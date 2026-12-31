@@ -1,5 +1,22 @@
 # Phase status
 
+## 2026-12-31 UTC · Google accepts ADA's calendar requests
+
+The connected Calendar and Gmail client left out request fields that Google's live server
+requires, so no account could have worked. The fake server used in tests accepted the short
+form. The client now sends them, the fake server refuses requests without them, and Google's
+public discovery and tool list passed ADA's checks for reading, creating and mail. The sign-in
+helper uses the ordinary ADA sign-in in place of a pasted session token. No schema change.
+The features stay off.
+
+A new route answers a calendar question written in ordinary words. The model picks only the
+days to read and never sees calendar content, and the read itself is the existing temporary
+one. This adds one model call to the phase 40 read path, which its plan had excluded; the
+owner asked for calendar answers inside Chat. No app uses the route yet.
+
+No Google account has been connected. Real events, approval prompts, event creation and mail
+content remain unverified. See the [work log](WORKLOG.md#2026-12-31-utc--google-accepts-adas-calendar-requests).
+
 ## 2026-12-31 UTC · Reminders reach the phone and laptop
 
 With the owner's switch on, the Android app sets one exact alarm for the next reminder, reads
