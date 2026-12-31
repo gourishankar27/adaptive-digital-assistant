@@ -1,5 +1,12 @@
 # Phase status
 
+## 2026-12-31 UTC · The microphone keeps a message open
+
+After the first try with a real voice, both the chat microphone and Hello Ada wait for five quiet
+seconds. The microphone can be tapped again to add to the same words, deleting all the text discards
+them, and Discard sits under the message box. See the
+[work log](WORKLOG.md#2026-12-31-utc--the-microphone-keeps-a-message-open).
+
 ## 2026-12-31 UTC · Listening runs on a stronger model on the phone
 
 With NVIDIA Parakeet placed on the phone, Chat has a microphone button again. It records at once, shows

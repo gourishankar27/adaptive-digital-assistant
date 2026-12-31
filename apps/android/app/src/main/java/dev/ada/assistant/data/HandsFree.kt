@@ -46,11 +46,16 @@ data class HandsFreeGate(val unlocked:Boolean,val verified:Boolean,val privateDi
 fun eligibleSpoken(text:String)=voiceTextValid(text) && text.trim().split(Regex("\\s+")).size>=2 &&
     !Regex("\\b(e-?mails?|inbox|gmail|calendar|meetings?|appointments?|schedule|send|delete|approve|confirm|stop|cancel|purchase)\\b",
         RegexOption.IGNORE_CASE).containsMatchIn(text)
-/** [quiet] is how long the microphone has heard no speech, when the recorder can tell. */
-fun captureDeadline(elapsed:Long,lastWords:Long?,quiet:Long?=null)=when {
+/** Long enough to think of the next words. The person chose five seconds. */
+const val SPEECH_PAUSE_MS=5000L
+/**
+ * [quiet] is how long the microphone has heard no speech, when the recorder can tell.
+ * [longest] ends a turn even while someone is speaking.
+ */
+fun captureDeadline(elapsed:Long,lastWords:Long?,quiet:Long?=null,longest:Long=59000)=when {
     // Words appear a moment after speech, so someone who has just started talking is not cut off.
     lastWords==null && elapsed>=8000 && (quiet==null || quiet>=4000 || elapsed>=16000)->"drop"
-    lastWords!=null && (pauseEnds(elapsed-lastWords,quiet,1800) || elapsed>=59000)->"finish"
+    lastWords!=null && (pauseEnds(elapsed-lastWords,quiet,SPEECH_PAUSE_MS) || elapsed>=longest)->"finish"
     else->"wait"
 }
 /**
@@ -58,6 +63,6 @@ fun captureDeadline(elapsed:Long,lastWords:Long?,quiet:Long?=null)=when {
  * In a loud room the microphone is never quiet, so no new words for long enough is a pause as well.
  */
 fun pauseEnds(sinceWords:Long,quiet:Long?,pause:Long)=
-    sinceWords>=pause && (quiet==null || quiet>=pause*2/3 || sinceWords>=pause+2200)
+    sinceWords>=pause && (quiet==null || quiet>=pause || sinceWords>=pause+3000)
 /** Reading a sentence again may change its commas and capitals. Those are not new words. */
 fun spokenKey(text:String)=text.filter(Char::isLetterOrDigit).lowercase()

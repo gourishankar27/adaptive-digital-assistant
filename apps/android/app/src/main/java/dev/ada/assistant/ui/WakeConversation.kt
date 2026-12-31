@@ -52,6 +52,8 @@ internal class WakeConversation(
         it.draft == null && !it.saving && !it.draftLoading } && vm.state.value.let { it.pending == null && it.draft.isEmpty() }
 
     private var listening = false
+    /** A pause ended the turn. A tap on Stop means the person wants to look first. */
+    private var paused = false
 
     /**
      * Opening ADA a second time, such as from her notification, pauses the screen for a moment and
@@ -133,15 +135,21 @@ internal class WakeConversation(
         var opened: Long? = null
         var words = ""
         var last: Long? = null
+        paused = false
         while (vm.voice.captureActive) {
             if (!mayTalk()) { vm.voice.discard(); break }
             if (voice().phase == VoicePhase.Recording) {
-                val start = opened ?: clock().also { opened = it; vm.voice.wakeNotice("Listening · pause when you are done"); cue(true) }
+                val start = opened ?: clock().also { opened = it; cue(true) }
                 val heard = voice().partialText.orEmpty()
                 if (heard.isNotBlank() && spokenKey(heard) != spokenKey(words)) { words = heard; last = clock() - start }
-                when (captureDeadline(clock() - start, last, vm.voice.quietMs)) {
+                val elapsed = clock() - start
+                val quiet = last?.let { minOf(elapsed - it, vm.voice.quietMs ?: Long.MAX_VALUE) } ?: 0
+                vm.voice.wakeNotice(if (quiet < 1_500) LISTENING
+                    else "Done in ${((SPEECH_PAUSE_MS - quiet + 999) / 1_000).coerceAtLeast(1)} · keep talking, or tap Stop to check first")
+                // Someone who talks for more than a minute is never cut off. Those words then wait for a tap.
+                when (captureDeadline(elapsed, last, vm.voice.quietMs, LONG_VOICE_DURATION)) {
                     "drop" -> { vm.voice.discard(); break }
-                    "finish" -> vm.voice.stopCapture()
+                    "finish" -> { paused = true; vm.voice.stopCapture() }
                 }
             }
             delay(STEP_MS)
@@ -159,7 +167,7 @@ internal class WakeConversation(
             return
         }
         val model = draft.transcript.modelSha256?.takeIf { it in SPOKEN_ENGINES }
-        val send = grant != null && model != null && mayTalk() && wakeWords(text, draft.transcript.duration_ms, vm.wakeSessionMatches(grant),
+        val send = paused && grant != null && model != null && mayTalk() && wakeWords(text, draft.transcript.duration_ms, vm.wakeSessionMatches(grant),
             chat.capabilities?.connected_protocol == CONNECTED) == WakeWords.Send
         val hold = if (send) vm.holdWake(grant!!) else null
         // An edit or a tap on Send while checking belongs to the person, not to this turn.
@@ -195,6 +203,7 @@ internal class WakeConversation(
     }
 
     companion object {
+        const val LISTENING = "Listening · I answer after 5 quiet seconds"
         const val CHECK_REMINDER = "Check the reminder, then tap Set reminder."
         const val STEP_MS = 80L
         const val OPEN_MS = 15_000L

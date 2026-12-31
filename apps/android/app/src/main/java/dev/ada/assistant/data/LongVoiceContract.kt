@@ -38,6 +38,12 @@ fun CapabilitiesDto.hasLongVoice() = long_voice_input == LONG_VOICE_PROTOCOL && 
     }
 }
 fun TranscriptInputDto.isLong() = engine_id == LONG_VOICE_ENGINE || engine_id == LONG_VOICE_PARAKEET
+/** The same message, spoken in more than one go. New segments follow the ones already saved. */
+fun TranscriptInputDto.continued(more: List<TranscriptSegmentDto>, duration: Long): TranscriptInputDto {
+    val total = (duration_ms + duration).coerceAtMost(LONG_VOICE_DURATION)
+    val rows = segments + more.mapIndexed { i, row -> row.copy(sequence = segments.size + i, end_ms = (duration_ms + row.end_ms).coerceAtMost(total)) }
+    return copy(duration_ms = total, segments = rows, original_text = rows.joinToString(" ") { it.text })
+}
 fun VoiceDraft.contextText(): String? {
     if (!transcript.isLong()) return reviewedText
     if (reviewedText.codePointCount(0, reviewedText.length) <= 4000) return reviewedText.takeIf { voiceTextValid(it) }

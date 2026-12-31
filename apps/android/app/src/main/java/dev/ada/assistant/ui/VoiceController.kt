@@ -6,12 +6,11 @@ import java.util.UUID
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.withLock
 
 enum class SpeechAvailability { Available, UnsupportedDevice, NoMicrophone, NoEngine }
 enum class VoicePhase { Idle, Permission, Checking, Recording, Transcribing, Review, Denied, Interrupted, Unavailable, Error }
 data class SpeechVoice(val id: String, val label: String, val language: String)
-/** Long enough to think of the next word. */
-private const val BUTTON_PAUSE_MS = 2_500L
 private const val BUTTON_SILENCE_MS = 10_000L
 const val VOICE_PREVIEW_TEXT = "Hello, I’m ADA, your AI assistant. We can take this one step at a time."
 
@@ -68,7 +67,9 @@ data class VoiceState(val enabled: Boolean = false, val availability: SpeechAvai
     val history: List<VoiceLineageDto> = emptyList(), val historyLoading: Boolean = false,
     val lineage: VoiceLineageDto? = null, val longLineage: LongVoiceLineageDto? = null, val lineageRequest: UUID? = null,
     val fault: ApiFailure? = null, val notice: String? = null, val wakeNotice: String? = null,
-    val stopsOnPause: Boolean = false) {
+    val stopsOnPause: Boolean = false,
+    /** Why the last tap could not do what was asked, shown beside the message box. */
+    val hint: String? = null) {
     /** The stronger model is on this phone, so Chat can offer its own microphone button. */
     val fluent: Boolean get() = enabled && longFormEnabled && captureAdapter?.id == SPOKEN_PARAKEET
     val keepScreenOn: Boolean get() = (longFormEnabled && phase == VoicePhase.Recording) || wakeNotice != null
@@ -91,6 +92,8 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
     private var permissionDialog = false
     private var permissionDecision: Pair<Boolean, Boolean>? = null
     private var recordingPrefix = ""
+    /** The draft being added to. It is on screen as text while recording and comes back if nothing is added. */
+    private var continuing: VoiceDraft? = null
     private var heard = ""
     private var heardAt: Long? = null
     val quietMs get() = input?.quietMs
@@ -231,7 +234,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
         }
         selection++; if(WakeAuthority.listener()?.let { it.identity==identity && it.conversation==row?.id && it.scope==row.scope_id }!=true) WakeAuthority.revoke(); interruptCapture(); stopPlayback(); saver?.cancel()
         conversation = row?.id; scopeId = row?.scope_id
-        update { it.copy(draft = null, savedDraftConversation = null, savedDraftTranscript = null, phase = VoicePhase.Idle, saving = false, history = emptyList(), historyLoading = false, lineage = null, longLineage = null, lineageRequest = null, fault = null, notice = null) }
+        update { it.copy(draft = null, savedDraftConversation = null, savedDraftTranscript = null, phase = VoicePhase.Idle, saving = false, history = emptyList(), historyLoading = false, lineage = null, longLineage = null, lineageRequest = null, fault = null, notice = null, hint = null) }
         restoreDraft()
         if (state.value.enabled) refreshHistory()
     }
@@ -281,23 +284,32 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
         pending -> "Wait for the current reply to finish before recording."
         state.value.draftLoading -> "Checking the saved voice draft. Try again in a moment."
         state.value.fault == ApiFailure.IncompatibleContract -> "Voice drafts are unavailable. Reconnect before recording."
-        state.value.draft != null -> "Send or discard the current voice draft before recording again."
+        state.value.draft?.let(::canContinue) == false -> "Send or discard these words before recording again."
+        state.value.saving -> "Still saving. Try again in a moment."
         state.value.savedDraftConversation != null -> "A saved voice draft belongs to another conversation. Open or discard it before recording here."
         recoveryNeeded -> "Reopen this conversation to check its saved voice draft before recording."
         else -> null
     }
-    fun requestRecording(prefix: String = "", stopOnPause: Boolean = false): Boolean {
+    /** One message can be spoken in several goes, as long as the same model heard all of it. */
+    private fun canContinue(draft: VoiceDraft): Boolean {
+        val recorder = input ?: return false; val spoken = draft.transcript
+        return recorder.longForm && spoken.engine_id == recorder.engineId && spoken.modelSha256 == recorder.modelSha256 &&
+            spoken.engine_version == recorder.version && !draft.approved && spoken.segments.size < 500 && spoken.duration_ms < LONG_VOICE_DURATION - 60_000
+    }
+    fun requestRecording(typed: String = "", stopOnPause: Boolean = false): Boolean {
+        val earlier = state.value.draft
+        val prefix = earlier?.reviewedText ?: typed
         if (!visible || !foreground || captureActive || state.value.modelWork) return false
-        if (!state.value.enabled || identity == null || conversation == null || pending || state.value.draftLoading || state.value.fault == ApiFailure.IncompatibleContract || state.value.draft != null || state.value.savedDraftConversation != null || recoveryNeeded) {
-            recordingBlocked()?.let { reason -> update { it.copy(notice = reason) } }
+        if (!state.value.enabled || identity == null || conversation == null || pending || state.value.draftLoading || state.value.fault == ApiFailure.IncompatibleContract || state.value.saving || (earlier != null && !canContinue(earlier)) || state.value.savedDraftConversation != null || recoveryNeeded) {
+            recordingBlocked()?.let { reason -> update { it.copy(notice = reason, hint = reason) } }
             return false
         }
         if (input?.availability != SpeechAvailability.Available) { update { it.copy(phase = VoicePhase.Unavailable, notice = "On-device speech input is unavailable. Text entry remains available.") }; return false }
         if (!voiceLanguageValid(state.value.language)) { update { it.copy(fault = ApiFailure.Validation, notice = "Choose a valid language tag, such as en-US or hi-IN.") }; return false }
-        if (prefix.isNotEmpty() && !voiceTextValid(prefix) && !(prefix.isBlank() && prefix.length <= 4000)) { update { it.copy(fault = ApiFailure.Validation, notice = "Shorten or clear the typed draft before recording.") }; return false }
+        if (prefix.isNotEmpty() && !voiceTextValid(prefix, if (earlier != null) LONG_VOICE_TEXT else 4000) && !(prefix.isBlank() && prefix.length <= 4000)) { update { it.copy(fault = ApiFailure.Validation, notice = "Shorten or clear the typed draft before recording.") }; return false }
         permissionDialog = false; permissionDecision = null
-        recordingPrefix = prefix; capturedCheckpoint = false
-        captureKey++; stopPlayback(); update { it.copy(phase = VoicePhase.Permission, partialText = null, fault = null, notice = null, durationMs = 0, stopsOnPause = stopOnPause) }; return true
+        recordingPrefix = prefix; capturedCheckpoint = false; continuing = earlier
+        captureKey++; stopPlayback(); update { it.copy(phase = VoicePhase.Permission, draft = null, partialText = earlier?.reviewedText, fault = null, notice = null, hint = null, durationMs = 0, stopsOnPause = stopOnPause) }; return true
     }
     fun permissionResult(granted: Boolean, permanent: Boolean = false) {
         if (state.value.phase != VoicePhase.Permission || !visible || identity == null || pending || !state.value.enabled) return
@@ -306,21 +318,25 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
             return
         }
         permissionDialog = false; permissionDecision = null
-        if (!granted) { update { it.copy(phase = VoicePhase.Denied, permissionPermanent = permanent, notice = if (permanent) "Microphone access is blocked. Enable it in Android app settings or type your message." else "Microphone access was denied. You can retry or type your message.") }; return }
+        if (!granted) { update { it.copy(phase = VoicePhase.Denied, permissionPermanent = permanent, notice = if (permanent) "Microphone access is blocked. Enable it in Android app settings or type your message." else "Microphone access was denied. You can retry or type your message.") }; keepEarlier(); return }
         val recorder = input ?: return; val verified = identity ?: return
         val cid = conversation ?: return; val sid = scopeId ?: return
         val e = epoch; val s = selection; val key = captureKey; val language = state.value.language; val prefix = recordingPrefix
         fun allowed() = current(e,s) && key == captureKey && foreground && visible
+        val earlier = continuing
+        fun whole(id: UUID, duration: Long, text: String, segments: List<TranscriptSegmentDto>) =
+            earlier?.transcript?.continued(segments, duration) ?: TranscriptInputDto(id,recorder.engineId,recorder.version,language,duration,text,
+                if(recorder.longForm) recorder.modelSha256 else null,segments)
         started = 0; stoppedAt = 0; checkingStarted = now(); heard = ""; heardAt = null
         update { it.copy(phase = VoicePhase.Checking, permissionPermanent = false, notice = "Checking on-device language support") }
         recorder.start(language, object : CaptureListener {
-            private val transcriptId = UUID.randomUUID().also { activeTranscript=it }
+            private val transcriptId = (earlier?.transcript?.transcript_id ?: UUID.randomUUID()).also { activeTranscript=it }
             override fun checkpoint(segments: List<TranscriptSegmentDto>, duration: Long, saved: (Boolean) -> Unit) {
                 if (!allowed() || !recorder.longForm) { saved(false); return }
                 val text = segments.joinToString(" ") { it.text }
                 // Calendar and mail words are never stored. Keep listening, so the rest is heard too.
                 if(temporary(combineVoiceText(prefix,text))) {saved(true);return}
-                val transcript = TranscriptInputDto(transcriptId,recorder.engineId,recorder.version,language,duration,text,recorder.modelSha256,segments)
+                val transcript = whole(transcriptId,duration,text,segments)
                 val draft = VoiceDraft(verified,cid,sid,transcript,combineVoiceText(prefix,text),conversationStyle=state.value.conversationStyle)
                 scope.launch {
                     var success = false
@@ -344,7 +360,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
             override fun failed(code: String) {
                 if (!allowed()) return
                 captureKey++; timer?.cancel(); recorder.cancel()
-                if (capturedCheckpoint) { recoveryNeeded=true; restoreDraft() }
+                if (capturedCheckpoint) { continuing=null; recoveryNeeded=true; restoreDraft() }
                 update { it.copy(phase = VoicePhase.Error, partialText = null, notice = when(code) {
                     "language_unavailable" -> "This language is not installed for on-device recognition. Choose another language or type your message."
                     "support_unavailable" -> "Installed on-device language support could not be verified. You can type your message or try another engine configuration."
@@ -353,6 +369,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
                     "no_match" -> "No transcript was recognized. Try again or type your message."
                     else -> "On-device recognition failed. Try again or type your message."
                 }) }
+                keepEarlier()
             }
             override fun result(text: String) {
                 if (!allowed()) return
@@ -360,15 +377,18 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
                 if(temporary(combineVoiceText(prefix,text))){
                     val asked=prefix.isBlank() && askCalendar(text)
                     // Earlier words without a calendar mention may already have a checkpoint.
-                    if(capturedCheckpoint) { update{it.copy(phase=VoicePhase.Idle)}; discard() }
+                    val before = continuing
+                    if(before!=null) { if(capturedCheckpoint) putBack(before) }
+                    else if(capturedCheckpoint) { update{it.copy(phase=VoicePhase.Idle)}; discard() }
                     update{it.copy(phase=if(asked)VoicePhase.Idle else VoicePhase.Error,partialText=null,notice=if(asked)null else TEMPORARY_NOTICE)}
+                    keepEarlier()
                     return
                 }
                 val elapsedBase = ((if (stoppedAt > 0) stoppedAt else now()) - (if (started > 0) started else checkingStarted)).coerceIn(1,if(recorder.longForm) LONG_VOICE_DURATION else 60_000)
                 val elapsed = recorder.capturedDurationMs() ?: elapsedBase
-                val transcript = TranscriptInputDto(transcriptId,recorder.engineId,recorder.version,language,elapsed,text,
-                    if(recorder.longForm) recorder.modelSha256 else null,if(recorder.longForm) recorder.transcriptSegments() else emptyList())
-                try { validateTranscript(transcript) } catch (_: Exception) { update { it.copy(phase = VoicePhase.Error, partialText = null, notice = "The transcript was empty, invalid or too long. Nothing was sent.") }; return }
+                val transcript = whole(transcriptId,elapsed,text,if(recorder.longForm) recorder.transcriptSegments() else emptyList())
+                try { validateTranscript(transcript) } catch (_: Exception) { update { it.copy(phase = VoicePhase.Error, partialText = null, notice = "The transcript was empty, invalid or too long. Nothing was sent.") }; keepEarlier(); return }
+                continuing = null
                 val draft = VoiceDraft(verified,cid,sid,transcript,combineVoiceText(prefix, text),conversationStyle=state.value.conversationStyle)
                 update { it.copy(draft = draft, partialText = null, phase = VoicePhase.Review, durationMs = elapsed, notice = "Voice draft: edit the message field, then Send to approve this wording. Nothing was sent.") }
                 if (voiceTextValid(draft.reviewedText,if(recorder.longForm) LONG_VOICE_TEXT else 4000)) persist(draft)
@@ -384,15 +404,16 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
                     val elapsed = (now() - started).coerceIn(0,maximum); update { it.copy(durationMs = elapsed) }
                     val words = heardAt
                     if (elapsed >= maximum) stopCapture()
-                    else if (state.value.stopsOnPause && words != null && pauseEnds(now() - words, recorder.quietMs, BUTTON_PAUSE_MS)) stopCapture()
+                    else if (state.value.stopsOnPause && words != null && pauseEnds(now() - words, recorder.quietMs, SPEECH_PAUSE_MS)) stopCapture()
                     else if (state.value.stopsOnPause && words == null && elapsed >= BUTTON_SILENCE_MS &&
                         ((recorder.quietMs ?: elapsed) >= BUTTON_SILENCE_MS / 2 || elapsed >= 2 * BUTTON_SILENCE_MS)) {
                         interruptCapture()
-                        update { it.copy(phase = VoicePhase.Error, notice = "I didn't hear anything. Tap the microphone to try again.") }
+                        update { it.copy(phase = VoicePhase.Error, notice = "I didn't hear anything. Tap the microphone to try again.", hint = if (it.draft != null) "I didn't hear anything new." else null) }
                     }
                 } else if ((state.value.phase == VoicePhase.Checking && now() - checkingStarted >= 15_000) ||
                     (state.value.phase == VoicePhase.Transcribing && now() - stoppedAt >= 15_000)) {
                     interruptCapture(); update { it.copy(phase = VoicePhase.Error, notice = "Speech recognition timed out. Nothing was sent.") }
+                    if (recoveryNeeded) restoreDraft()
                 }
             }
         }
@@ -407,8 +428,39 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
         if (capturedCheckpoint && active) recoveryNeeded=true
         update { it.copy(partialText = null) }
         if (active) update { it.copy(phase = VoicePhase.Interrupted, notice = "Recording was discarded after leaving the recording screen or an interruption.") }
+        if (capturedCheckpoint && active) continuing = null // The saved copy already holds the earlier words.
+        keepEarlier()
     }
-    fun edit(text: String) { val draft = state.value.draft ?: return; val next = draft.copy(reviewedText=text,approved=false,contextStart=null,contextEnd=null); update { it.copy(draft = next) }; if (voiceTextValid(text,if(draft.transcript.isLong()) LONG_VOICE_TEXT else 4000)) persist(next) else update { it.copy(fault = ApiFailure.Validation, notice = "Use 1–4000 valid Unicode characters before approving.") } }
+    /** A recording that added nothing leaves the earlier words exactly as they were. */
+    private fun keepEarlier() {
+        val before = continuing ?: return
+        continuing = null
+        update { it.copy(draft = before, partialText = null, phase = VoicePhase.Review, hint = if (it.phase == VoicePhase.Error) it.notice else null) }
+    }
+    /** Storage only lets a saved draft grow, so going back to the shorter one replaces it. */
+    private fun putBack(draft: VoiceDraft) {
+        capturedCheckpoint = false
+        scope.launch {
+            try { captureStorage.withLock { store.removeVoiceDraft(draft.identity, draft.transcript.transcript_id); store.saveVoiceDraft(draft) } }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { update { it.copy(notice = "The voice draft could not be encrypted. Send it before closing ADA.") } }
+        }
+    }
+    /** Clears the words at once, so that typing or speaking again never waits for storage. */
+    fun clearDraft() {
+        val draft = state.value.draft ?: return
+        val e = epoch; val s = selection
+        saver?.cancel()
+        update { it.copy(draft = null, saving = true, phase = VoicePhase.Idle, fault = null, notice = null, hint = null) }
+        scope.launch {
+            var removed = false
+            try { captureStorage.withLock { store.removeVoiceDraft(draft.identity, draft.transcript.transcript_id) }; removed = true }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { }
+            if (current(e,s)) update { it.copy(saving = false, hint = if (removed) it.hint else "The saved copy could not be removed. Open Voice to discard it.") }
+        }
+    }
+    fun edit(text: String) { val draft = state.value.draft ?: return; val next = draft.copy(reviewedText=text,approved=false,contextStart=null,contextEnd=null); update { it.copy(draft = next, hint = null) }; if (voiceTextValid(text,if(draft.transcript.isLong()) LONG_VOICE_TEXT else 4000)) persist(next) else update { it.copy(fault = ApiFailure.Validation, notice = "Use 1–4000 valid Unicode characters before approving.") } }
     fun approve(approved: Boolean) { val draft = state.value.draft ?: return; if (draft.contextText() == null) return; val next = draft.copy(approved = approved); update { it.copy(draft = next) }; persist(next) }
     private fun persist(draft: VoiceDraft) {
         if(temporary(draft.reviewedText) || temporary(draft.transcript.original_text)){
@@ -428,7 +480,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
     fun approvedDraft(): VoiceDraft? = state.value.draft?.takeIf { state.value.enabled && it.approved && !state.value.saving && !state.value.draftLoading && !captureActive && state.value.fault == null && visible && foreground && !pending && it.identity == identity && it.conversationId == conversation && it.scopeId == scopeId }
     /** Only the explicit composer Send action may turn this reviewed snapshot into approval. */
     fun composerDraftForSend(): VoiceDraft? = state.value.draft?.takeIf { state.value.enabled && it.contextText() != null && !state.value.saving && !state.value.draftLoading && !captureActive && state.value.fault == null && visible && foreground && !pending && it.identity == identity && it.conversationId == conversation && it.scopeId == scopeId }
-    fun sent(transcript: UUID) { if (state.value.draft?.transcript?.transcript_id == transcript) { saver?.cancel(); update { it.copy(draft = null, saving = false, phase = VoicePhase.Idle, notice = "Reviewed voice input reserved with the original request ID") } } }
+    fun sent(transcript: UUID) { if (state.value.draft?.transcript?.transcript_id == transcript) { saver?.cancel(); update { it.copy(draft = null, hint = null, saving = false, phase = VoicePhase.Idle, notice = "Reviewed voice input reserved with the original request ID") } } }
     fun rejected(message: PendingMessage) {
         val transcript = message.voiceTranscript ?: return
         if (message.identity != identity || message.conversationId != conversation || message.voiceScopeId != scopeId) return
@@ -436,6 +488,11 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
         update { it.copy(draft = draft, phase = VoicePhase.Review, fault = null) }; persist(draft)
     }
     fun discard() {
+        continuing?.takeIf { captureActive }?.let { before ->
+            if (capturedCheckpoint) putBack(before)
+            interruptCapture()
+            return
+        }
         val checkpoint=activeTranscript.takeIf { capturedCheckpoint }
         interruptCapture(); val draft = state.value.draft
         if(draft==null && checkpoint!=null) {

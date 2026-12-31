@@ -48,7 +48,7 @@ class HandsFreeTest {
         for(text in listOf("","go","my calendar","check Gmail","send a message","stop listening","x".repeat(4096))) assertFalse(eligibleSpoken(text))
         assertTrue(eligibleSpoken("Explain a triangle"))
         assertEquals("drop",captureDeadline(8001,null))
-        assertEquals("finish",captureDeadline(3100,1000))
-        assertEquals("wait",captureDeadline(1500,500))
+        assertEquals("finish",captureDeadline(6100,1000))
+        assertEquals("wait",captureDeadline(5400,500))
     }
 }

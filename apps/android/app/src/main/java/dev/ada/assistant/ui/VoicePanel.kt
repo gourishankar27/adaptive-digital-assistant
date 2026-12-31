@@ -120,8 +120,9 @@ import dev.ada.assistant.audio.WakeProfile
         VoiceStop.Listening -> AdaIconButton(AdaIcon.Stop, "Stop listening", vm.voice::stopCapture, Modifier.testTag("voice-stop"))
         VoiceStop.Reading -> AdaIconButton(AdaIcon.Stop, "Stop reading aloud", vm.voice::stopPlayback, Modifier.testTag("voice-stop"))
         null -> if (state.fluent) AdaIconButton(AdaIcon.Microphone, "Start recording", {
-            if (vm.requestVoiceRecording(stopOnPause = true)) permission() else expanded = true // Voice controls say why.
-        }, Modifier.testTag("voice-start"), enabled = !vm.voice.captureActive && state.draft == null && !state.saving)
+            if (vm.requestVoiceRecording(stopOnPause = true)) permission()
+            else if (state.savedDraftConversation != null) expanded = true // Only Voice can open that other chat.
+        }, Modifier.testTag("voice-start"), enabled = !vm.voice.captureActive)
     }
     // Final/recovered transcripts are reviewed in the ordinary composer. Controls
     // remain an explicit tap, including original-ASR inspection and discard.

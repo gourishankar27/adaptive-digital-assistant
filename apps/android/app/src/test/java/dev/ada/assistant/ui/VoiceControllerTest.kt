@@ -75,7 +75,8 @@ class VoiceControllerTest {
     @Test fun theChatMicrophoneStopsAfterAPauseAndKeepsTheTranscriptForReview() = runTest {
         val pack = LocalPack(true)
         val local = Recorder(true)
-        val c = VoiceController(VoiceReviewApi(),VoiceReviewStore(),this,{}, {testScheduler.currentTime})
+        val store = VoiceReviewStore()
+        val c = VoiceController(VoiceReviewApi(),store,this,{}, {testScheduler.currentTime})
         c.attachRuntime(pack)
         c.attachAudio(SelectableCapture(Recorder(),local,pack),Player())
         assertFalse(c.state.value.fluent)
@@ -95,15 +96,48 @@ class VoiceControllerTest {
         local.callback!!.partial("Remind me to call home.") // The same words, read again.
         advanceTimeBy(1_000)
         assertEquals("still talking, words not read yet", 0, local.stops)
-        local.quietMs = 2_400
-        advanceTimeBy(600)
+        local.quietMs = 4_900
+        advanceTimeBy(2_500)
+        assertEquals("five full seconds", 0, local.stops)
+        local.quietMs = 5_000
+        advanceTimeBy(300)
         assertEquals(1, local.stops)
         assertEquals(VoicePhase.Transcribing, c.state.value.phase)
         val text = "Remind me to call home."
         local.rows = listOf(TranscriptSegmentDto(UUID.randomUUID(),0,1,text,voiceHash(text)))
         local.callback!!.result(text)
         assertEquals(LONG_VOICE_PARAKEET, c.state.value.draft!!.transcript.engine_id)
-        runCurrent(); c.discard(); runCurrent()
+        runCurrent()
+
+        // A second tap adds to the same message, also after an edit.
+        c.edit("Remind me to call home tonight."); runCurrent()
+        local.quietMs = 0; begin()
+        assertNull(c.state.value.draft)
+        assertEquals("Remind me to call home tonight.", c.state.value.partialText)
+        local.callback!!.partial("And buy milk")
+        assertEquals("Remind me to call home tonight. And buy milk", c.state.value.partialText)
+        val more = "And buy milk."
+        local.rows = listOf(TranscriptSegmentDto(UUID.randomUUID(),0,1,more,voiceHash(more)))
+        local.callback!!.checkpoint(local.rows, 1) {}; runCurrent()
+        local.callback!!.result(more); runCurrent()
+        val both = c.state.value.draft!!
+        assertEquals("Remind me to call home tonight. And buy milk.", both.reviewedText)
+        assertEquals(listOf(text, more), both.transcript.segments.map { it.text })
+        validateVoiceDraft(both); assertEquals(both, store.draft); assertNull(c.state.value.fault)
+
+        // Silence, a discarded recording and leaving ADA keep what was there.
+        begin(); local.quietMs = 6_000; advanceTimeBy(10_500)
+        assertEquals(both, c.state.value.draft); assertFalse(c.captureActive)
+        begin(); local.callback!!.checkpoint(local.rows.map { it.copy(id=UUID.randomUUID()) }, 1) {}; runCurrent()
+        assertEquals(3, store.draft!!.transcript.segments.size)
+        c.discard(); runCurrent()
+        assertEquals(both, c.state.value.draft); assertEquals(both, store.draft)
+        begin(); c.observeForeground(false); c.observeForeground(true); runCurrent()
+        assertEquals(both, c.state.value.draft)
+
+        c.clearDraft()
+        assertNull("The box is empty at once", c.state.value.draft)
+        runCurrent(); assertNull(store.draft); assertFalse(c.state.value.saving)
 
         local.quietMs = 0
         begin()
@@ -264,7 +298,7 @@ class VoiceControllerTest {
         assertTrue(c.requestRecording()); c.permissionResult(true); input.callback!!.ready()
         c.stopCapture(); input.callback!!.result("Generated words"); runCurrent()
         assertFalse(c.requestRecording())
-        assertEquals("Send or discard the current voice draft before recording again.", c.state.value.notice)
+        assertEquals("Send or discard these words before recording again.", c.state.value.notice)
         c.discard(); runCurrent(); assertNull(store.draft)
         c.context(voiceConversation, true, true)
         assertFalse(c.requestRecording())

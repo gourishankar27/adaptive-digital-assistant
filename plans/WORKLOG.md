@@ -6250,3 +6250,19 @@ documentation. No live configuration was changed.
 - On the Samsung, 15 synthetic sounds of 5 seconds each (silence, hiss, rumble, hum, taps, uneven
   noise) gave no final words. The uneven noise showed some text for a moment, which was then withdrawn.
 - Not checked yet: a real voice, battery use, and this version in the app on the phone.
+
+## 2026-12-31 UTC · The microphone keeps a message open
+
+- The owner tried the Parakeet version by voice. Recording stopped at a short pause, and the microphone
+  then stayed disabled until the draft was discarded in Voice. An emptied message box kept the draft and
+  showed a storage warning. Hello Ada sent a question after about two quiet seconds, which felt too soon.
+- The pause is now five seconds for both, measured from the last sound of speech. In a room that is
+  never quiet, a turn ends eight seconds after the last new words.
+- A second recording extends the saved transcript, with its earlier segments unchanged. Silence, a
+  cancelled recording or leaving ADA brings back what was there before.
+- Hello Ada shows a countdown. Stop keeps the words for review. A turn is no longer cut at 59 seconds;
+  the server takes at most 60 seconds without a tap, so longer ones wait for Send.
+- The server did not change.
+- Android: 541 unit tests passed with none skipped, lint gave no errors and the same 65
+  warnings, and the debug app and device tests compiled. The device tests were not run.
+- Not checked yet: this version by voice.

@@ -643,6 +643,21 @@ class ChatViewModelTest {
             job.cancel(); runCurrent(); assertNull(calls.waiting.value); job
         }) { vm, api, _ -> assertFalse(vm.voice.captureActive); assertEquals(0, api.unreviewedPosts) }
     }
+    @Test fun aTurnWaitsFiveSecondsAndStopKeepsTheWordsForALook() = runTest {
+        wake("Tell me about bees", spoken = true, interrupt = { vm, audio, job, _ ->
+            vm.voice.stopPlayback(); advanceTimeBy(1_000); runCurrent()
+            assertTrue("microphone" in audio.order)
+            advanceTimeBy(3_000); runCurrent()
+            assertTrue("Still listening after four quiet seconds", vm.voice.captureActive)
+            assertTrue(vm.voice.state.value.wakeNotice!!.startsWith("Done in "))
+            vm.voice.stopCapture(); job
+        }) { vm, api, _ ->
+            assertEquals("Tell me about bees", vm.voice.state.value.draft!!.reviewedText)
+            assertEquals(0, api.unreviewedPosts)
+            vm.updateComposerDraft("")
+            assertNull(vm.voice.state.value.draft); assertEquals("", vm.state.value.draft)
+        }
+    }
     @Test fun aWakeIsUsedOnceAndOnlyWhileFresh() {
         val calls = dev.ada.assistant.audio.WakeCalls
         val call = dev.ada.assistant.audio.WakeCall(SessionIdentity("https://ada.test/", UUID.randomUUID()), 0, UUID.randomUUID(), 1000)

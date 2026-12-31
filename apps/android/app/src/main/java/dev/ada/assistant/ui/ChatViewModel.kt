@@ -1293,7 +1293,8 @@ class ChatViewModel(
     fun updateDraft(text: String) { update { it.copy(draft = text, fault = null) }; saveDraft() }
     fun updateComposerDraft(text: String) {
         if (voice.captureActive || (voice.state.value.draft != null && state.value.pending != null)) return
-        if (voice.state.value.draft != null) voice.edit(text) else updateDraft(text)
+        if (voice.state.value.draft != null && text.isEmpty()) { voice.clearDraft(); updateDraft("") } // Nothing left to review.
+        else if (voice.state.value.draft != null) voice.edit(text) else updateDraft(text)
     }
     fun requestVoiceRecording(stopOnPause: Boolean = false): Boolean {
         val current = state.value; val row = current.conversation ?: return false

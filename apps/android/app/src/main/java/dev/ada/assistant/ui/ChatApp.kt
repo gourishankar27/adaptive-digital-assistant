@@ -981,11 +981,17 @@ private fun Composer(state: ChatState, vm: ChatViewModel, maximumHeight: Dp) {
                 AdaTextButton({offline=true}){Text("Review offline question")}
             state.conversation?.let { HandsFreePanel(vm,it) }
             if(state.capabilities?.playback_protocol=="ada-speech-v1") LaptopPlaybackPanel(state,vm)
-            voiceStatusLine(voiceState)?.let { line ->
+            var askDiscard by remember(voiceState.draft?.transcript?.transcript_id) { mutableStateOf(false) }
+            voiceStatusLine(voiceState)?.let { line -> Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = AdaSpacing.medium, vertical=3.dp).testTag("voice-composer-status"))
-            }
+                    modifier = Modifier.weight(1f).padding(horizontal = AdaSpacing.medium, vertical=3.dp).testTag("voice-composer-status"))
+                // A few words are quickly spoken again. A long recording asks first.
+                if (voiceState.draft != null && !reserved) AdaTextButton({ if (count > 300) askDiscard = true else vm.voice.clearDraft() },
+                    Modifier.testTag("voice-discard-here")) { Text("Discard") }
+            } }
+            if (askDiscard) AdaConfirmation("Discard these words?", "They are removed from this phone and nothing is sent.", "Discard",
+                { askDiscard = false }, { askDiscard = false; vm.voice.clearDraft() }, "voice-discard-here")
             if (count >= 3600 && !vm.voice.captureActive) Text(if(voiceState.draft?.transcript?.isLong()==true) "$count / 32,768 · select reply context in voice controls" else if (count > 4000) "Shorten this draft to 4,000 Unicode characters. Emoji count once." else "$count / 4,000 characters",
                 modifier = Modifier.padding(horizontal = AdaSpacing.medium).testTag("composer-count"),
                 color = if (count > 4000) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
