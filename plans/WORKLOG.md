@@ -6202,7 +6202,8 @@ documentation. No live configuration was changed.
   ADA in front. The service gave way only when it was silenced itself, and in that case it never is.
 - Removed the button. Recording after Hello Ada and from Voice uses the same code as before.
 - With ADA in front, the listener looks for another recording about five times a second and gives way
-  through its existing path. Screen mirroring is ignored, because it does not use the microphone.
+  through its existing path. Screen mirroring is ignored, because it does not use the microphone, and so are
+  the one or two second checks of the phone's own "Hey Google" detector, which showed up in its log.
 - Android: 530 unit tests passed with none skipped, lint gave no errors and the same 65 warnings, and
   the debug app and device tests compiled. The device tests were changed for the new layout, not run.
 - Not checked yet: the keyboard's microphone and Hello Ada with this version on the phone.
