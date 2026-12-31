@@ -6166,3 +6166,10 @@ documentation. No live configuration was changed.
   the Windows tools first in PATH: 40 passed, 8 skipped, none failed.
 - Mail questions, the backup tool and coaching steps were added after e8d5e03, so this full run does
   not cover them. Their own tests are recorded above.
+
+## 2026-12-31 UTC · Full Python run on the final branch code
+
+- Ran every Python test on commit d7a30ca, which adds mail questions, the backup tool and coaching
+  steps, in a separate copy without PostgreSQL: 1,293 passed, 927 skipped, 10 failed.
+- The 10 failures are the same tests as in the run above. They passed in the normal project folder
+  on 97dd401, which has the same code. There were no new failures.
