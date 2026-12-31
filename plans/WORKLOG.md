@@ -6155,3 +6155,14 @@ documentation. No live configuration was changed.
 - Coaching, companion, recap, study and contract tests on SQLite and a throwaway PostgreSQL 17:
   113 passed. Ruff check and format passed. The web types were regenerated and type checked.
 - Not checked: the phone and the running server.
+
+## 2026-12-31 UTC · Full Python run on the joined branch
+
+- Ran every Python test on commit e8d5e03, which has "Hello Ada", Calendar, reminders, promises,
+  recaps and study questions, in a separate copy of the repository without PostgreSQL: 1,266 passed,
+  907 skipped, 10 failed.
+- The 10 failures were in the host foreground, host operations, projects, selected image, selection
+  and Windows helper tests. Those six files were rerun in the normal project folder on 97dd401 with
+  the Windows tools first in PATH: 40 passed, 8 skipped, none failed.
+- Mail questions, the backup tool and coaching steps were added after e8d5e03, so this full run does
+  not cover them. Their own tests are recorded above.
