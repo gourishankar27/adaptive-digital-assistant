@@ -27,6 +27,12 @@ import androidx.compose.ui.platform.LocalFocusManager
 
 class MainActivity : ComponentActivity() {
     private var chatModel: ChatViewModel? = null
+    /** A reminder notification was tapped. It only chooses the screen; sign-in checks still come first. */
+    private val remindersAsked = mutableStateOf(false)
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == dev.ada.assistant.ui.ReminderNotices.OPEN) remindersAsked.value = true
+    }
     private val screenOff = object : android.content.BroadcastReceiver() {
         override fun onReceive(context:android.content.Context, intent:android.content.Intent) {
             if (intent.action == android.content.Intent.ACTION_SCREEN_OFF) chatModel?.closeLibrary()
@@ -93,6 +99,7 @@ class MainActivity : ComponentActivity() {
                     .also { it.restore() } as T
         })[ChatViewModel::class.java]
         chatModel = viewModel
+        if (savedInstanceState == null && intent?.action == dev.ada.assistant.ui.ReminderNotices.OPEN) remindersAsked.value = true
         val speech=dev.ada.assistant.audio.PrivateSpeechStack(this)
         viewModel.voice.attachRuntime(speech.runtime)
         viewModel.voice.attachAudio(speech.capture,speech.playback)
@@ -108,6 +115,7 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
             }
             HelloAdaAutoArm(viewModel)
+            dev.ada.assistant.ui.ReminderNoticeUpdates(viewModel, remindersAsked.value) { remindersAsked.value = false }
             AdaTheme(palette = appearance.palette, dark = dark, reduceMotion = appearance.reduceMotion) {
                 AdaAppFrame {
                         ChatApp(viewModel) {

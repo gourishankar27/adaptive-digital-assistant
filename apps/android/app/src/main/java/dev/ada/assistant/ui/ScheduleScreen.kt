@@ -29,7 +29,7 @@ import java.util.UUID
         adaItem {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             AdaFeatureHeader("Reminders & inbox", "Scope: ${scopes.firstOrNull { it.id == s.scopeId }?.name ?: "Choose an owned scope"}", AdaIcon.Bell)
-            AdaCallout("In-app notices refresh while ADA is open. Background push and lock-screen messages are off; delivery can wait while the server or device is offline.", icon = AdaIcon.Bell)
+            AdaCallout("Reminders always arrive in this inbox. They can wait while your ADA computer or this phone is offline.", icon = AdaIcon.Bell)
             s.notice?.let { AdaNotice(it, Modifier.testTag("schedule-notice")) }
             if (s.busy) AdaLoading("Checking reminders")
             if (!s.supported) AdaNotice("This server does not support schedules.")
@@ -38,6 +38,7 @@ import java.util.UUID
                 if (!policy.globally_enabled) AdaNotice("The server dispatcher is stopped. You can review schedules; delivery resumes only after the operator enables it.")
                 AdaHint("Turning this off pauses all schedules. Turning it on requires reauthorizing each paused schedule. Curiosity topic consent is separate.")
             } }
+            if (s.supported) ReminderNoticeSwitch()
             AdaTextButton(controller::refresh, Modifier.testTag("schedule-refresh")) { AdaIconGlyph(AdaIcon.Refresh, Modifier.size(18.dp)); Text("Refresh", Modifier.padding(start = AdaSpacing.small)) }
             }
         }
