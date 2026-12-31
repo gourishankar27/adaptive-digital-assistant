@@ -62,10 +62,10 @@ class ScheduleUiHttpTest {
         compose.waitUntil(10000) { vm.scheduling.state.value.policy?.enabled == true && !vm.scheduling.state.value.busy }
         click("schedule-new")
         field("schedule-text", "Review the public sample notebook.")
+        click("schedule-calendar-options")
         field("schedule-timezone", "Etc/UTC")
         val local = Instant.now().plusSeconds(300).atOffset(ZoneOffset.UTC).format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm"))
         field("schedule-local", local)
-        click("schedule-calendar-options")
         field("schedule-hours-start", "00:00")
         field("schedule-hours-end", "24:00")
         click("schedule-preview")

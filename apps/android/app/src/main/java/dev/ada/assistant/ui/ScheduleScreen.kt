@@ -14,7 +14,6 @@ import dev.ada.assistant.data.*
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -151,14 +150,15 @@ import java.util.UUID
     var message by remember(key) { mutableStateOf(original?.text ?: "") }
     var topic by remember(key) { mutableStateOf(original?.topic ?: "interests") }
     var timezone by remember(key) { mutableStateOf(original?.timezone ?: ZoneId.systemDefault().id) }
-    var local by remember(key) { mutableStateOf(original?.start_local ?: LocalDateTime.now().plusMinutes(5).format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm"))) }
+    var local by remember(key) { mutableStateOf(original?.start_local ?: LocalDateTime.now().plusHours(1).format(ReminderTimes.wire)) }
     var frequency by remember(key) { mutableStateOf(original?.frequency ?: "once") }
     var count by remember(key) { mutableStateOf((original?.count ?: 1).toString()) }
     var fold by remember(key) { mutableStateOf(original?.fold ?: "reject") }
     var gap by remember(key) { mutableStateOf(original?.gap ?: "skip") }
     var start by remember(key) { mutableStateOf("%02d:%02d".format((original?.allowed_start ?: 480) / 60, (original?.allowed_start ?: 480) % 60)) }
     var end by remember(key) { mutableStateOf("%02d:%02d".format((original?.allowed_end ?: 1320) / 60, (original?.allowed_end ?: 1320) % 60)) }
-    var expiry by remember(key) { mutableStateOf(original?.expires_at ?: Instant.ofEpochMilli(System.currentTimeMillis() + 30 * 86400000L).toString()) }
+    val standardExpiry = remember(key) { Instant.ofEpochMilli(System.currentTimeMillis() + 30 * 86400000L).toString() }
+    var expiry by remember(key) { mutableStateOf(original?.expires_at ?: standardExpiry) }
     var error by remember(key) { mutableStateOf<String?>(null) }
     fun changed() { controller.clearPreview(); error = null }
     fun minutes(value: String): Int { require(value.matches(Regex("\\d\\d:\\d\\d"))); val parts = value.split(":").map { it.toInt() }; require(parts[0] in 0..24 && parts[1] in 0..59 && (parts[0] < 24 || parts[1] == 0)); return parts[0] * 60 + parts[1] }
@@ -170,11 +170,12 @@ import java.util.UUID
             Text("Existing curiosity topic/depth consent and daily limits still apply. Enable those separately in Questions & curiosity.")
             FlowRow { curiosityTopics.forEach { value -> AdaChoiceChip(topic == value, value.replaceFirstChar(Char::titlecase), { topic = value; changed() }) } }
         }
-        AdaField(timezone, { timezone = it; changed() }, label = { Text("IANA timezone, e.g. America/Phoenix") }, modifier = Modifier.fillMaxWidth().testTag("schedule-timezone"))
-        AdaField(local, { local = it; changed() }, label = { Text("Local start: YYYY-MM-DDTHH:mm") }, modifier = Modifier.fillMaxWidth().testTag("schedule-local"))
+        ReminderTimePicker(local, timezone) { local = it.format(ReminderTimes.wire); changed() }
         FlowRow { listOf("once", "daily", "weekly").forEach { value -> AdaChoiceChip(frequency == value, value.replaceFirstChar(Char::titlecase), { frequency = value; changed() }) } }
         if (frequency != "once") AdaField(count, { count = it; changed() }, label = { Text("Occurrences, 1–100") }, modifier = Modifier.fillMaxWidth())
-        AdaSettingsGroup("Allowed hours, expiry and DST", "schedule-calendar-options") {
+        AdaSettingsGroup("More options", "schedule-calendar-options", detail = "Time zone, allowed hours and expiry") {
+            AdaField(timezone, { timezone = it; changed() }, label = { Text("IANA timezone, e.g. America/Phoenix") }, modifier = Modifier.fillMaxWidth().testTag("schedule-timezone"))
+            AdaField(local, { local = it; changed() }, label = { Text("Local start: YYYY-MM-DDTHH:mm") }, modifier = Modifier.fillMaxWidth().testTag("schedule-local"))
             AdaField(start, { start = it; changed() }, label = { Text("Allowed from (HH:mm)") }, modifier = Modifier.fillMaxWidth().testTag("schedule-hours-start"))
             AdaField(end, { end = it; changed() }, label = { Text("Allowed until, exclusive (HH:mm)") }, modifier = Modifier.fillMaxWidth().testTag("schedule-hours-end"))
             AdaField(expiry, { expiry = it; changed() }, label = { Text("Expiry, ISO 8601 with timezone") }, modifier = Modifier.fillMaxWidth())
@@ -189,13 +190,16 @@ import java.util.UUID
         AdaButton({
             try {
                 val number = if (frequency == "once") 1 else count.toInt()
-                val a = minutes(start); val b = minutes(end)
+                val at = LocalDateTime.parse(local)
+                val untouched = original == null && kind == "reminder" && start == "08:00" && end == "22:00"
+                val (a, b) = if (untouched) ReminderTimes.hours(at.toLocalTime(), minutes(start), minutes(end)) else minutes(start) to minutes(end)
                 require(number in 1..100 && a < b && a < 1440 && b <= 1440)
-                LocalDateTime.parse(local); ZoneId.of(timezone); require(java.time.OffsetDateTime.parse(expiry).nano % 1000000 == 0)
+                ZoneId.of(timezone); val until = if (original == null && expiry == standardExpiry) ReminderTimes.expiry(Instant.parse(expiry), at.atZone(ZoneId.of(timezone)).toInstant(), frequency, number, Instant.now()) else expiry
+                require(java.time.OffsetDateTime.parse(until).nano % 1000000 == 0)
                 require(kind != "reminder" || (message.isNotBlank() && message.codePointCount(0, message.length) <= 1000))
                 controller.preview(ScheduleDefinitionDto(kind = kind, text = if (kind == "reminder") message else "", topic = if (kind == "curiosity_question") topic else null,
                     source = if (kind == "curiosity_question") original?.source else null, timezone = timezone, start_local = local,
-                    frequency = frequency, count = number, fold = fold, gap = gap, allowed_start = a, allowed_end = b, expires_at = expiry), editing)
+                    frequency = frequency, count = number, fold = fold, gap = gap, allowed_start = a, allowed_end = b, expires_at = until), editing)
             } catch (_: Exception) { error = "Check the reminder text, local date/time, IANA timezone, allowed hours, occurrence count and expiry." }
         }, enabled = !busy, modifier = Modifier.testTag("schedule-preview")) { Text("Preview occurrences") }
     }

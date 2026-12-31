@@ -1,5 +1,16 @@
 # Phase status
 
+## 2026-12-31 UTC · Easier reminder times
+
+The Android reminder form offers date and time pickers and quick choices. The typed
+time, time zone, allowed hours and expiry are under **More options**. A new reminder
+at a late or early time widens the untouched default hours to include it, and the
+untouched expiry follows a later date within the server limit of 366 days. The
+server still previews every time before anything is saved. No server or schema change.
+
+The speech build passed 479 Android unit tests and lint reported no errors. The
+updated instrumentation test compiled but was not run. No phone check yet.
+
 ## 2026-12-30 UTC · Natural pronunciation for Hello Ada
 
 The regular Android speech build offers [Joined pronunciation](../docs/PRIVATE-VOICE-CONVERSATIONS.md#choosing-a-pronunciation).
