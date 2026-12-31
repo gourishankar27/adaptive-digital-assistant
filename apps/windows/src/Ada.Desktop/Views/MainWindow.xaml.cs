@@ -17,6 +17,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         StateChanged += (_, _) =>
         {
+            if (WindowState == WindowState.Minimized) app.Listener.Finish(); // No microphone behind a hidden window.
             var big = WindowState == WindowState.Maximized;
             Root.Margin = big ? new Thickness(7) : new Thickness(0); // A borderless window overhangs the screen when maximized.
             Size.Content = big ? "\uE923" : "\uE922";

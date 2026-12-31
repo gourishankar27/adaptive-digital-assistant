@@ -1,18 +1,13 @@
-using System.IO;
-using System.Security.Cryptography;
-
 namespace Ada.Desktop.Voice;
-
-public sealed record VoiceFile(string Name, long Bytes, string Sha256);
 
 /// <summary>
 /// The exact files the voice needs. scripts/install_brooklyn.py puts them there; without them the app stays silent.
 /// The phone pins the same model and voice in BrooklynVoice.kt, so ADA sounds the same on both.
 /// </summary>
-public sealed class BrooklynFiles(string folder, IReadOnlyList<VoiceFile> files)
+public static class BrooklynFiles
 {
     public const string Library = "ptts_ffi.dll", Speaker = "brooklyn.safetensors";
-    public static readonly IReadOnlyList<VoiceFile> Pinned =
+    public static readonly IReadOnlyList<PinnedFile> Pinned =
     [
         new(Library, 11_907_072, "0149bbdb7bb9dd2d07a7a1427924049952c7d0dde8a734c0d7fc8317b85f89df"),
         new("config.json", 4_634, "b5d0f88353638370d94035b7d73d7d6577c0554d78f8d7ecfd40490aae39ae85"),
@@ -21,21 +16,5 @@ public sealed class BrooklynFiles(string folder, IReadOnlyList<VoiceFile> files)
         new(Speaker, 256_136, "b7bf782fc1bc8b4f6200becee34d2b40f97a11bdcea0d0385e0880a3d70fda8f"),
     ];
 
-    public static string DefaultFolder { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ADA Desktop", "voice");
-
-    public string Folder => folder;
-    public string this[string name] => Path.Combine(folder, name);
-    public bool Installed => files.All(f => new FileInfo(this[f.Name]) is { Exists: true } found && found.Length == f.Bytes);
-
-    /// <summary>Runs before any of them is loaded, because one is a program library.</summary>
-    public void Verify()
-    {
-        foreach (var file in files)
-        {
-            using var data = File.OpenRead(this[file.Name]);
-            if (Convert.ToHexStringLower(SHA256.HashData(data)) != file.Sha256)
-                throw new InvalidDataException("A voice file differs from the pinned one.");
-        }
-    }
+    public static PinnedFiles Default { get; } = new(PinnedFiles.Beside("voice"), Pinned);
 }

@@ -41,6 +41,20 @@ The exact files are listed in `ListeningModel.kt`. To go back to the packaged re
 `no_backup/listening-parakeet-v2` from the app's private storage. Listening needs about 900 MB of memory
 while it runs and for 30 seconds after.
 
+## Listening on the laptop
+
+The Windows app uses the same Parakeet files with the Windows build of the same sherpa-onnx version.
+
+1. Get the five model files as described above.
+2. From the `sherpa-onnx-core` 1.13.8 Windows wheel on PyPI, take `onnxruntime.dll` and
+   `sherpa-onnx-c-api.dll` out of `sherpa_onnx/lib`. `apps/desktop-voice/requirements.lock` pins that wheel.
+3. Put all seven files in one folder, close ADA and run
+   `python scripts/install_laptop_listening.py <folder>`. The copy goes to
+   `%LOCALAPPDATA%\ADA Desktop\listening`. Then open ADA.
+
+The accepted SHA256 values are in `ParakeetFiles.cs`. The app checks the libraries every time it loads
+them. It checks the 610 MB weights again only after that file changes.
+
 ## Brooklyn, ADA's voice
 
 The owner chose this voice by ear on 2026-12-31. It speaks on the phone and in the Windows app from the

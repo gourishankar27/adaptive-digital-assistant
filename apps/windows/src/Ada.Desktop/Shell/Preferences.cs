@@ -11,6 +11,7 @@ public sealed record Preferences
     public bool Notify { get; init; } = true;
     public bool HideFromCapture { get; init; } = true;
     public bool ReadAloud { get; init; }
+    public bool AnswerSpoken { get; init; } = true;
     public bool UseMemory { get; init; } = true;
     public Guid? Conversation { get; init; }
     public double Width { get; init; } = 1180;

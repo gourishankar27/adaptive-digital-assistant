@@ -1,5 +1,12 @@
 # Phase status
 
+## 2026-12-31 UTC · The Windows app can listen
+
+A microphone button in the laptop chat writes what the owner says into the message box, with the same
+Parakeet model as the phone. It runs on the laptop, listens only after a press and sends nothing by itself.
+Checked with synthetic speech, not yet with a real microphone or voice. See the
+[work log](WORKLOG.md#2026-12-31-utc--talking-to-ada-on-the-laptop).
+
 ## 2026-12-31 UTC · ADA speaks as Brooklyn on the phone and the laptop
 
 The owner chose the Phonon voice Brooklyn. The phone app uses it in place of Bella, and the Windows app

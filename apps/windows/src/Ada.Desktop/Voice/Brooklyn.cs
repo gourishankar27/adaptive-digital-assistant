@@ -25,7 +25,7 @@ public sealed class NoVoice : IVoice
 /// </summary>
 public sealed unsafe class Brooklyn : IVoice, IDisposable
 {
-    private readonly BrooklynFiles files;
+    private readonly PinnedFiles files;
     private readonly Lock one = new();
     private readonly Timer rest;
     private nint library, model;
@@ -42,7 +42,7 @@ public sealed unsafe class Brooklyn : IVoice, IDisposable
         }
     }
 
-    public Brooklyn(BrooklynFiles files)
+    public Brooklyn(PinnedFiles files)
     {
         this.files = files;
         rest = new Timer(_ => Rest());

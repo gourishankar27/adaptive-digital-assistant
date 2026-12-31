@@ -32,7 +32,7 @@ public class VoiceTests
         try
         {
             var data = "synthetic model"u8.ToArray();
-            var files = new BrooklynFiles(folder.FullName, [new("model", data.Length, Convert.ToHexStringLower(SHA256.HashData(data)))]);
+            var files = new PinnedFiles(folder.FullName, [new("model", data.Length, Convert.ToHexStringLower(SHA256.HashData(data)))]);
             Assert.False(files.Installed);
             File.WriteAllBytes(files["model"], data);
             Assert.True(files.Installed);
@@ -103,7 +103,7 @@ public class VoiceTests
     [Fact]
     public void The_installed_voice_speaks_and_stops_when_asked()
     {
-        var files = new BrooklynFiles(Environment.GetEnvironmentVariable("ADA_VOICE_FOLDER") ?? BrooklynFiles.DefaultFolder, BrooklynFiles.Pinned);
+        var files = new PinnedFiles(Environment.GetEnvironmentVariable("ADA_VOICE_FOLDER") ?? BrooklynFiles.Default.Folder, BrooklynFiles.Pinned);
         if (!files.Installed) return;
         using var voice = new Brooklyn(files);
         long all = 0;

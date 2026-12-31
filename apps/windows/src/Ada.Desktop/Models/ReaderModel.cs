@@ -45,6 +45,7 @@ public sealed class ReaderModel : Observable
         Stop();
         var text = SpokenText.From(answer.Text);
         if (app.Locked || text.Length == 0) return;
+        app.Listener.Finish();
         row = answer;
         answer.Reading = true;
         await SpeakAsync(text);
@@ -55,6 +56,7 @@ public sealed class ReaderModel : Observable
         var again = !sampling;
         Stop();
         if (!again) return;
+        app.Listener.Finish();
         Sampling = true;
         await SpeakAsync(Sample);
     }

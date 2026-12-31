@@ -103,7 +103,7 @@
             </Border.Style>
             <DockPanel>
                 <DockPanel DockPanel.Dock="Bottom" Margin="12,0,8,8">
-                    <Grid DockPanel.Dock="Right">
+                    <Grid DockPanel.Dock="Right" Margin="6,0,0,0">
                         <Button Style="{StaticResource Primary}" Width="44" MinHeight="38" Padding="0" Command="{Binding Send}" ToolTip="Send (Enter)" AutomationProperties.Name="Send"
                                 Visibility="{Binding DataContext.Busy, ElementName=Bridge, Converter={StaticResource Shown}, ConverterParameter=not}">
                             <TextBlock FontFamily="{StaticResource IconFont}" FontSize="16" Text="&#xE724;" Foreground="{StaticResource AccentInk}" />
@@ -113,15 +113,47 @@
                             <TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE71A;" Foreground="{StaticResource Rose}" />
                         </Button>
                     </Grid>
+                    <Button DockPanel.Dock="Right" Width="44" MinHeight="38" Padding="0" FontSize="16" Command="{Binding Listener.Press}" Click="ToComposer"
+                            Visibility="{Binding Listener.Installed, Converter={StaticResource Shown}}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource IconButton}">
+                                <Setter Property="Content" Value="&#xE720;" />
+                                <Setter Property="ToolTip" Value="Speak your message" />
+                                <Setter Property="AutomationProperties.Name" Value="Speak your message" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Listener.On}" Value="True">
+                                        <Setter Property="Content" Value="&#xE71A;" />
+                                        <Setter Property="Foreground" Value="{StaticResource Rose}" />
+                                        <Setter Property="ToolTip" Value="Stop listening (Enter)" />
+                                        <Setter Property="AutomationProperties.Name" Value="Stop listening" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <TextBlock DockPanel.Dock="Right" Text="Listening" Style="{StaticResource Small}" Foreground="{StaticResource Rose}" VerticalAlignment="Center" Margin="0,0,4,0"
+                               AutomationProperties.LiveSetting="Assertive" Visibility="{Binding Listener.On, Converter={StaticResource Shown}}" />
                     <CheckBox Style="{StaticResource Switch}" Content="Use my memories" IsChecked="{Binding UseMemory}" ToolTip="When on, ADA may use facts you approved in this space." />
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,12,0" Visibility="{Binding IsNew, Converter={StaticResource Shown}}">
                         <TextBlock x:Name="SpaceLabel" Text="Space" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="0,0,8,0" />
                         <ComboBox MinWidth="150" MaxWidth="210" ItemsSource="{Binding Spaces}" SelectedItem="{Binding NewSpace}" ToolTip="Chats in one space share memories." AutomationProperties.Name="Space for this chat" />
                     </StackPanel>
                 </DockPanel>
-                <TextBox x:Name="Composer" Style="{StaticResource Bare}" Tag="Ask ADA anything" Text="{Binding Draft, UpdateSourceTrigger=PropertyChanged}" MaxLength="4000"
+                <TextBox x:Name="Composer" Text="{Binding Draft, UpdateSourceTrigger=PropertyChanged}" MaxLength="4000"
                          AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="180" Padding="18,14,18,8" VerticalScrollBarVisibility="Auto" SpellCheck.IsEnabled="True"
-                         PreviewKeyDown="OnKey" AutomationProperties.Name="Message ADA" />
+                         PreviewKeyDown="OnKey" TextChanged="OnWords" AutomationProperties.Name="Message ADA">
+                    <TextBox.Style>
+                        <Style TargetType="TextBox" BasedOn="{StaticResource Bare}">
+                            <Setter Property="Tag" Value="Ask ADA anything" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Listener.On}" Value="True">
+                                    <Setter Property="Tag" Value="Listening. Say your message" />
+                                    <Setter Property="IsReadOnly" Value="True" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBox.Style>
+                </TextBox>
             </DockPanel>
         </Border>
 

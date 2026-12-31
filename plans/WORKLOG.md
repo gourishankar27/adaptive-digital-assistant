@@ -6334,3 +6334,24 @@ documentation. No live configuration was changed.
   the five need the Windows `whoami` and passed in PowerShell. Three read that folder's private settings
   and passed in a clean copy of the previous commit. The server code did not change. Ruff passed.
 - Not checked yet: Brooklyn in the app on the real phone.
+
+## 2026-12-31 UTC · Talking to ADA on the laptop
+
+- The Windows app has a microphone button in the main window and the quick panel. Words appear while the
+  owner speaks. The recording ends on a second press, Enter, five quiet seconds or five minutes. Enter
+  ends the recording first and sends only when pressed again, so nobody's unseen words are sent.
+- Hiding or minimizing the window, another chat, signing out and locking Windows close the microphone.
+  ADA stops talking before it opens. Sound stays in memory and is cleared after use.
+- A message that was spoken gets a spoken answer, as on the phone. A typed one stays silent. A switch in
+  Settings turns this off.
+- The model and libraries are pinned by hash and installed separately. The app loads its own ONNX Runtime
+  first, because Windows has another library with the same name.
+- The server did not change. Spoken words are shown before sending and go out as an ordinary message.
+- Windows: 88 tests passed. One has the real model understand a sentence spoken by Brooklyn, without a
+  microphone or speaker. Python: the 7 installer tests passed, and Ruff passed. The full Python run was not
+  repeated, because no server code changed.
+- The real window was driven with a throwaway server, invented chats and synthetic speech. First words
+  appeared after 1.7 seconds with the model not yet loaded, and Enter ended a recording in 0.3 seconds. The
+  pause, minimizing, locking and closing the quick panel each ended it. The test program used 1.3 GB of
+  memory while the model was loaded; the model is freed a minute after use.
+- Not checked yet: the laptop's real microphone, a real voice and a noisy room.

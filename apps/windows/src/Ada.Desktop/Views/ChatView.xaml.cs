@@ -30,7 +30,11 @@ public partial class ChatView : UserControl
             if (e.OldValue is ChatModel old) old.Grew -= Down;
             if (e.NewValue is ChatModel chat) chat.Grew += Down;
         };
-        IsVisibleChanged += (_, e) => { if (e.NewValue is true) Down(true); };
+        IsVisibleChanged += (_, e) =>
+        {
+            if (e.NewValue is true) Down(true);
+            else (DataContext as ChatModel)?.Listener.Finish();
+        };
         // The Stop button needs the app's busy state, which lives one level above the chat.
         SetBinding(TagProperty, new System.Windows.Data.Binding("DataContext")
         {
@@ -71,8 +75,26 @@ public partial class ChatView : UserControl
         if (e.ExtentHeightChange == 0 && e.ViewportHeightChange == 0) follow = Scroll.VerticalOffset >= Scroll.ScrollableHeight - 40;
     }
 
+    // Enter must end the recording and then send, not press the microphone button again.
+    private void ToComposer(object sender, RoutedEventArgs e) => FocusComposer();
+
+    private void OnWords(object sender, TextChangedEventArgs e)
+    {
+        if (DataContext is not ChatModel { Listener.On: true }) return;
+        Composer.CaretIndex = Composer.Text.Length;
+        Composer.ScrollToEnd();
+    }
+
     private void OnKey(object sender, KeyEventArgs e)
     {
+        if (e.Key is Key.Enter or Key.Escape && DataContext is ChatModel { Listener.On: true } listening)
+        {
+            // The first Enter ends the recording. The words are sent by the next one, after they were seen.
+            e.Handled = true;
+            if (!e.IsRepeat) listening.Listener.Finish();
+            return;
+        }
+        if (e.IsRepeat && e.Key == Key.Enter && (Keyboard.Modifiers & ModifierKeys.Shift) == 0) { e.Handled = true; return; }
         if (e.Key != Key.Enter || e.ImeProcessedKey != Key.None || (Keyboard.Modifiers & ModifierKeys.Shift) != 0) return;
         e.Handled = true;
         if (DataContext is ChatModel chat && chat.Send.CanExecute(null)) chat.Send.Execute(null);

@@ -58,6 +58,7 @@ public sealed class ChatModel : Observable
     private readonly AppModel app;
     internal AppModel Host => app;
     public ReaderModel Reader => app.Reader;
+    public ListenerModel Listener => app.Listener;
     private readonly Dictionary<Guid,string> drafts = [];
     private readonly SemaphoreSlim syncing = new(1, 1);
     internal event Action<ChatChange>? Removed;
@@ -67,10 +68,12 @@ public sealed class ChatModel : Observable
     private long removalRevision;
     private void SwitchDraft(Guid? destination)
     {
+        app.Listener.Drop();
         var source = selected?.Id ?? Guid.Empty;
         if (Draft.Length > 0) drafts[source] = Draft;
         else drafts.Remove(source);
         Draft = drafts.GetValueOrDefault(destination ?? Guid.Empty, "");
+        spoken = false;
     }
 
     public async Task SyncRemovedAsync(AdaApi api)
@@ -137,17 +140,19 @@ public sealed class ChatModel : Observable
     private ConversationRow? selected;
     private Space? newSpace;
     private string draft = "", search = "", turnText = "";
-    private bool loading, hasEarlier, placed;
+    private bool loading, hasEarlier, placed, spoken;
     private int version, shown = Shown;
     private Turn? turn;
 
-    private sealed class Turn(Guid conversation, Guid request, string question, bool memory, MessageRow answer)
+    private sealed class Turn(Guid conversation, Guid request, string question, bool memory, MessageRow answer, bool spoken = false)
     {
         public Guid Conversation => conversation;
         public Guid Request => request;
         public string Question => question;
         public bool Memory => memory;
         public MessageRow Answer => answer;
+        /// <summary>The owner asked by voice, so ADA answers by voice.</summary>
+        public bool Spoken => spoken;
         public CancellationTokenSource Stop { get; set; } = new();
         public bool Active { get; set; }
     }
@@ -185,7 +190,25 @@ public sealed class ChatModel : Observable
     /// <summary>Whether someone can currently see the chat, set by the windows.</summary>
     public Func<bool> IsWatched { get; set; } = () => false;
 
-    public string Draft { get => draft; set => Set(ref draft, value, also: [nameof(CanSend)]); }
+    public string Draft
+    {
+        get => draft;
+        set
+        {
+            if (string.IsNullOrWhiteSpace(value)) spoken = false;
+            Set(ref draft, value, also: [nameof(CanSend)]);
+        }
+    }
+
+    /// <summary>Words from the microphone. The owner sees them here before anything is sent.</summary>
+    internal void Hear(string text)
+    {
+        Draft = text;
+        spoken = true;
+    }
+
+    internal void ListeningChanged() => Raise(nameof(CanSend));
+
     public string Search { get => search; set { if (Set(ref search, value)) { Visible.Refresh(); Raise(nameof(Selected)); } } }
     public bool Loading { get => loading; private set => Set(ref loading, value, also: [nameof(ShowsWelcome)]); }
     public bool HasEarlier { get => hasEarlier; private set => Set(ref hasEarlier, value); }
@@ -199,7 +222,7 @@ public sealed class ChatModel : Observable
     public bool ShowsWelcome => Messages.Count == 0 && !Loading;
     public Guid? ScopeId => selected?.ScopeId;
     public string Title => selected?.Title ?? "New chat";
-    public bool CanSend => app.Link == Link.Online && turn is not { Active: true } && !string.IsNullOrWhiteSpace(draft) && !Loading;
+    public bool CanSend => app.Link == Link.Online && turn is not { Active: true } && !string.IsNullOrWhiteSpace(draft) && !Loading && !app.Listener.On;
 
     public ConversationRow? Selected
     {
@@ -327,9 +350,10 @@ public sealed class ChatModel : Observable
         var text = draft.Trim();
         if (!CanSend || text.Length is 0 or > AdaApi.MaxMessage) return;
         if (selected is null && !await CreateAsync(text)) return;
+        var aloud = spoken;
         Draft = "";
         Settle();
-        await AskAsync(new Turn(selected!.Id, Guid.NewGuid(), text, UseMemory, new MessageRow { Mine = false, Time = Words.Now, State = RowState.Writing }));
+        await AskAsync(new Turn(selected!.Id, Guid.NewGuid(), text, UseMemory, new MessageRow { Mine = false, Time = Words.Now, State = RowState.Writing }, aloud));
     }
 
     private async Task<bool> CreateAsync(string text)
@@ -440,7 +464,8 @@ public sealed class ChatModel : Observable
             row.State = RowState.Settled;
             if (!IsWatched()) app.Tell("ADA answered", "Your answer is ready.", Page.Chat);
             // A closed window stays silent, because others may be in the room.
-            else if (app.Preferences.ReadAloud && turn == mine && mine.Conversation == selected?.Id) _ = app.Reader.ReadAsync(row);
+            else if ((app.Preferences.ReadAloud || (mine.Spoken && app.Preferences.AnswerSpoken)) && !app.Listener.On &&
+                turn == mine && mine.Conversation == selected?.Id) _ = app.Reader.ReadAsync(row);
         }
         else
         {
@@ -511,6 +536,7 @@ public sealed class ChatModel : Observable
 
     public void Clear()
     {
+        app.Listener.Drop();
         drafts.Clear();
         removalGeneration++;
         removalRevision++;
