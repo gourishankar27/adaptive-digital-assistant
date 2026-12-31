@@ -194,6 +194,7 @@ class ChatViewModel(
     val observations = ObservationController(api, viewModelScope) { expire() }
     val bedtime = BedtimeController(api, viewModelScope) { expire() }
     val connected = ConnectedController(api, viewModelScope) { expire() }
+    val calendar = CalendarAnswers(api, viewModelScope) { expire() }
     val modes = ModeController(api, viewModelScope,store) { expire() }
     val station = StationController(api, viewModelScope) { expire() }
     val personal = PersonalController(api, viewModelScope) { expire() }
@@ -347,6 +348,7 @@ class ChatViewModel(
         voice.context(next.conversation, next.destination == ChatDestination.Chat, next.pending != null)
         val conversationChanged = previousConversation != next.conversation?.id
         if (previous == ChatDestination.Chat && (next.destination != ChatDestination.Chat || conversationChanged)) {
+            calendar.clear()
             readAloud.stop()
             dictation.clear()
             streamJob?.cancel()
@@ -365,6 +367,7 @@ class ChatViewModel(
         if (!visible) observations.clear()
         if (!visible) bedtime.clear()
         if (!visible) connected.clear()
+        if (!visible) calendar.clear()
         if (!visible) station.clear()
         if (!visible) personal.clear()
         if (!visible) study.clear()
@@ -422,7 +425,7 @@ class ChatViewModel(
         proposals.reset()
         agents.reset()
         research.reset()
-        hideCompanion(); curiosity.reset(); curiosityTurns.clear(); scheduling.reset(); reflection.reset(); work.reset(); readAloud.stop(); readAloud.bind(null,false); dictation.bind(null,false); privateHistory.bind(null,false); observations.bind(null,false); bedtime.bind(null,false); connected.bind(null,false); modes.bind(null,false); station.bind(null,false); personal.bind(null,false); study.bind(null,false); codeSession.bind(null,false); debate.bind(null,false); vision.bind(null,false); life.bind(null,false); journal.bind(null, false); edge.reset()
+        hideCompanion(); curiosity.reset(); curiosityTurns.clear(); scheduling.reset(); reflection.reset(); work.reset(); readAloud.stop(); readAloud.bind(null,false); dictation.bind(null,false); privateHistory.bind(null,false); observations.bind(null,false); bedtime.bind(null,false); connected.bind(null,false); calendar.attach(null,false); modes.bind(null,false); station.bind(null,false); personal.bind(null,false); study.bind(null,false); codeSession.bind(null,false); debate.bind(null,false); vision.bind(null,false); life.bind(null,false); journal.bind(null, false); edge.reset()
         episodes.reset()
         expression.reset()
         learning.reset()
@@ -723,6 +726,7 @@ class ChatViewModel(
         observations.bind(connection, features.observation_protocol == OBSERVATIONS)
         bedtime.bind(connection, features.bedtime_protocol == BEDTIME)
         connected.bind(connection, features.connected_protocol == CONNECTED)
+        calendar.attach(connection, features.connected_protocol == CONNECTED)
         modes.bind(connection, features.outreach_protocol==OUTREACH)
         station.bind(connection, features.station_protocol==STATION)
         personal.bind(connection, features.personal_protocol==PERSONAL)
@@ -1491,6 +1495,18 @@ class ChatViewModel(
         }
     }
 
+    /**
+     * Answers a calendar question in the open chat without saving or sending it as a message.
+     * Returns whether it was taken. Reading only: changes keep their own page and tap.
+     */
+    fun askCalendar(question:String,spoken:Boolean):Boolean {
+        val current=state.value
+        val row=current.conversation ?: return false
+        if(!foreground || current.destination!=ChatDestination.Chat || current.pending!=null ||
+            current.capabilities?.connected_protocol!=CONNECTED) return false
+        return calendar.ask(row.scope_id,question,spoken)
+    }
+
     fun sendReviewedVoice() { if(!state.value.connecting) voice.approvedDraft()?.let { sendInput(it) } }
     private fun sendInput(voiceDraft: VoiceDraft? = null, approveVoice: Boolean = false) {
         val current = mutableState.value
@@ -1501,7 +1517,8 @@ class ChatViewModel(
         val content = if(voiceDraft != null) voiceDraft.contextText() ?: return else current.draft
         if(current.capabilities?.connected_protocol==CONNECTED && (temporaryIntent(content) ||
             voiceDraft!=null && (temporaryIntent(voiceDraft.transcript.original_text) || temporaryIntent(voiceDraft.reviewedText)))){
-            update{it.copy(notice=TEMPORARY_NOTICE,draft="")}
+            val asked=askCalendar(content,spoken=voiceDraft!=null)
+            update{it.copy(notice=if(asked)null else TEMPORARY_NOTICE,draft="")}
             saveDraft()
             return
         }
@@ -1517,6 +1534,7 @@ class ChatViewModel(
         val message = PendingMessage(verified,row.id,ChatInputDto(UUID.randomUUID(),content,at,current.useMemory,current.useDocuments),voiceDraft?.transcript,voiceDraft?.scopeId,
             if(longVoice) voiceDraft?.reviewedText else null,if(longVoice && voiceDraft!!.reviewedText.codePointCount(0,voiceDraft.reviewedText.length)>4000) voiceDraft.contextStart ?: return else 0,
             if(longVoice) credential?.dataEpoch ?: return else null,voiceDraft?.conversationStyle ?: "listen")
+        calendar.clear()
         // Reserve synchronously before starting a coroutine so a second tap cannot race persistence.
         update { it.copy(pending = PendingState(message, PendingPhase.Journaling), fault = null, notice = null) }
         val epoch = generation

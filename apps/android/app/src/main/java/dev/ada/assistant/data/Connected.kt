@@ -7,6 +7,9 @@ import kotlinx.serialization.Serializable
 const val CONNECTED="ada-connected-v1"
 private val temporaryWords=Regex("""\b(?:gmail|google\s+drive|calendar|inbox|my\s+(?:e-?mails?|meetings?|appointments?|schedule)|what do i have (?:today|tomorrow)|when is my next (?:meeting|appointment))\b""",RegexOption.IGNORE_CASE)
 fun temporaryIntent(text:String)=temporaryWords.containsMatchIn(text)
+private val otherSources=Regex("""\b(?:gmail|google\s+drive|inbox|e-?mails?)\b""",RegexOption.IGNORE_CASE)
+/** Calendar wording that Chat can answer. Mail and Drive keep their separate page. */
+fun calendarQuestion(text:String)=temporaryIntent(text) && !otherSources.containsMatchIn(text)
 const val TEMPORARY_NOTICE="Use Temporary Calendar from the message menu for connected data. This request was not sent."
 fun parseSpokenDate(phrase:String):Int?{
     val value=phrase.trim().trimEnd('.','?','!').lowercase()
@@ -26,6 +29,15 @@ fun parseSpokenDate(phrase:String):Int?{
 @Serializable data class CalendarRead(val operation_id:UUID,val expected_epoch:Long,val expected_revision:Int,
     val account_id:UUID,val origin:String,val day:String,val timezone:String,val days:Int,val query:String?=null){
     override fun toString()="CalendarRead(redacted)"
+}
+@Serializable data class CalendarQuestion(val operation_id:UUID,val expected_epoch:Long,val expected_revision:Int,
+    val account_id:UUID,val timezone:String,val question:String,val origin:String){
+    override fun toString()="CalendarQuestion(redacted)"
+}
+@Serializable data class CalendarAnswer(val scope_id:UUID,val operation_id:UUID,val account_id:UUID,val state:String,
+    val label:String,val timezone:String,val observed_at:Long,val expires_at:Long,val day:String,val days:Int,val asked_days:Int,
+    val words:String?=null,val lines:List<String> = emptyList(),val partial:Boolean=false,val challenge:ProviderPrompt?=null){
+    override fun toString()="CalendarAnswer(redacted)"
 }
 @Serializable data class ProviderPrompt(val challenge_id:UUID,val title:String,val message:String){
     override fun toString()="ProviderPrompt(redacted)"
