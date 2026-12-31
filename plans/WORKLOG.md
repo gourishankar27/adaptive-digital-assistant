@@ -6206,3 +6206,17 @@ documentation. No live configuration was changed.
 - Android: 530 unit tests passed with none skipped, lint gave no errors and the same 65 warnings, and
   the debug app and device tests compiled. The device tests were changed for the new layout, not run.
 - Not checked yet: the keyboard's microphone and Hello Ada with this version on the phone.
+
+## 2026-12-31 UTC · Opening ADA again no longer ends a Hello Ada turn
+
+- First hands-free try on the phone: Hello Ada was heard and ADA came to the front, but the greeting
+  was cut off before any sound and she never listened. The phone's log shows ADA being started again
+  by the system UI 1.7 seconds later, most likely a tap on her notification. That pauses the screen
+  for a moment, which cancelled the turn after the wake had already been used.
+- A turn cut off before the microphone opens now offers the same wake again, within its original 12
+  seconds, only with the screen on and unlocked. A newer wake wins. Turning the screen off clears it.
+  Once she is listening, a cut-off turn does not start over.
+- A greeting that is stopped any other way no longer leaves up to 8 seconds of silence.
+- Android: 532 unit tests passed with none skipped, lint gave no errors and the same 65 warnings, and
+  the debug app and device tests compiled. The device tests were not run.
+- Not checked yet: this version on the phone.

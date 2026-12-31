@@ -3,6 +3,7 @@ package dev.ada.assistant.ui
 import android.content.Context
 import android.media.AudioManager
 import android.media.ToneGenerator
+import android.os.PowerManager
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -41,6 +42,8 @@ internal class WakeConversation(
     private val clock: () -> Long,
     /** Unlocked, on this phone's own screen, in front, and not in a call. */
     private val mayTalk: () -> Boolean,
+    /** The screen is on and unlocked, so a turn cut off before listening may start over. */
+    private val mayRepeat: () -> Boolean,
     /** True: the microphone is open. False: the greeting could not be spoken. */
     private val cue: (Boolean) -> Unit,
 ) {
@@ -48,8 +51,23 @@ internal class WakeConversation(
     private fun idle() = voice().let { !vm.voice.captureActive && !it.playing && !it.playbackLoading && !it.modelWork &&
         it.draft == null && !it.saving && !it.draftLoading } && vm.state.value.let { it.pending == null && it.draft.isEmpty() }
 
+    private var listening = false
+
+    /**
+     * Opening ADA a second time, such as from her notification, pauses the screen for a moment and
+     * cancels this turn. Nothing has been recorded before [listen], so the same wake may start over.
+     */
     suspend fun answer(call: WakeCall) {
         if (!WakeCalls.take(call, clock()) || !mayTalk()) return
+        listening = false
+        try { turn(call) }
+        catch (cancelled: CancellationException) {
+            if (!listening && mayRepeat()) WakeCalls.again(call, clock())
+            throw cancelled
+        }
+    }
+
+    private suspend fun turn(call: WakeCall) {
         val grant = chat(call) ?: return
         // A chat that has just opened is still reading its saved draft and choosing a recorder.
         withTimeoutOrNull(VOICE_READY_MS) { while (voice().let { it.draftLoading || !it.enabled || !it.longFormEnabled }) delay(STEP_MS) }
@@ -59,6 +77,7 @@ internal class WakeConversation(
             if (!greet() || !mayTalk() || !vm.wakeOwnerMatches(grant) || !idle()) { vm.voice.wakeNotice(null); return }
             vm.calendar.clear()
             vm.reminders.clear()
+            listening = true
             listen()
             // A calendar question was taken before it became a draft. Its answer is on screen only.
             if (vm.calendar.state.value.step != CalendarStep.Idle) { vm.voice.wakeNotice(null); return }
@@ -100,8 +119,9 @@ internal class WakeConversation(
     private suspend fun greet(): Boolean {
         vm.voice.wakeNotice(WAKE_GREETING)
         withTimeoutOrNull(VOICE_READY_MS) { while (voice().voiceId == null) delay(STEP_MS) }
-        val done = CompletableDeferred<Boolean>()
-        val spoken = vm.voice.greet(WAKE_GREETING) { done.complete(it) } && withTimeoutOrNull(GREETING_MS) { done.await() } == true
+        var spoken = false
+        // Stopping playback does not report an end, so watch the player as well.
+        if (vm.voice.greet(WAKE_GREETING) { spoken = it }) withTimeoutOrNull(GREETING_MS) { while (voice().playing) delay(STEP_MS) }
         if (!spoken) { vm.voice.stopPlayback(); cue(false) }
         delay(QUIET_MS)
         return true
@@ -197,9 +217,10 @@ internal fun wakeTalkSupported(context: Context) = WakeProfile.regularApp(BuildC
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val on by remember { WakePreference(context).talk }.collectAsStateWithLifecycle()
     LaunchedEffect(on, lifecycle) {
-        if (!on || !wakeTalkSupported(context)) return@LaunchedEffect
+        if (!on || !wakeTalkSupported(context)) { WakeCalls.clear(); return@LaunchedEffect }
         val talk = WakeConversation(vm, SystemClock::elapsedRealtime,
-            { context.mayTalk() && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) }) { listening ->
+            { context.mayTalk() && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) },
+            { context.unlocked() && context.getSystemService(PowerManager::class.java).isInteractive }) { listening ->
             // A tone would be recorded once the microphone is open, so that moment is only felt.
             if (listening) context.getSystemService(Vibrator::class.java)?.vibrate(VibrationEffect.createOneShot(40, VibrationEffect.DEFAULT_AMPLITUDE))
             else launch {

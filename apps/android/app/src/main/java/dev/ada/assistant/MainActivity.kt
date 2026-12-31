@@ -35,7 +35,9 @@ class MainActivity : ComponentActivity() {
     }
     private val screenOff = object : android.content.BroadcastReceiver() {
         override fun onReceive(context:android.content.Context, intent:android.content.Intent) {
-            if (intent.action == android.content.Intent.ACTION_SCREEN_OFF) chatModel?.closeLibrary()
+            if (intent.action != android.content.Intent.ACTION_SCREEN_OFF) return
+            dev.ada.assistant.audio.WakeCalls.clear() // Nothing said before a lock waits for the unlock.
+            chatModel?.closeLibrary()
         }
     }
     override fun onResume() {

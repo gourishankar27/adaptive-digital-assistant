@@ -1,5 +1,11 @@
 # Phase status
 
+## 2026-12-31 UTC · Opening ADA again no longer ends a Hello Ada turn
+
+If ADA is opened a second time during "What do you have in mind?", the greeting starts over within the
+first 12 seconds. Not yet checked on the phone. See the
+[work log](WORKLOG.md#2026-12-31-utc--opening-ada-again-no-longer-ends-a-hello-ada-turn).
+
 ## 2026-12-31 UTC · Chat has no microphone button
 
 At the owner's request the button beside Send is gone. **Record voice** stays in **Voice** at the top
