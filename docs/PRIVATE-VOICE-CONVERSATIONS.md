@@ -207,8 +207,7 @@ microphone open. With Android's **Usage data access**, ADA checks about twice a 
 whether Voice Recorder is on screen and closes the wake microphone while it is. The
 permission is optional and broad, because it can show an app which apps you open. ADA
 compares the name of the app on screen with Voice Recorder in memory, and never stores,
-logs or sends it. Without the access, stop Hello Ada before recording there. Resuming a
-paused recording from the notification or lock screen can still be refused.
+logs or sends it. Without the access, stop Hello Ada before recording there.
 
 Android reserves its low-power wake word hardware for preinstalled apps, so Hello Ada has
 to keep the ordinary microphone open and the green microphone indicator stays on. Swiping ADA away from recents no longer stops it.

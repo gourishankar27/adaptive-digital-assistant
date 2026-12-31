@@ -1,5 +1,18 @@
 # Phase status
 
+## 2026-12-31 UTC · Hello Ada shares the microphone
+
+Hello Ada closes its microphone when another app records and listens again about a second
+after that recording ends. It no longer turns itself off after about 15 seconds of
+someone else's recording. Samsung Voice Recorder refuses to start while any app has the
+microphone open, so with the owner's optional usage data access ADA also pauses while
+Voice Recorder is on screen. See [the behaviour and its limits](../docs/PRIVATE-VOICE-CONVERSATIONS.md).
+No server or schema change.
+
+Checked on the owner's Samsung (Android 17) with an in-place update. All 484 Android unit
+tests passed and lint reported no errors. Other apps that refuse to share the microphone
+are not known yet. See the [work log](WORKLOG.md#2026-12-31-utc--hello-ada-shares-the-microphone).
+
 ## 2026-12-31 UTC · Easier reminder times
 
 The Android reminder form offers date and time pickers and quick choices. The typed
@@ -9,7 +22,8 @@ untouched expiry follows a later date within the server limit of 366 days. The
 server still previews every time before anything is saved. No server or schema change.
 
 The speech build passed 479 Android unit tests and lint reported no errors. The
-updated instrumentation test compiled but was not run. No phone check yet.
+updated instrumentation test compiled but was not run. The form is installed on the
+owner's phone but has not been checked there yet.
 
 ## 2026-12-30 UTC · Natural pronunciation for Hello Ada
 

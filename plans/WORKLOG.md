@@ -5912,3 +5912,29 @@ Checks on the final feature changes
   Verified the listener stopped and the microphone was idle afterward.
   Rebuilding the ARM64 APK after the emulator run produced the same bytes as
   the installed package. This short trial does not establish field accuracy.
+
+## 2026-12-31 UTC · Hello Ada shares the microphone
+
+Scope: let other apps record while Hello Ada is on. Android app only.
+
+- Unlocked trial of the regular app from Home: the phone recorded five wakes and ADA
+  opened after all five. The tester had to repeat some calls, and those misses are not in
+  the phone's records, so this gives no hit rate.
+- Reproduced the owner's report. Voice Recorder logged that another recorder was active
+  and cancelled before opening the microphone. A stand-in recorder run over adb got the
+  same refusal with the sources VOICE_RECOGNITION, UNPROCESSED, VOICE_PERFORMANCE and MIC.
+- Android's low-power wake word path was ruled out. On this phone CAPTURE_AUDIO_HOTWORD is
+  signature|privileged|role and MANAGE_HOTWORD_DETECTION is internal|preinstalled. The
+  AOSP assistant role definition does not list the first one.
+- A silenced wake microphone used to count as a fault, so five quick retries ended
+  listening. It now waits without a limit while another recording is active. Silence with
+  no other recording still uses the retries.
+- Added the optional usage data access, checked every 400 ms with the screen on, for
+  Voice Recorder only. The app name stays in memory.
+- Phone checks: a 50-second stand-in recording silenced the wake, ADA released the
+  microphone within 0.03 s and listened again 1.1 s after it ended. With the access on,
+  Voice Recorder started when Record was tapped about one second after opening. ADA stayed
+  off the microphone through pause, resume and Home, and returned after Voice Recorder was
+  left. No app crashes were logged.
+- All 484 Android unit tests passed with none skipped. Lint had 65 warnings and no errors.
+  Python and database suites, calls, other recording apps and battery use were not checked.
