@@ -17,6 +17,11 @@ private class RecapApi(val area: UUID, val saved: UUID) : AdaApi by closedLifeAp
     override suspend fun lifeAccess(c: ConnectionCredential, id: UUID, b: SourceConsent?) =
         ApiResult.Success(SourceAccess(LIFE, "life", area, 0, 1, 1, true, "review"))
     override suspend fun reportList(c: ConnectionCredential, id: UUID) = ApiResult.Success(RecapKeys(listOf(saved)))
+    var draft: Recap? = null
+    var written: ApiResult<WrittenRecap> = ApiResult.Failure(ApiFailure.Busy(null), "recap_unavailable")
+    val writes = mutableListOf<RecapWrite>()
+    override suspend fun recap(c: ConnectionCredential, id: UUID, b: RecapSelection) = ApiResult.Success(draft!!)
+    override suspend fun writeRecap(c: ConnectionCredential, id: UUID, b: RecapWrite): ApiResult<WrittenRecap> { writes += b; return written }
     override suspend fun reportOpen(c: ConnectionCredential, id: UUID, record: UUID): ApiResult<Recap> { opens++; return answer }
 }
 
@@ -51,5 +56,58 @@ class LifeRecapTest {
         assertNull(life.state.value.outdated)
         assertNull(life.state.value.report)
         assertNotNull(life.state.value.notice)
+    }
+
+    private val fact = LifeFact("notes", UUID.randomUUID(), 1, 1, "2026-12-21", "owner", "Garden", "Planted 3 pots")
+    private val draft = Recap("a".repeat(64), "list", listOf(fact), emptyList())
+    private fun drafted(api: RecapApi, scope: TestScope): LifeController {
+        api.draft = draft
+        val life = scope.opened(api)
+        life.draftReport(RecapSelection("2026-12-21", "2026-12-27", "America/Phoenix", listOf("notes"), "week"))
+        scope.runCurrent()
+        assertEquals(draft, life.state.value.report)
+        return life
+    }
+
+    @Test fun aRecapIsWrittenOnlyAfterATapAndNamesOpenRecords() = runTest {
+        val api = RecapApi(UUID.randomUUID(), UUID.randomUUID())
+        val life = drafted(api, this)
+        life.writeReport(false); runCurrent()
+        assertTrue("A server without the feature is never asked", api.writes.isEmpty())
+        life.writing = true
+        api.written = ApiResult.Success(WrittenRecap(draft.snapshot, listOf(RecapStatement("You planted 3 pots.", listOf(fact))), 1, 1, 0, 1))
+        life.writeReport(false); runCurrent()
+        assertEquals("You planted 3 pots.", life.state.value.written!!.statements.single().text)
+        assertEquals(draft.snapshot, api.writes.single().snapshot)
+        assertFalse("Private topics stay out by default", api.writes.single().include_sensitive)
+        life.writeReport(true); runCurrent()
+        assertTrue(api.writes.last().include_sensitive)
+    }
+
+    @Test fun aFailedOrPrivateRecapKeepsTheListOfRecords() = runTest {
+        val api = RecapApi(UUID.randomUUID(), UUID.randomUUID())
+        val life = drafted(api, this)
+        life.writing = true
+        for (reply in listOf(
+            ApiResult.Failure(ApiFailure.Busy(null), "recap_unavailable"), ApiResult.Failure(ApiFailure.Validation, "recap_unclear"),
+            ApiResult.Failure(ApiFailure.Conflict, "recap_empty"),
+        )) {
+            api.written = reply
+            life.writeReport(false); runCurrent()
+            assertEquals(reply.code, draft, life.state.value.report)
+            assertNull(life.state.value.written)
+            assertNotNull(life.state.value.notice)
+            assertFalse(life.state.value.busy)
+        }
+    }
+
+    @Test fun aSentenceAboutARecordThatIsNotOpenIsRefused() = runTest {
+        val api = RecapApi(UUID.randomUUID(), UUID.randomUUID())
+        val life = drafted(api, this)
+        life.writing = true
+        val other = fact.copy(record_id = UUID.randomUUID())
+        api.written = ApiResult.Success(WrittenRecap(draft.snapshot, listOf(RecapStatement("You flew home.", listOf(other))), 1, 1, 0))
+        life.writeReport(false); runCurrent()
+        assertNull(life.state.value.written)
     }
 }

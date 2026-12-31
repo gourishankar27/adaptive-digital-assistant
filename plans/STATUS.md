@@ -1,5 +1,17 @@
 # Phase status
 
+## 2026-12-31 UTC · ADA's model can write a recap
+
+An open recap draft on Android can be turned into at most 10 sentences, each tied to its records.
+The server drops sentences with unsupported names or numbers, and private topics unless the owner
+includes them for that recap. Nothing is saved. No schema change. Phase 48 had kept the model out
+of private reviews, so this is a new, separate tap. See
+[the behaviour and its limits](../docs/LIFE.md#a-written-recap).
+
+It has not been tried on the phone, with real records or on the running server. Study questions
+are not written by the model yet. See the
+[work log](WORKLOG.md#2026-12-31-utc--adas-model-can-write-a-recap).
+
 ## 2026-12-31 UTC · Reminders can be asked for in Chat
 
 "Remind me to call Mom tomorrow at 5" in an Android chat, typed or after "Hello Ada", now opens a

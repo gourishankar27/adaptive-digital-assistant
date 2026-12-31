@@ -14,6 +14,9 @@
 - Find a promise in looser sentences on Android, such as "I need to send Sam the slides before
   Monday". ADA's model reads the message only after you tap to review it. Outreach stays off
   by default. See [a promise in chat](docs/OUTREACH.md#a-promise-in-chat).
+- Let ADA's model write a short recap from an open draft on Android. Each sentence shows its
+  records, private topics stay out unless you include them, and nothing is saved. See
+  [a written recap](docs/LIFE.md#a-written-recap).
 - Add a searchable Android Explore tab, continuous dictation with the optional speech pack and clearer feature setup. The voice composer stays open through pauses until the owner stops recording or a safety or resource limit is reached.
 - Add [ADA for Windows](apps/windows/README.md) with Quick Ask, chat, Today, Memory and Journal. Preserve the optional voice client's saved session when the initial network connection fails.
 - Keep the beginning and end of the most recent long answer in follow-up context when space permits. The saved answer stays intact.

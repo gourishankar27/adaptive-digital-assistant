@@ -1,6 +1,6 @@
 # Private reviews
 
-ADA_LIFE_ENABLED and ADA_PRIVATE_HISTORY_ENABLED are off by default. Enable both only on an isolated installation. In Settings → My history and people choose a scope and turn on private reviews. Each source still requires its own permission. The Windows owner client’s Review window uses the current chat scope. These views are private foreground tools. Neither the chat transcript nor the model receives their contents.
+ADA_LIFE_ENABLED and ADA_PRIVATE_HISTORY_ENABLED are off by default. Enable both only on an isolated installation. In Settings → My history and people choose a scope and turn on private reviews. Each source still requires its own permission. The Windows owner client’s Review window uses the current chat scope. These views are private foreground tools. The chat transcript never receives their contents. The model receives records only when you tap to [write a recap](#a-written-recap).
 
 ## Before a meeting
 
@@ -25,11 +25,21 @@ A search applies literal case-insensitive matching to the displayed label and fi
 
 Start in Look back. Choose seven consecutive dates for a week, or the first and last calendar dates of a month or year. Draft after selecting sources. Windows Review can read the same views. Source choices and dates drive the report, independently of search terms. A current period can include future days without observations. Partial coverage is explicit. Empty days are unknown.
 
-The report counts dated records, groups the original evidence in blocks of at most seven days and lists missing days. It identifies the first and last recorded interval dates per month for sleep and listening. A sensor row alone cannot establish health, feelings or a life event. A deterministic timeline is the only narrative. The source snippets are excerpts of untrusted records. Android can show the dated cards, omit up to 64 records, restore an omission, or regenerate after editing the underlying records. Use search to see additional evidence beyond the featured items. Up to 24 records are featured for one week and up to two per week in longer views, starting with distinct sources.
+The report counts dated records, groups the original evidence in blocks of at most seven days and lists missing days. It identifies the first and last recorded interval dates per month for sleep and listening. A sensor row alone cannot establish health, feelings or a life event. This list uses no model. The source snippets are excerpts of untrusted records. Android can show the dated cards, omit up to 64 records, restore an omission, or regenerate after editing the underlying records. Use search to see additional evidence beyond the featured items. Up to 24 records are featured for one week and up to two per week in longer views, starting with distinct sources.
 
 Choose Save encrypted recap for a private definition, version binding and note links in the Phase 36 store. It contains no copied prose, pixels or sensor measurements. Every opening regenerates from the approved selection, checking effective access, dates, omitted IDs, source revisions and report digest. A change can invalidate the entire view. Delete unusable definitions through Saved reports → Review deletion. Removing a linked person or observation includes the report in the dependency review. Subsequent sensor changes invalidate the digest. These summaries never feed chat or read-aloud.
 
 A separate export needs journal access and a safe local folder. Preview the exact text and destination. Confirmation within two minutes creates a new readable text file limited to 64 KiB. A collision fails. After an interrupted confirmation inspect the specified destination before trying again. Exported files, abandoned external copies and old archives require separate review. Use the managed ledger for restoration.
+
+### A written recap
+
+On Android, an open draft offers **Write a recap** when the server uses the ASU or Ollama model. Each tap sends up to 60 of the listed records to that model once, and it returns at most 10 sentences.
+
+- Every sentence names its records. The server drops a sentence that cites a missing record, or that contains a name or number its records do not have. This check cannot catch every wrong statement, so compare each sentence with the records shown under it.
+- Health, feelings, conflicts, beliefs, relationships and money are left out unless you turn on **Include health, feelings and other private topics** for that recap. Sensor and energy records and notes with a rating are then never sent. Other notes are sent, the model labels the topic of each sentence, and the server drops the private ones. A wrong label can still let one through.
+- The screen counts the records used and the sentences left out. Other people appear only through what you wrote about them.
+- The model runs outside any database transaction. Permission, dates and records are checked before and after it.
+- Nothing is saved. Saving or exporting a recap still keeps only the list. The Windows app does not offer this.
 
 ## What works for me
 

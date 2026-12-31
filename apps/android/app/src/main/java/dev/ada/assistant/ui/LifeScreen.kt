@@ -23,10 +23,13 @@ data class LifeState(
     val card:MeetingCard?=null,val query:String="",val draft:NoteChange?=null,
     /** A saved recap the server refuses to open because a record inside its dates changed since. */
     val outdated:UUID?=null,
+    /** Written by ADA's model for the open draft. It is never saved. */
+    val written:WrittenRecap?=null,
 ){ override fun toString()="LifeState(redacted)" }
 
 class LifeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
     PrivateScreen<LifeState>(api,tasks,expired,{LifeState()}) {
+    var writing=false
     override fun busy(value:Boolean){s=s.copy(busy=value)}
     override fun failed(){s=LifeState(notice="Review unavailable. Check source permissions and reopen to verify changes.")}
     fun open(id:UUID,consent:Boolean?=null){
@@ -87,6 +90,28 @@ class LifeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
             val report=read(n,api.recap(c,a.scope_id,q))
             require(report.record_id==null && report.items.all{it.source in q.sources && it.record_id !in q.omit})
             s=s.copy(report=report)
+        }
+    }
+    /** Sends the records of this open draft to ADA's model once, after the owner's tap. */
+    fun writeReport(sensitive:Boolean){
+        val a=s.access?.takeIf{it.enabled}?:return
+        val q=s.selection?:return
+        val r=s.report?:return
+        if(!writing || s.busy || r.items.isEmpty() || r.record_id!=null)return
+        s=s.copy(written=null,notice=null)
+        request{c,n->
+            val reply=api.writeRecap(c,a.scope_id,RecapWrite(UUID.randomUUID(),a.epoch,a.sequence,a.revision,q,r.snapshot,sensitive))
+            val fault=(reply as? ApiResult.Failure)?.reason
+            val notice=when{
+                fault==ApiFailure.Validation->"ADA could not write a recap that its records support. The list below is unchanged."
+                fault==ApiFailure.Conflict && reply.code=="recap_empty"->"Everything here is about health, feelings or other private topics. Include private topics to write a recap."
+                fault!=null && fault!=ApiFailure.Unauthorized && fault!=ApiFailure.Conflict->"ADA could not write a recap this time. The list below is unchanged."
+                else->null
+            }
+            if(current(n) && notice!=null){s=s.copy(notice=notice);return@request}
+            val result=read(n,reply)
+            require(result.matches(r))
+            s=s.copy(written=result)
         }
     }
     fun storeReport(){
@@ -281,7 +306,7 @@ class LifeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
 
 @Composable fun LifeScreen(ctrl:LifeController,scopes:List<ScopeDto>){
     val s by ctrl.state.collectAsStateWithLifecycle()
-    AdaFeaturePage("My history and people","Look back at records you already reviewed. Recaps list those records, they are not written by the AI model.",AdaIcon.Timeline){
+    AdaFeaturePage("My history and people","Look back at records you already reviewed. A recap lists those records. ADA’s model writes one only when you ask.",AdaIcon.Timeline){
         AdaScopePicker(scopes,s.access?.scope_id,!s.busy,preview = listOf(AdaIcon.Shield to "Turn private reviews on or off for that scope.", AdaIcon.Timeline to "Look back over the days you choose, or draft a recap.", AdaIcon.People to "Prepare before meeting someone.")){ctrl.open(it)}
         s.notice?.let{AdaNotice(it)}
         if(s.busy)AdaBusy("Looking through your records")
@@ -355,6 +380,25 @@ class LifeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
     TrialPanel(ctrl,s,request)
 }
 
+@Composable private fun WrittenPanel(ctrl:LifeController,s:LifeState,r:Recap){
+    var sensitive by remember(r.snapshot){mutableStateOf(false)}
+    AdaCard("Written recap","ADA’s model can write a few sentences from the records below. Each one shows where it comes from.",AdaIcon.Spark,Modifier.testTag("written-recap")){
+        s.written?.let{w->
+            w.statements.forEach{line->
+                Column{
+                    Text(line.text)
+                    AdaHint(line.sources.joinToString(" · "){it.day+" "+it.label})
+                }
+            }
+            AdaHint("Written from ${w.used} of ${w.records} records. Check it against them. It is not saved."+
+                if(w.left_out>0)" ${w.left_out} ${if(w.left_out==1)"sentence" else "sentences"} without support ${if(w.left_out==1)"was" else "were"} left out." else "")
+            if(w.withheld>0)AdaHint("${w.withheld} about private topics ${if(w.withheld==1)"was" else "were"} left out.")
+        }
+        AdaToggle(sensitive,"Include health, feelings and other private topics",{sensitive=it},Modifier.testTag("written-recap-sensitive"))
+        AdaButton({ctrl.writeReport(sensitive)},Modifier.testTag("written-recap-write"),enabled=!s.busy){Text(if(s.written==null)"Write a recap" else "Write it again")}
+    }
+}
+
 @Composable private fun RecapPanel(ctrl:LifeController,s:LifeState,q:LifeQuery){
     AdaCard("Private recap","Uses the dates, time zone and checked sources above. Choose seven days or a complete calendar month or year.",AdaIcon.Journal){
         if(s.outdated!=null)AdaCallout("A record inside this recap’s dates changed after you saved it, so ADA will not open the old version. Set the same dates above and draft a new one.",
@@ -384,6 +428,7 @@ class LifeController(api:AdaApi,tasks:CoroutineScope,expired:()->Unit):
     val draft=s.selection
     val r=s.report
     if(r!=null && (draft==null || draft.sources==q.sources && draft.start==q.start && draft.end==q.end && draft.timezone==q.timezone)){
+        if(draft!=null && ctrl.writing && r.items.isNotEmpty())WrittenPanel(ctrl,s,r)
         AdaCard(if(draft!=null)"Your draft recap" else "Your recap",icon=AdaIcon.Journal,highlighted=true){
             Text(r.text)
             if(draft!=null){

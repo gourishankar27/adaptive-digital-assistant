@@ -1,4 +1,7 @@
-"""Scoped private views. No provider, scheduling, notification or playback authority."""
+"""Scoped private views. No scheduling, notification or playback authority.
+
+Only a written recap uses a model, after the owner's own tap on an open recap.
+"""
 
 from typing import Annotated
 from uuid import UUID
@@ -26,6 +29,7 @@ class MeetingCard(WorkInput):
 
 class Life(ReviewedSources):
     version = "ada-life-v1"
+    writer = capacity = None  # Set where a model may write a recap.
     warning = "Private reviews use only the sources you select. Turn off to stop viewing. Erasure is separate."
 
     def available(self, source):
@@ -134,6 +138,12 @@ def life_router(service, current_user, errors):
     @router.post("/recap", response_model=Report)
     def draft_report(body: Selection, call: run):
         return call(recap, service, body)
+
+    from ada.recap_writer import WriteRecap, WrittenRecap, write
+
+    @router.post("/recap/write", response_model=WrittenRecap)
+    def write_recap(body: WriteRecap, call: run):
+        return call(write, service, body)
 
     @router.post("/reports", response_model=Report)
     def save_report(body: Save, call: run):

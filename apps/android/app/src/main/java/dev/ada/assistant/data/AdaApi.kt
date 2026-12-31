@@ -249,6 +249,8 @@ interface AdaApi {
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun recap(c:ConnectionCredential,id:UUID, b:RecapSelection):ApiResult<Recap> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
+    suspend fun writeRecap(c:ConnectionCredential,id:UUID, b:RecapWrite):ApiResult<WrittenRecap> =
+        ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun saveRecap(c:ConnectionCredential,id:UUID, b:RecapSave):ApiResult<Recap> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun reportList(c:ConnectionCredential,id:UUID):ApiResult<RecapKeys> =
@@ -610,6 +612,8 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
         call(c,"scopes/$id/life/search",adaJson.encodeToString(b))
     override suspend fun recap(c:ConnectionCredential,id:UUID, b:RecapSelection):ApiResult<Recap> =
         call(c,"scopes/$id/life/recap",adaJson.encodeToString(b))
+    override suspend fun writeRecap(c:ConnectionCredential,id:UUID, b:RecapWrite):ApiResult<WrittenRecap> =
+        call(c,"scopes/$id/life/recap/write",adaJson.encodeToString(b))
     override suspend fun saveRecap(c:ConnectionCredential,id:UUID, b:RecapSave):ApiResult<Recap> =
         call(c,"scopes/$id/life/reports",adaJson.encodeToString(b))
     override suspend fun reportList(c:ConnectionCredential,id:UUID):ApiResult<RecapKeys> =

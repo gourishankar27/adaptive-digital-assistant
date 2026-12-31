@@ -6061,3 +6061,23 @@ Server routes, the Android app, tests and documentation. No live configuration w
   file, whose cases shared one fake model between databases. After that fix the file gave 23
   passed. Ruff check and format passed. The full Python suite was not repeated.
 - Not checked: the phone, a real reminder from Chat to notification, and the running server.
+
+## 2026-12-31 UTC · ADA's model can write a recap
+
+Scope: the recap half of the owner's fourth next step. Server route, the Android app, tests and
+documentation. No live configuration was changed.
+
+- Added `life/recap/write` for an open, current draft. The model returns sentences with record
+  numbers and a topic. The server checks numbers, names and record links, drops private topics by
+  their label and rechecks access and records after the model.
+- Invented records went to the live ASU model. Asking it to skip private records first made it
+  refuse, then add text that ADA rejects. Labels replaced that. It then called a person's move
+  private, so the instruction names ordinary topics. With the final instruction, two sets of 10
+  and 9 records gave the expected sentences in every completed run. Both sets held a record with
+  instructions, which was ignored. The service answered many calls with HTTP 500, for sets that
+  also succeeded. ADA does not retry by itself.
+- Android: 518 unit tests passed with none skipped, the debug app built, and lint gave no errors
+  and the same 65 warnings. Instrumentation tests were not run.
+- Recap, look back, meeting and contract tests on SQLite and a throwaway PostgreSQL 17: 30 passed.
+  Ruff check and format passed. The full Python suite was not repeated.
+- Not checked: the phone, real records and the running server.

@@ -55,6 +55,16 @@ val lifeSources=listOf("notes","objects","people","projects","journal_index","en
     val record_id:UUID,val selection:RecapSelection,val snapshot:String,val review:String="confirm")
 @Serializable data class RecapExport(val operation_id:UUID,val expected_epoch:Long,val expected_sequence:Long,val expected_revision:Int,
     val selection:RecapSelection,val snapshot:String)
+const val RECAP_WRITER="ada-recap-writer-v1"
+@Serializable data class RecapWrite(val operation_id:UUID,val expected_epoch:Long,val expected_sequence:Long,val expected_revision:Int,
+    val selection:RecapSelection,val snapshot:String,val include_sensitive:Boolean=false)
+@Serializable data class RecapStatement(val text:String,val sources:List<LifeFact>){override fun toString()="RecapStatement(redacted)"}
+@Serializable data class WrittenRecap(val snapshot:String,val statements:List<RecapStatement>,val used:Int,val records:Int,val left_out:Int,val withheld:Int=0){
+    override fun toString()="WrittenRecap(redacted)"
+    /** Every sentence must point at records that are open in this recap. */
+    fun matches(r:Recap)=snapshot==r.snapshot && statements.size in 1..10 && used in 1..r.items.size && records>=used && left_out>=0 && withheld>=0 &&
+        statements.all{it.text.isNotBlank() && it.text.length<=301 && it.sources.isNotEmpty() && r.items.containsAll(it.sources)}
+}
 @Serializable data class ExportReview(val destination:String,val text:String,val warning:String,val issued_at:Long,val preview_hash:String){
     override fun toString()="ExportReview(redacted)"
     fun matches(r:Recap,id:UUID)=destination.endsWith("/summary-$id.txt") && text==r.text &&

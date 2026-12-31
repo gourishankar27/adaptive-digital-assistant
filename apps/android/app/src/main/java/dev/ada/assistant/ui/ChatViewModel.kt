@@ -738,7 +738,7 @@ class ChatViewModel(
         codeSession.bind(connection, features.selection_protocol==SELECTION)
         debate.bind(connection, features.debate_protocol==DEBATE)
         vision.bind(connection, frameProcessor(features.frame_protocol)!=null)
-        life.bind(connection, features.life_protocol==LIFE)
+        life.bind(connection, features.life_protocol==LIFE); life.writing=features.recap_writing==RECAP_WRITER
         journal.bind(connection, features.journal_protocol == JOURNAL)
         edge.setVerifiedSession(connection, verified, features)
         episodes.setVerifiedSession(connection, verified, features)

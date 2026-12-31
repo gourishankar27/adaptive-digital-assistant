@@ -58,6 +58,7 @@ class CapabilitiesOutput(BaseModel):
     debate_protocol: str = "disabled"
     frame_protocol: str = "disabled"
     life_protocol: str = "disabled"
+    recap_writing: str = "disabled"
     hands_free_voice: str = "disabled"
     speech_protocol: str = "disabled"
     history_protocol: str = "disabled"

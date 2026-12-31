@@ -1,6 +1,8 @@
 from pathlib import Path
 from uuid import uuid4
 
+import pytest
+from test_calendar_ask import Picker
 from test_history_erase import erase, erase_request, preview
 from test_journal import change, journal, post, save_entry
 from test_life_search import query, setup_life, time_at
@@ -166,3 +168,115 @@ def test_revoke_local_player_invalidates_saved_view(harness):
     permit(h, player, origin=LOCAL_PLAYER, enabled=False, expected_revision=1).raise_for_status()
     assert h["client"].get(url + "reports/" + body["record_id"], headers=h["a"]).status_code == 409
     assert "Synthetic track" not in post(h, url + "recap", week).text
+
+
+def writer(*sentences, **kw):
+    from ada.recap_writer import WRITE
+
+    rows = [
+        dict(text=text, sources=sources, topic=(topic or ["ordinary"])[0])
+        for text, sources, *topic in sentences
+    ]
+    return Picker({"sentences": rows}, name=WRITE.name, **kw)
+
+
+def test_written_recap_cites_open_records_and_keeps_sensitive_ones_out(harness):
+    h = harness
+    p, path, _ = setup_life(h)
+    enable(h, p, "people")
+    t = time_at("2024-02-29T14:00:00+00:00")
+    rows = [
+        note("people", observed_at=t, title="Lee", text="Moved to 12 Elm Street"),
+        note("notes", observed_at=t + 1, title="Garden", text="Planted 3 tomatoes"),
+        note("notes", observed_at=t + 2, title="Rough day", text="PRIVATE-MOOD", feeling=2),
+    ]
+    for row in rows:
+        assert post(h, p + "/notes", row).status_code == 200
+    q = period()
+    report = post(h, path + "recap", q).json()
+    life = h["app"].state.life
+    life.capacity = h["app"].state.reminder_ask.capacity
+    url = path + "recap/write"
+
+    def ask(who="a", **kw):
+        return post(h, url, change_for(q, report) | kw, who)
+
+    assert ask().status_code == 503
+    good = ("You noted that Lee moved to 12 Elm Street.", [1])
+    life.writer = writer(
+        good,
+        ("You planted 3 tomatoes.", [2]),
+        ("You planted 30 tomatoes.", [2]),
+        ("You planted tomatoes with Sam.", [2]),
+        ("You planted 3 tomatoes for Lee.", [2]),
+        ("You had a rough day.", [3]),
+        ("You planted 3 tomatoes and argued.", [2], "conflict"),
+    )
+    result = ask().json()
+    assert [s["text"] for s in result["statements"]] == [good[0], "You planted 3 tomatoes."]
+    assert result["statements"][0]["sources"][0]["record_id"] == rows[0]["record_id"]
+    assert [result[k] for k in ("used", "records", "left_out", "withheld")] == [2, 3, 4, 1]
+    policy, records = (m["content"] for m in life.writer.seen[0][0])
+    assert "PRIVATE-MOOD" not in records and "untrusted data" in policy
+    life.writer = writer(("You planted 3 tomatoes.", [2], "health"))
+    assert ask().json()["detail"] == "recap_empty"
+    life.writer = writer(("You had a rough day.", [3], "feelings"))
+    assert ask(include_sensitive=True).status_code == 200
+    assert "PRIVATE-MOOD" in life.writer.seen[0][0][1]["content"]
+    # Nothing was stored, so only the three notes and their receipts exist.
+    assert post(h, path + "recap", q).json()["snapshot"] == report["snapshot"]
+
+
+def test_written_recap_needs_current_authority_and_rechecks_after_the_model(harness):
+    h = harness
+    p, path, _ = setup_life(h)
+    t = time_at("2024-02-29T14:00:00+00:00")
+    assert post(h, p + "/notes", note("notes", observed_at=t, feeling=4)).status_code == 200
+    q = period(sources=["notes"])
+    report = post(h, path + "recap", q).json()
+    life = h["app"].state.life
+    life.capacity = h["app"].state.reminder_ask.capacity
+    life.writer = writer(error="provider_timeout")
+    url = path + "recap/write"
+    v = change_for(q, report)
+    assert post(h, url, v, "b").status_code == 404
+    for changes, code in [
+        ({"expected_epoch": 4}, 410),
+        ({"expected_revision": 9}, 409),
+        ({"snapshot": "f" * 64}, 409),
+        ({"include_sensitive": "yes"}, 422),
+    ]:
+        assert post(h, url, v | changes).status_code == code
+    assert post(h, url, v).json()["detail"] == "recap_empty"
+    assert not life.writer.seen
+    v["include_sensitive"] = True
+    assert post(h, url, v).json()["detail"] == "recap_unavailable"
+    life.writer = writer(("You visited Paris.", [1]))
+    assert post(h, url, v).json()["detail"] == "recap_unclear"
+
+    class Late(Picker):
+        def complete(self, messages, tools):
+            # Another request can change the records, so no transaction is open here.
+            row = note("notes", observed_at=t + 5)
+            assert post(h, p + "/notes", row).status_code == 200
+            return super().complete(messages, tools)
+
+    late = writer(("You wrote a note.", [1]))
+    life.writer = Late(*late.arguments, name=late.name)
+    assert post(h, url, v).json()["detail"] == "life_changed"
+
+
+@pytest.mark.parametrize(
+    "text,kept",
+    [
+        ("You met Ana on 3 May.", True),
+        ("You met Ana's friend Bo.", False),
+        ("You met Ana and Bo.", False),
+        ("You met Ana 4 times.", False),
+        ("You wrote that Ana was there in May.", True),
+    ],
+)
+def test_names_and_numbers_must_come_from_the_cited_records(text, kept):
+    from ada.recap_writer import supported
+
+    assert supported(text, ["1. 2024-05-03 \u00b7 notes \u00b7 Lunch \u00b7 Met Ana"]) == kept
