@@ -1,5 +1,19 @@
 # Phase status
 
+## 2026-12-31 UTC · Reminders reach the phone and laptop
+
+With the owner's switch on, the Android app sets one exact alarm for the next reminder, reads
+the inbox when it rings and posts a private notification, also with ADA in the background.
+There is no push service. The Windows app now raises Windows reminders through the
+notification center, because Windows discards icon balloons during Do not disturb. See
+[the behaviour and its limits](../docs/DURABLE-SCHEDULING-AND-REMINDERS.md#notices-on-the-phone-and-laptop).
+No server or schema change.
+
+One reminder was checked end to end on the owner's devices: the phone posted it with the screen
+off, and the laptop showed it with Do not disturb on. All 491 Android unit tests and 60 Windows
+tests passed. An unreachable server, a restarted phone, recurring reminders and a stopped app
+process were not tried on the phone. See the [work log](WORKLOG.md#2026-12-31-utc--reminders-reach-the-phone-and-laptop).
+
 ## 2026-12-31 UTC · Hello Ada shares the microphone
 
 Hello Ada closes its microphone when another app records and listens again about a second
@@ -22,8 +36,9 @@ untouched expiry follows a later date within the server limit of 366 days. The
 server still previews every time before anything is saved. No server or schema change.
 
 The speech build passed 479 Android unit tests and lint reported no errors. The
-updated instrumentation test compiled but was not run. The form is installed on the
-owner's phone but has not been checked there yet.
+updated instrumentation test compiled but was not run. On the owner's phone the quick
+choices, time picker, preview and confirm worked. The form now closes after confirming and
+shows times in a readable form.
 
 ## 2026-12-30 UTC · Natural pronunciation for Hello Ada
 

@@ -5940,3 +5940,26 @@ Scope: let other apps record while Hello Ada is on. Android app only.
   activity launch by ADA. The tester made five calls and repeated none.
 - All 484 Android unit tests passed with none skipped. Lint had 65 warnings and no errors.
   Python and database suites, calls, other recording apps and battery use were not checked.
+
+## 2026-12-31 UTC · Reminders reach the phone and laptop
+
+Scope: reminder notices outside the open Android app, and laptop notices during Do not disturb.
+Android and Windows apps only.
+
+- First trial, before the change: the server delivered a reminder one second after its time. The
+  phone had no notice, as designed. The laptop app was running, but Do not disturb was on, and
+  the owner saw nothing. An icon balloon sent for comparison was not kept by Windows either.
+- With Do not disturb on, a notification center notice marked as a reminder appeared on screen,
+  while an ordinary one was only kept in the center.
+- The Windows app now targets the Windows 10.0.19041 projection. ADA.exe is about 26 MB.
+  Reminders that come due behind the Windows lock are announced after unlocking.
+- Android: new exact alarm permission, granted by the system on this phone. The in-place update
+  kept the sign-in. The alarm was set for two seconds after the reminder's time.
+- Second trial: the phone posted the notice within 14 seconds of the reminder's time, with the
+  screen turned off beforehand. Hello Ada kept the process alive, so a cold start was not covered.
+  The laptop showed the reminder 27 seconds after its time with Do not disturb on. No app
+  crash was logged.
+- Unread reminders showed "Unrecognized status". Reminder states now have plain labels.
+- All 491 Android unit tests passed with none skipped, with 65 lint warnings and no errors. The
+  instrumentation tests compiled and were not run. All 60 Windows tests passed. Python and
+  database suites were not rerun.
