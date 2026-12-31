@@ -209,6 +209,42 @@ def test_does_not_seed_future_user_history_or_release_two_wakes(harness):
     )
 
 
+def test_spoken_follow_up_hears_earlier_speech_but_a_typed_turn_never_does(harness):
+    h = harness
+    cid, area, p = ready(h)
+    p.release.set()
+    service = h["app"].state.hands_free
+
+    def speak(words, conversation=cid):
+        service.leases.clear()
+        b = body(area) | dict(content=words, transcript=words)
+        assert reserve(h, area, lease(b)).status_code == 200
+        assert ask(h, conversation, b).status_code == 202
+        assert wait_state(h, b["request_id"], "completed")["result"]["input_trust"] == (
+            "spoken_unreviewed"
+        )
+        return b["request_id"]
+
+    speak("Tell me about bees")
+    follow = speak("How long do they live")
+    turns = [(m["role"], m["content"]) for m in p.messages[-1] if m["role"] != "system"]
+    assert turns == [
+        ("user", "Tell me about bees"),
+        ("assistant", "Hello."),
+        ("user", "How long do they live"),
+    ]
+    rid, _ = submit(h, cid)
+    wait_state(h, rid, "completed")
+    assert not any("bees" in m["content"] or "live" in m["content"] for m in p.messages[-1])
+    with h["sessions"]() as db:
+        answer = db.scalar(
+            select(Event.id).where(Event.request_id == follow, Event.role == "assistant")
+        )
+    source = h["client"].get(f"/v1/source-versions/{answer}", headers=h["a"]).json()
+    refused = extract(h, area, dict(extraction_id=str(uuid4()), sources=[pin(source)]))
+    assert refused.status_code == 422
+
+
 def test_populated_upgrade_keeps_0023_evidence(harness):
     h = harness
     cid, area = setup(h)

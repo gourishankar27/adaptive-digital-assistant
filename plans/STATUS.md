@@ -1,5 +1,18 @@
 # Phase status
 
+## 2026-12-31 UTC · Hello Ada starts a conversation
+
+On an unlocked phone the wake phrase now opens the listening chat, ADA asks "What do you have in
+mind?" aloud, listens for one turn, sends it after a pause and reads the answer aloud. Spoken
+follow-ups in the same chat can use earlier spoken turns. Typed and reviewed turns still never do.
+Requests about email, calendars or actions wait in the message box. A locked phone still only
+vibrates. See [the behaviour and its limits](../docs/PRIVATE-VOICE-CONVERSATIONS.md#talking-to-ada-after-hello-ada).
+Sending without a tap needs `ADA_HANDS_FREE_ENABLED`. No schema change.
+
+All 496 Android unit tests and the related server tests passed. It has not been tried on the phone
+yet, and the running server does not have the setting on yet. See the
+[work log](WORKLOG.md#2026-12-31-utc--hello-ada-starts-a-conversation).
+
 ## 2026-12-31 UTC · Reminders reach the phone and laptop
 
 With the owner's switch on, the Android app sets one exact alarm for the next reminder, reads

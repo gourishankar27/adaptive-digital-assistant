@@ -115,6 +115,7 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
             }
             HelloAdaAutoArm(viewModel)
+            dev.ada.assistant.ui.HelloAdaConversation(viewModel)
             dev.ada.assistant.ui.ReminderNoticeUpdates(viewModel, remindersAsked.value) { remindersAsked.value = false }
             AdaTheme(palette = appearance.palette, dark = dark, reduceMotion = appearance.reduceMotion) {
                 AdaAppFrame {

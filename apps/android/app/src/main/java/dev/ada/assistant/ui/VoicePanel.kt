@@ -88,8 +88,11 @@ import dev.ada.assistant.audio.WakeProfile
     LaunchedEffect(wake,state.longFormEnabled) {
         if (!state.longFormEnabled || WakeAuthority.current()?.leaseId != draftLease) draftLease = null
     }
-    LaunchedEffect(life,chat.conversation?.id,manualOnly) {
-        if (manualOnly) return@LaunchedEffect // The validation flow has its own separate capture protocol.
+    val talk by remember { WakePreference(context).talk }.collectAsStateWithLifecycle()
+    val talks = talk && wakeTalkSupported(context)
+    LaunchedEffect(life,chat.conversation?.id,manualOnly,talks) {
+        // The validation flow and the conversation after a wake each have their own capture.
+        if (manualOnly || talks) return@LaunchedEffect
         life.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             try {
                 HelloAdaService.foregroundCues.collect { signal ->
@@ -234,8 +237,14 @@ import dev.ada.assistant.audio.WakeProfile
                 style = MaterialTheme.typography.bodySmall,
             )
         }
+        val talk by wakePreference.talk.collectAsStateWithLifecycle()
+        if (wakeTalkSupported(context)) {
+            AdaToggle(talk, "Talk to ADA after Hello Ada", wakePreference::setTalk, Modifier.testTag("voice-wake-talk"), switch = true)
+            Text("On an unlocked phone ADA asks “$WAKE_GREETING”, listens, sends when you pause and reads her answer aloud. These messages don't use saved memory. Words about email, your calendar or actions like sending and deleting wait for you to tap Send.",
+                style = MaterialTheme.typography.bodySmall)
+        }
         val active = WakeAuthority.current()?.takeIf { vm.wakeOwnerMatches(it) }
-        if (alwaysListen && allowDraft && state.longFormEnabled && active != null) {
+        if (alwaysListen && allowDraft && !(talk && wakeTalkSupported(context)) && state.longFormEnabled && active != null) {
             AdaToggle(draftLease == active.leaseId,"Start a draft when I say Hello Ada",
                 { chooseDraft(if(it) active.leaseId else null) },Modifier.testTag("wake-to-draft"),switch=true)
             Text("Close these controls and wait for the recording indicator after the phrase. Tap Stop, review and Send. This option resets when you leave the chat or lock the screen.",

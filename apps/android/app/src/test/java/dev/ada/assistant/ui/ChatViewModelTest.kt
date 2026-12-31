@@ -1,5 +1,8 @@
 package dev.ada.assistant.ui
 
+import dev.ada.assistant.audio.SpeechAdapterInfo
+import dev.ada.assistant.audio.SpeechTask
+import kotlinx.coroutines.launch
 import dev.ada.assistant.data.*
 import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
@@ -425,6 +428,105 @@ class ChatViewModelTest {
             wake.revoke();advanceUntilIdle()
             assertEquals(1,api.unreviewedPosts)
         } finally { wake.revoke() }
+    }
+    /** Records the order of speaker and microphone use, and answers like the packaged recognizer. */
+    private class WakeAudio(val says: String?) : SpeechCapture, SpeechPlayback {
+        val order = mutableListOf<String>()
+        var heard: CaptureListener? = null
+        private var rows = emptyList<TranscriptSegmentDto>()
+        override val longForm = true
+        override val longFormAvailable = true
+        override val modelSha256 = "a".repeat(64)
+        override val adapterInfo = SpeechAdapterInfo("synthetic", SpeechTask.Asr)
+        override val availability = SpeechAvailability.Available
+        override val version = "sherpa-onnx-1.13.8"
+        override fun selectLongForm(enabled: Boolean) = enabled
+        override fun transcriptSegments() = rows
+        override fun capturedDurationMs() = 1500L
+        override fun start(language: String, listener: CaptureListener) {
+            order += "microphone"; heard = listener; listener.ready(); says?.let(listener::partial)
+        }
+        override fun stop() {
+            val text = says ?: return
+            rows = listOf(TranscriptSegmentDto(UUID.randomUUID(), 0, 1500, text, voiceHash(text)))
+            heard?.ended(); heard?.result(text)
+        }
+        override fun cancel() {}
+        override fun initialize(ready: (List<SpeechVoice>) -> Unit) = ready(listOf(SpeechVoice("calm", "Calm", "en-US")))
+        override fun play(text: String, voice: String, speed: Float, finished: (String?) -> Unit) {
+            order += "ADA says: $text"; order += "ADA stops"; finished(null)
+        }
+        override fun close() {}
+    }
+    private suspend fun TestScope.wake(says: String?, spoken: Boolean, allowed: () -> Boolean = { true },
+        before: (ChatViewModel) -> Unit = {}, check: (ChatViewModel, ChatApiMock, WakeAudio) -> Unit) {
+        val (vm, api, store) = ready(streaming = true, spoken = spoken)
+        api.requestCall = { ApiResult.Success(completed(it).copy(input_trust = UNREVIEWED)) }
+        val audio = WakeAudio(says)
+        val player = object : SpeechPlayback by audio { override val adapterInfo = SpeechAdapterInfo("synthetic", SpeechTask.Tts) }
+        val features = api.features.copy(voice_input = VOICE_PROTOCOL, long_voice_input = LONG_VOICE_PROTOCOL)
+        api.features = features
+        vm.voice.attachRuntime(object : dev.ada.assistant.audio.LocalSpeechRuntime {
+            override val available = true
+            override val installed = true
+            override val modelDigest = "a".repeat(64)
+            override fun install() {}
+            override fun remove() {}
+            override fun recognizer(): dev.ada.assistant.audio.StreamingSpeechDecoder = error("not used")
+            override fun wakeDetector(): dev.ada.assistant.audio.WakeWordDecoder = error("not used")
+            override fun synthesizer(): dev.ada.assistant.audio.LocalVoiceSynthesizer = error("not used")
+        })
+        vm.voice.attachAudio(audio, player)
+        vm.voice.setVerifiedSession(ConnectionCredential.parse("http://localhost:8000", "synthetic-test-token", true)!!, store.credential!!.identity, features)
+        vm.voice.context(conversation, true, false); advanceUntilIdle()
+        val authority = dev.ada.assistant.audio.WakeAuthority
+        val grant = dev.ada.assistant.audio.WakeAuthority.Grant(store.credential!!.identity, conversation.id, conversation.scope_id, 0, System.currentTimeMillis() + 50000)
+        authority.arm(grant); before(vm)
+        try {
+            val calls = dev.ada.assistant.audio.WakeCalls
+            val call = dev.ada.assistant.audio.WakeCall(grant, testScheduler.currentTime); calls.heard(call)
+            val job = backgroundScope.launch { WakeConversation(vm, { testScheduler.currentTime }, allowed, {}).answer(call) }
+            advanceTimeBy(30_000); runCurrent()
+            assertTrue(job.isCompleted); assertNull(calls.waiting.value)
+            assertFalse("The screen may turn off again", vm.voice.state.value.keepScreenOn)
+            check(vm, api, audio)
+        } finally { authority.revoke(); vm.observeForeground(false) }
+    }
+    @Test fun afterHelloAdaTheGreetingEndsBeforeTheMicrophoneOpensAndTheWordsAreSentUnreviewed() = runTest {
+        wake("Tell me about bees", spoken = true) { vm, api, audio ->
+            assertEquals("The answer is read aloud once it is complete", listOf("ADA says: $WAKE_GREETING", "ADA stops", "microphone",
+                "ADA says: ${safeSpeechText(completed(UUID.randomUUID()).response!!)}", "ADA stops"), audio.order)
+            assertNull(vm.state.value.pending)
+            assertEquals(1, api.unreviewedPosts)
+            assertTrue("Never relabelled as typed or reviewed", api.sent.isEmpty() && api.voicePosts.isEmpty())
+            assertNull(vm.voice.state.value.draft)
+        }
+    }
+    @Test fun wordsAboutMailOrActionsAndServersWithoutTheRouteWaitForATap() = runTest {
+        for ((text, spoken) in listOf("Send that to my sister" to true, "Tell me about bees" to false)) wake(text, spoken) { vm, api, _ ->
+            assertEquals(text, vm.voice.state.value.draft!!.reviewedText)
+            assertFalse(vm.voice.state.value.draft!!.approved)
+            assertEquals(0, api.unreviewedPosts); assertTrue(api.sent.isEmpty() && api.voicePosts.isEmpty())
+        }
+    }
+    @Test fun silenceALockedPhoneAndAnUnfinishedMessageSendNothing() = runTest {
+        wake(null, spoken = true) { vm, api, audio ->
+            assertTrue("microphone" in audio.order); assertEquals(0, api.unreviewedPosts)
+            assertFalse(vm.voice.captureActive); assertNull(vm.voice.state.value.draft)
+        }
+        wake("Tell me about bees", spoken = true, allowed = { false }) { _, api, audio ->
+            assertTrue(audio.order.isEmpty()); assertEquals(0, api.unreviewedPosts)
+        }
+        wake("Tell me about bees", spoken = true, before = { it.updateDraft("Half a thought") }) { vm, api, audio ->
+            assertTrue(audio.order.isEmpty()); assertEquals("Half a thought", vm.state.value.draft); assertEquals(0, api.unreviewedPosts)
+        }
+    }
+    @Test fun aWakeIsUsedOnceAndOnlyWhileFresh() {
+        val calls = dev.ada.assistant.audio.WakeCalls
+        val call = dev.ada.assistant.audio.WakeCall(SessionIdentity("https://ada.test/", UUID.randomUUID()), 0, UUID.randomUUID(), 1000)
+        calls.heard(call); assertTrue(calls.take(call, 1500)); assertFalse(calls.take(call, 1600))
+        calls.heard(call); assertFalse("Too late to open the microphone", calls.take(call, 1001 + dev.ada.assistant.audio.WakeCalls.FRESH_MS))
+        assertNull(calls.waiting.value)
     }
     @Test fun heldComposerAppendsTypedPrefixDiscardRestoresItAndSendClearsOnlyIncludedText() = runTest {
         val (vm, api, _) = ready(streaming = true)

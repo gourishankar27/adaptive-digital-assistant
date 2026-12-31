@@ -585,7 +585,7 @@ private fun ConversationScreen(state: ChatState, vm: ChatViewModel, typing: Bool
                             Column(Modifier.padding(AdaSpacing.medium), verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
                                 Text("ADA", style = MaterialTheme.typography.labelLarge)
                                 SafeChatText(response.response)
-                                if(response.input_trust=="user_explicit") ReadReplyButton(vm, requestId)
+                                ReadReplyButton(vm, requestId)
                                 val labels = Regex("\\[([MDC][1-9][0-9]*)]").findAll(response.response).map { it.groupValues[1] }.distinct().toList()
                                 labels.forEach { label ->
                                     AdaTextButton(onClick = { vm.openSources(requestId, label) }, modifier = Modifier.heightIn(min = AdaSpacing.touch).testTag("source-chip-$label")) { Text("Source [$label]") }
@@ -972,6 +972,7 @@ private fun Composer(state: ChatState, vm: ChatViewModel, maximumHeight: Dp) {
                 Text(when {
                     voiceState.fault != null -> "Voice draft needs attention · open Voice for details"
                     voiceState.draftLoading -> "Checking encrypted voice draft…"
+                    voiceState.wakeNotice != null -> voiceState.wakeNotice.orEmpty()
                     voiceState.phase == VoicePhase.Recording -> "Recording · ${voiceState.durationMs / 1000}s / ${if(voiceState.longFormEnabled) "2h" else "60s"} · tap mic to finish"
                     voiceState.draft != null -> if (voiceState.saving) "Saving encrypted voice draft…" else "Review your transcript before sending"
                     vm.voice.captureActive || voiceState.phase in setOf(VoicePhase.Denied, VoicePhase.Interrupted, VoicePhase.Error, VoicePhase.Unavailable) -> voiceState.notice ?: voicePhaseLabel(voiceState.phase)

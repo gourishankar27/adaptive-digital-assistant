@@ -839,3 +839,17 @@ private notifications. The server's `background_push` stays false because it pus
 On Windows, icon balloons are discarded during Do not disturb. The app now uses the notification
 center, which adds Microsoft's Windows projection to the build and one registry entry for the
 Windows account. Wording stays general.
+
+## 2026-12-31 — A conversation after Hello Ada in the regular app
+
+The owner asked that the phrase also greet them and listen in the chat, with no tap to send. The
+one-turn flow from Phase 38 B moves to the regular private app, with a switch that is on by
+default. Speech that nobody reviewed keeps its own route and `spoken_unreviewed` label. It is not
+sent as reviewed text to get around that route's limits. What the route refuses goes to the
+message box for a normal review. A wake that has to open ADA first is kept in memory for twelve
+seconds and used once, and never after a lock. The server setting stays off by default.
+
+The owner then asked for spoken answers and follow-up questions. Answers to spoken requests are
+read aloud on an unlocked phone, which replaces the earlier screen-only rule for them. A spoken
+turn may use earlier spoken turns of the same chat as history. A typed or reviewed turn still
+never does, because its answer could later be offered as evidence.

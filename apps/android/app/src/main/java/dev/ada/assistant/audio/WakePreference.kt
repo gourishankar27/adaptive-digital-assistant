@@ -21,6 +21,21 @@ class WakePreference(context: Context) {
             return shared.asStateFlow()
         }
 
+    /** After a wake on an unlocked phone: greet, listen in the chat and send. On until the owner turns it off. */
+    val talk: StateFlow<Boolean>
+        get() {
+            synchronized(Companion) {
+                if (!talkLoaded) { sharedTalk.value = prefs.getBoolean(TALK, true); talkLoaded = true }
+            }
+            return sharedTalk.asStateFlow()
+        }
+
+    fun setTalk(on: Boolean) {
+        prefs.edit { putBoolean(TALK, on) }
+        synchronized(Companion) { sharedTalk.value = on; talkLoaded = true }
+        if (!on) WakeCalls.clear()
+    }
+
     var joined: Boolean
         get() = prefs.getBoolean("joined_pronunciation", false)
         set(value) { prefs.edit { putBoolean("joined_pronunciation", value) } }
@@ -45,6 +60,9 @@ class WakePreference(context: Context) {
         private const val FILE = "ada-hello-ada"
         private const val KEY = "always_listen"
         private const val LOCAL_OFFLINE = "offline_keyword_only"
+        private const val TALK = "talk_after_wake"
+        private val sharedTalk = MutableStateFlow(true)
+        private var talkLoaded = false
         private val shared = MutableStateFlow(false)
         private var loaded = false
     }

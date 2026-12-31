@@ -9,6 +9,11 @@
   A locked phone still only vibrates. The wake setting is more sensitive, listening
   survives short server outages, and ADA tells you when it stops. See the
   [recording guide](docs/HELLO-ADA-RECORDING.md) for tuning it to your voice.
+- After "Hello Ada" on an unlocked phone, ADA asks "What do you have in mind?", listens in
+  the chat, sends what you say when you pause and reads the answer aloud. Spoken follow-up
+  questions work in the same chat. Requests about email, calendars or actions
+  wait for a tap. Sending without a tap needs `ADA_HANDS_FREE_ENABLED` on the server. See
+  [talking to ADA](docs/PRIVATE-VOICE-CONVERSATIONS.md#talking-to-ada-after-hello-ada).
 - Add a read-only Google Calendar connection for the laptop's terminal: `ada google
   connect`, `check`, `ask` and `disconnect`. It is not in chat or the Android app yet.
   See [Google Calendar](docs/GOOGLE-CALENDAR.md).

@@ -5977,3 +5977,19 @@ Android and Windows apps only.
   nine seconds after it. Android ran ADA's restart check 69 seconds after the unlock. Tailscale
   was off, so the unreachable notice appeared. The text followed once the owner opened Tailscale
   and ADA. The next alarm was then set for the following day. The test schedule was deleted.
+
+## 2026-12-31 UTC · Hello Ada starts a conversation
+
+- The owner asked that the phrase also greet them, listen in the chat and send without a tap, then
+  for spoken answers and follow-up questions. The one-turn protocol from Phase 38 B now also runs
+  in the regular private app, with its own switch. Its word filter and trust label are unchanged.
+- The microphone opens only after the greeting has finished. A test records the order of speaker
+  and microphone use. A wake is held in memory for up to twelve seconds and used once.
+- Server: a spoken turn may take earlier spoken turns of the same chat as history. A test checks
+  that a typed turn does not, and that the spoken answers are refused as evidence.
+- The screen stays on from the greeting until the answer has been read.
+- All 496 Android unit tests passed with none skipped, with 65 lint warnings and no errors. The
+  instrumentation tests compiled and were not run.
+- On SQLite and a throwaway PostgreSQL 17: 17 spoken-turn tests passed, and 17 related test files
+  gave 413 passed and 7 skipped. The full Python suite was not run for this change.
+- Not checked yet: the greeting, recognition and spoken answer on the physical phone.
