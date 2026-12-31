@@ -38,4 +38,16 @@ class ReminderTimesTest {
         assertEquals(at("2026-12-31T09:05"), ReminderTimes.parse("2026-12-31T09:05"))
         assertNull(ReminderTimes.parse("2026-12-31"))
     }
+
+    @Test fun labelsReadLikeADateInTheRemindersOwnZone() {
+        val before = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.US)
+            assertEquals("Thu, Dec 31, 2026 · 00:20", ReminderTimes.label("2026-12-31T00:20", true))
+            assertEquals("Thu, Dec 31, 2026 · 12:20 AM", ReminderTimes.label("2026-12-31T00:20", false))
+            val instant = java.time.Instant.parse("2026-12-31T07:20:00Z").toEpochMilli()
+            assertEquals("Thu, Dec 31, 2026 · 00:20", ReminderTimes.label(instant, "America/Phoenix", true))
+            assertEquals("something else", ReminderTimes.label("something else", true))
+        } finally { java.util.Locale.setDefault(before) }
+    }
 }

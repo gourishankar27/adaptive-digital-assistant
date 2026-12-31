@@ -19,6 +19,17 @@ internal object ReminderTimes {
     val wire: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")
 
     fun parse(value: String): LocalDateTime? = runCatching { LocalDateTime.parse(value, wire) }.getOrNull()
+    fun clock(is24: Boolean): String = if (is24) "HH:mm" else "h:mm a"
+
+    /** "Thu, Dec 31, 2026 · 00:20" in place of the server's own notation, which is kept if it cannot be read. */
+    fun label(local: String, is24: Boolean): String =
+        parse(local)?.format(DateTimeFormatter.ofPattern("EEE, MMM d, yyyy · ${clock(is24)}")) ?: local
+
+    fun label(at: Long, zone: String?, is24: Boolean): String {
+        val place = runCatching { ZoneId.of(zone) }.getOrDefault(ZoneId.systemDefault())
+        return label(LocalDateTime.ofInstant(Instant.ofEpochMilli(at), place).format(wire), is24)
+    }
+
     fun now(zone: String): LocalDateTime = LocalDateTime.now(runCatching { ZoneId.of(zone) }.getOrDefault(ZoneId.systemDefault()))
 
     fun quick(now: LocalDateTime): List<Pair<String, LocalDateTime>> = buildList {
@@ -49,7 +60,7 @@ internal object ReminderTimes {
     val base = chosen ?: ReminderTimes.now(zone).plusHours(1).withSecond(0).withNano(0)
     var choosing by remember { mutableStateOf<String?>(null) }
     val clock24 = android.text.format.DateFormat.is24HourFormat(LocalContext.current)
-    val time = DateTimeFormatter.ofPattern(if (clock24) "HH:mm" else "h:mm a")
+    val time = DateTimeFormatter.ofPattern(ReminderTimes.clock(clock24))
     Column(verticalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
         Text("When", style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {

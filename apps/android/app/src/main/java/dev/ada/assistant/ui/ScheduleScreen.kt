@@ -19,6 +19,7 @@ import java.util.UUID
 @OptIn(ExperimentalLayoutApi::class)
 @Composable fun ScheduleScreen(controller: ScheduleController, scopes: List<ScopeDto>, profiles: List<PersonalityDto>, continueConversation: (UUID) -> Unit) {
     val s by controller.state.collectAsStateWithLifecycle()
+    val clock24 = android.text.format.DateFormat.is24HourFormat(androidx.compose.ui.platform.LocalContext.current)
     var editing by remember(s.scopeId) { mutableStateOf<ScheduleDto?>(null) }
     var showForm by remember(s.scopeId) { mutableStateOf(false) }
     var deletion by remember { mutableStateOf<ScheduleDto?>(null) }
@@ -60,9 +61,13 @@ import java.util.UUID
                     Text("Missed runs: only the latest eligible occurrence. No flood of old reminders. This creates an inbox item; it never sends a message as you.")
                     var all by remember(preview.operation_id) { mutableStateOf(false) }
                     val rows = preview.occurrences.orEmpty()
-                    (if (all) rows else rows.take(5)).forEach { row -> Text("${row.local} · ${Instant.ofEpochMilli(row.at)} UTC") }
+                    (if (all) rows else rows.take(5)).forEach { row -> Text(ReminderTimes.label(row.local, clock24)) }
                     if (rows.size > 5) AdaTextButton({ all = !all }) { Text(if (all) "Show fewer" else "Show all ${rows.size} occurrences") }
-                    AdaButton(controller::confirm, enabled = s.policy?.enabled == true && !s.busy, modifier = Modifier.fillMaxWidth().testTag("schedule-confirm")) { Text("Confirm schedule") }
+                    AdaButton({
+                        controller.confirm()
+                        // An expired preview stays open with a notice. A queued change keeps its own copy.
+                        if (controller.state.value.preview == null) { showForm = false; editing = null }
+                    }, enabled = s.policy?.enabled == true && !s.busy, modifier = Modifier.fillMaxWidth().testTag("schedule-confirm")) { Text("Confirm schedule") }
                 }
             }
         } }
@@ -114,7 +119,7 @@ import java.util.UUID
                     Text(row.definition?.text?.takeIf { it.isNotBlank() } ?: row.definition?.topic?.let { "Optional $it question" } ?: "Deleted schedule", style = MaterialTheme.typography.titleMedium)
                     AdaStatusPill(statusLabel(row.state), if (row.state == "active") AdaTone.Success else AdaTone.Quiet)
                     AdaHint("${row.delivered} delivered · ${row.missed} missed")
-                    row.next_at?.let { AdaHint("Next scheduled instant: ${Instant.ofEpochMilli(it)}") }
+                    row.next_at?.let { AdaHint("Next: ${ReminderTimes.label(it, row.definition?.timezone, clock24)}") }
                     row.reason?.let { AdaHint(statusLabel(it)) }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(AdaSpacing.small)) {
                         if (row.state != "deleted") {
