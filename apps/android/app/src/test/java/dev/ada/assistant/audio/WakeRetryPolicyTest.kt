@@ -52,4 +52,19 @@ class WakeRetryPolicyTest {
         policy.opened(50); policy.closed(40_000) // a clean 30 s stretch before pausing
         assertEquals(0, policy.failures)
     }
+
+    @Test fun onlyRecordingsFromSomewhereElseMakeTheWakeYield() {
+        assertFalse(WakeSharing.others(emptyList(), null))
+        assertFalse(WakeSharing.others(listOf(7), 7))
+        assertTrue(WakeSharing.others(listOf(7, 9), 7))
+        // Once the wake has closed its own microphone, any session belongs to someone else.
+        assertTrue(WakeSharing.others(listOf(7), null))
+    }
+
+    @Test fun yieldingToOtherAppsNeverUsesUpTheRetries() {
+        val policy = WakeRetryPolicy()
+        repeat(20) { policy.opened(it * 100L); policy.closed(it * 100L + 20) }
+        assertEquals(0, policy.failures)
+        assertEquals(1_000L, policy.failed(5_000))
+    }
 }

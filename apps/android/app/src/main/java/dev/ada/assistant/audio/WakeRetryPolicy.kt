@@ -1,7 +1,8 @@
 package dev.ada.assistant.audio
 
 /**
- * Consecutive wake-microphone failures (route change, silenced client, mute, read error).
+ * Consecutive wake-microphone failures (route change, mute, read error, or silence that no
+ * other recording explains).
  * Each failure waits a little longer; the fifth in a row gives up. A microphone that stayed
  * open for [cleanWindowMs] before failing or pausing resets the count.
  */
@@ -56,3 +57,12 @@ class WakeNetworkDelay(private val jitter: () -> Long = { kotlin.random.Random.n
 
 internal fun pauseForCall(mode: Int): Boolean = mode == android.media.AudioManager.MODE_IN_CALL ||
     mode == android.media.AudioManager.MODE_IN_COMMUNICATION || mode == android.media.AudioManager.MODE_RINGTONE
+
+/** Hello Ada is the lowest-priority microphone user on the phone. */
+internal object WakeSharing {
+    /** How long the microphone must stay free before the wake listens again. */
+    const val QUIET_MS = 1_000L
+
+    /** True when a recording other than the wake's own session [mine] is active. */
+    fun others(activeSessions: List<Int>, mine: Int?): Boolean = activeSessions.any { it != mine }
+}

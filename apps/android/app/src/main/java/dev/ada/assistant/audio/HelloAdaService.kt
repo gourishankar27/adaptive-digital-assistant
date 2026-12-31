@@ -24,8 +24,9 @@ import java.util.concurrent.atomic.AtomicBoolean
  *
  * "Armed" (this service running with a live [WakeAuthority] grant) is separate from "mic open".
  * ADA's own recording or playback pauses the wake through [VoiceAudioCoordinator]; releasing
- * the audio resumes it. Route changes, silencing and read errors retry with a backoff
- * ([WakeRetryPolicy]) and give up visibly after five failures in a row.
+ * the audio resumes it. When another app records, the wake closes its microphone and waits
+ * for as long as that app needs ([WakeSharing]). Route changes, mute and read errors retry
+ * with a backoff ([WakeRetryPolicy]) and give up visibly after five failures in a row.
  */
 class HelloAdaService : Service() {
     companion object {
@@ -39,6 +40,7 @@ class HelloAdaService : Service() {
         const val ARMED="Armed · listening locally for Hello Ada"
         const val LOCAL_ONLY="ADA is listening locally · Server offline"
         const val PAUSED="Paused while ADA uses the microphone"
+        const val YIELDED="Paused while another app uses the microphone"
         const val GAVE_UP="Hello Ada stopped: microphone unavailable. Open ADA to turn it back on."
         const val UNREACHABLE="Hello Ada stopped: ADA's server could not be reached. Open ADA to turn it back on."
         const val NOT_VERIFIED="Hello Ada stopped: ADA could not confirm your sign-in. Open ADA to turn it back on."
@@ -57,7 +59,7 @@ class HelloAdaService : Service() {
             private set
     }
 
-    private enum class MicEnd { Stopped, Paused, Call, Failed }
+    private enum class MicEnd { Stopped, Paused, Call, Taken, Failed }
 
     private val handler=Handler(Looper.getMainLooper())
     private val running=AtomicBoolean()
@@ -281,7 +283,16 @@ class HelloAdaService : Service() {
                         waitForCallEnd(key, grant)
                         continue
                     }
+                    // Opening now would take the audio from an app that records in the background.
+                    if (othersRecording(null)) {
+                        waitForOthers(key, grant)
+                        continue
+                    }
                     when(listenOnce(detector,minimum,grant,key,retry)) {
+                        MicEnd.Taken -> {
+                            retry.closed(SystemClock.elapsedRealtime())
+                            waitForOthers(key,grant)
+                        }
                         MicEnd.Call -> {
                             retry.closed(SystemClock.elapsedRealtime())
                             waitForCallEnd(key,grant)
@@ -308,6 +319,19 @@ class HelloAdaService : Service() {
         val audio = getSystemService(AudioManager::class.java)
         show(key, "Paused during call")
         waitWhile(key,grant,null) { pauseForCall(audio.mode) }
+    }
+
+    /** Android hides which app records, but not that one does. */
+    private fun othersRecording(mine: Int?) = WakeSharing.others(
+        getSystemService(AudioManager::class.java).activeRecordingConfigurations.map { it.clientAudioSessionId }, mine)
+
+    /** Has no time limit: a long recording elsewhere must not turn Hello Ada off. */
+    private fun waitForOthers(key: Long, grant: WakeAuthority.Grant) {
+        show(key, YIELDED)
+        do {
+            waitWhile(key,grant,null) { othersRecording(null) }
+            waitWhile(key,grant,WakeSharing.QUIET_MS) { !othersRecording(null) }
+        } while (armed(key,grant) && othersRecording(null))
     }
 
     private fun listenOnce(detector: WakeWordDecoder, minimum: Int, grant: WakeAuthority.Grant, key: Long, retry: WakeRetryPolicy): MicEnd {
@@ -344,7 +368,8 @@ class HelloAdaService : Service() {
             if(synchronized(lock) { paused }) return MicEnd.Paused
             if (pauseForCall(audio.mode)) return MicEnd.Call
             if(audio.isMicrophoneMute) return MicEnd.Failed
-            if(Build.VERSION.SDK_INT>=29 && microphone.activeRecordingConfiguration?.isClientSilenced==true) return MicEnd.Failed
+            if(Build.VERSION.SDK_INT>=29 && microphone.activeRecordingConfiguration?.isClientSilenced==true)
+                return if(othersRecording(microphone.audioSessionId)) MicEnd.Taken else MicEnd.Failed
             val id=microphone.routedDevice?.id
             if(id!=null) { if(route!=null && route!=id) return MicEnd.Failed; route=id }
             val count=microphone.read(pcm,0,pcm.size,AudioRecord.READ_BLOCKING)
