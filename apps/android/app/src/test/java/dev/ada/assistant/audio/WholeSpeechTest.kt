@@ -65,6 +65,9 @@ class WholeSpeechTest {
         assertEquals("wait", captureDeadline(4_000, 2_000, 200))
         assertEquals("finish", captureDeadline(4_000, 2_000, 1_300))
         assertEquals("finish", captureDeadline(6_100, 2_000, 0))
+        assertEquals("wait", captureDeadline(8_000, null, 200))
+        assertEquals("drop", captureDeadline(8_000, null, 5_000))
+        assertEquals("drop", captureDeadline(16_000, null, 0))
         assertEquals(spokenKey("I'll go today, but"), spokenKey("I'll go today but."))
         assertNotEquals(spokenKey("go"), spokenKey("go now"))
     }

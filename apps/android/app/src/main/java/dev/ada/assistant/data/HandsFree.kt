@@ -48,7 +48,8 @@ fun eligibleSpoken(text:String)=voiceTextValid(text) && text.trim().split(Regex(
         RegexOption.IGNORE_CASE).containsMatchIn(text)
 /** [quiet] is how long the microphone has heard no speech, when the recorder can tell. */
 fun captureDeadline(elapsed:Long,lastWords:Long?,quiet:Long?=null)=when {
-    lastWords==null && elapsed>=8000->"drop"
+    // Words appear a moment after speech, so someone who has just started talking is not cut off.
+    lastWords==null && elapsed>=8000 && (quiet==null || quiet>=4000 || elapsed>=16000)->"drop"
     lastWords!=null && (pauseEnds(elapsed-lastWords,quiet,1800) || elapsed>=59000)->"finish"
     else->"wait"
 }

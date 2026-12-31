@@ -6244,4 +6244,9 @@ documentation. No live configuration was changed.
   when repeated. PostgreSQL cases were skipped, because the schema did not change. Ruff passed.
 - Android: 540 unit tests passed with none skipped, lint gave no errors and the same 65 warnings, and
   the debug app and device tests compiled. The device tests were not run.
+- After a second reading: a Hello Ada turn no longer ends at 8 seconds while someone is speaking and no
+  words have appeared yet, only after 4 quiet seconds or at 16. New model files are checked when ADA
+  opens, not during a first turn. Android tests, lint and builds passed again with the same counts.
+- On the Samsung, 15 synthetic sounds of 5 seconds each (silence, hiss, rumble, hum, taps, uneven
+  noise) gave no final words. The uneven noise showed some text for a moment, which was then withdrawn.
 - Not checked yet: a real voice, battery use, and this version in the app on the phone.

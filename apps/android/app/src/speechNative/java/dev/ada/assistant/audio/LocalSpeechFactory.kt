@@ -15,6 +15,8 @@ private class SherpaLocalSpeech(private val context: Context) : LocalSpeechRunti
     override val listening get() = if (stronger.installed) ListeningEngine.Parakeet else ListeningEngine.Zipformer
     override val modelDigest get() = listening.digest
     private val background = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { Thread(it, "ada-listening-model").apply { isDaemon = true } }
+    // The first check of new files takes seconds, so it runs when ADA opens and not during a first turn.
+    init { if (stronger.installed) background.execute { runCatching { stronger.verify() } } }
     private val parakeet = WarmEngine({
         stronger.verify()
         OfflineRecognizer(config=OfflineRecognizerConfig(modelConfig=OfflineModelConfig(
