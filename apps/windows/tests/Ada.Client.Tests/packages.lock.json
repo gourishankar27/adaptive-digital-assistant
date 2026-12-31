@@ -1,7 +1,7 @@
 {
   "version": 1,
   "dependencies": {
-    "net10.0-windows7.0": {
+    "net10.0-windows10.0.19041": {
       "Microsoft.NET.Test.Sdk": {
         "type": "Direct",
         "requested": "[18.0.1, )",
@@ -96,13 +96,13 @@
       "ADA": {
         "type": "Project",
         "dependencies": {
-          "Ada.Client": "[0.1.0, )"
+          "Ada.Client": "[1.1.0, )"
         }
       },
       "ada.client": {
         "type": "Project"
       }
     },
-    "net10.0-windows7.0/win-x64": {}
+    "net10.0-windows10.0.19041/win-x64": {}
   }
 }

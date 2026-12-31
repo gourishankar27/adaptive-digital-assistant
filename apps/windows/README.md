@@ -49,7 +49,10 @@ with an older one, reminder rules and connected accounts are still done in the p
 - Locking Windows clears private text from the app. Unlocking loads it again.
 - The window is hidden from screenshots and screen sharing until you allow it in Settings.
 - Notifications never contain private text. The app writes no log.
-- `%LOCALAPPDATA%\ADA Desktop` holds only settings: the address, window size and choices, and the
+- Notices use the Windows notification center. While Do not disturb is on, Windows keeps ordinary notices
+  there without a banner. Reminders still appear if Windows allows them under **Set priority notifications**.
+  To name itself there, ADA adds one entry for your Windows account and a small picture in its settings folder.
+- `%LOCALAPPDATA%\ADA Desktop` holds only settings: the address, window size and choices, its picture, and the
   identifier of the last open chat.
 - Addresses must use HTTPS. Plain HTTP works only for this same PC. Database and model ports are
   refused.

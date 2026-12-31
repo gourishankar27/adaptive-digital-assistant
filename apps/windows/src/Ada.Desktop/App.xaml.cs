@@ -12,6 +12,7 @@ public partial class App : Application
     private SingleInstance? instance;
     private AppModel? app;
     private Tray? tray;
+    private WindowsNotices? notices;
     private HotKey? hotKey;
     private HwndSource? helper;
     private DesktopSession? desktop;
@@ -36,11 +37,12 @@ public partial class App : Application
         desktop = new DesktopSession(app);
         hotKey = new HotKey(helper);
         hotKey.Pressed += desktop.ToggleQuick;
-        tray = new Tray(app, helper);
+        tray = new Tray(app, helper, notices = new WindowsNotices(new PreferenceFile(profile).Folder));
         tray.Open += ShowMain;
         tray.Quick += desktop.ToggleQuick;
         tray.Quit += Quit;
-        app.Announce += (title, text, page) => tray.Notice(title, text, () => { app.Page = page; ShowMain(); });
+        app.Announce += (title, text, page) => tray.Notice(title, text, page == Page.Today, () => { app.Page = page; ShowMain(); });
+        app.RemindersHandled += notices.ClearReminder;
         app.PropertyChanged += (_, change) => { if (change.PropertyName == nameof(AppModel.Preferences)) ApplyPreferences(); };
         ApplyPreferences();
         if (!e.Args.Contains("--tray")) ShowMain();

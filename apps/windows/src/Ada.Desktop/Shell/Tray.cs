@@ -18,6 +18,7 @@ public sealed partial class Tray : IDisposable
     private readonly HwndSource owner;
     private Icon? current;
     private Action? clicked;
+    private readonly WindowsNotices notices;
 
     public event Action? Quick;
     public event Action? Open;
@@ -33,8 +34,9 @@ public sealed partial class Tray : IDisposable
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool SetForegroundWindow(nint window);
 
-    public Tray(AppModel app, HwndSource owner)
+    public Tray(AppModel app, HwndSource owner, WindowsNotices notices)
     {
+        this.notices = notices;
         this.app = app;
         this.owner = owner;
         icon.MouseClick += (_, e) =>
@@ -71,8 +73,9 @@ public sealed partial class Tray : IDisposable
     }
 
     /// <summary>Shows a short notice. Callers pass only general wording.</summary>
-    public void Notice(string title, string text, Action onClick)
+    public void Notice(string title, string text, bool reminder, Action onClick)
     {
+        if (notices.Show(title, text, reminder, () => owner.Dispatcher.BeginInvoke(onClick))) return;
         clicked = onClick;
         icon.ShowBalloonTip(6000, title, text, Forms.ToolTipIcon.None);
     }

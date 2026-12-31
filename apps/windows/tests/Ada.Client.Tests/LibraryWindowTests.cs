@@ -170,7 +170,7 @@ public sealed class LibraryWindowTests
         using var session = new DesktopSession(model);
         using var owner = new HwndSource(new HwndSourceParameters("ADA isolated session check")
             { Width = 0, Height = 0, WindowStyle = 0 });
-        using var tray = new Tray(model, owner);
+        using var tray = new Tray(model, owner, new WindowsNotices(Path.GetTempPath()));
         tray.Open += session.ShowMain;
         tray.Quick += session.ToggleQuick;
         tray.RequestQuick();

@@ -56,6 +56,7 @@ public sealed class AppModel : Observable
 
     /// <summary>General wording only: title, text, and where a click goes.</summary>
     public event Action<string, string, Page>? Announce;
+    public event Action? RemindersHandled;
 
     public Link Link
     {
@@ -161,7 +162,13 @@ public sealed class AppModel : Observable
     {
         if (Locked == on) return;
         Locked = on;
-        if (on) Clear();
+        if (on)
+        {
+            // Only identifiers: a reminder that comes due while Windows is locked is announced after unlocking.
+            var (seen, primed) = (announced, remindersPrimed);
+            Clear();
+            (announced, remindersPrimed) = (seen, primed);
+        }
         else if (Link is Link.Online or Link.Offline) await BeatAsync(arriving: true);
     }
 
@@ -205,6 +212,7 @@ public sealed class AppModel : Observable
         // Reminders that were already waiting when the app started are on the Today page, not announced.
         if (fresh && remindersPrimed) Tell("ADA reminder", "You have a reminder waiting.", Page.Today);
         remindersPrimed = true;
+        if (due.Count == 0) RemindersHandled?.Invoke();
         if (fresh && Page == Page.Today) await Today.LoadAsync();
     }
 
