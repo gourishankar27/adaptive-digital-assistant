@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W05 F07 · Repair a reviewed dictation
+
+Sealed, source-linked spelling rules for new Windows speech, review, decline, removal and one-tap draft Undo. 65 focused server checks and 154 Windows tests passed. Two isolated WPF runs passed with an injected text recognizer. The preceding W04 regression suite finished with 516 passes and six skips.
+
 ## 2027-01-01 UTC · Windows W04 F55 · Reviewed sentences, reminders and task links
 
 Reuse the inbox scheduler, consent, work and promise APIs. Windows previews bind one target, origin, generation and current clock. 17 focused checks across SQLite and PostgreSQL and 150 Windows tests passed. Synthetic Windows sessions passed before and after restart. Configured model quality remains untested.

@@ -3,6 +3,28 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:v="clr-namespace:Ada.Desktop.Views">
     <DockPanel>
+        <StackPanel DockPanel.Dock="Top" DataContext="{Binding Vocabulary}" Visibility="{Binding Available, Converter={StaticResource Shown}}" Margin="6,0,0,8">
+            <WrapPanel>
+                <Button Content="Word repairs" Command="{Binding Load}" Style="{StaticResource Subtle}"/>
+                <Button Content="Close list" Command="{Binding Dismiss}" Style="{StaticResource Subtle}" Visibility="{Binding Listed, Converter={StaticResource Shown}}"/>
+            </WrapPanel>
+            <ScrollViewer MaxHeight="165" Visibility="{Binding Listed, Converter={StaticResource Shown}}" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <TextBlock Text="Changes apply to new dictation only. Remove a declined correction to allow suggestions again." Style="{StaticResource Quiet}" TextWrapping="Wrap"/>
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel>
+                                    <Button Content="Remove rule" Style="{StaticResource Subtle}" DockPanel.Dock="Right"
+                                        Command="{Binding DataContext.Vocabulary.Remove, RelativeSource={RelativeSource AncestorType=v:MemoryView}}" CommandParameter="{Binding}" />
+                                    <TextBlock Text="{Binding Label}" TextWrapping="Wrap" Style="{StaticResource Body}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+        </StackPanel>
         <DockPanel DockPanel.Dock="Top" Margin="6,0,0,16">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
                 <TextBox Width="220" Margin="0,0,10,0" Tag="Find a memory" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Find a memory" />

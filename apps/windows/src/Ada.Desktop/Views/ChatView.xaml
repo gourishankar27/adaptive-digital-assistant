@@ -145,6 +145,26 @@
                 <Button DockPanel.Dock="Bottom" HorizontalAlignment="Left" Style="{StaticResource Subtle}"
                         Margin="10,0,0,4" Command="{Binding ReviewVoice}" Content="I reviewed the dictated words"
                         Visibility="{Binding CanReviewVoice, Converter={StaticResource Shown}}" />
+                <StackPanel DockPanel.Dock="Bottom" DataContext="{Binding Vocabulary}">
+                    <WrapPanel Visibility="{Binding Offered, Converter={StaticResource Shown}}">
+                        <TextBlock Text="{Binding Offer}" Style="{StaticResource Body}" TextWrapping="Wrap" VerticalAlignment="Center" MaxWidth="360"/>
+                        <Button Content="Use spelling" Command="{Binding Decide}" CommandParameter="accept"/>
+                        <Button Content="Don’t suggest" Command="{Binding Decide}" CommandParameter="reject" Style="{StaticResource Subtle}"/>
+                        <Button Content="Skip" Command="{Binding Dismiss}" Style="{StaticResource Subtle}"/>
+                    </WrapPanel>
+                    <ScrollViewer Visibility="{Binding Marked, Converter={StaticResource Shown}}" MaxHeight="78" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding Marks}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button HorizontalAlignment="Left" Content="{Binding Label}" Style="{StaticResource Subtle}"
+                                            Command="{Binding DataContext.Vocabulary.Revert, RelativeSource={RelativeSource AncestorType=v:ChatView}}"
+                                            CommandParameter="{Binding}" ToolTip="Inspect what the speech recognizer heard" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </StackPanel>
+                <AdornerDecorator>
                 <TextBox x:Name="Composer" Text="{Binding Draft, UpdateSourceTrigger=Explicit}" MaxLength="4000"
                          AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="180" Padding="18,14,18,8" VerticalScrollBarVisibility="Auto" SpellCheck.IsEnabled="True"
                          PreviewKeyDown="OnKey" TextChanged="OnWords" AutomationProperties.Name="Message ADA">
@@ -160,6 +180,7 @@
                         </Style>
                     </TextBox.Style>
                 </TextBox>
+                </AdornerDecorator>
             </DockPanel>
         </Border>
 

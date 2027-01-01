@@ -65,7 +65,7 @@ internal static class FixtureJourney
         Assert.NotNull(plan.Fixture);
         Assert.True(await plan.VerifyAsync(), "Synthetic server identity");
         var app = new AppModel(new PreferenceFile(profile, transient: true), profile,
-            new Startup(new FixtureStartup(), ""), fixture: plan.Fixture);
+            new Startup(new FixtureStartup(), ""), hearing: new ScriptedHearing(), fixture: plan.Fixture);
         var window = new MainWindow(app)
         {
             ShowActivated = false, ShowInTaskbar = false,
@@ -134,6 +134,8 @@ internal static class FixtureJourney
                         await CheckHelp(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "scheduling"))
                         await CheckSchedules(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "word_fixes"))
+                        await CheckSpelling(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -158,6 +160,8 @@ internal static class FixtureJourney
                 Assert.Empty(app.Mind.EditZone);
                 Assert.False(app.Coach.Offered || app.Coach.IsOpen);
                 Assert.Empty(app.Coach.Goal);
+                Assert.Empty(app.Vocabulary.Marks);
+                Assert.Empty(app.Vocabulary.Rows);
                 Assert.False(app.Schedules.IsOpen);
                 Assert.Empty(app.Schedules.Rows);
                 Assert.Empty(app.Finder.Rows);
@@ -835,6 +839,72 @@ internal static class FixtureJourney
         model.Close.Execute(null);
         var fresh = await api.WorkDetailAsync(sid, original.Item.Id, default);
         await api.SetWorkStatusAsync(fresh, "done");
+    }
+
+    private sealed class ScriptedHearing : Ada.Desktop.Voice.IHearing
+    {
+        public bool Installed => true;
+        public string Listen(IProgress<string> words, int longest, CancellationToken finish, CancellationToken drop)
+        {
+            words.Report("I met");
+            return "I met Katherine today.";
+        }
+    }
+
+    private static async Task CheckSpelling(AppModel app, Window window, string directory)
+    {
+        var sid = app.Chat.ScopeId!.Value;
+        var mind = app.Mind;
+        app.Page = Page.Mind;
+        await Until(() => mind.CanChange, "Spelling controls");
+        if (!mind.Enabled("word_fixes", sid))
+        {
+            mind.Toggle.Execute(mind.Options.Single(o => o.Option.Feature == "word_fixes"));
+            await Until(() => mind.CanChange && mind.Enabled("word_fixes", sid), "Spellings on");
+        }
+        var chat = app.Chat;
+        chat.ExtrasVisible = () => app.Page == Page.Chat && window.IsVisible;
+        app.Page = Page.Chat;
+        await Until(() => !chat.Loading, "Chat for dictation");
+        chat.UseMemory = true;
+        chat.Draft = "";
+        var words = app.Vocabulary;
+        await app.Listener.ListenAsync();
+        Assert.Equal("I met Katherine today.", chat.Draft);
+        chat.Edit("I met Catherine today.", 6, 1, 1, 'T');
+        chat.ReviewVoice.Execute(null);
+        chat.Send.Execute(null);
+        await Until(() => !app.Busy && words.Offered, "Spelling review");
+        Assert.Empty((await app.Api!.WordsAsync(sid, default)).Items);
+        await Capture(window, directory, "word-review");
+        words.Decide.Execute("accept");
+        await Until(() => !words.Offered, "Accepted spelling");
+        Assert.True(Assert.Single((await app.Api.WordsAsync(sid, default)).Items).Active);
+        const string prefix = "Katherine stays typed.";
+        chat.Edit(prefix, 0, 0, prefix.Length, 'T');
+        await app.Listener.ListenAsync();
+        Assert.Equal(prefix + " I met Catherine today.",chat.Draft);
+        var mark = Assert.Single(words.Marks);
+        Assert.Equal("Katherine", mark.Heard);
+        await CaptureSizes(window, directory, "word-revert");
+        words.Revert.Execute(mark);
+        Assert.Equal(prefix + " I met Katherine today.",chat.Draft);
+        Assert.Empty(words.Marks);
+        chat.Draft = "";
+        app.Page = Page.Memory;
+        await Until(() => !app.Memory.Loading, "Memory for word rules");
+        app.Memory.Space = app.Memory.Spaces.Single(s => s.Id == sid);
+        await Until(() => !app.Memory.Loading, "Scoped memory");
+        words.Load.Execute(null);
+        await Until(() => words.Listed, "Show word list");
+        words.Remove.Execute(Assert.Single(words.Rows));
+        await Until(() => words.Listed && words.Rows.Length == 0, "Removed rule");
+        app.Page = Page.Chat;
+        await Until(() => !chat.Loading, "Chat after word removal");
+        await app.Listener.ListenAsync();
+        Assert.Equal("I met Katherine today.",chat.Draft);
+        Assert.Empty(words.Marks);
+        chat.Draft = "";
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

@@ -6690,3 +6690,7 @@ Compared the actual XAML and page and server registries to the catalog. Checked 
 ## 2027-01-01 UTC · Windows W04 F55 · Reviewed sentences, reminders and task links
 
 Started with attribution, concurrency and clock failures. Preserved legacy preview fingerprints when no desktop binding is sent. The disposable profile interpreted a request, edited and confirmed it, checked the shared list, cancelled it, made a separate pinned task and explicitly attached a reminder. Confirmed a second cancellation and resolved an overdue task after Ctrl+K found its original text. Simulated a lost response and restored only pending IDs. No real deliveries or production access. Broader W04 suite running separately.
+
+## 2027-01-01 UTC · Windows W05 F07 · Repair a reviewed dictation
+
+Started with unreviewed and pasted failures, then covered conflicting edits, origin, deletion and replays. Exercised 50 synthetic repairs and 50 ordinary edits and corrected a missed sound variant. Warm matcher p95 was 0.310 ms for 300 rules and 300 matches over 100 runs, excluding HTTP. An initial capture missed the underline. Moving the layer exposed a reattachment crash. Retaining the original layer during unload fixed it. Verified the minimum render and repeated the restart test. No physical voice, microphone or installed recognizer check.

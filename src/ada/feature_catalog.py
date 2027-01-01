@@ -13,6 +13,9 @@ class Feature:
 
 
 CATALOG = {
+    "word_fixes": Feature(
+        "Review corrections to dictated words", requires=("said_by",), discretionary=False
+    ),
     "scheduling": Feature(
         "Review reminders and commitments", requires=("said_by", "time_sense"), discretionary=False
     ),

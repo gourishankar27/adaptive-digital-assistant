@@ -43,6 +43,7 @@ public sealed class ListenerModel : Observable
     {
         if (On || !Installed || app.Locked) return;
         app.Reader.Stop(); // ADA must not hear herself.
+        app.Vocabulary.Clear();
         app.Notice = "";
         var before = app.Chat.Draft.TrimEnd();
         if (before.Length > 0) before += " ";
@@ -57,6 +58,7 @@ public sealed class ListenerModel : Observable
             if (now != mine) return;
             Show(mine, all);
             if (string.IsNullOrWhiteSpace(all)) app.Notice = "ADA didn't hear any words.";
+            else await app.Vocabulary.FinalAsync(mine.Before, all, mine.Drop.Token);
         }
         catch (Exception) when (mine.Drop.IsCancellationRequested) { /* It was stopped. */ }
         catch (MicrophoneException error) { if (now == mine) app.Notice = error.Message; }

@@ -27,6 +27,7 @@ public partial class ChatView : UserControl
     public ChatView()
     {
         InitializeComponent();
+        WordMarks.Attach(Composer);
         DataContextChanged += (_, e) =>
         {
             if (e.OldValue is ChatModel old) { old.Grew -= Down; old.DraftReplaced -= ResetUndo; }

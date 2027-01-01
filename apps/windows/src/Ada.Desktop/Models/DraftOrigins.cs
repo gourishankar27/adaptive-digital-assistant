@@ -35,6 +35,18 @@ internal sealed record DraftOrigins(string Text, string Codes)
         var message = Text.Trim();
         var offset = Text.Length - Text.TrimStart().Length;
         var chars = Codes.AsSpan(offset, message.Length).ToArray();
+        // Isolate only the sentence containing an unresolved name.
+        if (chars.Contains('U'))
+        {
+            int begin = 0;
+            for (int i = 0; i < chars.Length; i++)
+                if (i == chars.Length-1 || ".!?。！？".Contains(message[i]))
+                {
+                    if (chars.AsSpan(begin, i-begin+1).Contains('U'))
+                        for (int j = begin; j <= i; j++) if (chars[j] is 'V' or 'U') chars[j] = '?';
+                    begin = i + 1;
+                }
+        }
         foreach (Match quote in Regex.Matches(message, """“[^”]*”|"[^"]*"|‘[^’]*’|(?<!\w)'[^']*'(?!\w)|`[^`]*`|^>.*$""", RegexOptions.Multiline))
             for (var i = quote.Index; i < quote.Index + quote.Length; ++i)
                 if (chars[i] is 'T' or 'V') chars[i] = 'Q';

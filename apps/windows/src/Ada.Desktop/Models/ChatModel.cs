@@ -61,6 +61,7 @@ public sealed class ChatModel : Observable
     public CoachModel Coach => app.Coach;
     public IdeaModel Ideas => app.Ideas;
     public ScheduleModel Schedules => app.Schedules;
+    public VocabularyModel Vocabulary => app.Vocabulary;
     public CheckupModel Checkup => app.Checkup;
     public ReviewModel Review => app.Review;
     internal Func<bool> ExtrasVisible { get; set; } = () => false;
@@ -83,6 +84,7 @@ public sealed class ChatModel : Observable
         Coach.Clear();
         Ideas.Clear();
         Schedules.Clear();
+        Vocabulary.Clear();
         Review.Clear();
         Checkup.Clear();
         app.Listener.Drop();
@@ -124,6 +126,7 @@ public sealed class ChatModel : Observable
                 Coach.Clear();
                 Ideas.Clear();
                 Schedules.Clear();
+                Vocabulary.Clear();
                 Review.Clear();
                 Checkup.Clear();
                 var ids = change.Ids.ToHashSet();
@@ -178,6 +181,7 @@ public sealed class ChatModel : Observable
         /// <summary>The owner asked by voice, so ADA answers by voice.</summary>
         public bool Spoken => spoken;
         public OriginRange[]? Ranges { get; set; }
+        public Correction? Correction { get; set; }
         public Guid OriginOperation { get; } = Guid.NewGuid();
         public bool First { get; set; } = true;
         public CancellationTokenSource Stop { get; set; } = new();
@@ -195,7 +199,7 @@ public sealed class ChatModel : Observable
         Send = new Command(SendAsync, () => CanSend);
         ReviewVoice = new Command(() =>
         {
-            Replace(origins with { Codes = origins.Codes.Replace('D', 'V') });
+            Replace(Vocabulary.Review(origins));
         }, () => CanReviewVoice);
         StopAnswer = new Command(StopAsync, () => turn is { Active: true, Answer.State: RowState.Writing });
         Retry = new Command(row => row is MessageRow message ? RetryAsync(message) : Task.CompletedTask);
@@ -227,7 +231,7 @@ public sealed class ChatModel : Observable
     public string Draft
     {
         get => draft;
-        set => Replace(DraftOrigins.From(value));
+        set { Vocabulary.Clear(); Replace(DraftOrigins.From(value)); }
     }
 
     private void Replace(DraftOrigins value, bool edited = false)
@@ -247,15 +251,20 @@ public sealed class ChatModel : Observable
     {
         if (app.Locked || text == draft || app.Listener.On) return;
         var changed = origins.Edit(text, at, removed, added, origin);
+        Vocabulary.Edited();
         Replace(edits.Change(origins, changed, undo, redo), true);
     }
 
     internal void InsertSuggestion(string words) => Replace(DraftOrigins.From(words, 'B'));
 
     /// <summary>Words from the microphone. The owner sees them here before anything is sent.</summary>
-    internal void Hear(string text, int keep = 0)
+    internal void Hear(string text, int keep = 0, SpellingMark[]? marks = null)
     {
-        Replace(origins.Dictate(text, keep));
+        var next = origins.Dictate(text, keep);
+        foreach (var m in marks ?? [])
+            if (m.Unsure)
+                next = next with { Codes = next.Codes[..m.Start] + new string('U', m.End-m.Start) + next.Codes[m.End..] };
+        Replace(next);
         spoken = true;
     }
 
@@ -269,7 +278,7 @@ public sealed class ChatModel : Observable
         get => app.Preferences.UseMemory;
         set { app.Update(p => p with { UseMemory = value }); Raise(); }
     }
-    public Space? NewSpace { get => newSpace; set => Set(ref newSpace, value); }
+    public Space? NewSpace { get => newSpace; set { if (Set(ref newSpace, value)) Vocabulary.Clear(); } }
     public bool IsNew => selected is null;
     public bool ShowsWelcome => Messages.Count == 0 && !Loading;
     public Guid? ScopeId => selected?.ScopeId;
@@ -406,13 +415,14 @@ public sealed class ChatModel : Observable
         Schedules.Clear();
         var aloud = spoken;
         var ranges = origins.Ranges();
+        var correction = Vocabulary.Take(text);
         Checkup.Clear();
         if (!Review.Support) Review.Clear();
         if (selected is null && !await CreateAsync(text)) return;
         if (selected is null || app.Locked || text != draft.Trim()) return;
         Draft = "";
         Settle();
-        await AskAsync(new Turn(selected!.Id, Guid.NewGuid(), text, UseMemory, new MessageRow { Mine = false, Time = Words.Now, State = RowState.Writing }, aloud) { Ranges = ranges });
+        await AskAsync(new Turn(selected!.Id, Guid.NewGuid(), text, UseMemory, new MessageRow { Mine = false, Time = Words.Now, State = RowState.Writing }, aloud) { Ranges = ranges, Correction = correction });
     }
 
     private async Task<bool> CreateAsync(string text)
@@ -532,8 +542,10 @@ public sealed class ChatModel : Observable
             var consent = await api.FeaturesAsync(scope, mine.Stop.Token);
             if (!Current() || !consent.Features.Any(x => x.Feature == "said_by" && x.Effective)) return;
             if (consent.Features.Any(x => x.Feature == "honest_friend" && x.Effective) && ReviewModel.NeedsSupport(mine.Question)) return;
-            await api.AnnotateAsync(mine.OriginOperation, mine.Request, mine.Conversation, complete.Attempt,
+            var origin = await api.AnnotateAsync(mine.OriginOperation, mine.Request, mine.Conversation, complete.Attempt,
                 mine.Question, mine.Ranges, consent, mine.Stop.Token);
+            if (Current() && mine.First && mine.Memory && mine.Correction is { } fix)
+                await Vocabulary.OfferAsync(api, scope, fix, origin, mine.Stop.Token);
             bool Visible() => Current() && app.Page == Page.Chat && ExtrasVisible() && !app.Listener.On &&
                 Draft.Length == 0 && mine.First && complete.Attempt == 1 && mine.Memory && !mine.Spoken &&
                 mine.Ranges.All(s => s.Origin == "typed");

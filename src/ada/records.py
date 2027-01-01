@@ -189,6 +189,18 @@ class OriginSpan(Schema):
     ]
 
 
+class WordFix(Data):
+    heard: str = Field(min_length=1, max_length=90)
+    intended: str = Field(min_length=1, max_length=90)
+    context: str = Field(max_length=48)
+    active: bool
+
+
+class LanguageChange(Data):
+    binding: str = Field(pattern=r"^[0-9a-f]{64}$")
+    counter: int = Field(ge=1)
+
+
 class Authorship(Data):
     spans: list[OriginSpan] = Field(min_length=1, max_length=1024)
     binding: str = Field(pattern=r"^[0-9a-f]{64}$")
@@ -275,6 +287,10 @@ class KeptIdea(Data):
 
 
 POLICIES = {
+    "word_fix": Policy(WordFix, "Reviewed changes to fresh dictation", limit=2048),
+    "language_change": Policy(
+        LanguageChange, "Vocabulary revision or operation receipt", limit=512, backup="guard"
+    ),
     "raised_item": Policy(RaisedItem, "One optional approach per item and day", days=4, limit=1024),
     "move_state": Policy(MoveState, "Deferred or retired decisions", limit=1024),
     "move_receipt": Policy(
@@ -363,7 +379,20 @@ class Records:
     def _rows(self, kind):
         return select(Row).filter_by(owner_id=self.user.id, scope_id=self.scope, kind=kind)
 
+    def read_batch(self, rows):
+        """Reuse the checked reverse index only during a single owner-locked read."""
+        links = defaultdict(list)
+        for r, edge in edge_rows(self.db, self.user, self.history, self.scope):
+            links[edge.child].append((r, edge))
+        self._read_index = links
+        try:
+            return [(row, self.open(row)) for row in rows]
+        finally:
+            self._read_index = None
+
     def _edges(self, child):
+        if getattr(self, "_read_index", None) is not None:
+            return self._read_index[child]
         return [
             (r, edge)
             for r, edge in edge_rows(self.db, self.user, self.history, self.scope)
