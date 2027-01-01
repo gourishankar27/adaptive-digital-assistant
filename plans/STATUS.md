@@ -1,5 +1,12 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows S06 · Manual idle work and retention
+
+Added a server-internal runner with expiring leases, checkpoint replay,
+bounded window accounting and authenticated removal of expired metadata.
+No automatic schedule has been started. Isolated groups passed 32 and 67
+checks with two skips in the latter. Ruff passed.
+
 ## 2027-01-01 UTC · Windows S05 · Optional delivery and decision history
 
 A single server claim arbitrates additions on enrolled turns. Mind separates

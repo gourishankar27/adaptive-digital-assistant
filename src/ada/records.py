@@ -162,12 +162,32 @@ class StopTopic(Data):
     stopped: bool
 
 
+class IdleRun(Data):
+    kind: Literal["memory", "tests", "diary", "study", "creative", "backup", "repair"]
+    feature: str = Field(max_length=40)
+    checkpoint: str
+    window: str
+    due: int
+    deadline: int
+    until: int
+    token: str
+    policy_revision: int
+    status: Literal["running", "completed", "cancelled", "failed", "busy", "stale"]
+    attempts: int = Field(ge=1)
+
+    @field_validator("checkpoint", "window", "token")
+    @classmethod
+    def opaque(cls, value):
+        return str(UUID(value))
+
+
 class DecisionReceipt(Data):
     binding: str
     revision: int
 
 
 POLICIES = {
+    "idle_run": Policy(IdleRun, "Bounded idle checkpoint", days=90, limit=2048),
     "turn_extra": Policy(Extra, "Single optional contribution", days=30, limit=4096),
     "topic_stop": Policy(StopTopic, "Owner topic exclusion", limit=256, backup="guard"),
     "decision": Policy(Decision, "Optional decisions", days=30, limit=8192),

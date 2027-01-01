@@ -110,6 +110,7 @@ def fingerprint(user, path, body):
 class FeatureService:
     def __init__(self, private, chat):
         from ada.feature_generation import Generation
+        from ada.idle_work import IdleWork
         from ada.initiative import Initiative
 
         self.private = private
@@ -118,6 +119,7 @@ class FeatureService:
         self.sessions = private.sessions
         self.generation = Generation(self, chat)
         self.initiative = Initiative(self)
+        self.idle = IdleWork(self)
         self.chat = chat
         self.context_producers = {}
 
@@ -403,9 +405,9 @@ def feature_router(service, current_user, errors):
         if (body.feature in PAUSES and body.enabled) or (
             body.feature not in PAUSES and not body.enabled
         ):
-            service.generation.cancel(
-                principal.owner, background_only=body.feature == "pause_background"
-            )
+            service.idle.activity(principal.owner)
+            if body.feature != "pause_background":
+                service.generation.cancel(principal.owner)
         return result
 
     return api

@@ -6586,3 +6586,12 @@ Discarded only that stopped isolated test container. Restarted the historical
 baseline in a fresh fixture with bounded WAL and reran the affected group.
 Ruff and the focused SQLite/PG and Windows checks passed. The physical client,
 external accounts and daily server were untouched.
+
+## 2027-01-01 UTC · Windows S06 · Manual idle work and retention
+
+A foreground turn signals cancellation and preempts background model work.
+Covered stale sources, admission, cancellation, duplicate claims, corrupted
+records, rollback, protected exclusions, retention and fair selection.
+Work is committed with its completion marker. Durable accounting counts the same
+source in one window once. W09 owns unattended scheduling, resource gates and
+legacy pressure tests. No host runtime was restarted.
