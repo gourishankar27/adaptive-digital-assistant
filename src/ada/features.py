@@ -110,12 +110,14 @@ def fingerprint(user, path, body):
 class FeatureService:
     def __init__(self, private, chat):
         from ada.feature_generation import Generation
+        from ada.initiative import Initiative
 
         self.private = private
         self.history = private.history
         self.settings = private.settings
         self.sessions = private.sessions
         self.generation = Generation(self, chat)
+        self.initiative = Initiative(self)
         self.chat = chat
         self.context_producers = {}
 
@@ -373,8 +375,11 @@ class FeatureService:
 
 
 def feature_router(service, current_user, errors):
+    from ada.initiative import routes
+
     api = APIRouter(tags=["Optional features"], responses=errors(401, 404, 409, 410, 422, 503))
     auth = Depends(principal_access(service, current_user))
+    routes(api, service, auth)
 
     @api.get("/v1/me/features", response_model=FeatureState)
     def get_features(scope_id: UUID | None = None, principal=auth):

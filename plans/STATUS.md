@@ -1,5 +1,14 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows S05 · Optional delivery and decision history
+
+A single server claim arbitrates additions on enrolled turns. Mind separates
+authorization from display and accepts topic holds. Existing direct answers and
+explicit reminders keep their contracts. SQLite and isolated PostgreSQL tests
+passed in overlapping groups of 101 and 19. Windows passed 116 tests and a
+synthetic authenticated WPF run before and after restart. Additional producer
+and model refusal tests follow when those routes exist. No live activation.
+
 ## 2027-01-01 UTC · Windows S04 · Optional context and guarded inference
 
 The separate ada-optional-v1 prompt is owner-selected and audited per ordinary chat.

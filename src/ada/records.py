@@ -125,7 +125,55 @@ class Policy:
         return value.sources if isinstance(value, Data) else ()
 
 
+Outcome = Literal[
+    "eligible",
+    "skipped",
+    "abstained",
+    "timeout",
+    "invalid",
+    "invalidated",
+    "authorized",
+    "rendered",
+    "acknowledged",
+    "corrected",
+    "revoked",
+]
+
+
+class Extra(Data):
+    producer: str
+    topic_key: str
+    operation: str
+    policy_revision: int
+    lease_end: int
+    state: Literal["reserved", "authorized", "rendered", "revoked"]
+    issued: str | None = None
+
+
+class Decision(Data):
+    producer: str
+    outcome: Outcome
+    cause: Literal["completed_turn", "policy_change", "owner_feedback", "model", "quiet_window"]
+    topic_key: str | None = None
+    explanation: str | None = Field(default=None, max_length=240)
+
+
+class StopTopic(Data):
+    stopped: bool
+
+
+class DecisionReceipt(Data):
+    binding: str
+    revision: int
+
+
 POLICIES = {
+    "turn_extra": Policy(Extra, "Single optional contribution", days=30, limit=4096),
+    "topic_stop": Policy(StopTopic, "Owner topic exclusion", limit=256, backup="guard"),
+    "decision": Policy(Decision, "Optional decisions", days=30, limit=8192),
+    "decision_receipt": Policy(
+        DecisionReceipt, "Decision operation receipt", days=30, limit=2048, backup="guard"
+    ),
     "feature_prompt_op": Policy(PromptReceipt, "Prompt upgrade replay", limit=1024, backup="guard"),
     "feature_control": Policy(Controls, "Owner pauses", limit=512, scope="home", deletion="review"),
     "feature_grants": Policy(Grants, "Space consent", limit=8192),

@@ -47,6 +47,7 @@ class Coach:
         self.work, self.settings, self.history, self.clock = work, settings, History(), now_ms
         self.sessions = work.sessions
         self.writer = self.capacity = None
+        self.initiative = None
 
     def _owner(self, db, owner, principal):
         user = self.work.scheduler._owner(db, owner, principal)

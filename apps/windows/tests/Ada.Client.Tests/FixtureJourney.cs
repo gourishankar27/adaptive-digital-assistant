@@ -1,4 +1,6 @@
 using System.IO;
+using System.Net.Http;
+using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
@@ -119,6 +121,7 @@ internal static class FixtureJourney
                 Assert.False(app.Mind.Available);
                 Assert.Empty(app.Mind.Spaces);
                 Assert.Empty(app.Mind.Options);
+                Assert.Empty(app.Mind.Decisions);
                 await app.LockAsync(false);
                 await app.SignOutAsync();
                 Assert.True(app.NeedsSignIn);
@@ -148,8 +151,32 @@ internal static class FixtureJourney
             mind.Upgrade.Execute(null);
             await Until(() => !mind.CanUpgrade && mind.CanChange, "Feature prompt enabled");
             Assert.True((await app.Api!.PromptAsync(app.Chat.Selected!.Id, null, default)).Enabled);
+            var session = app.Api.Session;
+            const string policy = "v1/curiosity/policy";
+            var setup = await session.SendAsync<JsonObject>(HttpMethod.Get, policy, null, default);
+            var settings = setup["settings"]!.AsObject();
+            settings["enabled"] = true;
+            settings["chat_enabled"] = true;
+            settings["frequency"] = "every_reply";
+            await session.SendAsync<JsonObject>(HttpMethod.Post, policy,
+                new { OperationId = Guid.NewGuid(), ExpectedRevision = setup["revision"]!.GetValue<int>(), Settings = settings }, default);
+            var active = await session.SendAsync<JsonObject>(HttpMethod.Get, policy, null, default);
+            var request = Guid.NewGuid();
+            await session.SendAsync<JsonObject>(HttpMethod.Post, $"v1/conversations/{app.Chat.Selected.Id}/messages",
+                new { RequestId = request, Content = "I have a moment to think.", UseMemory = true }, default);
+            var offer = await session.SendAsync<JsonObject>(HttpMethod.Post, $"v1/scopes/{mind.Space!.Id}/curiosity/questions",
+                new { OperationId = Guid.NewGuid(), PolicyRevision = active["revision"]!.GetValue<int>(),
+                    Channel = "chat", Topic = "interests", RequestId = request }, default);
+            Assert.Equal("created", offer["state"]!.GetValue<string>());
+            await mind.LoadAsync();
+            Assert.Contains(mind.Decisions, item => item.Entry.Outcome == "authorized" && item.Entry.CanStop);
+            mind.Topic.Execute(mind.Decisions[0]);
+            await Until(() => mind.CanChange && mind.Decisions.Any(d => d.Entry.CanResume), "Topic paused");
+            mind.Topic.Execute(mind.Decisions.First(d => d.Entry.CanResume));
+            await Until(() => mind.CanChange && mind.Decisions.Count(d => d.Entry.CanStop) == 1, "Topic resumed");
         }
         else Assert.False(mind.CanUpgrade);
+        Assert.True(mind.HasDecisions);
         var button = All<Button>(window).Single(b => b.IsVisible && b.Command == mind.Choices);
         await Until(() => button.IsEnabled, "Pause command finished requerying");
         var peer = new ButtonAutomationPeer(button);

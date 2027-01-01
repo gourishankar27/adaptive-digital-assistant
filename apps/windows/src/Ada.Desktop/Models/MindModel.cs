@@ -41,6 +41,8 @@ public sealed partial class MindModel : Observable
         Background = new Command(() => ChangeAsync("pause_background", !state!.PauseBackground, false), () => CanChange);
         Move = new Command(() => ChangeAsync("settings_home", true, true), () => CanChange && CanBeHome);
         Upgrade = new Command(UpgradeAsync, () => CanChange && CanUpgrade);
+        Topic = new Command(ControlAsync, p => CanChange && p is DecisionRow row && row.CanControl);
+        EarlierDecisions = new Command(() => RefreshAsync(null, timeline?.Cursor), () => CanChange && HasMore);
     }
 
     public Command Reload { get; }
@@ -49,6 +51,8 @@ public sealed partial class MindModel : Observable
     public Command Background { get; }
     public Command Move { get; }
     public Command Upgrade { get; }
+    public Command Topic { get; }
+    public Command EarlierDecisions { get; }
     public bool CanUpgrade => prompt is { Enabled: false } && app.Chat.Selected?.Id == prompt.ConversationId &&
         app.Chat.ScopeId == space?.Id && state?.Features.Any(f => f.Enabled) == true;
     public string UpgradeTitle => CanUpgrade ? $"Use optional context in “{app.Chat.Selected?.Title}”" : "";
@@ -68,6 +72,7 @@ public sealed partial class MindModel : Observable
         set
         {
             if (value is null || Working || !spaces.Contains(value) || !Set(ref space, value)) return;
+            Timeline(null);
             _ = LoadAsync();
         }
     }
@@ -139,7 +144,7 @@ public sealed partial class MindModel : Observable
         await RefreshAsync(change);
     }
 
-    private async Task RefreshAsync(FeatureChange? change)
+    private async Task RefreshAsync(FeatureChange? change, Guid? before = null)
     {
         if (app.Api is not { } api || app.Locked || app.Link != Link.Online) return;
         var mine = Start();
@@ -175,6 +180,20 @@ public sealed partial class MindModel : Observable
                 catch (AdaException error) when (error.Failure == Failure.Hidden) { }
                 if (!Current(mine, api)) return;
             }
+            DecisionPage? page = null;
+            if (app.Page == Page.Mind && selected?.Id is Guid id &&
+                next.Features.Any(f => f.Feature == "mind" && f.Enabled))
+            {
+                try { page = await api.DecisionsAsync(id, before, mine.Token); }
+                catch (AdaException error) when (error.Failure == Failure.Hidden) { }
+                if (!Current(mine, api)) return;
+                if (page != null && page.Revision != next.Revision)
+                {
+                    page = null;
+                    note = "Permissions changed. Refresh to see current decisions.";
+                }
+            }
+            Timeline(page);
             prompt = offer;
             state = next;
             spaces = choices;
@@ -211,6 +230,7 @@ public sealed partial class MindModel : Observable
         request?.Cancel();
         request = null;
         state = null;
+        Timeline(null);
         prompt = null;
         space = null;
         spaces = [];

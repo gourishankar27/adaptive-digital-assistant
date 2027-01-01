@@ -385,6 +385,8 @@ class CuriosityService:
 
     def create(self, owner, scope, body):
         with self.sessions.begin() as db:
+            if self.chat.settings.feature_names and db.bind.dialect.name == "sqlite":
+                db.connection().exec_driver_sql("BEGIN IMMEDIATE")
             return self.create_in(db, owner, scope, body)
 
     def create_in(self, db, owner, scope, body):
@@ -580,6 +582,28 @@ class CuriosityService:
             >= 100
         ):
             raise ServiceError(413, "curiosity_retained_limit")
+        if conv and self.chat.features and self.chat.features.names:
+            guard = self.chat.features.initiative
+            suppress = guard.paused(db, user, scope)
+            if not suppress and guard.enabled(db, user, scope):
+                op = str(body.operation_id)
+                reservation = guard.reserve(db, user, request, scope, "curiosity", topic, op)
+                suppress = not guard.authorize(
+                    db, user, request, scope, "curiosity", reservation, op
+                )
+            if suppress:
+                return self._receipt_output(
+                    db,
+                    self._receipt(
+                        db,
+                        owner,
+                        body.operation_id,
+                        payload,
+                        "create",
+                        state="not_offered",
+                        reason="reply_already_has_companion",
+                    ),
+                )
         policy.daily = daily
         key, text = choice
         row = CuriosityQuestion(

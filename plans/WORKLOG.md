@@ -6574,3 +6574,15 @@ version and repeated the generation, quality and agent checks with 43 passes on 
 where applicable. WPF enabled the prompt on a synthetic chat and verified it over restart.
 The static feature rule and whole additional items share the 900-byte allocation. Provider
 transport and replay checks used fixtures. No model quality or live device claim.
+
+## 2027-01-01 UTC · Windows S05 · Optional delivery and decision history
+
+Added terminal authorization to curiosity and coaching, pause checks for
+outreach and a paged, protected decision timeline. Validated collision, expiry
+boundaries, topic suppression, lock and failed reads. Fixed the synthetic JSON
+setup and repeated topic controls after checking the small-window render.
+The initial disposable PG data volume filled during the parallel baseline.
+Discarded only that stopped isolated test container. Restarted the historical
+baseline in a fresh fixture with bounded WAL and reran the affected group.
+Ruff and the focused SQLite/PG and Windows checks passed. The physical client,
+external accounts and daily server were untouched.

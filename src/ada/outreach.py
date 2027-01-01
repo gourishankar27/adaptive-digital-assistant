@@ -87,6 +87,7 @@ class Outreach(Modes):
     def __init__(self, scheduler, settings):
         super().__init__(scheduler, settings)
         self.sources = {}
+        self.initiative = None
         self.reader = self.capacity = None  # Set where a model may look for a promise.
         self.future = lambda db, user, scope, now: {}
 
@@ -410,10 +411,12 @@ class Outreach(Modes):
             elif now < lease.get("until", 0):
                 return held
             available = self.records(db, u, scope, m, cfg, now)
+            paused = self.initiative and self.initiative.paused(db, u, scope)
             eligible = [
                 (r, v)
                 for r, v in available
                 if (not receipt or r.id == lease["id"])
+                and (not paused or (v["topic"] == "reminder" and v["reason"] == "requested_time"))
                 and self.eligible(u, scope, p, m, cfg, body.channel, v, now)
             ]
             if not eligible:

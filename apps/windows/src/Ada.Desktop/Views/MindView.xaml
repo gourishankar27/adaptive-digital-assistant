@@ -24,7 +24,33 @@
                             <TextBlock Text="Decisions in this space" Style="{StaticResource Heading}" VerticalAlignment="Center" />
                         </DockPanel>
                         <TextBlock Style="{StaticResource Quiet}" Margin="0,8,0,0" TextWrapping="Wrap"
-                                   Text="No decisions to display. Choose which activity ADA may keep below." />
+                                   Text="{Binding Summary}" />
+                        <ItemsControl ItemsSource="{Binding Decisions}" AutomationProperties.Name="Decision history">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,14,0,2">
+                                        <WrapPanel>
+                                            <TextBlock Text="{Binding Source}" FontWeight="SemiBold" Margin="0,0,10,0" />
+                                            <TextBlock Text="{Binding When}" Style="{StaticResource Small}" VerticalAlignment="Center" />
+                                        </WrapPanel>
+                                        <TextBlock Text="{Binding Outcome}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                        <TextBlock Text="{Binding Cause}" Style="{StaticResource Quiet}" TextWrapping="Wrap" />
+                                        <StackPanel Visibility="{Binding HasExplanation, Converter={StaticResource Shown}}">
+                                            <TextBlock Text="ADA’s explanation" Style="{StaticResource Small}" Margin="0,6,0,2" />
+                                            <TextBlock Text="{Binding Entry.Explanation}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <Button Content="{Binding Control}" Style="{StaticResource Subtle}"
+                                                Command="{Binding DataContext.Topic, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                Visibility="{Binding CanControl, Converter={StaticResource Shown}}"
+                                                AutomationProperties.HelpText="{Binding Source}"
+                                                HorizontalAlignment="Left" Margin="0,6,0,0" CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Content="Earlier decisions" Command="{Binding EarlierDecisions}"
+                                Margin="0,12,0,0" HorizontalAlignment="Left" Style="{StaticResource Subtle}"
+                                Visibility="{Binding HasMore, Converter={StaticResource Shown}}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Card}" Margin="0,14,0,0">

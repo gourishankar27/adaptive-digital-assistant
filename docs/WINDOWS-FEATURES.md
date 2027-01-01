@@ -76,3 +76,18 @@ keep their original prompts. A feature can be disabled without rewriting an audi
   stale input, timeout, invalid schema or unknown source prevents publication. Failed
   routes back off independently. Tests use an injected synthetic provider and mock
   transports. No client has provider access.
+
+## One optional addition
+
+An enrolled space coordinates questions, goal offers and new optional contributions
+on the same completed request. A pending claim has at most 30 seconds. Authorization
+is terminal even if the connection fails before display. The answer and replay are
+unchanged. Explicit owner requests and scheduled reminders have independent contracts.
+
+Mind lists the checks that ran, newest first, with one topic control per page for a
+given opaque subject. Pausing a topic invalidates pending claims even if it is resumed.
+An authorization without a render acknowledgement says **display unconfirmed**.
+Silence carries no feedback. Decision records have a 30-day ceiling. The server keeps
+topic exclusions independently of that history. Excluded conversations never generate
+personal observer entries. The authenticated history endpoints return no source text,
+topic digest, rejected draft or provider diagnostics.

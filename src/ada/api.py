@@ -463,6 +463,7 @@ def create_app(settings=None, provider=None, sessions=None):
     from ada.coaching import Coach, coaching_router
 
     app.state.coaching = Coach(app.state.work, settings)
+    app.state.coaching.initiative = app.state.features.initiative
     app.include_router(coaching_router(app.state.coaching, current_user, error_responses))
     from ada.edge_api import edge_router
 
@@ -543,6 +544,7 @@ def create_app(settings=None, provider=None, sessions=None):
     from ada.outreach import Outreach, outreach_router
 
     app.state.outreach = Outreach(app.state.scheduling, settings)
+    app.state.outreach.initiative = app.state.features.initiative
     app.include_router(outreach_router(app.state.outreach, current_user, error_responses))
     app.include_router(mode_router(app.state.outreach, current_user, error_responses))
     from ada.promises import promise_router

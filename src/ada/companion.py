@@ -152,6 +152,8 @@ def companion(coach, owner, rid, body, principal):
     quiet = Companion(request_id=rid)
     fallback = Companion(request_id=rid, suppress_curiosity=False)
     with coach.sessions.begin() as db:
+        if coach.settings.feature_names and db.bind.dialect.name == "sqlite":
+            db.connection().exec_driver_sql("BEGIN IMMEDIATE")
         user = coach._owner(db, owner, principal)
         if user.data_epoch != body.expected_epoch:
             raise ServiceError(410, "work_item_epoch_changed")
@@ -167,6 +169,10 @@ def companion(coach, owner, rid, body, principal):
         at = coach.clock()
         if not _trusted_turn(db, user, request, conv, body, at):
             return quiet
+        guard = coach.initiative
+        if guard and guard.paused(db, user, conv.scope_id):
+            return quiet
+        shared = guard and guard.enabled(db, user, conv.scope_id)
         raw = db.scalar(
             select(Event.content).where(
                 Event.owner_id == owner,
@@ -267,6 +273,10 @@ def companion(coach, owner, rid, body, principal):
                 if any(original[k] != v for k, v in data.items()):
                     return quiet
             if body.stage == "reserve":
+                if shared and not guard.reserve(
+                    db, user, request, conv.scope_id, "goal", item.id, op
+                ):
+                    return quiet
                 if pending:
                     return (
                         Companion(request_id=rid, reservation_id=op) if pending.id == op else quiet
@@ -285,6 +295,16 @@ def companion(coach, owner, rid, body, principal):
                 return Companion(request_id=rid, reservation_id=op)
             if not pending or pending.id != str(body.offer_id):
                 return quiet
+            from ada.features import lookup
+
+            claim = lookup(db, user, "turn_extra", rid) if guard else None
+            if claim and not shared:
+                return quiet
+            if shared:
+                if not claim or not guard.authorize(
+                    db, user, request, conv.scope_id, "goal", claim.id, op
+                ):
+                    return quiet
             coach.history.add(
                 db,
                 user,
