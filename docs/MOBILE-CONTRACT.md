@@ -184,3 +184,9 @@ Owner GET and POST `/v1/scopes/{scope_id}/workshop/comparisons` manage up to 256
 Windows Workshop POST `/v1/scopes/{scope_id}/workshop/months` accepts only the authenticated, enabled space, revision, epoch, operation ID, simulate action, life-v1 scenario and 31-bit seed. An identical retry replays the aggregate. A second concurrent simulation gets 503. The caller cannot select a database, owner, provider or external action. The timeline uses fictional dates. Existing phone flows are unchanged.
 
 The optional Windows background status GET `/v1/me/background?scope_id=…` requires a current space grant. PUT accepts scope ID, epoch, policy revision, operation ID and the owner-wide pause choice. It returns the same receipt type as feature updates. Reading this status never starts a job. Neither a client flag nor a custom header can exempt a foreground send. Existing phone polling and reminder endpoints keep their wire format.
+
+### Voice resource controls on the Windows host
+
+Existing prepare and PCM speech requests stay on ada-laptop-voice-v1. A rest can return off or laptop_voice_not_ready before any sound. Retain the answer on screen when no installed alternate voice exists. Never restart partial speech.
+
+The optional step_aside control requires owner authentication plus a fresh, scope-bound 45-second Windows current-user challenge from POST /v1/laptop-voice/local-proof. PUT /v1/laptop-voice/resources consumes the challenge and binds operation ID, epoch, feature revision and policy revision. POST /v1/laptop-voice/resources/sample accepts check-only, expiring foreground hints through the same proof. No user or process identifiers leave Windows in those hints. Do not store challenges, responses or proofs.

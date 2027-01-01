@@ -10,6 +10,8 @@
             </StackPanel>
         </DockPanel>
         <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <Button Content="I'm busy" Command="{Binding Panel.Open}" CommandParameter="step_aside" Style="{StaticResource Subtle}"
+                    Visibility="{Binding Panel.CanYield, Converter={StaticResource Shown}}"/>
             <Button Content="Memory" Command="{Binding Panel.Open}" CommandParameter="free_memory" Style="{StaticResource Subtle}"
                     Visibility="{Binding Panel.CanInspect, Converter={StaticResource Shown}}"/>
             <Button Content="Refresh" Command="{Binding Reload}" Style="{StaticResource Subtle}"/>

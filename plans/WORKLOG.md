@@ -6780,3 +6780,7 @@ The server classifies the matched route after authenticating. Thirty minutes of 
 ## 2027-01-01 UTC · Windows W09 F01 · Review before freeing memory
 
 Compiled the Windows x64 interop without accessing real app lists or sending a real window message in tests. A lock exposed a second reading that could throw, now returned as unavailable. Fake-window exercises cover process replacement, foreground change, mixed windows, missing counters, prompts, timeouts, cascading closure and a decrease in available memory. Deliberately restrict targets to a recognized list and stop on ambiguity.
+
+## 2027-01-01 UTC · Windows W09 F02 · Rest shared voice safely
+
+The original direct tests rejected the missing pressure control. Added a device proof tied to the same owner, session and revision, independent current-user DPAPI in the WPF client, an encrypted pause and expiring hints. Split the check-only sampler from the interactive path. The WPF build exposed a Page name collision, corrected before the two clean runs. The initial speech suite passed 32 with one optional runtime skip. Tested synthetic low memory during speech, no GPU data, stale proofs, grant removal, battery, independent client identities, cooldown and stable recovery. Confirmed a manual hint without an eviction need not wait for a cooldown. Real sensor attribution and CUDA reservation still require an authorized target run.

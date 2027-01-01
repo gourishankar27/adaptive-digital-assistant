@@ -185,6 +185,8 @@ internal static class FixtureJourney
                         await CheckBackground(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "free_memory"))
                         await CheckFreeMemory(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "step_aside"))
+                        await CheckBusy(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -1766,6 +1768,24 @@ internal static class FixtureJourney
         await ToggleGrant(app,"free_memory",sid,false);
         app.Page=Page.Chat;
         await Until(()=>!app.Chat.Loading,"After memory preview");
+    }
+
+    private static async Task CheckBusy(AppModel app,Window window,string directory)
+    {
+        var sid=app.Chat.ScopeId!.Value;
+        var initial=app.Preferences.Breeze;
+        await ToggleGrant(app,"step_aside",sid);
+        app.Page=Page.Laptop;
+        await Until(()=>app.Mind.CanChange,"Laptop");
+        await InvokeVisible(window,"I'm busy");
+        await PanelReady(app,"Shared voice");
+        await InvokeVisible(window,"One hour");
+        await Until(()=>!app.Panel.Busy && app.Panel.Items.LastOrDefault()?.Title.StartsWith("Until ")==true,"Rest");
+        await CaptureSizes(window,directory,"pressure");
+        await InvokeVisible(window,"Release pause");
+        await Until(()=>!app.Panel.Busy && app.Panel.Items.LastOrDefault()?.Title=="No manual pause here","Release");
+        Assert.Equal(initial,app.Preferences.Breeze);
+        await ToggleGrant(app,"step_aside",sid,false);
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

@@ -13,7 +13,15 @@ class Feature:
 
 
 CATALOG = {
-    "free_memory": Feature("Review laptop memory and close selected windows",page="laptop",device="windows",discretionary=False),
+    "step_aside": Feature(
+        "Let this laptop rest Breeze", page="laptop", device="windows", discretionary=False
+    ),
+    "free_memory": Feature(
+        "Review laptop memory and close selected windows",
+        page="laptop",
+        device="windows",
+        discretionary=False,
+    ),
     "background": Feature(
         "Run granted jobs overnight", requires=("time_sense",), discretionary=False
     ),

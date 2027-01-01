@@ -491,6 +491,7 @@ def feature_router(service, current_user, errors):
     from ada.style_methods import method_routes
     from ada.sureness import sureness_routes
     from ada.time_sense import clock_routes
+    from ada.voice_pressure import routes as resource_routes
     from ada.word_fixes import word_routes
     from ada.workshop import workshop_routes
 
@@ -505,6 +506,7 @@ def feature_router(service, current_user, errors):
     judgment_routes(api, service, auth)
     authorship_routes(api, service, auth)
     clock_routes(api, service, auth)
+    resource_routes(api, service, auth)
     background_routes(api, service, auth)
     workshop_routes(api, service, auth)
     months_routes(api, service, auth)

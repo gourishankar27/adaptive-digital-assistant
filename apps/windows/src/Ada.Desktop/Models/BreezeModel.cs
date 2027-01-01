@@ -9,6 +9,13 @@ public sealed class BreezeModel(AppModel app, IBreeze breeze) : Observable
     private Stage stage;
     private int attempt, failures;
     private DateTime next;
+    private bool resting;
+    internal void Rest(Client.SharedVoice? report)
+    {
+        resting=report!=null && report.Reason!="available";
+        if(resting || report is { State: not "ready" } && stage==Stage.On) Detach();
+        else Refresh();
+    }
 
     public bool Installed => breeze.Installed;
     public IVoice? Voice => stage == Stage.On && Use && Installed ? breeze : null;
@@ -28,6 +35,7 @@ public sealed class BreezeModel(AppModel app, IBreeze breeze) : Observable
     private string Fallback => app.Reader.HasBrooklyn ? "Brooklyn can speak on this PC." : "Answers stay on screen.";
     public string Status => stage switch
     {
+        _ when resting && Use => "Shared Breeze is resting. " + Fallback,
         Stage.On => "Your phone and desktop share one Breeze on the ADA server. Turning it off here only affects this PC.",
         Stage.Starting => "The server is starting Breeze. This can take about a minute. " + Fallback,
         _ when !Use => "Breeze is off on this PC. " + Fallback,
@@ -37,7 +45,7 @@ public sealed class BreezeModel(AppModel app, IBreeze breeze) : Observable
 
     public async Task KeepReadyAsync()
     {
-        if (app.Locked || stage != Stage.Off || !Use || !Installed || DateTime.UtcNow < next) return;
+        if (resting || app.Locked || stage != Stage.Off || !Use || !Installed || DateTime.UtcNow < next) return;
         var mine = ++attempt;
         To(Stage.Starting);
         try
@@ -68,6 +76,7 @@ public sealed class BreezeModel(AppModel app, IBreeze breeze) : Observable
     public void End()
     {
         app.Reader.Stop();
+        resting=false;
         Detach();
     }
 

@@ -11,20 +11,50 @@ internal sealed class GraphicsCounters : IGraphics
     [DllImport("pdh.dll")] private static extern uint PdhGetFormattedCounterArrayW(nint counter,uint format,ref uint size,out uint count,nint buffer);
     [DllImport("pdh.dll")] private static extern uint PdhCloseQuery(nint query);
 
-    public IReadOnlyDictionary<int,long> Measure()
+    [DllImport("user32")] private static extern nint GetForegroundWindow();
+    [DllImport("user32")] private static extern uint GetWindowThreadProcessId(nint h,out int pid);
+    [DllImport("user32")] private static extern bool GetWindowRect(nint h,out Rect area);
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Rect {internal int Left,Top,Right,Bottom;}
+
+    private static (nint Window,int Process)? FullDisplay()
+    {
+        var h=GetForegroundWindow();
+        if(h==0 || GetWindowThreadProcessId(h,out var pid)==0 || pid<=0 || pid==Environment.ProcessId ||
+            !GetWindowRect(h,out var area))return null;
+        var screen=System.Windows.Forms.Screen.FromHandle(h).Bounds;
+        return area.Left<=screen.Left && area.Top<=screen.Top && area.Bottom>=screen.Bottom && area.Right>=screen.Right?
+            (h,pid):null;
+    }
+
+    public static int? BusyDisplay()
+    {
+        if(FullDisplay() is not {} full)return null;
+        var values=Read(true);
+        return values.TryGetValue(full.Process,out var percent) && FullDisplay()==full?(int)percent:null;
+    }
+
+    public IReadOnlyDictionary<int,long> Measure()=>Read(false);
+    private static IReadOnlyDictionary<int,long> Read(bool engines)
     {
         var report=new Dictionary<int,long>();
         if(!Environment.Is64BitProcess || PdhOpenQueryW(0,0,out var query)!=0)return report;
         nint buffer=0;
         try
         {
-            if(PdhAddEnglishCounterW(query,@"\GPU Process Memory(*)\Dedicated Usage",0,out var counter)!=0 ||
-                PdhCollectQueryData(query)!=0)return report;
+            var path=engines?@"\GPU Engine(*)\Utilization Percentage":@"\GPU Process Memory(*)\Dedicated Usage";
+            uint format=engines?0x200u:0x400u;
+            if(PdhAddEnglishCounterW(query,path,0,out var counter)!=0 || PdhCollectQueryData(query)!=0)return report;
+            if(engines)
+            {
+                Thread.Sleep(250);
+                if(PdhCollectQueryData(query)!=0)return report;
+            }
             uint size=0;
-            PdhGetFormattedCounterArrayW(counter,0x400,ref size,out _,0);
+            PdhGetFormattedCounterArrayW(counter,format,ref size,out _,0);
             if(size==0 || size>4*1024*1024)return report;
             buffer=Marshal.AllocHGlobal((int)size);
-            if(PdhGetFormattedCounterArrayW(counter,0x400,ref size,out var count,buffer)!=0 || count>size/24)return report;
+            if(PdhGetFormattedCounterArrayW(counter,format,ref size,out var count,buffer)!=0 || count>size/24)return report;
             for(int i=0;i<count;i++)
             {
                 // x64 PDH_FMT_COUNTERVALUE_ITEM_W, padded 64-bit union.
@@ -33,6 +63,12 @@ internal sealed class GraphicsCounters : IGraphics
                 var name=Marshal.PtrToStringUni(Marshal.ReadIntPtr(p))?.Split('_');
                 if(name is not ["pid",var key,..] || !int.TryParse(key,out int pid))continue;
                 long bytes=Marshal.ReadInt64(p,16);
+                if(engines)
+                {
+                    var value=BitConverter.Int64BitsToDouble(bytes);
+                    if(value is >=0 and <=100)report[pid]=Math.Max(report.GetValueOrDefault(pid),(long)value);
+                    continue;
+                }
                 if(bytes>=0 && report.GetValueOrDefault(pid)<=long.MaxValue-bytes)report[pid]=report.GetValueOrDefault(pid)+bytes;
             }
             return report;

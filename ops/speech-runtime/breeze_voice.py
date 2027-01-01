@@ -316,6 +316,8 @@ def main():
     orders = Orders(sys.stdin, closed=lambda: os._exit(0))
     make, rate = load()
     print(f"ready after {time.monotonic() - START:.0f} s", flush=True)
+    # Private worker metadata. The phone still receives A and E only.
+    send(b"M", str((torch.cuda.memory_reserved() + 1048575) // 1048576).encode())
     send(b"R", str(rate).encode())
     while True:
         text, stop = orders.waiting.get()

@@ -15,6 +15,7 @@ public sealed class AppModel : Observable
     private readonly string profile;
     private readonly Dispatcher ui;
     private readonly DispatcherTimer beat;
+    private readonly DispatcherTimer pressure;
     private AdaHttp? http;
     private Link link = Link.SignedOut;
     private Page page = Page.Chat;
@@ -63,6 +64,9 @@ public sealed class AppModel : Observable
             await BeatAsync();
         }, ui);
         beat.Stop();
+        pressure = new DispatcherTimer(TimeSpan.FromSeconds(15), DispatcherPriority.Background,
+            async (_, _) => await Panel.SampleVoiceAsync(), ui);
+        pressure.Stop();
         Go = new Command(p => { if (p is Page next) Page = next; return Task.CompletedTask; });
         DismissNotice = new Command(() => Notice = "");
         TryAgain = new Command(BeatAsync);
@@ -194,6 +198,7 @@ public sealed class AppModel : Observable
     public async Task StartAsync()
     {
         beat.Start();
+        if (Fixture is null) pressure.Start();
         if (Fixture is not null)
         {
             SignIn.Address = Fixture.Text;

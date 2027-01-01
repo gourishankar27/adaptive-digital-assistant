@@ -38,7 +38,7 @@ def admission_owner(settings, root):
 
 def attach_observer(app, root):
     observer = app.state.features.background
-    app.state.reflection.resources = observer.current
+    app.state.reflection.resources = lambda: {} if observer.pressure_hold() else observer.current()
     observer.start(root)
     return observer
 

@@ -31,6 +31,7 @@ public sealed class HelpBook : Observable
     };
     internal static readonly Dictionary<string,string> Grants = new()
     {
+        ["step_aside"] = "Use Laptop or the tray to pause heavy work. Existing speech can finish. Release the pause here. Recovery waits for headroom and the cooldown.",
         ["free_memory"] = "Open Laptop, Memory. Select an app, review Free up, then confirm the windows. Only those windows can get a close request. Saving or cancelling stays with you. Protect any listed app on this laptop to keep it open.",
         ["background"] = "Allow scheduled jobs in one space between 1 and 6 am after 20 quiet minutes. Today shows the reason and can pause all background work. Technical arguments and feedback may be reviewed only with their own grants.",
         ["workshop"] = "Choose This went wrong on a normal chat answer. Review fictional selections before saving. Run, export or retire in Workshop. Compare hides versions until rating. Live three months replays a fictional life from a seed.",

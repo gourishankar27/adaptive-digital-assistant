@@ -39,7 +39,13 @@ PROBES = {
         )
     ),
     "POST": frozenset(
-        ("/v1/chat-library/changes", "/v1/chat-library/ack", "/v1/chat-library/status")
+        (
+            "/v1/chat-library/changes",
+            "/v1/chat-library/ack",
+            "/v1/chat-library/status",
+            "/v1/laptop-voice/local-proof",
+            "/v1/laptop-voice/resources/sample",
+        )
     ),
 }
 
@@ -115,6 +121,7 @@ class Background:
         self.running = None
         self.thread = None
         self.pressure_hold = lambda: False
+        self.observe_voice = None
 
     def activity(self, owner):
         self.last = self.clock()
@@ -151,7 +158,14 @@ class Background:
                 except Exception:
                     data = {}
                 self.sample(data, at=start)
-                self.stopping.wait(30)
+                if "step_aside" in self.f.names and self.observe_voice:
+                    try:
+                        self.observe_voice(data)
+                    except Exception:
+                        pass
+                    self.stopping.wait(15)
+                else:
+                    self.stopping.wait(30)
 
         self.thread = threading.Thread(target=run, name="ada-resource-observer", daemon=True)
         self.thread.start()

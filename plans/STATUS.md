@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W09 F02 · Rest shared voice safely
+
+Implemented isolated Windows pause, authenticated profile proof, sampled pressure and drain-before-rest. 70 server checks passed on SQLite/PG and 6 focused checks passed after the hint-expiry correction. Synthetic WPF succeeded fresh and after restart. Hardware, tray and real Breeze remain unverified. No client setting or live process changed.
+
 ## 2027-01-01 UTC · Windows W09 F01 · Review before freeing memory
 
 Added laptop navigation and local window review, process and resource adapters, per-device protection and exact confirmation. All 176 Windows tests passed, including 18 simulated memory cases. Authenticated desktop fresh and restart passed, repeated after moving measurements off the UI thread. Real window closure and target counter accuracy remain unverified.

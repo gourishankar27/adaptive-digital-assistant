@@ -87,6 +87,10 @@ class LaptopVoice:
         self._ready = self._closed = False
         self._not_before = 0.0
         self._talks = deque()
+        from ada.voice_pressure import Pressure
+
+        self.pressure = Pressure()
+        self.generation = 0
         # The worker may have sent E while the HTTP consumer still has queued sound.
         self._current = None
 
@@ -119,11 +123,50 @@ class LaptopVoice:
             *("python", "/breeze/voice/breeze_voice.py"),
         ]
 
+    def resource_report(self):
+        with self._lock:
+            p = self.pressure
+            state = "ready" if self._ready else "starting" if self._process else "off"
+            reason = (
+                (p.reason or "cooldown")
+                if p.held()
+                else "waiting_for_headroom"
+                if not self._process and not p.can_load()
+                else "available"
+            )
+            return dict(
+                active=bool(self._current or self._talks),
+                reason=reason,
+                state=state,
+                cooldown_seconds=max(0, int(p.until - p.clock())),
+                resident_mib=p.measured,
+                generation=self.generation,
+            )
+
+    def observe(self, values, *, enabled=None, manual=None, hint=None, sampled=True):
+        with self._lock:
+            p = self.pressure
+            if enabled is not None:
+                p.enabled = enabled
+                p.manual = manual
+                p.hint_until = hint
+            p.observe(values, sampled)
+        self._yield()
+
+    def _yield(self):
+        with self._lock:
+            process = self._process
+            if not self.pressure.held() or not process:
+                return
+        self._end(process, idle=True, pressure=True)
+
     def prepare(self):
         """Start Breeze unless it runs. It needs about a minute, so this does not wait for it."""
         if not self.available():
             raise ServiceError(503, "laptop_voice_unavailable")
         with self._lock:
+            if self.pressure.held() or not self._process and not self.pressure.can_load():
+                return "off"
             if self._process:
                 if self._ready:
                     self._watch(self.idle)
@@ -143,6 +186,8 @@ class LaptopVoice:
                     return "off"
                 threading.Thread(target=self._read, args=(self._process,), daemon=True).start()
                 self._watch(self.loading)
+                self.generation += 1
+                self.pressure.last_use = self.pressure.clock()
         return self.state()
 
     def _watch(self, seconds):
@@ -157,10 +202,10 @@ class LaptopVoice:
         with self._lock:
             if self._process is not process:
                 return
-            if self._ready and self._talks:
+            if self._ready and (self._talks or self._current):
                 self._watch(self.idle)
                 return
-        self._end(process)
+        self._end(process, idle=True)
 
     def _read(self, process):
         """Hand out what Breeze sends. breeze_voice.py describes the frames."""
@@ -171,7 +216,10 @@ class LaptopVoice:
                 with self._lock:
                     if self._process is not process:
                         return
-                    if kind == b"R":
+                    if kind == b"M" and not self._ready and data.isdigit() and len(data) <= 6:
+                        if 1 <= int(data) <= 131072:
+                            self.pressure.measured = int(data)
+                    elif kind == b"R":
                         if data != str(RATE).encode():
                             return
                         self._ready = True
@@ -182,15 +230,24 @@ class LaptopVoice:
                     elif kind in (b"E", b"X") and self._talks:
                         talk = self._talks.popleft()
                         talk.sound.put(None if kind == b"E" and not talk.stopped else FAILED)
+
+                if kind in (b"E", b"X"):
+                    self._yield()
         except (OSError, ValueError):
             pass  # The pipe closed.
         finally:
             self._end(process)
 
-    def _end(self, process):
+    def _end(self, process, *, idle=False, pressure=False):
         with self._lock:
             if self._process is not process:
                 return
+            if idle and (self._talks or self._current):
+                return
+            if pressure:
+                if not self.pressure.held():
+                    return
+                self.pressure.released()
             name, self._process, self._ready = self._name, None, False
             self._timer.cancel()
             if self._current:
@@ -244,7 +301,7 @@ class LaptopVoice:
             raise ServiceError(503, "laptop_voice_not_ready")
         with self._pipe:
             with self._lock:
-                if not self._ready:
+                if not self._ready or self.pressure.held():
                     raise ServiceError(503, "laptop_voice_not_ready")
                 process = self._process
                 earlier = self._current
@@ -255,6 +312,7 @@ class LaptopVoice:
                     self._cancel(earlier)
                 talk = self._current = Talk(owner, client, process)
                 self._talks.append(talk)
+                self.pressure.last_use = self.pressure.clock()
             try:
                 if playing:
                     self._order(process, stop=True)
@@ -281,6 +339,8 @@ class LaptopVoice:
                 raise ServiceError(503, "laptop_voice_stopped")
             if sound is FAILED or sound is None:
                 self._current = None
+        if sound is FAILED or sound is None:
+            self._yield()
         if sound is FAILED:
             raise ServiceError(503, "laptop_voice_stopped")
         return sound

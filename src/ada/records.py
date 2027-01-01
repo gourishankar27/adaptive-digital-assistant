@@ -263,6 +263,11 @@ class FixtureSpec(Schema):
     scene: Scene
 
 
+class VoicePolicy(Data):
+    choice: Literal["none", "hour", "tonight", "hold"] = "none"
+    end: int | None = None
+
+
 class MonthReport(Data):
     report: dict
     binding: str
@@ -548,6 +553,7 @@ POLICIES = {
     "own_promise": Policy(OwnPromise, "Source-bound commitment and independent proof"),
     "test_case": Policy(TestCaseData, "Owner-approved fictional regression"),
     "month_run": Policy(MonthReport, "Synthetic simulation aggregates", days=30),
+    "voice_policy": Policy(VoicePolicy, "Rest shared speech on an authenticated Windows request"),
     "compare_run": Policy(CompareRun, "Blind synthetic policy pair", days=90),
     "goal_observation": Policy(GoalObservation, "Optional coaching crossover log", days=90),
     "case_run": Policy(SandboxResult, "Case outcome without transcript", days=90),

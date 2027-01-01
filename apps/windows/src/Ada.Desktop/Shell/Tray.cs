@@ -80,6 +80,14 @@ public sealed partial class Tray : IDisposable
     {
         menu.Items.Clear();
         Add("Open ADA", "", RequestOpen);
+        if (!app.Locked && app.Panel.CanYield)
+            Add("I'm busy", "", () =>
+            {
+                RequestOpen();
+                if (app.Locked) return;
+                app.Page=Models.Page.Laptop;
+                if (app.Page==Models.Page.Laptop) app.Panel.Open.Execute("step_aside");
+            });
         Add("Quick ask", app.Preferences.Shortcut ? HotKey.Label : "", RequestQuick);
         menu.Items.Add(new Separator());
         Check("Notifications", app.Settings.Notify, on => app.Settings.Notify = on);
