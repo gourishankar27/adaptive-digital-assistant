@@ -6912,3 +6912,7 @@ The combined Windows run reproduced an HTTP 409 while joining two parts of a que
 ## 2027-01-01 UTC · Windows I03 S02 · Read scoped settings together
 
 Measured eight database statements in a same-space grant snapshot before the change. The test now enforces at most four, rechecks revocation and denies a second owner. Fixed recall_trial after the full WPF check exposed a third return value from the shared prompt builder. Ran tests/test_features.py, tests/test_recall_trial.py, tests/test_talk_flow.py, tests/test_initiative.py, tests/test_followups.py, tests/test_companion.py and tests/test_lookup.py with both databases where parametrized. 103 passed in 330.04 s, the same run as I01 F25. Ruff and formatting passed for 589 files. Final idle paired timing remains separate.
+
+## 2027-01-01 UTC · Windows I01 F15 F17 F19 F42 F43 · Exercise decisions across features
+
+Ran tests/test_initiative_journeys.py on the SQLite and verified disposable PostgreSQL fixtures. 15 passed in 64.01 s. An initial fictional book fixture placed a passage outside the reading boundary and correctly returned not_read_yet. Fixed the test chapters and advanced the approved boundary. Removing that chapter withdrew the study, grounds and prediction. Declining the subsequent lookup left the synthetic broker with zero calls. A repeated approval or decline never created duplicate work.

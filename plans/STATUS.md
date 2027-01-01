@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows I01 F15 F17 F19 F42 F43 · Exercise decisions across features
+
+Extended the cross-feature suite through two scheduled goal observations and a declined proposal, a move across time zones with a rescheduled task and an ignored invitation, and a study note that drives both a position and a prediction.
+
 ## 2027-01-01 UTC · Windows I03 S02 · Read scoped settings together
 
 The scoped settings read now looks up both protected envelopes and the wrapped key through the owned scope. It still checks erasure, epoch, owner, authorized home, ciphertext and schema. No cross-request cache. The isolated recall test consumes the revised context helper without saving diagnostic metadata.
