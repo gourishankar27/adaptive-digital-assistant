@@ -202,6 +202,43 @@ class Definition(Data):
     origin: Literal["editor", "import", "chat"]
 
 
+class NightSource(Data):
+    enabled: bool
+
+
+class ReadCursor(Data):
+    offset: int = 0
+    tries: int = 0
+    failures: int = 0
+    due: int = 0
+    cap: int = 6000
+    outcome: Literal["more", "retry", "done", "held"] = "more"
+
+
+class NightRun(Data):
+    night: str
+    count: int
+    suggestions: int
+    engine: str
+    checkpoint: str
+    schema_id: Literal["night-v1"] = "night-v1"
+
+
+class NightFact(Data):
+    night: str
+    stamp: str
+    automatic: bool
+
+
+class NightIdea(Data):
+    night: str
+    start: int
+    end: int
+    predicate: str
+    reason: str
+    state: Literal["waiting", "accepted", "dismissed"] = "waiting"
+
+
 class RecallRule(Data):
     action: Literal["pin", "unpin", "sleep", "wake"]
     stamp: str
@@ -375,6 +412,12 @@ class KeptIdea(Data):
 
 
 POLICIES = {
+    "night_source": Policy(NightSource, "Ordinary chat selected for optional memory work"),
+    "read_cursor": Policy(ReadCursor, "Last processed source position and retry policy"),
+    "night_run": Policy(NightRun, "Committed night unit and generation version", days=90),
+    "night_fact": Policy(NightFact, "Supported night addition", days=90),
+    "memory_idea": Policy(NightIdea, "Source span awaiting manual review", days=60),
+    "night_count": Policy(DecisionReceipt, "Daily automatic-save brake", days=3),
     "recall_rule": Policy(RecallRule, "Owner recall preference"),
     "recall_use": Policy(RecallUse, "Verified direct use", days=180),
     "memory_check": Policy(MemoryCheck, "Potential repair and owner dismissal"),

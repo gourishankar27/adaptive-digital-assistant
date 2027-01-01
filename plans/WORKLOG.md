@@ -6726,3 +6726,9 @@ Confirmed twelve-pin and byte overflow, forgotten pins, independent uses, ninety
 ## 2027-01-01 UTC · Windows W06 F33 · Keep the outstanding repair queue reusable
 
 Verified that dismissing a finding frees capacity and that another scan recovers after refusing collection. Repeated the interrupted 2,000-record test with the page subquery. Existing evidence remains available.
+
+## 2027-01-01 UTC · Windows W06 F06 · Approved quiet-chat review and reversible nights
+
+Added the NightWork unit and the selected chat, review and reversal controls. Chose bounded English statements, one source per unit, separate receipt and suggestion capacity and a UTC day for the 50-save brake. Reused memory validation inside one transaction. A truncation error follows the malformed-output retry path. Revised the deletion race test after confirming the private HTTP gate excludes concurrent deletion during a manual review. The worker test allows deletion during inference and checks guarded publication. A later interrupted transaction rolls back changes together. Restoring an earlier image after reversal exercises the existing restore floor.
+
+Ran pytest over test_night_memory, test_feature_generation, test_memory, test_proposals, test_extraction_evaluation, test_history_erase, test_feature_records and test_windows_help (129 passed, four skipped). Covered 60 synthetic statements and 160 exclusions, review-only mode, provider failure, concurrent withdrawal, manual edits, capacity deferral, restart and restore. Ran changed-file Ruff and exported OpenAPI. The off-screen Windows fixture passed fresh and restart after selecting the specific upgraded chat and scoping Restore to the requested fact. Compact view inspected. Clarified the approval text on ordinary suggestions. Scripted provider only. No microphone, personal data or production activation.

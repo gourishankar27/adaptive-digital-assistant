@@ -213,6 +213,28 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
             def complete(self, messages, schema, *, cancel, timeout, temperature):
                 import json
 
+                if schema.get("title") == "NightExtraction":
+                    options = json.loads(messages[-1]["content"])["items"]
+                    return Completion(
+                        json.dumps(
+                            {
+                                "facts": [
+                                    dict(
+                                        key=k,
+                                        subject="user",
+                                        predicate="favorite_color",
+                                        value=value[21:-1],
+                                        start=0,
+                                        end=len(value),
+                                        utterance="statement",
+                                    )
+                                    for k, value in options.items()
+                                    if value.startswith("My favorite color is ")
+                                ]
+                            }
+                        ),
+                        "scripted",
+                    )
                 if schema.get("title") == "MeaningPick":
                     return Completion('{"term":"KF","meaning":"Kalman filter"}', "scripted")
                 if schema.get("title") == "Ready":
@@ -231,6 +253,9 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
                 raise AssertionError("Unexpected synthetic schema")
 
         app.state.features.generation.provider = SampleGenerator()
+        from ada.models import now_ms as test_tick
+
+        app.state.features.nights.clock = lambda: test_tick() + 31 * 60_000
         app.state.features.health.read = lambda: dict(
             memory_available_percent=50, gpu_utilization=None, disk_free_bytes=2**32
         )

@@ -323,49 +323,55 @@ class MemoryService:
             raise ServiceError(409, "claim_duplicate")
         return None
 
+    @staticmethod
+    def add_in(db, owner, scope_id, body: ClaimInput, *, cause="added", actor="owner"):
+        """Validate and index one supported claim in an existing owner transaction."""
+        owned_scope(db, owner, scope_id, lock=True)
+        source, quote = MemoryService._evidence(db, owner, scope_id, body)
+        start = time_ms(body.valid_from) if body.valid_from else source.created_at
+        fields = MemoryService._fields(
+            db,
+            owner,
+            scope_id,
+            body,
+            source,
+            quote,
+            subject=body.subject,
+            predicate=body.predicate,
+            kind=body.kind,
+            start=start,
+        )
+        fingerprint = MemoryService._write_hash(fields)
+        existing = MemoryService._existing(db, owner, scope_id, str(body.claim_id), fingerprint)
+        if existing:
+            return existing, False
+        row = Claim(id=str(body.claim_id), write_hash=fingerprint, **fields)
+        db.add(row)
+        db.flush()
+        if body.subject_entity_id is not None:
+            from uuid import NAMESPACE_URL, uuid5
+
+            from ada.entities import link_claim
+
+            link_claim(
+                db,
+                owner,
+                scope_id,
+                row,
+                str(body.subject_entity_id),
+                str(uuid5(NAMESPACE_URL, row.id + "/initial-entity")),
+                row.created_at,
+            )
+        index_claim(db, row)
+        if audit := db.info.get("changes"):
+            audit.claim(db, row, cause, actor)
+        return row, True
+
     def add(self, owner, scope_id, body: ClaimInput):
         try:
             with self.sessions.begin() as db:
-                owned_scope(db, owner, scope_id, lock=True)
-                source, quote = self._evidence(db, owner, scope_id, body)
-                start = time_ms(body.valid_from) if body.valid_from else source.created_at
-                fields = self._fields(
-                    db,
-                    owner,
-                    scope_id,
-                    body,
-                    source,
-                    quote,
-                    subject=body.subject,
-                    predicate=body.predicate,
-                    kind=body.kind,
-                    start=start,
-                )
-                fingerprint = self._write_hash(fields)
-                existing = self._existing(db, owner, scope_id, str(body.claim_id), fingerprint)
-                if existing:
-                    return public_claim(existing), False
-                row = Claim(id=str(body.claim_id), write_hash=fingerprint, **fields)
-                db.add(row)
-                db.flush()
-                if body.subject_entity_id is not None:
-                    from uuid import NAMESPACE_URL, uuid5
-
-                    from ada.entities import link_claim
-
-                    link_claim(
-                        db,
-                        owner,
-                        scope_id,
-                        row,
-                        str(body.subject_entity_id),
-                        str(uuid5(NAMESPACE_URL, row.id + "/initial-entity")),
-                        row.created_at,
-                    )
-                index_claim(db, row)
-                if audit := db.info.get("changes"):
-                    audit.claim(db, row, "added")
-                return public_claim(row), True
+                row, made = self.add_in(db, owner, scope_id, body)
+                return public_claim(row), made
         except IntegrityError as exc:
             raise ServiceError(409, "claim_conflict") from exc
 

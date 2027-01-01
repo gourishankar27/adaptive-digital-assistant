@@ -4,6 +4,7 @@
              xmlns:v="clr-namespace:Ada.Desktop.Views">
     <DockPanel>
         <WrapPanel DockPanel.Dock="Top">
+            <Button Content="Saved last night" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="night_memory" Visibility="{Binding Panel.CanNight, Converter={StaticResource Shown}}"/>
             <Button Content="Small repairs" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="memory_checks" Visibility="{Binding Panel.CanScan, Converter={StaticResource Shown}}"/>
             <Button Content="What changed" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="memory_changes" Visibility="{Binding Panel.CanAudit, Converter={StaticResource Shown}}"/>
             <Button Content="Recently forgotten" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="forget"
@@ -59,7 +60,7 @@
             <StackPanel>
                 <StackPanel Margin="0,0,0,10" Visibility="{Binding HasSuggestions, Converter={StaticResource Shown}}">
                     <TextBlock Text="Waiting for your approval" Style="{StaticResource Heading}" Margin="6,0,0,2" />
-                    <TextBlock Text="ADA noticed these in your chats. Nothing is remembered until you say yes." Style="{StaticResource Quiet}" Margin="6,0,0,10" />
+                    <TextBlock Text="These suggestions become memories only when you choose Remember." Style="{StaticResource Quiet}" Margin="6,0,0,10" />
                     <ItemsControl ItemsSource="{Binding Suggestions}" Focusable="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>

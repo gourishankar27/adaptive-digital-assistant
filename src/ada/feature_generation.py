@@ -199,6 +199,8 @@ class Generation:
                 )
             except ProviderError as exc:
                 check()
+                if exc.code == "response_truncated":
+                    raise ServiceError(502, "invalid_feature_output") from None
                 code = (
                     exc.code
                     if exc.code in ("provider_timeout", "provider_rate_limited", "model_not_found")

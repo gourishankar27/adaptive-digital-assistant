@@ -27,6 +27,7 @@ public sealed partial class ReviewPanel : Observable
     public Command Open {get;}
     public Command Forget {get;}
     public bool CanForget=>Available("forget");
+    public bool CanNight=>Available("night_memory");
     public bool CanScan=>Available("memory_checks");
     public bool CanAudit=>Available("memory_changes");
 
@@ -48,6 +49,7 @@ public sealed partial class ReviewPanel : Observable
         {
             if(e.PropertyName!=nameof(MindModel.Options))return;
             Raise(nameof(CanForget));
+            Raise(nameof(CanNight));
             Raise(nameof(CanScan));
             Raise(nameof(CanAudit));
             Raise(nameof(CanAge));
@@ -84,6 +86,7 @@ public sealed partial class ReviewPanel : Observable
         return key switch
         {
             "forget"=>Start(key,scope,ShowForgotten),
+            "night_memory"=>Start(key,scope,c=>Night(c)),
             "memory_checks"=>Start(key,scope,c=>Repairs(c)),
             "memory_changes"=>Start(key,scope,c=>Changes(c,null,0)),
             _=>Task.CompletedTask

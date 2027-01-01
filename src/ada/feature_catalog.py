@@ -13,6 +13,14 @@ class Feature:
 
 
 CATALOG = {
+    "night_memory": Feature(
+        "Review selected chats during quiet hours",
+        requires=("forget", "memory_changes", "said_by", "word_fixes"),
+    ),
+    "auto_memory": Feature(
+        "Automatically save clear facts from approved chats",
+        requires=("night_memory", "forget", "memory_changes", "said_by", "word_fixes"),
+    ),
     "recall": Feature(
         "Pin essential memories", requires=("forget", "sureness", "said_by"), discretionary=False
     ),

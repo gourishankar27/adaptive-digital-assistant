@@ -274,7 +274,16 @@ class Forget:
         )
 
     def review(
-        self, s, k, body, *, automatic=False, principal=None, origin_change=None, reviewed_peers=()
+        self,
+        s,
+        k,
+        body,
+        *,
+        automatic=False,
+        principal=None,
+        origin_change=None,
+        reviewed_peers=(),
+        preview_expires=None,
     ):
         db, user, sid, store = s.db, s.user, s.scope, s.history
         action = body.action
@@ -355,7 +364,7 @@ class Forget:
                 )
             targets = [hidden]
         derived = dependent_rows(db, user, store, {("claim", k)}) if row else []
-        expires = body.expires if body.token else now + 300000
+        expires = body.expires if body.token else preview_expires or now + 300000
         require(expires and now < expires <= now + 300000, 409, "review_expired")
         token = s.address(
             "memory_hidden",

@@ -1,5 +1,11 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W06 F06 · Approved quiet-chat review and reversible nights
+
+Implemented in an isolated Windows checkout. Explicit chat selection, separate automatic grant, source-constrained extraction and manual review with per-fact and batch undo. A quiet-window lease commits facts, source cursor and audit together. New records use the sealed registry. No migration or deployment. Clock automation belongs to W09. Real provider quality remains unverified.
+
+Regression run across SQLite and disposable PostgreSQL passed 129 with four skips. Fresh and restarted WPF review and undo passed with synthetic chat and simulated quiet time.
+
 ## 2027-01-01 UTC · Windows W06 F33 · Keep the outstanding repair queue reusable
 
 Applied the shared 500 unresolved repair ceiling and a visible capacity reason. The focused scanner, recovery and change history run passed all 47 checks across SQLite and PostgreSQL.

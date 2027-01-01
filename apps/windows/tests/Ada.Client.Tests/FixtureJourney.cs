@@ -103,6 +103,9 @@ internal static class FixtureJourney
                 if (features && owner == "casey") Assert.Equal(0, app.Mind.State!.Revision);
                 if (owner == "sam")
                 {
+                    // The prompt upgrade belongs to the original chat, even if newer ones were created.
+                    app.Chat.Selected=app.Chat.Conversations.Single(x=>x.Title=="A calm Saturday");
+                    await Until(()=>!app.Chat.Loading && app.Chat.Title=="A calm Saturday","Original chat");
                     foreach (var row in All<RadioButton>(window).Where(b => b.IsVisible).ToArray())
                     {
                         if (row.Content is not string label || !Enum.TryParse<Page>(label == "Docs" ? "Documents" : label, out var page)) continue;
@@ -160,6 +163,8 @@ internal static class FixtureJourney
                         await CheckRepairs(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "recall"))
                         await CheckRecall(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "night_memory"))
+                        await CheckNights(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -1122,11 +1127,11 @@ internal static class FixtureJourney
         await PanelReady(app,"Recently forgotten");
         Assert.Contains(app.Panel.Items,x=>x.Title.Contains(fact.Value));
         await CaptureSizes(window,directory,"forgotten");
-        await InvokeVisible(window,"Restore");
+        await InvokeVisible(window,"Restore",app.Panel.Items.Single(i=>i.Title.Contains(fact.Value)).Actions.Single(a=>a.Label=="Restore"));
         await PanelReady(app,"Restore this memory?");
         await InvokeVisible(window,"Confirm restore");
         await Until(()=>!app.Panel.Visible && !app.Memory.Loading && app.Memory.Facts.Any(x=>x.Id==fact.Id),"Fact restored");
-        Assert.Empty((await app.Api.ForgottenAsync(sid, default)).Items);
+        Assert.DoesNotContain((await app.Api.ForgottenAsync(sid, default)).Items,x=>x.Id==fact.Id);
         await ToggleGrant(app,"forget",sid,false);
         Assert.Empty(app.Panel.Items);
         app.Page=Page.Chat;
@@ -1164,7 +1169,7 @@ internal static class FixtureJourney
         Assert.DoesNotContain(await app.Api!.ClaimsAsync(sid),x=>x.Id==k);
         await InvokeVisible(window,"Recently forgotten");
         await PanelReady(app,"Recently forgotten");
-        await InvokeVisible(window,"Restore");
+        await InvokeVisible(window,"Restore",app.Panel.Items.Single(i=>i.Title.Contains(value)).Actions.Single(a=>a.Label=="Restore"));
         await PanelReady(app,"Restore this memory?");
         await InvokeVisible(window,"Confirm restore");
         await Until(()=>!app.Panel.Visible && !app.Memory.Loading && app.Memory.Facts.Any(x=>x.Id==k),"Reversed fact restored");
@@ -1270,6 +1275,50 @@ internal static class FixtureJourney
             await ToggleGrant(app,name,sid,false);
         app.Page=Page.Chat;
         await Until(()=>!app.Chat.Loading,"Chat ready");
+    }
+
+    private static async Task CheckNights(AppModel app, Window window,string directory)
+    {
+        var chat=app.Chat;
+        var api=app.Api!;
+        var sid=chat.ScopeId!.Value;
+        string color=directory.EndsWith("fresh",StringComparison.OrdinalIgnoreCase)?"lilac":"saffron";
+        var selected=await api.CreateAsync("Quiet review "+color,sid);
+        foreach(var grant in new[]{"said_by","word_fixes","forget","memory_changes","night_memory","auto_memory"})
+            await ToggleGrant(app,grant,sid);
+        app.Page=Page.Chat;
+        await Until(()=>!chat.Loading,"Night selection");
+        await chat.LoadAsync();
+        chat.Selected=chat.Conversations.Single(x=>x.Id==selected.Id);
+        await Until(()=>!chat.Loading && chat.Selected?.Id==selected.Id,"Night chat");
+        chat.UseMemory=true;
+        chat.Draft="";
+        string line="My favorite color is "+color+".";
+        chat.Edit(line,0,0,line.Length,'T');
+        chat.Send.Execute(null);
+        await Until(()=>!app.Busy && !chat.Loading && chat.Draft=="" && chat.Messages.Count>=2,"Test fact sent");
+        var message=(await api.HistoryAsync(selected.Id)).Single(e=>e.Content==line && e.Role=="user");
+        Assert.True((await api.OriginsAsync(message.Id,default)).Spans.Single().Eligible);
+        await InvokeVisible(window,"Overnight review");
+        await PanelReady(app,"Overnight review");
+        await InvokeVisible(window,"Include this chat");
+        await Until(()=>!app.Panel.Busy && app.Panel.Items.Any(i=>i.Title=="Included"),"Selected chat consent");
+        await SelectMemory(app,sid);
+        await InvokeVisible(window,"Saved last night");
+        await PanelReady(app,"Saved last night");
+        await InvokeVisible(window,"Review next batch");
+        await Until(()=>!app.Panel.Busy && app.Panel.Items.Any(i=>i.Detail.Contains(line)),"Night result");
+        await CaptureSizes(window,directory,"night");
+        await InvokeVisible(window,"Review undo night");
+        await PanelReady(app,"Undo saved facts?");
+        Assert.Contains(app.Panel.Items,x=>x.Detail==line);
+        await InvokeVisible(window,"Hide listed facts and erase after 30 days");
+        await Until(()=>!app.Panel.Visible && !app.Memory.Loading,"Night review closed");
+        Assert.DoesNotContain(await api.ClaimsAsync(sid),c=>c.Value==color);
+        foreach(var grant in new[]{"auto_memory","night_memory","memory_changes","forget","word_fixes"})
+            await ToggleGrant(app,grant,sid,false);
+        app.Page=Page.Chat;
+        await Until(()=>!chat.Loading,"After night");
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)
