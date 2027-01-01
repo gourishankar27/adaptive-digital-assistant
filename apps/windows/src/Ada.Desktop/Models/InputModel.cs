@@ -89,6 +89,7 @@ public sealed class InputModel : Observable
         if(!CanTest || tools==null || Device is not {} input || app.Page!=Page.Settings)return;
         using var mine=capture=new CancellationTokenSource();
         app.Wake.Interrupt();
+        app.Recordings.Silence();
         var scope=app.Mind.State?.ScopeId;
         bool Current()=>mine==capture && Enabled && app.Page==Page.Settings && scope==app.Mind.State?.ScopeId;
         Status="Opening microphone…";

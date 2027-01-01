@@ -32,6 +32,7 @@ public sealed partial class ReviewPanel : Observable
     public Command Open {get;}
     public Command Forget {get;}
     public bool CanForget=>Available("forget");
+    public bool CanMusic=>Available("music");
     public bool CanWeek=>Available("weekly");
     public bool CanCustom=>Available("customs");
     public bool CanDraw=>Available("drawings");
@@ -92,6 +93,7 @@ public sealed partial class ReviewPanel : Observable
         {
             if(e.PropertyName!=nameof(MindModel.Options))return;
             Raise(nameof(CanForget));
+            Raise(nameof(CanMusic));
             Raise(nameof(CanWeek));
             Raise(nameof(CanCustom));
             Raise(nameof(CanDraw));
@@ -157,6 +159,7 @@ public sealed partial class ReviewPanel : Observable
         return key switch
         {
             "forget"=>Start(key,scope,ShowForgotten),
+            "music"=>Start(key,scope,Recordings),
             "weekly"=>Start(key,scope,c=>Week(c)),
             "customs"=>Start(key,scope,c=>CustomBoard(c)),
             "shelf"=>Start(key,scope,c=>CreativeShelf(c)),

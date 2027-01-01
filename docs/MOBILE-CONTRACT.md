@@ -219,3 +219,8 @@ The optional Windows POST /v1/requests/{request_id}/stop-for-join requires a cur
 authorized scope and feature snapshot. It only cancels an eligible initial stream
 without output. Existing cancellation, terminal states and Android replay remain
 unchanged. The caller must receive confirmation before preparing another draft.
+
+Optional Windows POST /v1/scopes/{scope_id}/recording-choice interprets an
+explicit owner description under the music grant. It returns constrained facets
+only. The catalog, key, player and positions are local to Windows. Existing clients
+need no new fields and receive no playback commands.

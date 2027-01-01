@@ -183,6 +183,17 @@ public sealed partial class ReviewPanel
         }
         if(cmd.Action=="end")
         {
+            if(item is {LocalFile:not null} && app.Recordings.Last?.Key==item.Key)
+            {
+                Show(c,"Stop after this item",item.Display,[new("ADA local","End the queue after this recording.",
+                    CheckedAction(c,"End queue here",async ()=>
+                    {
+                        if(!await CurrentGrant(c,"music"))return;
+                        var same=await app.Actions.Players.Find(item,c.Stop);
+                        Result(c,same!=null && app.Recordings.EndHere(item)?"Queue ends after this recording.":"The recording changed.");
+                    }))]);
+                return;
+            }
             if(item is not {Position:int at,Duration:int end,Running:true} || end<=at+1)
             {Result(c,"The player has no reliable end time.");return;}
             seconds=end-at-1;

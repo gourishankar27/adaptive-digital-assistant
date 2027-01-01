@@ -31,6 +31,7 @@ public sealed class HelpBook : Observable
     };
     internal static readonly Dictionary<string,string> Grants = new()
     {
+        ["music"] = "Open Local recordings on Laptop. Pick a folder. Ask to play a named item or a playlist. Review the artist and version, then start. Remove the folder to forget it. External lookup is separate.",
         ["weather"] = "In Settings choose Weather, look up one town, then confirm its region and units. Request weather in Today or Chat. Forget town or disable the permission to clear the local cache. Personal use only.",
         ["commands"] = "In Chat type open Today, stop speaking or ten-minute timer. Review the exact timer, note, mode or player before applying it. Show timers to cancel. Disable in Mind to halt dispatch.",
         ["desktop_wake"] = "In Laptop choose Arm for this session after selecting a chat. A greeting starts an editable draft. Use Pause for an hour or Turn wake off in the window or tray. This never authenticates you.",

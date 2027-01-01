@@ -137,6 +137,7 @@ public sealed class WakeModel : Observable
     }
 
     private bool Safe()=>armed && Available && app.Chat.Selected?.Id==conversation && app.Chat.ScopeId==scope &&
+        !app.Recordings.Active &&
         app.Mind.State?.ScopeId==scope && app.Page is Page.Chat or Page.Laptop && !app.Locked && app.Link==Link.Online &&
         !app.Chat.Loading && !app.Reader.Playing && !app.Listener.On && !app.Input.Busy && !app.Busy &&
         !app.Panel.Visible && !app.Schedules.Pending && !app.Schedules.IsOpen && !app.Review.Support &&

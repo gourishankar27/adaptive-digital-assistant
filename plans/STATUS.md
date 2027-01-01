@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W15 F03 · Review the intended recording
+
+Local catalog, ranked recording and playlist selection, corrections, speech pause, verified transport, optional reviewed external metadata and model parsing. Default off. Isolated evidence covers the picker and controlled transport. No owner playback, project key, live search or inference used.
+
 ## 2027-01-01 UTC · Windows W15 F53 · Ask about a selected town without exporting chat
 
 Windows 229 passed, opt-in help passed after restoring the separate grant topic, isolated HTTP and WPF fresh/restart passed. Geocoding and forecasts used an injected transport throughout. Live service and commercial use held.

@@ -62,11 +62,12 @@ public sealed partial class AppModel : Observable
         Wake=new WakeModel(this,hearing as IInputTools);
         Actions=new DesktopActions(this);
         Weather=new WeatherModel(this);
+        Recordings=new RecordingModel(this);
         Help = new HelpBook(this);
         Follow = new FollowModel(this);
         Mind.PropertyChanged+=(_,e)=>
         {
-            if(e.PropertyName==nameof(Mind.Options)){Listener.OptionsChanged();Input.Options();Wake.Options();Actions.Options();Weather.Options();}
+            if(e.PropertyName==nameof(Mind.Options)){Listener.OptionsChanged();Input.Options();Wake.Options();Actions.Options();Weather.Options();Recordings.Options();}
         };
         Chat.PropertyChanged+=(_,e)=>
         {
@@ -116,6 +117,7 @@ public sealed partial class AppModel : Observable
     public SettingsModel Settings { get; }
     public InputModel Input {get;}
     public WeatherModel Weather {get;}
+    internal RecordingModel Recordings {get;}
     internal bool Temporary=>file.Transient;
     public WakeModel Wake {get;}
     public HelpBook Help { get; }
@@ -138,6 +140,7 @@ public sealed partial class AppModel : Observable
             if (!Set(ref link, value, also: [nameof(LinkText), nameof(IsSignedIn), nameof(NeedsSignIn), nameof(IsOffline)])) return;
             if (value == Link.Online) return;
             Weather.Clear();
+            Recordings.Clear();
             Actions.Clear();
             Wake.Clear();
             Input.Clear();
@@ -445,6 +448,7 @@ public sealed partial class AppModel : Observable
         Notice = "";
         Chat.Clear();
         Weather.Clear();
+        Recordings.Clear();
         Actions.Clear();
         Wake.Clear();
         Input.Clear();

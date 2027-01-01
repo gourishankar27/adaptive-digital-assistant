@@ -105,6 +105,7 @@ public partial class App : Application
         app?.Listener.Drop();
         app?.Input.Clear();
         app?.Wake.Clear();
+        app?.Recordings.Clear();
         app?.Status.Dispose();
         app?.Notices.Clear();
         voice?.Dispose();

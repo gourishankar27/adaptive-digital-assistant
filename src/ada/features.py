@@ -508,6 +508,7 @@ def feature_router(service, current_user, errors):
     from ada.memory_changes import change_routes
     from ada.memory_checks import check_routes
     from ada.moves import move_routes
+    from ada.music_request import music_routes
     from ada.night_memory import night_routes
     from ada.notebook import routes as notebook_routes
     from ada.opinions import opinion_routes
@@ -540,6 +541,7 @@ def feature_router(service, current_user, errors):
     judgment_routes(api, service, auth)
     authorship_routes(api, service, auth)
     clock_routes(api, service, auth)
+    music_routes(api, service, auth)
     weekly_routes(api, service, auth)
     custom_routes(api, service, auth)
     drawing_routes(api, service, auth)

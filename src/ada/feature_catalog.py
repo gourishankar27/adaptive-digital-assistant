@@ -13,6 +13,13 @@ class Feature:
 
 
 CATALOG = {
+    "music": Feature(
+        "Choose a recording",
+        page="laptop",
+        requires=("commands",),
+        device="windows",
+        discretionary=False,
+    ),
     "weather": Feature(
         "Weather for a chosen town", page="laptop", device="windows", discretionary=False
     ),

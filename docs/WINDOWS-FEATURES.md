@@ -616,3 +616,31 @@ Weather by Open-Meteo, locations based on GeoNames, under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). ADA formats the data
 and adds the two threshold suggestions. The [free service terms](https://open-meteo.com/en/terms)
 are for non-commercial use. Commercial distribution requires a separate review.
+
+## Local recordings
+
+Enable commands and music for one space. Under Laptop → Local recordings choose and
+confirm one local folder. Up to 2,000 supported files from the first 10,000 files
+and eight levels of subfolders are indexed. Folders supply playlist names. Reindex
+after editing tags. The protected catalog belongs to this Windows user, server,
+owner and space. Removing it leaves the originals alone.
+
+Try “play title by artist”, “play something calm”, “play playlist Study” or
+“the other one” in ordinary Chat. Review the recording or queue before playback.
+The optional interpretation button sends only the description to ADA's configured
+model and cannot operate the player. No automatic search follows a miss. Metadata
+can be wrong. The Windows player checks the file and observes position advance
+within eight seconds. Starting speech pauses ADA's own audio. Use resume explicitly.
+Stop after this item ends a local queue at its actual boundary. Other players only
+support an approximate timer when they expose enough information.
+
+The separate browser search needs no API key. Optional [YouTube metadata
+search](https://developers.google.com/youtube/v3/docs/search/list) requires an
+owner-configured restricted key, protected with Windows user credentials. Review
+the exact query each time. External services see that query and the browser may
+already be signed in. Results are temporary. Opening a link is never proof of
+playback. The local budget charges each request before use, up to 90 per project
+and day in this profile, Pacific time. Check actual [project quota](https://developers.google.com/youtube/v3/determine_quota_cost)
+and [provider policies](https://developers.google.com/youtube/terms/developer-policies)
+before activation or distribution. Remove the key locally and revoke it at the
+provider when appropriate. No audio is obtained through this API.

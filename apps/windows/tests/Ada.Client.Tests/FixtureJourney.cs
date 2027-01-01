@@ -231,6 +231,8 @@ internal static class FixtureJourney
                         await CheckCommands(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "weather"))
                         await CheckWeather(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "music"))
+                        await CheckMusic(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -255,6 +257,7 @@ internal static class FixtureJourney
                 Assert.Empty(app.Mind.EditZone);
                 Assert.False(app.Coach.Offered || app.Coach.IsOpen);
                 Assert.Empty(app.Coach.Goal);
+                Assert.False(app.Recordings.Active);
                 Assert.Empty(app.Weather.Report);
                 Assert.False(app.Wake.Requested);Assert.False(app.Wake.Active);
                 Assert.False(app.Input.Busy);Assert.Empty(app.Input.Status);
@@ -2958,6 +2961,73 @@ internal static class FixtureJourney
         Assert.False(weather.Refresh.CanExecute(null));
         Assert.Equal(2,transport.Count);
         weather.Provider=null;
+    }
+
+    private static async Task CheckMusic(AppModel app,Window window,string directory)
+    {
+        var chat=app.Chat;
+        var sid=chat.ScopeId!.Value;
+        var music=app.Recordings;
+        var player=new ControlledRecording();
+        music.Source=new FakeCatalog();
+        music.Pick=()=>"fake";
+        music.Use(player);
+        await ToggleGrant(app,"commands",sid);
+        await ToggleGrant(app,"music",sid);
+        app.Page=Page.Laptop;
+        await Until(()=>app.Mind.CanChange,"Laptop");
+        await InvokeVisible(window,"Local recordings");
+        await PanelReady(app,"Local recordings");
+        await InvokeVisible(window,"Choose folder");
+        await PanelReady(app,"Index this folder?");
+        Assert.Null(music.Store(sid).Load());
+        await InvokeVisible(window,"Index this folder");
+        await PanelReady(app,"Local recordings");
+        Assert.Equal(301,music.Store(sid).Load()!.Items.Length);
+        app.Page=Page.Chat;
+        await Until(()=>!chat.Loading,"Music chat");
+        int count=chat.Messages.Count;
+        async Task Direct(string text,string title)
+        {
+            chat.Draft="";
+            chat.Edit(text,0,0,text.Length,'T');
+            await Until(()=>chat.Send.CanExecute(null),"Music command");
+            chat.Send.Execute(null);
+            await PanelReady(app,title);
+            Assert.Empty(chat.Draft);
+            Assert.Equal(count,chat.Messages.Count);
+        }
+        const string phrase="play Brújula 0 by Player 0";
+        await Direct(phrase,"Choose a recording");
+        Assert.False(music.Active);
+        await CaptureSizes(window,directory,"music");
+        await InvokeVisible(window,"Play recording",app.Panel.Items.First().Actions.Single());
+        await Until(()=>app.Notice.StartsWith("Playing ·"),"Observed playback");
+        Assert.Equal(RecordingTests.Catalog()[0].Id,player.Current!.StableId);
+        await Direct("the other one","The other one");
+        await InvokeVisible(window,"Play instead");
+        await Until(()=>app.Notice.StartsWith("Playing ·"),"Observed correction");
+        Assert.NotEqual(RecordingTests.Catalog()[0].Id,player.Current!.StableId);
+        music.Silence();
+        Assert.False(player.Active);
+        player.Fail=true;
+        await Direct(phrase,"Choose a recording");
+        await InvokeVisible(window,"Play recording",app.Panel.Items.First().Actions.Single());
+        await Until(()=>app.Notice.Contains("Could not verify"),"No false playback claim");
+        Assert.Null(music.Last);
+        player.Fail=false;
+        await Direct("play playlist Quiet","Choose a recording");
+        await InvokeVisible(window,"Start playlist");
+        await Until(()=>player.Active,"Started reviewed list");
+        Assert.Equal(4,player.Starts);
+        Assert.True(music.EndHere(player.Current!));
+        player.Finish();
+        await Dispatcher.Yield();
+        Assert.Equal(4,player.Starts);
+        await ToggleGrant(app,"music",sid,false);
+        Assert.Null(music.Store(sid).Load());
+        Assert.Null(player.Current);
+        await ToggleGrant(app,"commands",sid,false);
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

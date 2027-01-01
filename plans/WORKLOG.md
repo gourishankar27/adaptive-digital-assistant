@@ -6868,3 +6868,7 @@ Reused the mode, focus, note and search APIs and explicit review surface. Protec
 ## 2027-01-01 UTC · Windows W15 F53 · Ask about a selected town without exporting chat
 
 Verified region choice, one-decimal rounding, Fahrenheit, Celsius, stale-day suppression, ambiguous places, DST, precipitation threshold, cancellation, throttling and missing fields. A mismatched UTC fixture correctly rejected yesterday's forecast. Preserved that negative test and corrected the imperial positive. Cache and preferences are per-user protected. The Today source link can only open a fixed URL on deliberate interaction in a normal profile.
+
+## 2027-01-01 UTC · Windows W15 F03 · Review the intended recording
+
+Exported and inspected one additive route. SQLite and disposable PostgreSQL music request and help tests passed 13. Windows passed 232 including 120/120 first results from 300 invented tracks and 60/60 rejected missing artists, fake quota, wrong destination and denial. WPF over loopback with commands and music passed twice including folder approval, chat interception, correction, interrupted playback, failed start, queue end and grant removal. Hardware transport, external terms/project and live model quality held. To roll back, remove catalog and key or revoke music. No server playback history.
