@@ -1,5 +1,13 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W01 F12 · Time in optional chat context
+
+An explicitly saved owner zone can supply a bounded time note to upgraded
+chats. Same-space history and up to three current tasks or reminders require
+memory access. Scheduled work is labelled as unconfirmed. A corrected focused
+suite passed 57 checks and Windows passed 120. The WPF fixture verified
+the time choice, restart and deliberate zone change.
+
 ## 2027-01-01 UTC · Windows W01 F30 · Attribution in Windows Chat and Memory
 
 The complete shared W00 test group passed 161 checks. Windows can label

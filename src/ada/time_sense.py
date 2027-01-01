@@ -1,0 +1,242 @@
+"""Freeze a bounded local-time note in a single authorized prompt."""
+
+from datetime import UTC, date, datetime, timedelta
+from uuid import UUID
+
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+
+from ada.errors import ServiceError
+from ada.feature_generation import ContextLine
+from ada.features import FeatureWrite, fingerprint, lookup, require
+from ada.models import Conversation, Request, now_ms
+from ada.records import DAY, ClockReceipt, LocalClock, Records, protected_value
+from ada.schedule_models import Schedule
+from ada.schedule_time import zone
+from ada.work_contracts import WorkFields
+from ada.work_models import WorkItem
+
+
+def period(hour):
+    if hour < 5:
+        return "late night"
+    if hour < 12:
+        return "morning"
+    if hour < 17:
+        return "afternoon"
+    if hour < 22:
+        return "evening"
+    return "night"
+
+
+def elapsed(now, previous):
+    if previous is None or previous > now - 1_800_000:
+        return None
+    mins = (now - previous) // 60_000
+    n, name = (
+        (mins, "minute")
+        if mins < 60
+        else ((mins // 60, "hour") if mins < 1440 else (mins // 1440, "day"))
+    )
+    return f"{n} {name}" + ("s" if n != 1 else "")
+
+
+def relation(value, today):
+    days = (date.fromisoformat(value) - date.fromisoformat(today)).days
+    return {0: "today", 1: "tomorrow", -1: "yesterday", -2: "two days ago"}.get(days, value)
+
+
+def local(ms, tz):
+    return (datetime(1970, 1, 1, tzinfo=UTC) + timedelta(milliseconds=ms)).astimezone(tz)
+
+
+class SetClock(FeatureWrite):
+    scope_id: UUID
+    clock_revision: int = Field(strict=True, ge=0)
+    zone: str | None = Field(max_length=96)
+    observed_at: int = Field(strict=True, ge=0)
+
+
+class ClockState(BaseModel):
+    zone: str | None
+    clock_revision: int
+    observed_at: int | None
+    revision: int
+    epoch: int
+
+
+class Clock:
+    def __init__(self, features):
+        self.features = features
+        self.now = now_ms
+
+    def get(self, db, user, home):
+        require(home, 409, "personal_space_needed")
+        store = Records(self.features.history, db, user, home)
+        row = store.find("owner_clock", user.id)
+        return store, row, store.open(row) if row else None
+
+    def settings(self, principal, scope, body=None):
+        f = self.features
+        with f.locked(principal, scope) as (db, user):
+            state = f.require(db, user, scope, "time_sense")
+            store, row, value = self.get(db, user, state.home_id)
+            if body:
+                require(state.epoch == body.epoch)
+                op = str(body.operation_id)
+                token = fingerprint(user, "clock", body)
+                receipt = store.find("clock_receipt", op)
+                if receipt:
+                    saved = store.open(receipt)
+                    require(
+                        saved.binding == token and row and saved.counter == row.revision,
+                        409,
+                        "operation_reused",
+                    )
+                else:
+                    require(
+                        state.revision == body.expected_revision
+                        and (row.revision if row else 0) == body.clock_revision
+                    )
+                    require(
+                        abs(self.now() - body.observed_at) <= 300_000
+                        and (not value or value.observed_at <= body.observed_at),
+                        409,
+                        "observation_expired",
+                    )
+                    if body.zone is not None:
+                        try:
+                            zone(body.zone)
+                        except (ValueError, OverflowError):
+                            raise ServiceError(422, "invalid_zone") from None
+                    value = LocalClock(zone=body.zone, observed_at=body.observed_at)
+                    row = store.save(
+                        "owner_clock", value, anchor=user.id, expected=body.clock_revision
+                    )
+                    store.save(
+                        "clock_receipt",
+                        ClockReceipt(binding=token, counter=row.revision),
+                        anchor=op,
+                    )
+                    control = lookup(db, user, "feature_control", user.id)
+                    f.history.replace(
+                        db,
+                        user,
+                        store.scope,
+                        control,
+                        protected_value(f.history, db, user, control).model_dump(mode="json"),
+                    )
+                    state = f.snapshot(db, user, scope)
+            return ClockState(
+                zone=value.zone if value else None,
+                clock_revision=row.revision if row else 0,
+                observed_at=value.observed_at if value else None,
+                revision=state.revision,
+                epoch=state.epoch,
+            )
+
+    def dated(self, db, user, scope, now, tz):
+        """Schedule metadata is inert evidence. Always recheck source authority first."""
+        today = local(now, tz).date()
+        options = []
+
+        def consider(at, title, kind, key, revision, *, all_day=False):
+            when = local(at, tz)
+            days = (when.date() - today).days
+            if not -2 <= days <= 30:
+                return
+            label = relation(when.date().isoformat(), today.isoformat())
+            stamp = label if all_day else f"{label} {when:%H:%M}"
+            rank = {0: 0, 1: 1, -1: 2, -2: 3}.get(days, 4)
+            options.append(
+                ((rank, at, key), kind, key, revision, stamp, " ".join(title.split())[:80])
+            )
+
+        work = (
+            select(WorkItem)
+            .filter_by(owner_id=user.id, scope_id=scope, epoch=user.data_epoch, status="planned")
+            .where(
+                WorkItem.updated_at <= now, WorkItem.due_at.between(now - 4 * DAY, now + 32 * DAY)
+            )
+        )
+        for row in db.scalars(work.order_by(WorkItem.due_at, WorkItem.id)):
+            try:
+                fields = WorkFields(**row.fields)
+                if fields.origin_request_id:
+                    continue
+                self.features.work._sources(db, user.id, scope, fields)
+            except (ServiceError, ValueError):
+                continue
+            consider(row.due_at, fields.description, "due", row.id, row.revision)
+        reminders = (
+            select(Schedule)
+            .filter_by(owner_id=user.id, scope_id=scope, status="active", epoch=user.data_epoch)
+            .where(
+                Schedule.next_at.is_not(None), Schedule.expires_at > now, Schedule.updated_at <= now
+            )
+        )
+        for row in db.scalars(reminders.order_by(Schedule.next_at, Schedule.id)):
+            try:
+                if (
+                    row.question_policy_revision is not None
+                    or self.features.private.scheduler._authority(db, user, row)
+                    or row.definition.get("kind", "reminder") != "reminder"
+                ):
+                    continue
+            except (ServiceError, ValueError):
+                continue
+            consider(
+                max(row.snoozed_until or 0, row.next_at),
+                row.definition["text"],
+                "reminder",
+                row.id,
+                row.generation,
+            )
+        return sorted(options)[:3]
+
+    def context(self, db, user, conv, *, include_history=True):
+        state = self.features.require(db, user, conv.scope_id, "time_sense")
+        _, _, choice = self.get(db, user, state.home_id)
+        if not choice or not choice.zone:
+            return []
+        now = self.now()
+        if choice.observed_at > now + 300_000:
+            return []
+        try:
+            tz = zone(choice.zone)
+        except ValueError:
+            return []
+        when = local(now, tz)
+        notes = [f"{when:%Y-%m-%d %a %H:%M %z} {choice.zone}, {period(when.hour)}"]
+        if include_history:
+            previous = db.scalar(
+                select(func.max(Request.finished_at))
+                .join(Conversation, Conversation.id == Request.conversation_id)
+                .where(
+                    Conversation.owner_id == user.id,
+                    Conversation.scope_id == conv.scope_id,
+                    Request.owner_id == user.id,
+                    Request.status == "completed",
+                )
+            )
+            gap = elapsed(now, previous)
+            if gap:
+                notes.append(f"last chat in this space {gap} ago")
+            rows = self.dated(db, user, conv.scope_id, now, tz)
+            if rows:
+                notes.append("scheduled only, outcome unknown")
+            for _, kind, _, _, stamp, title in rows:
+                line = f"{kind} {stamp} {title}"
+                if len(" · ".join([*notes, line]).encode()) <= 475:
+                    notes.append(line)
+        return [ContextLine("time", " · ".join(notes))]
+
+
+def clock_routes(api, service, auth):
+    @api.get("/v1/me/clock", response_model=ClockState)
+    def clock_read(scope_id: UUID, principal=auth):
+        return service.time.settings(principal, str(scope_id))
+
+    @api.put("/v1/me/clock", response_model=ClockState)
+    def clock_update(body: SetClock, principal=auth):
+        return service.time.settings(principal, str(body.scope_id), body)

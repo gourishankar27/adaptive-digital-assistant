@@ -298,6 +298,7 @@ class ChatService:
             and not spoken
             and conversation.prompt_version == FEATURE_PROMPT_VERSION
             and as_of is None
+            and plan["time_mode"] == "current"
         ):
             messages = self.features.compose(db, conversation, messages, use_memory)
         result["budget"].update(

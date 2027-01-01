@@ -70,6 +70,22 @@
                         </Button>
                     </StackPanel>
                 </Border>
+                <Border Style="{StaticResource Card}" Margin="0,14,0,0" Visibility="{Binding HasClock, Converter={StaticResource Shown}}">
+                    <StackPanel>
+                        <TextBlock Text="Local time" Style="{StaticResource Heading}" />
+                        <TextBlock Text="{Binding CurrentTimeZone}" Margin="0,8,0,3" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding OfferedZone}" Style="{StaticResource Quiet}" TextWrapping="Wrap" />
+                        <WrapPanel Margin="0,8,0,0">
+                            <TextBox Text="{Binding EditZone, UpdateSourceTrigger=PropertyChanged}" MaxLength="96"
+                                     Width="218" IsEnabled="{Binding Idle}" AutomationProperties.Name="IANA time zone" />
+                            <Button Content="Use Windows suggestion" Command="{Binding FollowZone}" Style="{StaticResource Subtle}" />
+                            <Button Content="Save time zone" Command="{Binding UseZone}" Style="{StaticResource Primary}" />
+                            <Button Content="Clear time zone" Command="{Binding ClearZone}" Style="{StaticResource Subtle}" />
+                        </WrapPanel>
+                        <TextBlock Text="Changing zones leaves existing reminders at their scheduled times."
+                                   TextWrapping="Wrap" Style="{StaticResource Small}" Margin="0,6,0,0" />
+                    </StackPanel>
+                </Border>
                 <TextBlock Text="Permissions for this space" Style="{StaticResource Heading}" Margin="2,22,0,10" />
                 <Border Style="{StaticResource Card}" Margin="0,0,0,10" Visibility="{Binding CanUpgrade, Converter={StaticResource Shown}}">
                     <StackPanel>

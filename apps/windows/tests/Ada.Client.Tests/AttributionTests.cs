@@ -5,6 +5,14 @@ namespace Ada.Client.Tests;
 public class AttributionTests
 {
     [Fact]
+    public void Unknown_zone_never_guesses_the_owners_location()
+    {
+        Assert.Equal("UTC", MindModel.MapZone("UTC"));
+        Assert.Null(MindModel.MapZone("unknown synthetic clock"));
+        Assert.Equal("America/New_York", MindModel.MapZone("Eastern Standard Time"));
+    }
+
+    [Fact]
     public void Scalar_offsets_trim_emoji_and_combining_marks_without_trusting_partially_edited_paste()
     {
         var first = DraftOrigins.From("  I like 🌱. ", 'T');

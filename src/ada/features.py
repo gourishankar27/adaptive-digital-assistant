@@ -112,6 +112,7 @@ class FeatureService:
         from ada.feature_generation import Generation
         from ada.idle_work import IdleWork
         from ada.initiative import Initiative
+        from ada.time_sense import Clock
 
         self.private = private
         self.history = private.history
@@ -121,7 +122,8 @@ class FeatureService:
         self.initiative = Initiative(self)
         self.idle = IdleWork(self)
         self.chat = chat
-        self.context_producers = {}
+        self.time = Clock(self)
+        self.context_producers = {"time_sense": self.time.context}
 
     @property
     def names(self):
@@ -229,7 +231,9 @@ class FeatureService:
             lines = []
             for item in state.features:
                 producer = self.context_producers.get(item.feature)
-                if item.effective and producer and (use_memory or item.feature == "time_sense"):
+                if item.feature == "time_sense" and item.effective and not use_memory:
+                    lines.extend(self.time.context(db, user, conversation, include_history=False))
+                elif item.effective and producer and use_memory:
                     lines.extend(producer(db, user, conversation))
             return compose(messages, lines, self.settings.prompt_bytes)
         except ServiceError:
@@ -283,7 +287,7 @@ class FeatureService:
             )
 
     def _move_home(self, db, user, old, new, control):
-        """Re-encrypt only pauses and inert deduplication receipts, never source data."""
+        """Re-encrypt consent controls, clock choice and inert receipts, never source data."""
         require(new and old != new and home_for(db, user.id, new), 409, "personal_space_needed")
         if not control:
             return
@@ -291,17 +295,26 @@ class FeatureService:
         rows = list(
             db.scalars(
                 select(HistoryRecord)
-                .filter_by(owner_id=user.id, scope_id=old, kind="feature_receipt")
+                .filter_by(owner_id=user.id, scope_id=old)
+                .where(HistoryRecord.kind.in_(("feature_receipt", "owner_clock", "clock_receipt")))
                 .order_by(HistoryRecord.id)
             )
         )
+        require(not any(r.quarantined for r in rows), 409, "restore_review")
         copies = [
-            (r.anchor, protected_value(self.history, db, user, r).model_dump(mode="json"))
+            (
+                r.kind,
+                r.revision,
+                r.anchor,
+                protected_value(self.history, db, user, r).model_dump(mode="json"),
+            )
             for r in rows
         ]
         self.history.erase(db, user, [control, *rows])
-        for anchor, data in copies:
-            self.history.add(db, user, new, uuid4(), "feature_receipt", data, anchor=anchor)
+        for kind, revision, anchor, data in copies:
+            self.history.add(
+                db, user, new, uuid4(), kind, data, anchor=anchor, initial_revision=revision
+            )
 
     def change(self, principal, body):
         key = body.feature
@@ -379,11 +392,13 @@ class FeatureService:
 def feature_router(service, current_user, errors):
     from ada.initiative import routes
     from ada.said_by import authorship_routes
+    from ada.time_sense import clock_routes
 
     api = APIRouter(tags=["Optional features"], responses=errors(401, 404, 409, 410, 422, 503))
     auth = Depends(principal_access(service, current_user))
     routes(api, service, auth)
     authorship_routes(api, service, auth)
+    clock_routes(api, service, auth)
 
     @api.get("/v1/me/features", response_model=FeatureState)
     def get_features(scope_id: UUID | None = None, principal=auth):

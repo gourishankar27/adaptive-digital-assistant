@@ -6615,3 +6615,12 @@ remain usable for chat. New learning must use the checked statement selector.
 The first WPF retry found a test invoking a busy command. Waited for the
 actual command to become available, then repeated both journeys. Reviewed
 normal and small source views. Ruff passed. No automatic learning was enabled.
+
+## 2027-01-01 UTC · Windows W01 F12 · Time in optional chat context
+
+The first database runs exposed an inconsistent UUID representation on save.
+Changed the write path to use the validated storage scope. Verified the
+fix on SQLite and PostgreSQL, including replay after travel, invalid and
+stale observations, cancellation, leap day, daylight changes and midnight.
+No location is inferred. All-day labels use civil dates. No external calendar
+was connected or imported. Later contact and invitation checks remain open.

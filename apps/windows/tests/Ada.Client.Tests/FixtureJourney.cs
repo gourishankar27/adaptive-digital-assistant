@@ -110,6 +110,8 @@ internal static class FixtureJourney
                     app.Page = Page.Chat;
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "said_by"))
                         await CheckOrigin(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "time_sense"))
+                        await CheckZone(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -126,12 +128,44 @@ internal static class FixtureJourney
                 Assert.Empty(app.Mind.Options);
                 Assert.Empty(app.Mind.Decisions);
                 Assert.Empty(app.Memory.Origin);
+                Assert.Empty(app.Mind.EditZone);
                 await app.LockAsync(false);
                 await app.SignOutAsync();
                 Assert.True(app.NeedsSignIn);
             }
         }
         finally { window.Hide(); }
+    }
+
+    private static async Task CheckZone(AppModel app, Window window, string directory)
+    {
+        var mind = app.Mind;
+        app.Page = Page.Mind;
+        await Until(() => mind.CanChange, "Clock preferences");
+        var option = mind.Options.Single(row => row.Option.Feature == "time_sense");
+        if (!option.Option.Enabled)
+        {
+            mind.Toggle.Execute(option);
+            await Until(() => mind.HasClock && mind.CanChange, "Clock available");
+            Assert.Equal("UTC", mind.EditZone);
+            mind.EditZone = "Europe/Paris";
+            mind.UseZone.Execute(null);
+            await Until(() => mind.CanChange && mind.ClockChanged, "Explicit zone saved");
+        }
+        Assert.True(mind.ClockChanged);
+        Assert.Contains("Europe/Paris", mind.CurrentTimeZone);
+        var input = All<TextBox>(window).Single(box => box.IsVisible &&
+            new TextBoxAutomationPeer(box).GetName() == "IANA time zone");
+        input.BringIntoView();
+        await Capture(window, directory, "clock");
+        if (option.Option.Enabled)
+        {
+            mind.FollowZone.Execute(null);
+            Assert.Equal("UTC", mind.EditZone);
+            mind.UseZone.Execute(null);
+            await Until(() => !mind.ClockChanged && mind.CanChange, "Travel confirmed");
+        }
+        app.Page = Page.Chat;
     }
 
     private static async Task CheckOrigin(AppModel app, Window window, string directory)

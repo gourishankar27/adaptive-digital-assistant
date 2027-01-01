@@ -43,6 +43,10 @@ public sealed partial class MindModel : Observable
         Upgrade = new Command(UpgradeAsync, () => CanChange && CanUpgrade);
         Topic = new Command(ControlAsync, p => CanChange && p is DecisionRow row && row.CanControl);
         EarlierDecisions = new Command(() => RefreshAsync(null, timeline?.Cursor), () => CanChange && HasMore);
+        UseZone = new Command(() => SetZoneAsync(EditZone.Trim()), () => CanChange && HasClock &&
+            !string.IsNullOrWhiteSpace(EditZone) && EditZone.Trim() != localClock?.Zone);
+        ClearZone = new Command(() => SetZoneAsync(null), () => CanChange && localClock?.Zone != null);
+        FollowZone = new Command(() => EditZone = machineZone ?? "", () => CanChange && machineZone != null);
     }
 
     public Command Reload { get; }
@@ -53,6 +57,9 @@ public sealed partial class MindModel : Observable
     public Command Upgrade { get; }
     public Command Topic { get; }
     public Command EarlierDecisions { get; }
+    public Command UseZone { get; }
+    public Command ClearZone { get; }
+    public Command FollowZone { get; }
     public bool CanUpgrade => prompt is { Enabled: false } && app.Chat.Selected?.Id == prompt.ConversationId &&
         app.Chat.ScopeId == space?.Id && state?.Features.Any(f => f.Enabled) == true;
     public string UpgradeTitle => CanUpgrade ? $"Use optional context in “{app.Chat.Selected?.Title}”" : "";
@@ -73,6 +80,7 @@ public sealed partial class MindModel : Observable
         {
             if (value is null || Working || !spaces.Contains(value) || !Set(ref space, value)) return;
             Timeline(null);
+            ClockView(null);
             _ = LoadAsync();
         }
     }
@@ -193,11 +201,27 @@ public sealed partial class MindModel : Observable
                     note = "Permissions changed. Refresh to see current decisions.";
                 }
             }
+            OwnerClock? clock = null;
+            if (selected?.Id is Guid sid && next.Features.Any(f => f.Feature == "time_sense" && f.Effective))
+            {
+                try { clock = await api.ClockAsync(sid, mine.Token); }
+                catch (AdaException error) when (error.Failure == Failure.Hidden) { }
+                if (!Current(mine, api)) return;
+                if (clock != null && clock.Revision != next.Revision)
+                {
+                    clock = null;
+                    page = null;
+                    note = "Permissions changed. Refresh before updating your time zone.";
+                }
+            }
             Timeline(page);
             prompt = offer;
+            var first = state == null;
             state = next;
             spaces = choices;
             space = selected;
+            ObserveZone(first);
+            ClockView(clock);
             Message = next.Reason == "restore_review" ? "Review your restored choices before resuming." : note;
             Notify();
         }
@@ -231,6 +255,8 @@ public sealed partial class MindModel : Observable
         request = null;
         state = null;
         Timeline(null);
+        machineZone = null;
+        ClockView(null);
         prompt = null;
         space = null;
         spaces = [];

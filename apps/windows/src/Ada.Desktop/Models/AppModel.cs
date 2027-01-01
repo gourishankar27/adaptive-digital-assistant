@@ -235,6 +235,7 @@ public sealed class AppModel : Observable
             else
             {
                 await Chat.SyncRemovedAsync(api);
+                Mind.ObserveZone();
                 if (Mind.Available && !Mind.Working && Page is Page.Mind or Page.Laptop or Page.Workshop or Page.Documents)
                     await Mind.LoadAsync();
             }

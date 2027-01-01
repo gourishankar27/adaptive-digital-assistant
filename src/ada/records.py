@@ -162,6 +162,16 @@ class StopTopic(Data):
     stopped: bool
 
 
+class LocalClock(Data):
+    zone: str | None = Field(max_length=96)
+    observed_at: int = Field(ge=0)
+
+
+class ClockReceipt(Data):
+    binding: str = Field(pattern=r"^[0-9a-f]{64}$")
+    counter: int = Field(ge=1)
+
+
 class OriginSpan(Schema):
     start: int = Field(ge=0)
     end: int = Field(gt=0)
@@ -209,6 +219,17 @@ class DecisionReceipt(Data):
 
 
 POLICIES = {
+    "owner_clock": Policy(
+        LocalClock, "Explicit owner time zone", scope="home", limit=512, deletion="review"
+    ),
+    "clock_receipt": Policy(
+        ClockReceipt,
+        "Clock operation replay",
+        scope="home",
+        limit=512,
+        deletion="review",
+        backup="guard",
+    ),
     "said_by": Policy(Authorship, "Origin of each range in a chat message"),
     "idle_run": Policy(IdleRun, "Bounded idle checkpoint", days=90, limit=2048),
     "turn_extra": Policy(Extra, "Single optional contribution", days=30, limit=4096),

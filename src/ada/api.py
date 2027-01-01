@@ -446,6 +446,7 @@ def create_app(settings=None, provider=None, sessions=None):
     from ada.features import FeatureService, feature_router
 
     app.state.features = FeatureService(app.state.private_history, service)
+    app.state.features.work = app.state.work
     service.features = app.state.features
     app.include_router(feature_router(app.state.features, current_user, error_responses))
     from ada.chat_library import router as chat_library_router

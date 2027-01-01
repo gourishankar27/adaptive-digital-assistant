@@ -14,6 +14,7 @@ class Feature:
 
 CATALOG = {
     "mind": Feature("Keep a private record of optional decisions"),
+    "time_sense": Feature("Use local time and dates in replies", discretionary=False),
     "said_by": Feature("Distinguish my words from pasted text", discretionary=False),
 }
 
