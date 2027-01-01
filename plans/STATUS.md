@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows I03 · Release the shared resource observer on early exits
+
+Updated the scheduler test double to accept the shared sensor snapshot. A new regression assertion then exposed a still-running resource observer on exit before the application lifespan. The foreground and supervised hosts now register cleanup before listener startup. Inbox delivery remains independent of model readiness and inference quiet time.
+
 ## 2027-01-01 UTC · Windows I01 · Test study, diary and simulation boundaries together
 
 All 19 cases in test_initiative_journeys passed on SQLite and isolated PostgreSQL in 102 seconds. A wrong quiz answer leaves ADA's independent score unchanged. The separate diary and weekly evidence survive edits or retract on source withdrawal. A failed experimental policy stays confined to Workshop, and replay cannot restore an erased fact or resume a stopped method.

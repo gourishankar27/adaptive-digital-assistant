@@ -534,7 +534,12 @@ def test_supervised_inbox_dispatch_does_not_wait_for_provider_or_inference_idle(
         "database": "ready",
     }
 
-    def observe(*args):
+    monkeypatch.setattr("ada.host_health.resources", lambda _: {"disk_free_bytes": 2**32})
+
+    def observe(*args, sampled):
+        # The sampler may still be starting. Supervisory health must consume
+        # the shared snapshot, never poll a second physical sensor here.
+        assert sampled in ({}, {"disk_free_bytes": 2**32})
         ready.set()
         return snapshot
 
@@ -562,3 +567,5 @@ def test_supervised_inbox_dispatch_does_not_wait_for_provider_or_inference_idle(
     monkeypatch.setattr(uvicorn.Server, "serve", serve)
     config = SimpleNamespace(poll_seconds=2, quiet_seconds=60, port=18423, shutdown_seconds=5)
     host.serve(config, tmp_path, harness["settings"], "public-schedule-wiring")
+    # A listener can exit before it ever enters the FastAPI lifespan.
+    assert not supervised.state.features.background.thread.is_alive()

@@ -8,6 +8,7 @@ import subprocess
 import sys
 import threading
 import time
+from contextlib import ExitStack
 from pathlib import Path
 from uuid import uuid4
 
@@ -81,7 +82,7 @@ def serve(config, root, settings, run):
     from ada.service import recover_stale
 
     parent = os.getppid()
-    with admission_owner(settings, root):
+    with admission_owner(settings, root), ExitStack() as cleanup:
         app = create_app(settings)
         # Safe only under the installation's API singleton, before accepting HTTP.
         # Active streaming is reconciled by its existing instance fences at startup.
@@ -89,6 +90,7 @@ def serve(config, root, settings, run):
         probe = ProviderProbe(app.state.chat.provider)
         latest = {"value": None}
         bg = attach_observer(app, root)
+        cleanup.callback(bg.stop)
         bg.quiet = max(bg.quiet, config.quiet_seconds * 1000)
         stop = threading.Event()
 

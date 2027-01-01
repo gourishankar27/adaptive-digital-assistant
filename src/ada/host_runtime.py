@@ -1,7 +1,7 @@
 """Supported one-worker entry point and database-scoped inference ownership gate."""
 
 import os
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
 from sqlalchemy import create_engine, text
@@ -82,11 +82,12 @@ def foreground(settings, address, port):
     root = Path(os.environ["LOCALAPPDATA"]) / "ADA/operations"
     if not root.exists():
         private_directory(root)
-    with admission_owner(settings, root):
+    with admission_owner(settings, root), ExitStack() as cleanup:
         print("[ADA] Preparing the application and recovering interrupted requests...", flush=True)
         app = create_app(settings)
         if hasattr(app.state, "features"):
-            attach_observer(app, root)
+            # A startup failure can bypass the ASGI lifespan teardown.
+            cleanup.callback(attach_observer(app, root).stop)
         recover_stale(app.state.sessions, timestamp() + 1)
         print("[ADA] Starting the HTTP listener...", flush=True)
         config = uvicorn.Config(

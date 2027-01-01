@@ -6928,3 +6928,7 @@ The original 0020 comparison failed on both databases. Ran populated, missing_hi
 ## 2027-01-01 UTC · Windows I01 · Test study, diary and simulation boundaries together
 
 Joined four features around real study evidence and another four around a deliberately defective case and the seeded 90-day run. Fixed a test setup mismatch by binding personal study to the same synthetic history vault as the other services. Each pair passed alone and all 19 journey cases passed together. Ruff lint and format checks passed for 589 files. No live inference or desktop input.
+
+## 2027-01-01 UTC · Windows I03 · Release the shared resource observer on early exits
+
+The original scheduler double failed twice on the sampled argument, then the new shutdown check failed on both databases. Ran supervisory inbox, joint sensor and foreground cases across schedule failures, background and foreground hosts. 16 passed, 72 deselected in 27.43 seconds. Both listener variants passed in 7.42 seconds on disposable PostgreSQL 18 with test sensors and synthetic provider. Ruff clean. No change to the daily launcher, running processes or startup.
