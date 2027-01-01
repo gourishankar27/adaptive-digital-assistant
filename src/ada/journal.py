@@ -270,6 +270,12 @@ class Journal(PrivateSources):
                     db.flush()
             else:
                 reference = {"hash": receipt.revision, "operation": row.id}
+                if (
+                    data.get("day_account")
+                    or existing
+                    and self.history.read(db, user, scope, existing).get("day_account")
+                ):
+                    reference["day_account"] = True
                 if existing:
                     self.history.replace(db, user, scope, existing, reference, reconfirm=True)
                 else:
@@ -286,7 +292,7 @@ class Journal(PrivateSources):
                 raise ServiceError(404, "journal_not_found")
             return self.finish(db, user, scope, row, data)
 
-    def confirm(self, owner, scope, principal, body):
+    def confirm(self, owner, scope, principal, body, *, day_check=None):
         value = body.change
         key = str(value.operation_id)
         binding = fingerprint(
@@ -303,6 +309,8 @@ class Journal(PrivateSources):
             check_revision(access, value)
             folder = self.folder(user, scope)
             plan = self.validate(db, user, scope, folder, body)
+            if day_check:
+                day_check(db, user, plan)
             target = Path(plan.destination)
             if value.action == "export":
                 payload = package(folder, plan.files, body.passphrase)
@@ -318,6 +326,7 @@ class Journal(PrivateSources):
             )
             data = {
                 "binding": binding,
+                "day_account": bool(day_check),
                 "before": value.expected_hash,
                 "receipt": receipt.model_dump(mode="json"),
                 "root": files.digest(target.parent.as_posix().encode()),
@@ -344,7 +353,9 @@ class Journal(PrivateSources):
             if data["receipt"]["state"] == "completed":
                 return Receipt.model_validate(data["receipt"])
             check_revision(access, value)
-            self.validate(db, user, scope, self.folder(user, scope), body)
+            current = self.validate(db, user, scope, self.folder(user, scope), body)
+            if day_check:
+                day_check(db, user, current)
             if data["receipt"]["revision"] != receipt.revision:
                 conflict()
             files.install(target, payload, value.expected_hash, key)

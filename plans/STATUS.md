@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W12 F21 · Source-backed days
+
+Added Journal → Days, a local-date list, a reference-only account, edits, manually reviewed rewrites, suppressions and an independent readable file with exact preview, second source check and receipt recovery. A granted early-morning W40 window can select a previous day. No raw generated account is stored or indexed. Scripted provider only.
+
 ## 2027-01-01 UTC · Windows W12 F13 · Dated, private invitations
 
 Added an optional versioned follow-up flow over outreach, with expiring neutral cards, source revalidation, plans, commitment proof and category feedback. Android v1 retained. Simulated attention only. No daily client, speech output or hardware session was exercised.

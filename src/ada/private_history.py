@@ -193,6 +193,9 @@ class PrivateHistory(PrivateSources):
             dependency()
         folder = self.journal.folder(user, scope)
         entry = self.journal.catalog(db, user, scope, folder)[0].get(key)
+        row = db.get(HistoryRecord, (user.id, key))
+        if row and self.history.read(db, user, scope, row).get("day_account"):
+            dependency()
         if not entry or not entry.reviewed or entry.revision != revision:
             dependency()
 

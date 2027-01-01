@@ -7,6 +7,7 @@ child identity remain sealed. No inferred record becomes a source of testimony.
 
 import hmac
 from collections import defaultdict
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Literal
 from uuid import UUID, uuid4
@@ -522,6 +523,21 @@ class PredictedRange(BaseModel):
     high: float = Field(ge=-1e6, le=1e6)
 
 
+class DayAccount(Data):
+    day: str
+    zone: str
+    selected: list[str] = Field(default_factory=list, max_length=8)
+    note: str = Field(default="", max_length=4000)
+    edited: bool = False
+    packet: str = ""
+    removed: bool = False
+
+
+class DayDraft(Data):
+    stamp: str
+    selection: list[str] = Field(max_length=8)
+
+
 class FollowThread(Data):
     category: Literal["personal", "work", "study"]
     topic: str = Field(max_length=140)
@@ -726,6 +742,8 @@ class KeptIdea(Data):
 
 
 POLICIES = {
+    "day_page": Policy(DayAccount, "Day selection handles and separately authored text"),
+    "day_draft": Policy(DayDraft, "Short-lived proposed day order", days=1),
     "follow_thread": Policy(FollowThread, "Time-limited opportunity linked to the owner's source"),
     "follow_timing": Policy(
         FollowTiming, "Owner holds and category feedback", scope="home", deletion="review"
@@ -914,13 +932,21 @@ class Records:
 
     def read_batch(self, rows):
         rows = list(rows)
+        with self.read_index():
+            return [(row, self.open(row)) for row in rows]
+
+    @contextmanager
+    def read_index(self):
         """Reuse the checked reverse index only during a single owner-locked read."""
+        if getattr(self, "_read_index", None) is not None:
+            yield
+            return
         links = defaultdict(list)
         for r, edge in edge_rows(self.db, self.user, self.history, self.scope):
             links[edge.child].append((r, edge))
         self._read_index = links
         try:
-            return [(row, self.open(row)) for row in rows]
+            yield
         finally:
             self._read_index = None
 

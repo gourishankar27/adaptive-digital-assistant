@@ -240,6 +240,19 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
             def complete(self, messages, schema, *, cancel, timeout, temperature):
                 import json
 
+                if schema.get("title") == "Account":
+                    data = json.loads(messages[-1]["content"])["items"]
+                    return Completion(
+                        json.dumps(
+                            {
+                                "sentences": [
+                                    {"text": x["line"], "topic": "ordinary", "sources": [x["n"]]}
+                                    for x in data["items"][:4]
+                                ]
+                            }
+                        ),
+                        "fixture",
+                    )
                 if schema.get("title") == "Direction":
                     data = json.loads(messages[-1]["content"])["items"]
                     return Completion(
@@ -491,6 +504,8 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
 
         app.state.private_history.history.vault = FixtureVault()
         app.state.outreach.history = app.state.private_history.history
+        if features == "all" or "diary" in features.split(","):
+            app.state.features.diary.clock = lambda: test_tick() + 2 * 86400000
         if features == "all" or "followups" in features.split(","):
             service = app.state.features.follows
             normal = service.observe

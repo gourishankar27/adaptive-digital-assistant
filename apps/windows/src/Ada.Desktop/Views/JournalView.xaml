@@ -11,6 +11,7 @@
             </StackPanel>
         </DockPanel>
         <WrapPanel DockPanel.Dock="Top">
+            <Button Content="Days" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="diary" Visibility="{Binding Panel.CanDays, Converter={StaticResource Shown}}"/>
             <Button Content="Recaps" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="life" Visibility="{Binding Panel.CanReviewLife, Converter={StaticResource Shown}}"/>
             <Button Content="Bedtime" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="bedtime" Visibility="{Binding Panel.CanBedtime, Converter={StaticResource Shown}}"/>
         </WrapPanel>

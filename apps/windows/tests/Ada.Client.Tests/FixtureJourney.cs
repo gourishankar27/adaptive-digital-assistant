@@ -205,6 +205,8 @@ internal static class FixtureJourney
                         await CheckLookup(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "followups"))
                         await CheckInvitations(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "diary"))
+                        await CheckDiary(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -2299,15 +2301,95 @@ internal static class FixtureJourney
         await PanelReady(app,"Follow-ups");
         Assert.Contains(app.Panel.Items,i=>i.Title.EndsWith("later"));
         await CaptureSizes(window,directory,"follow-ups");
-        await InvokeVisible(window,"Review disabling outreach");
+        // The optional scheduling journey explicitly switches notifications off.
+        var before=await api.ModeAsync(sid);
+        if(fresh)Assert.True(before.Enabled && before.Notices && !before.Paused);
+        await InvokeVisible(window,before.Enabled && before.Notices && !before.Paused?"Review disabling outreach":"Review enabling outreach");
         await PanelReady(app,"Confirm shared outreach");
         await InvokeVisible(window,"Go back");
         await PanelReady(app,"Follow-ups");
+        Assert.Equal(before,await api.ModeAsync(sid));
         app.Panel.Clear();
         app.Notices.Screen=null;
         app.Update(p=>p with {Notify=old});
         app.Page=Page.Chat;
         await Until(()=>!app.Chat.Loading,"Leave invitations");
+    }
+
+    private static async Task CheckDiary(AppModel app,Window window,string directory)
+    {
+        if(app.Fixture==null)throw new InvalidOperationException();
+        var chat=app.Chat;
+        var sid=chat.ScopeId!.Value;
+        var api=app.Api!;
+        foreach(var key in new[]{"time_sense","said_by","diary"})await ToggleGrant(app,key,sid);
+        var fresh=directory.EndsWith("fresh",StringComparison.OrdinalIgnoreCase);
+        if(fresh)
+        {
+            app.Page=Page.Chat;
+            await Until(()=>!chat.Loading,"Diary sources");
+            chat.UseMemory=true;
+            chat.ExtrasVisible=()=>false;
+            foreach(var line in new[]{"I built a practice wheel.","I chose a smaller motor.","I felt happy after the demo."})
+            {
+                chat.Draft="";
+                chat.Edit(line,0,0,line.Length,'T');
+                chat.Send.Execute(null);
+                await Until(()=>!app.Busy && !chat.Loading && chat.Draft=="","Day source");
+            }
+            await Task.Delay(350);
+            app.Panel.Clear();
+        }
+        app.Page=Page.Journal;
+        await Until(()=>!app.Journal.Loading && app.Journal.Space?.Id==sid,"Day space");
+        if(app.Journal.AsksFirst)
+        {
+            await InvokeVisible(window,"Turn on journal");
+            await Until(()=>app.Journal.IsOn && !app.Journal.Loading,"Readable fixture folder");
+        }
+        async Task Go(string label,string heading)
+        {
+            await InvokeVisible(window,label);
+            await PanelReady(app,heading);
+        }
+        await Go("Days","Days");
+        await Go("Choose day","Choose day");
+        var today=(await api.DayAsync(sid,default)).Today;
+        app.Panel.Input=DateOnly.ParseExact(today,"yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture)
+            .AddDays(-2).ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture);
+        await Go("Open date","Days");
+        const string ownerText="The wheel demo gave me a fresh idea.";
+        if(fresh)
+        {
+            var line=app.Panel.Items.First(i=>i.Actions.Any(a=>a.Label=="Open original"));
+            await InvokeVisible(window,"Open original",line.Actions.Single());
+            await PanelReady(app,"Original source");
+            Assert.NotEmpty(app.Panel.Items.Single().Detail);
+            await Go("Back to day","Days");
+            await Go("Review rewrite","Proposed account");
+            await Go("Use this version","Days");
+            await Go("Edit day","Edit day");
+            app.Panel.Input=ownerText;
+            await Go("Save my text","Days");
+            await Go("Review rewrite","Proposed account");
+            Assert.DoesNotContain(app.Panel.Items,i=>i.Actions.Any(b=>b.Label=="Use this version"));
+            await Go("Back to day","Days");
+            await Go("Review journal file","Confirm journal file");
+            Assert.Contains(ownerText,app.Panel.Items.Single().Detail);
+            await Go("Confirm new file","Journal receipt");
+            await Until(()=>!app.Panel.Busy && !app.Journal.Loading,"Confirmed file");
+            Assert.Equal("completed",app.Panel.Items.Single().Detail);
+            await Go("Back to day","Days");
+        }
+        Assert.Contains(app.Panel.Items,i=>i.Detail==ownerText);
+        await CaptureSizes(window,directory,"days");
+        await Go("Remove day","Remove this day?");
+        await Go("Back to day","Days");
+        await ToggleGrant(app,"diary",sid,false);
+        Assert.False(app.Panel.Visible);
+        await ToggleGrant(app,"diary",sid,true);
+        app.Page=Page.Chat;
+        await Until(()=>!chat.Loading,"Close diary");
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

@@ -13,6 +13,7 @@ class Feature:
 
 
 CATALOG = {
+    "diary": Feature("Build days from my own sources", requires=("said_by", "time_sense")),
     "followups": Feature(
         "Invite me back to a topic", requires=("said_by", "time_sense", "quiet_notices")
     ),

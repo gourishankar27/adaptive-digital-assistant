@@ -145,10 +145,11 @@ def _segments(db, user, item, source, data):
         yield Segment(**span.model_dump(), eligible=eligible)
 
 
-def _load(service, db, user, key):
+def _load(service, db, user, key, records=None):
     item, source = _source(db, user, key)
     service.require(db, user, source.scope_id, "said_by")
-    records = Records(service.history, db, user, source.scope_id)
+    records = records or Records(service.history, db, user, source.scope_id)
+    require(records.db is db and records.user.id == user.id and records.scope == source.scope_id)
     row = records.find("said_by", item.id)
     require(row, 404, "no_annotation")
     data = records.open(row)
@@ -161,12 +162,12 @@ def _load(service, db, user, key):
     return detail, source, row
 
 
-def statements(service, db, user, key):
+def statements(service, db, user, key, *, records=None):
     """Only attributably personal fragments are candidates for new learning."""
     if "said_by" not in service.names:
         return []
     try:
-        detail, source, row = _load(service, db, user, key)
+        detail, source, row = _load(service, db, user, key, records)
     except ServiceError:
         return []
     results = []

@@ -74,7 +74,7 @@ public sealed class JournalModel : SpacePage
         if (!current()) return;
         foreach (var item in page?.Items ?? [])
             Entries.Add(new EntryRow(item.EntryId, DateOnly.TryParse(item.Day, CultureInfo.InvariantCulture, out var day)
-                ? day.ToString("dddd, d MMMM", CultureInfo.CurrentCulture) : item.Day, item.Label == "typed" ? "Typed" : "Dictated and checked"));
+                ? day.ToString("dddd, d MMMM", CultureInfo.CurrentCulture) : item.Day, item.Label switch {"typed"=>"Typed","edited"=>"Edited",_=>"Dictated and checked"}));
         Entry = null;
         Show(null, null);
         Refresh();

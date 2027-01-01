@@ -32,6 +32,7 @@ public sealed partial class ReviewPanel : Observable
     public Command Open {get;}
     public Command Forget {get;}
     public bool CanForget=>Available("forget");
+    public bool CanDays=>Available("diary");
     public bool CanFollow=>Available("followups");
     public bool CanLookup=>Available("look_up");
     public bool CanNotebook=>Available("notebook");
@@ -86,6 +87,7 @@ public sealed partial class ReviewPanel : Observable
         {
             if(e.PropertyName!=nameof(MindModel.Options))return;
             Raise(nameof(CanForget));
+            Raise(nameof(CanDays));
             Raise(nameof(CanFollow));
             Raise(nameof(CanLookup));
             Raise(nameof(CanNotebook));
@@ -145,6 +147,7 @@ public sealed partial class ReviewPanel : Observable
         return key switch
         {
             "forget"=>Start(key,scope,ShowForgotten),
+            "diary"=>Start(key,scope,c=>Days(c)),
             "followups"=>Start(key,scope,c=>FollowBoard(c)),
             "look_up"=>Start(key,scope,c=>Lookup(c)),
             "notebook"=>Start(key,scope,c=>Notebook(c)),
@@ -235,6 +238,8 @@ public sealed partial class ReviewPanel : Observable
             "invalid_feature_output"=>"I could not verify that response. Nothing was saved.",
             "feedback_unavailable" or "no_method_context"=>"Rate an original typed request beginning with Explain, Debug or Plan in a chat with memory enabled.",
             "local_zone_needed"=>"Set your local time zone in Mind to record dated outcomes.",
+            "diary_clock"=>"Choose your time zone in Mind before opening Days.",
+            "day_changed"=>"The date or supporting records changed. Open Days again.",
             "feature_provider_unavailable"=>"The model is unavailable. No result was recorded.",
             "review_expired" or "forget_expired"=>"This review or recovery window expired. Refresh Memory.",
             "pin_limit"=>"Pins are limited to 12 and 400 UTF-8 bytes in this space. Unpin an item before adding another.",
