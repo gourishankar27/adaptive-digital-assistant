@@ -324,6 +324,18 @@ public sealed partial class ReviewPanel : Observable
         return button;
     }
 
+    // An in-flight source read may report the owner's own deletion as a
+    // missing record. It invalidates the view that requested it, not a
+    // subsequent receipt. Auth and transport errors still close the panel.
+    internal static async Task<bool> ProjectionLost(Func<Task<bool>> check, Func<bool> current)
+    {
+        try { return !await check() && current(); }
+        catch (AdaException error) when (error.Status is 404 or 409)
+        {
+            return current();
+        }
+    }
+
     internal async Task RecheckAsync(AdaApi api)
     {
         if(session is not {} c || Busy)return;
@@ -331,9 +343,11 @@ public sealed partial class ReviewPanel : Observable
         {
             var check=verifyView;
             var next=await api.FeaturesAsync(c.Scope,c.Stop);
-            if(c.Stop.IsCancellationRequested || Busy || verifyView!=check)return;
+            if(c.Stop.IsCancellationRequested)return;
             if(next.Revision!=c.State.Revision || !Live(c)){Clear();return;}
-            if(check!=null && !await check() && !c.Stop.IsCancellationRequested && !Busy && check==verifyView)Clear();
+            if(Busy || !ReferenceEquals(verifyView,check))return;
+            if(check!=null && await ProjectionLost(check,
+                () => !c.Stop.IsCancellationRequested && ReferenceEquals(check,verifyView)))Clear();
         }
         catch(OperationCanceledException){}
         catch(AdaException){ if(!c.Stop.IsCancellationRequested)Clear(); }

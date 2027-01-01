@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows I03 · Preserve erasure receipts across overlapping source reads
+
+The recap and trial removal preview is retired before erasure. A stale missing-source result can no longer close a later receipt. Current-source changes and session or transport failures still clear the display. 247 Windows tests and a targeted two-lifetime WPF run passed.
+
 ## 2027-01-01 UTC · Windows I03 · Keep enlarged text readable at minimum size
 
 Reflowed the rover demo, help articles, Mind and Memory tools. The focused real WPF journey now checks visible reading height and the demo message with enlarged labels, alongside separate high-DPI captures. Both lifetimes passed. The broader restart found a separate disappearing removal receipt under investigation.

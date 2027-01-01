@@ -155,8 +155,10 @@ public sealed partial class ReviewPanel
             entries.Add(new("Permanent change","Only the listed selection and its reviewed dependencies will be removed.",
                 Button(c,"Confirm erasure",async ()=>
                 {
-                    var receipt=await Desk(c).Erase(change,plan);
+                    // Retire the source preview before its record can disappear.
                     Watch(c,()=>Task.FromResult(true));
+                    Show(c,"Removing selection","Waiting for the removal receipt.",[]);
+                    var receipt=await Desk(c).Erase(change,plan);
                     Show(c,"Removal receipt",$"{receipt.State} · {receipt.PendingFiles} files pending · sequence {receipt.Sequence}",
                         [new("Operation",receipt.OperationId.ToString(),Button(c,"Check again",()=>source=="reports"?Recaps(c):Habits(c)))]);
                 })));

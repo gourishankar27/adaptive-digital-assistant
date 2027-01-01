@@ -2064,6 +2064,11 @@ internal static class FixtureJourney
         await Go("View recap","Saved recap");
         await Go("Remove recap","Review history removal");
         await Go("Confirm erasure","Removal receipt");
+        await app.Panel.RecheckAsync(app.Api!);
+        Assert.True(app.Panel.Visible);
+        Assert.Equal("Removal receipt",app.Panel.Title);
+        Assert.Single(app.Panel.Items);
+        Assert.DoesNotContain("Synthetic diagram",app.Panel.Items.Single().Detail);
         await Go("Check again","Recaps");
         Assert.Single(app.Panel.Items);
         await Go("Bedtime","Bedtime");
