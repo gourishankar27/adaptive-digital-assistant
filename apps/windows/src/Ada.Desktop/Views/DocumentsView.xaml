@@ -12,9 +12,10 @@
         <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8" Visibility="{Binding Panel.CanReadFiles,Converter={StaticResource Shown}}">
             <Button Content="My files" Command="{Binding Panel.Open}" CommandParameter="documents" Style="{StaticResource Subtle}"/>
             <Button Content="Import file" Command="{Binding Panel.Open}" CommandParameter="new_file" Style="{StaticResource Subtle}"/>
-            <Button Content="Public research" Command="{Binding Panel.Open}" CommandParameter="look_up" Style="{StaticResource Subtle}"/>
+            <Button Content="Public research" Command="{Binding Panel.Open}" CommandParameter="public_research" Style="{StaticResource Subtle}"/>
             <Button Content="Books" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="books" Visibility="{Binding Panel.CanBooks, Converter={StaticResource Shown}}"/>
             <Button Content="Import book" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="import_book" Visibility="{Binding Panel.CanBooks, Converter={StaticResource Shown}}"/>
+            <Button Content="Study lookup" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="look_up" Visibility="{Binding Panel.CanLookup, Converter={StaticResource Shown}}"/>
         </WrapPanel>
         <v:PanelView DockPanel.Dock="Top" DataContext="{Binding Panel}" Visibility="{Binding Visible,Converter={StaticResource Shown}}"/>
         <ScrollViewer VerticalScrollBarVisibility="Auto">

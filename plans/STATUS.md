@@ -1,5 +1,11 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W11 F43 · Reviewed optional public topics
+
+Authenticated Study lookup uses a finite vocabulary, single-use five-minute previews, exact broker requests and a ten-attempt local daily limit. Seven-day project permissions start off and permit only selected eligible study topics. A declined lookup leaves a local comparison to try. The regular public research and Android interfaces remain available.
+
+After a response-shape correction the initial ten tests passed. The broader optional lookup, web policy, research and recovery, schema, permissions and help suite passed 102 checks with one skip. Combined isolated Windows exercise passed fresh and restarted, alongside 191 Windows tests, locked release and Ruff. No public query left the fixture. Live broker transport is unverified.
+
 ## 2027-01-01 UTC · Windows W11 F42 · Prospective notebook and evidence lineage
 
 An optional notebook now locks rival intervals, conditions, units and a stop rule before evidence arrives. The Windows view shows competing explanations, direct measurements, conflicting or inconclusive outcomes, copies, withdrawals and earlier versions. Approved independent study can propose an investigation through the shared lease. Simulations, model replies and derivatives never raise independent support.

@@ -75,7 +75,7 @@ public sealed partial class ReviewPanel
         {
             if(call.Receipt is not {} receipt)continue;
             items.Add(new(call.Preview.Url,receipt.State+(receipt.RedirectUrl!=null?" · redirect not followed · "+receipt.RedirectUrl:"")));
-            foreach(var h in receipt.Snippets)items.Add(new(h.Title,h.Url+"\nSearch snippet only · "+h.Snippet));
+            foreach(var h in receipt.Snippets)items.Add(new(h.Title,h.Url+"\nUntrusted search snippet · "+h.Snippet));
         }
         var actions=new List<PanelButton>{Button(c,"Refresh run",()=>Next("refresh")),Button(c,"Research history",()=>Research(c))};
         if(r.State is "ready" or "partial" or "blocked")

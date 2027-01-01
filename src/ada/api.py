@@ -448,6 +448,8 @@ def create_app(settings=None, provider=None, sessions=None):
     from ada.features import FeatureService, feature_router
 
     app.state.features = FeatureService(app.state.private_history, service)
+    app.state.features.research = app.state.research
+    app.state.features.security = app.state.security
     background = app.state.features.background
     app.state.consolidation.idle_work = lambda: (
         app.state.reflection.run_once() or background.scheduled()

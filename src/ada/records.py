@@ -522,6 +522,32 @@ class PredictedRange(BaseModel):
     high: float = Field(ge=-1e6, le=1e6)
 
 
+class LookupRule(Data):
+    terms: list[str] = Field(default_factory=list, max_length=8)
+    until: int = 0
+    budget: int = 0
+    destination: str = "en.wikipedia.org"
+
+
+class LookupUsage(Data):
+    events: list[int] = Field(default_factory=list, max_length=64)
+
+
+class LookupDraft(Data):
+    request: dict
+    query: str
+    issued: int
+    consent: int
+    state: Literal["pending", "sent", "declined"]
+    scope_revision: int
+
+
+class LookupReceipt(Data):
+    binding: str
+    run: str | None
+    action: str
+
+
 class QuestionBook(Data):
     question: str
     metric: str
@@ -666,6 +692,12 @@ class KeptIdea(Data):
 
 
 POLICIES = {
+    "lookup_rule": Policy(LookupRule, "Optional study vocabulary for one project"),
+    "lookup_usage": Policy(
+        LookupUsage, "Owner daily request count", scope="home", deletion="review", backup="guard"
+    ),
+    "lookup_draft": Policy(LookupDraft, "Exact pending or consumed optional lookup"),
+    "lookup_receipt": Policy(LookupReceipt, "Sanitized public lookup decision", backup="guard"),
     "question_book": Policy(QuestionBook, "Locked prospective predictions and conditions"),
     "measurement": Policy(Measurement, "Owner observation or explicit change to evidence lineage"),
     "notebook_stop": Policy(Data, "Keep a removed automatic notebook closed"),

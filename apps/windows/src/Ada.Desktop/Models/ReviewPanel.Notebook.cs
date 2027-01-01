@@ -48,6 +48,8 @@ public sealed partial class ReviewPanel
         Task Return()=>ExperimentPage(c,x);
         Task Update(NotebookPage p)=>ExperimentPage(c,p.Items.Single(t=>t.Id==x.Id));
         var actions=new List<PanelButton>{Button(c,"All questions",()=>Notebook(c))};
+        if(app.Mind.Enabled("look_up",c.Scope))
+            actions.Add(Button(c,"Review a public lookup",()=>Start("look_up",c.Scope,next=>Lookup(next,subject:x.Metric))));
         if(x.Current)
         {
             actions.Add(Button(c,"Record a result",()=>LogMeasurement(c,x)));

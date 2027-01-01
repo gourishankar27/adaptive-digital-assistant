@@ -201,6 +201,8 @@ internal static class FixtureJourney
                         await CheckBooks(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "notebook"))
                         await CheckNotebook(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "look_up"))
+                        await CheckLookup(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -2177,6 +2179,55 @@ internal static class FixtureJourney
             await Go("Review investigation removal","Remove investigation?");
             await Go("Confirm investigation removal","Notebook");
             Assert.Single(app.Panel.Items);
+        }
+    }
+
+    private static async Task CheckLookup(AppModel app,Window window,string directory)
+    {
+        var sid=app.Chat.ScopeId!.Value;
+        await ToggleGrant(app,"documents",sid);
+        await ToggleGrant(app,"time_sense",sid);
+        await ToggleGrant(app,"look_up",sid);
+        app.Page=Page.Documents;
+        await Until(()=>app.Mind.CanChange,"Study lookup ready");
+        async Task Go(string text,string title)
+        {
+            await InvokeVisible(window,text);
+            await PanelReady(app,title);
+        }
+        if(app.Mind.Enabled("notebook",sid) && directory.EndsWith("fresh",StringComparison.OrdinalIgnoreCase))
+        {
+            app.Page=Page.Mind;
+            await Until(()=>app.Mind.CanChange,"Notebook and lookups");
+            await Go("Notebook","Notebook");
+            await Go("Inspect predictions","Locked predictions");
+            await Go("Review a public lookup","Study lookup");
+            app.Panel.Input="sensor latency";
+            await Go("Review lookup","Review lookup");
+            await Go("No","No lookup sent");
+            Assert.Contains("measurement",app.Panel.Items.Single().Detail);
+            app.Page=Page.Documents;
+            await Until(()=>app.Mind.CanChange,"Study lookup after decline");
+        }
+        await Go("Study lookup","Study lookup");
+        app.Panel.Input="robotics";
+        await Go("Review lookup","Review lookup");
+        await Go("Edit","Study lookup");
+        app.Panel.Input="sensor latency";
+        await Go("Review lookup","Review lookup");
+        Assert.Contains("sensor+latency",app.Panel.Items[0].Title);
+        await CaptureSizes(window,directory,"lookup");
+        if(directory.EndsWith("fresh",StringComparison.OrdinalIgnoreCase))
+        {
+            await Go("Send","Lookup receipt");
+            Assert.Contains(app.Panel.Items,x=>x.Title.StartsWith("Untrusted search"));
+            await Go("Inspect request","Research record");
+            await CaptureSizes(window,directory,"snippet");
+        }
+        else
+        {
+            await Go("No","No lookup sent");
+            Assert.Contains("measurement",app.Panel.Items.Single().Detail);
         }
     }
 

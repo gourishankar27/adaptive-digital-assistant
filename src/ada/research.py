@@ -183,11 +183,18 @@ class ResearchService:
             },
         }
 
-    def _new_call(self, db, row, body):
+    def _new_call(self, db, row, body, *, frozen=None):
         steps = self._steps(db, row)
         if len(steps) >= 3 or any(s.status in ("pending_approval", "executing") for s in steps):
             raise ServiceError(409, "research_call_bound_or_pending")
         preview = self._preview(body)
+        if frozen:
+            preview["expires_at"] = frozen["expires_at"]
+            if (
+                preview["expires_at"] <= self.clock()
+                or fingerprint(preview) != frozen["preview_hash"]
+            ):
+                raise ServiceError(409, "research_approval_expired_or_changed")
         preview["preview_hash"] = fingerprint(preview)
         step = AgentStep(
             owner_id=row.owner_id,
@@ -210,7 +217,7 @@ class ResearchService:
         row.protocol_snapshot = row.protocol_snapshot | {"state": "pending_approval"}
         db.flush()
 
-    def create(self, owner, conversation, body):
+    def create(self, owner, conversation, body, *, frozen=None, study_scope=None):
         if not self.broker.available:
             raise ServiceError(503, "research_isolation_unavailable")
         payload = body.model_dump(mode="json") | {"conversation_id": conversation}
@@ -224,6 +231,8 @@ class ResearchService:
                 )
                 if conv is None:
                     raise ServiceError(404, "conversation_not_found")
+                if frozen and conv.scope_id != study_scope:
+                    raise ServiceError(409, "research_scope_changed")
                 if user.deletion_job_id:
                     raise ServiceError(409, "private_deletion_pending")
                 owned_scope(db, owner, conv.scope_id, lock=True)
@@ -264,7 +273,11 @@ class ResearchService:
                 )
                 db.add(row)
                 db.flush()
-                self._new_call(db, row, body)
+                if frozen:
+                    row.protocol_snapshot = row.protocol_snapshot | {
+                        "study_bound": frozen["preview_hash"]
+                    }
+                self._new_call(db, row, body, frozen=frozen)
                 return self._output(db, row)
         except IntegrityError:
             raise ServiceError(409, "research_reservation_conflict") from None
@@ -289,7 +302,7 @@ class ResearchService:
         except IntegrityError:
             raise ServiceError(409, "research_reservation_conflict") from None
 
-    def approve(self, owner, key, body, current=lambda: False):
+    def approve(self, owner, key, body, current=lambda: False, *, dispatch=None):
         if not current():
             raise ServiceError(401, "invalid_token")
         if not self.broker.available:
@@ -306,6 +319,9 @@ class ResearchService:
             step = db.get(AgentStep, (owner, str(body.call_id)))
             if step is None or step.run_id != key:
                 raise ServiceError(404, "research_call_not_found")
+            bound = row.protocol_snapshot.get("study_bound") if step.number == 1 else None
+            if (bound and (not dispatch or bound != body.preview_hash)) or (not bound and dispatch):
+                raise ServiceError(409, "study_review_required")
             if (
                 step.status != "pending_approval"
                 or row.protocol_snapshot["state"] != "pending_approval"
@@ -341,7 +357,7 @@ class ResearchService:
             preview, generation = dict(step.arguments), row.generation
         # No database transaction spans DNS, container startup, parsing or network I/O.
         try:
-            if not current():
+            if not current() or (dispatch and not dispatch()):
                 result = {"state": "revoked", "code": "research_authority_revoked"}
             else:
                 result = self.broker.fetch(
@@ -362,7 +378,7 @@ class ResearchService:
             }
         except Exception:
             result = {"state": "unknown", "code": "research_outcome_unknown"}
-        valid = current()
+        valid = current() and (not dispatch or dispatch())
         with self.sessions.begin() as db:
             row = self._owned(db, owner, key, True)
             step = db.get(AgentStep, (owner, str(body.call_id)))

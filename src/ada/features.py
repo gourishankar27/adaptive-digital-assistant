@@ -369,7 +369,11 @@ class FeatureService:
             db.scalars(
                 select(HistoryRecord)
                 .filter_by(owner_id=user.id, scope_id=old)
-                .where(HistoryRecord.kind.in_(("feature_receipt", "owner_clock", "clock_receipt")))
+                .where(
+                    HistoryRecord.kind.in_(
+                        ("feature_receipt", "owner_clock", "clock_receipt", "lookup_usage")
+                    )
+                )
                 .order_by(HistoryRecord.id)
             )
         )
@@ -432,6 +436,10 @@ class FeatureService:
                     grants.add(key)
                 else:
                     grants.discard(key)
+                    if key in {"look_up", "self_study", "documents", "time_sense"}:
+                        from ada.look_up import revoke_grant
+
+                        revoke_grant(Records(self.history, db, user, scope))
                 grant = dict(version=1, enabled=sorted(grants), managed=sorted(managed))
                 if row:
                     self.history.replace(db, user, scope, row, grant, reconfirm=True)
@@ -477,6 +485,7 @@ def feature_router(service, current_user, errors):
     from ada.interests import routes as interest_routes
     from ada.lexicon import lexicon_routes
     from ada.live_months import months_routes
+    from ada.look_up import routes as lookup_routes
     from ada.meanings import meaning_routes
     from ada.memory_changes import change_routes
     from ada.memory_checks import check_routes
@@ -511,6 +520,7 @@ def feature_router(service, current_user, errors):
     judgment_routes(api, service, auth)
     authorship_routes(api, service, auth)
     clock_routes(api, service, auth)
+    lookup_routes(api, service, auth)
     book_routes(api, service, auth)
     interest_routes(api, service, auth)
     reading_routes(api, service, auth)

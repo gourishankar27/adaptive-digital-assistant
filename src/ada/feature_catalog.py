@@ -13,6 +13,12 @@ class Feature:
 
 
 CATALOG = {
+    "look_up": Feature(
+        "Review optional Wikimedia lookups",
+        page="documents",
+        requires=("documents", "time_sense"),
+        discretionary=False,
+    ),
     "notebook": Feature("Compare predictions and investigate approved studies"),
     "books": Feature(
         "Read books within approved chapters",
