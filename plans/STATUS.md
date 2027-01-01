@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows I02 · Reproducible autonomy checks
+
+The fixed evaluator passes its reference and rejects all four broken controls. Added named synthetic schema and evidence checks to the same runner. Live generation, blind owner ratings and the optional observation are held separately.
+
 ## 2027-01-01 UTC · Windows I01 · Ownership, coaching and deletion across feature boundaries
 
 Cross-feature exercises now cover a mixed dictated and pasted draft through approval, dictionary, night learning, evidence age, edit-protected undo and immutable replay. Added a two-window competition, pinned withdrawal during inference, and a kept idea through shelf revision, drawing, weekly attribution and removal.

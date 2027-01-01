@@ -339,6 +339,8 @@ Workshop → Compare accepts a scenario number. Fixed evidence uses identical fi
 
 Use `python scripts/check_laptop_features.py --dataset independence --provider scripted` for the frozen 120-item control suite. Use `--dataset open-brief` for the eight isolated profile inputs. A configured run needs a separately authorized isolated provider. The CLI never loads a dotenv file. The scripted reference is an evaluator check only.
 
+Use `--dataset feature-cases` with the same command to check 13 small production schema and evidence boundaries and three deterministic controls. F35 extracts literal commitments, F43 checks the lookup vocabulary and F45 uses a bounded drawing parameter. These last three checks make no model calls. Reports identify missing, invalid, unsupported and timed-out results separately. The independence report includes category sizes, failure IDs, abstentions, pressure pairs and descriptive Wilson intervals. Paired observations are dependent. Do not use these intervals to claim population performance or scripted results to assess model quality. The open brief report lists supported decision IDs only. Use the blind Workshop view for human assessment.
+
 The optional observation records a non-sensitive goal and a measurable outcome. Days 1–2 observe current coaching. Days 3–5 compare approaches in shadow. Days 6–13 use alternating matched sessions. Day 14 summarizes the owner's marks. This is a self-report log. It does not switch the live coach, change saved goals or infer progress from silence. Timing needs ten ratings and is flagged above one in five mistimed contacts. Carryover and the sample of one limit interpretation. Remove an observation or comparison to erase it.
 
 ### Live three months
