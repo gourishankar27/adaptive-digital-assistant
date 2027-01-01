@@ -6952,3 +6952,7 @@ A 60-pair synthetic PostgreSQL run showed +11.86% acceptance and +11.16% first s
 ## 2027-01-01 UTC · Windows I03 · Read both consent records with the deletion ledger
 
 The previous snapshot made three database round trips, and rebuilding the query alone did not reliably keep scripted warm p95 within budget. A read now joins owner and record identifiers against the current ledger, checks identity, epochs, quarantine, schema and scope eligibility, then unwraps once inside that read. Only the parameterized SQL statement is reusable. No permission result, decrypted content or owner ID is cached. The query-count check first failed on both dialects. The two-ledger cases and subsequent 90-test history, time, flow, trace and permissions run passed. Timing verification remains separate.
+
+## 2027-01-01 UTC · Windows F20 · Bound decision list work before pagination
+
+The new test initially established that 100 stamps were built to show three tasks. Keep the scoped source checks and stable move IDs for every row. Calculate revision stamps only for prior state, rendered rows and a freshly checked action. Retain the source service as the authority. Repeated 20 warm HTTP page loads per backend. No change to the API, user data or migration.

@@ -157,14 +157,16 @@ class Board:
 
     def work(self):
         q = (
-            select(WorkItem)
+            # These are read-only projections. Avoid constructing and tracking an
+            # ORM entity per task while retaining the full pinned-source guard.
+            select(WorkItem.__table__)
             .filter_by(owner_id=self.user.id, scope_id=self.scope, epoch=self.user.data_epoch)
             .where(
                 WorkItem.status.in_(("planned", "deferred", "unknown")),
                 WorkItem.updated_at <= self.now,
             )
         )
-        for w in self.db.scalars(q):
+        for w in self.db.execute(q):
             goal = w.kind == "goal"
             if w.question_id:
                 self.questions.add(w.question_id)
@@ -331,6 +333,7 @@ class Board:
 
     def collect(self):
         result = {}
+        namespace = UUID(self.scope)
         adapters = {
             "reminder": self.reminder,
             "work": self.work,
@@ -351,9 +354,7 @@ class Board:
             for entry in entries:
                 if entry.linked:
                     self.linked.add(entry.linked)
-                result.setdefault(
-                    str(uuid5(UUID(self.scope), entry.source + "/" + entry.target)), entry
-                )
+                result.setdefault(str(uuid5(namespace, entry.source + "/" + entry.target)), entry)
         return result
 
     def visible(self):
@@ -369,12 +370,18 @@ class Board:
                 older[row.anchor] = (row.revision, policy("move_state").parse(raw))
         for key, t in targets.items():
             revision, prior = older.get(key, (0, None))
-            stamp = digest(key, t.revision)
+            # Only earlier decisions need a revision comparison before paging.
+            stamp = digest(key, t.revision) if prior else None
             if prior and prior.target_stamp != stamp:
                 prior = None
             if prior and (prior.dismissed or prior.until > self.now):
                 continue
             yield key, t, stamp, revision, prior.count if prior else 0
+
+    @staticmethod
+    def stamped(entry):
+        key, t, stamp, revision, count = entry
+        return key, t, stamp or digest(key, t.revision), revision, count
 
     def show(self, key, t, stamp, revision, count):
         due = t.due
@@ -424,7 +431,7 @@ class Board:
                 cursor -= 1
                 continue
             if limit[kind] < 3:
-                page.append(self.show(*e))
+                page.append(self.show(*self.stamped(e)))
                 limit[kind] += 1
                 if len(page) == 12:
                     break
@@ -444,9 +451,10 @@ class Board:
     def checked(self, key, stamp):
         for e in self.visible():
             if e[0] == key:
-                row = self.show(*e)
+                current = self.stamped(e)
+                row = self.show(*current)
                 require(stamp == row.stamp)
-                return row, e
+                return row, current
         raise ServiceError(409, "move_changed")
 
     def act(self, key, b):

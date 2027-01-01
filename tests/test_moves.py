@@ -150,6 +150,31 @@ def test_idle_goal_retirement_is_presentation_only(harness):
         )
 
 
+def test_queue_only_builds_revision_stamps_for_displayed_or_deferred_work(harness, monkeypatch):
+    from ada import moves
+
+    h = harness
+    sid = grant(h)
+    seed(h, sid, size=100)
+    calls = []
+    original = moves.digest
+
+    def measured(*args):
+        if len(args) == 2:
+            calls.append(args[0])
+        return original(*args)
+
+    monkeypatch.setattr(moves, "digest", measured)
+    page = queue(h, sid)
+    assert set(calls) == {row["id"] for row in page["items"]}
+    item = page["items"][0]
+    action(h, item, request(page, item))
+    calls.clear()
+    second = queue(h, sid)
+    assert second["total"] == 99
+    assert set(calls) == {item["id"], *(row["id"] for row in second["items"])}
+
+
 def test_moves_ties_and_warm_p95(harness):
     h = harness
     sid = grant(h)

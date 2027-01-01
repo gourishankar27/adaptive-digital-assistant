@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows F20 · Bound decision list work before pagination
+
+The PostgreSQL 2,000-task exercise originally took 251.8 ms at p95 against a 200 ms target. A read-only row projection and lazy revision checks brought the measured p95 to 55.3 ms on PostgreSQL and 71.0 ms on SQLite. All 24 move tests passed on both databases combined.
+
 ## 2027-01-01 UTC · Windows I03 · Read both consent records with the deletion ledger
 
 SQLite and PostgreSQL now fetch the owner controls, scoped grants, settings eligibility and matching deletion markers in one query on an enrolled space. Both reject an old envelope beside a newer erasure. All 90 focused tests passed, as did Ruff across 589 files.
