@@ -27,6 +27,9 @@ public sealed record Capabilities
     public string LaptopVoice { get; init; } = "disabled";
     public string MemoryProposals { get; init; } = "";
     public bool StructuredMemory { get; init; }
+    public string PdfIngestion { get; init; } = "disabled";
+    public string WebResearch { get; init; } = "disabled";
+    public bool SpaceManagement { get; init; }
 
     [JsonIgnore] public bool HasWork => WorkProtocol == "ada-work-v1";
     [JsonIgnore] public bool HasJournal => JournalProtocol == "ada-journal-v1";

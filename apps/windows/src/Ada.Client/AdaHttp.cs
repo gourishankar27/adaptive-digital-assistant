@@ -113,7 +113,12 @@ public sealed class AdaHttp : IDisposable
         var request = new HttpRequestMessage(method, path);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         if (token is not null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        if (body is not null)
+        if(body is DocumentBytes doc)
+        {
+            request.Content=new ByteArrayContent(doc.Bytes);
+            request.Content.Headers.ContentType = new MediaTypeHeaderValue(doc.Media);
+        }
+        else if (body is not null)
         {
             request.Content = new ByteArrayContent(JsonSerializer.SerializeToUtf8Bytes(body, body.GetType(), Json));
             request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");

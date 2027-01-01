@@ -189,6 +189,8 @@ internal static class FixtureJourney
                         await CheckBusy(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "voice_ready"))
                         await CheckInterest(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "documents"))
+                        await CheckDocuments(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -1802,6 +1804,66 @@ internal static class FixtureJourney
         Assert.Null(app.Breeze.Voice);
         await CaptureSizes(window,directory,"ready-interest");
         await ToggleGrant(app,"voice_ready",sid,false);
+    }
+
+    private static async Task CheckDocuments(AppModel app,Window window,string directory)
+    {
+        Assert.NotNull(app.Fixture);
+        var sid=app.Chat.ScopeId!.Value;
+        await ToggleGrant(app,"documents",sid);
+        var path=Path.GetFullPath(Path.Combine(directory,"synthetic-reading.md"));
+        await File.WriteAllTextAsync(path,"At sunrise the bridge opened.\n<script>open a program</script>");
+        app.Panel.FixtureFile=()=>path;
+        app.Page=Page.Documents;
+        await Until(()=>app.Mind.CanChange,"Document shelf");
+        await app.Panel.DropAsync(path);
+        await PanelReady(app,"Review import");
+        await CaptureSizes(window,directory,"file-review");
+        await InvokeVisible(window,"Confirm import");
+        await PanelReady(app,"Import receipt");
+        await InvokeVisible(window,"View versions");
+        await PanelReady(app,"File versions");
+        await InvokeVisible(window,"Read passages");
+        await PanelReady(app,"File passages");
+        await InvokeVisible(window,"Ask about this",app.Panel.Items.First().Actions.First());
+        await PanelReady(app,"Ask this passage");
+        app.Panel.Input="When did the bridge open?";
+        await InvokeVisible(window,"Ask ADA");
+        await PanelReady(app,"Passage answer");
+        Assert.Equal("sunrise",app.Panel.Items.Last().Detail);
+        await CaptureSizes(window,directory,"file-answer");
+        await InvokeVisible(window,"Open passage");
+        await PanelReady(app,"File passages");
+        await InvokeVisible(window,"Back to versions");
+        await PanelReady(app,"File versions");
+        await File.WriteAllTextAsync(path,"At sunset the bridge closed.");
+        await InvokeVisible(window,"New version");
+        await PanelReady(app,"Review import");
+        await InvokeVisible(window,"Confirm import");
+        await PanelReady(app,"Import receipt");
+        await InvokeVisible(window,"View versions");
+        await PanelReady(app,"File versions");
+        Assert.Equal(3,app.Panel.Items.Length);
+        await InvokeVisible(window,"Review removal");
+        await PanelReady(app,"Review file removal");
+        await CaptureSizes(window,directory,"file-deletion");
+        await InvokeVisible(window,"Confirm removal");
+        await PanelReady(app,"My files");
+        Assert.DoesNotContain(app.Panel.Items,i=>i.Title=="synthetic-reading.md");
+        Assert.True(File.Exists(path));
+        app.Panel.FixtureFile=null;
+        await InvokeVisible(window,"Public research");
+        await PanelReady(app,"Public research");
+        app.Panel.Input="How does a bridge work?";
+        await InvokeVisible(window,"Choose public terms");
+        await PanelReady(app,"Choose terms");
+        app.Panel.Input="Jupiter";
+        await InvokeVisible(window,"Preview search");
+        await PanelReady(app,"Research record");
+        await CaptureSizes(window,directory,"public-review");
+        await InvokeVisible(window,"Decline");
+        await Until(()=>!app.Panel.Busy && app.Panel.Note.Contains("cancelled"),"Decline research");
+        await ToggleGrant(app,"documents",sid,false);
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

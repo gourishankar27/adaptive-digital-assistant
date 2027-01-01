@@ -1,0 +1,32 @@
+<UserControl x:Class="Ada.Desktop.Views.DocumentsView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel Margin="8,0,10,0" xmlns:v="clr-namespace:Ada.Desktop.Views" AllowDrop="True" Drop="OnFile" DragOver="Over">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding Spaces}" SelectedItem="{Binding Space}"
+                IsEnabled="{Binding Idle}" AutomationProperties.Name="Document space" MinWidth="128" MaxWidth="220" VerticalAlignment="Center"/>
+            <StackPanel>
+                <TextBlock Text="SOURCES" Style="{StaticResource Overline}"/>
+                <TextBlock Text="Documents" Style="{StaticResource Title}" AutomationProperties.HeadingLevel="Level1"/>
+            </StackPanel>
+        </DockPanel>
+        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8" Visibility="{Binding Panel.CanReadFiles,Converter={StaticResource Shown}}">
+            <Button Content="My files" Command="{Binding Panel.Open}" CommandParameter="documents" Style="{StaticResource Subtle}"/>
+            <Button Content="Import file" Command="{Binding Panel.Open}" CommandParameter="new_file" Style="{StaticResource Subtle}"/>
+            <Button Content="Public research" Command="{Binding Panel.Open}" CommandParameter="look_up" Style="{StaticResource Subtle}"/>
+        </WrapPanel>
+        <v:PanelView DockPanel.Dock="Top" DataContext="{Binding Panel}" Visibility="{Binding Visible,Converter={StaticResource Shown}}"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock Text="{Binding Message}" Style="{StaticResource Quiet}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                <Border Style="{StaticResource Card}" Padding="23">
+                    <StackPanel>
+                        <TextBlock Text="Drop a file to review" Style="{StaticResource Heading}"/>
+                        <TextBlock Style="{StaticResource Quiet}" Margin="0,8" TextWrapping="Wrap"
+                            Text="Plain text, Markdown or a supported text PDF. Up to 256 KiB per upload and 16 PDF pages. Each version counts toward the 100 files and 10 MiB shared across your spaces."/>
+                        <TextBlock TextWrapping="Wrap" Style="{StaticResource Small}" Text="Read exact passages and ask about one at a time. ADA treats imported text and links as untrusted. No public request is sent without a separate review."/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

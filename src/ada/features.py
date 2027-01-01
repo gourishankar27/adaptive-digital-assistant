@@ -483,6 +483,7 @@ def feature_router(service, current_user, errors):
     from ada.opinions import opinion_routes
     from ada.own_promises import commitment_routes
     from ada.patterns import pattern_routes
+    from ada.reading_desk import routes as reading_routes
     from ada.recall import recall_routes
     from ada.recall_trial import trial_routes
     from ada.said_by import authorship_routes
@@ -506,6 +507,7 @@ def feature_router(service, current_user, errors):
     judgment_routes(api, service, auth)
     authorship_routes(api, service, auth)
     clock_routes(api, service, auth)
+    reading_routes(api, service, auth)
     resource_routes(api, service, auth)
     background_routes(api, service, auth)
     workshop_routes(api, service, auth)

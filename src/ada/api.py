@@ -347,6 +347,7 @@ def create_app(settings=None, provider=None, sessions=None):
                 or "/edge/" in request.url.path
                 or "/document-" in request.url.path
                 or "/documents" in request.url.path
+                or "/reading" in request.url.path
                 or "/semantic-index/" in request.url.path
                 or "/memory-proposals" in request.url.path
                 or "/memory-extractions" in request.url.path

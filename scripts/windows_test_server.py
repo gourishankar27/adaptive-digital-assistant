@@ -212,7 +212,11 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
         or bool(instance and (features == "all" or "scheduling" in features.split(","))),
         conversation_controls_enabled=instance is not None,
         conversation_deletion_enabled=bool(
-            instance and (features == "all" or "forget" in features.split(","))
+            instance
+            and (
+                features == "all"
+                or bool({"forget", "documents", "books"}.intersection(features.split(",")))
+            )
         ),
         breeze_folder=breeze,
         consolidation_worker_enabled=False,
@@ -224,6 +228,13 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
             def complete(self, messages, schema, *, cancel, timeout, temperature):
                 import json
 
+                if schema.get("title") == "ReadingAnswer":
+                    return Completion(
+                        json.dumps(
+                            dict(answer="The synthetic passage describes sunrise.", quote="sunrise")
+                        ),
+                        "fixture",
+                    )
                 if schema.get("title") == "Answer":
                     return Completion(
                         json.dumps(
@@ -322,6 +333,17 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
                 raise AssertionError("Unexpected synthetic schema")
 
         app.state.features.generation.provider = SampleGenerator()
+        if features == "all" or "documents" in features.split(","):
+
+            class OfflineReview:
+                available = True
+
+                def fetch(self, *args, **kwargs):
+                    # The desktop journey can decline a real preview, but cannot reach any host.
+                    raise AssertionError("Fixture cannot access a network")
+
+            app.state.research.broker = OfflineReview()
+            app.state.research.operator_contact = "https://example.org/offline-fixture"
         from ada.models import now_ms as test_tick
 
         app.state.features.nights.clock = lambda: test_tick() + 31 * 60_000

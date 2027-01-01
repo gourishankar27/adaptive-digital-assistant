@@ -13,6 +13,9 @@ class Feature:
 
 
 CATALOG = {
+    "documents": Feature(
+        "Read documents and review public research", page="documents", discretionary=False
+    ),
     "backup_state": Feature(
         "Inspect nightly backup milestones", requires=("trace",), discretionary=False
     ),

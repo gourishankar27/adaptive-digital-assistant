@@ -791,6 +791,16 @@ def install(api, access, locked, settings, app):
     @api.post("/confirm", response_model=wire.ChatReceipt)
     def confirm(body: Confirm, p=Depends(access)):
         require(settings.conversation_deletion_enabled, 403, "deletion_disabled")
+        # Do not weaken exclusive publication. Stop only reads matched by a genuine,
+        # live review from this session. A draining HTTP operation may need a retry.
+        reviewed = cache.get(str(body.token))
+        if (
+            reviewed
+            and reviewed[0] == p.digest
+            and reviewed[1] == str(body.operation_id)
+            and now_ms() < reviewed[2]
+        ):
+            app.state.features.withdraw_reading(p.owner, reviewed[3])
         app.state.security_gate.exclusive(p.owner)
         with publishing:
             result = commit(p, str(body.operation_id), str(body.token))

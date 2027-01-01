@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W10 F54 · Documents, evidence and public research
+
+Delivered Windows import, original receipt recovery, plain version and passage review, ephemeral cited answers, all-version removal and explicit research review. Test-only Windows journey passed twice fresh and twice restarted. 179 Windows tests passed. Pinned parser was built separately and the 47-test PDF, document, controls and help run passed.
+
 ## 2027-01-01 UTC · Windows W09 F11 · Protected nightly retention and restore evidence
 
 Added explicit preview, install and removal tooling, primary and copy verification, restricted inventory, weekly drill and five Check-up dates. Isolated PG17 container run passed twice. PG18 and SQLite recovery checks passed 29 with 2 skips. 177 Windows tests, locked Release, two synthetic WPF launches and Ruff passed. Task installation, daily storage, live hardware and keys untouched.
