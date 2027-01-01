@@ -6484,3 +6484,53 @@ documentation. No live configuration was changed.
 - The server still offers it only when `ADA_BREEZE_FOLDER` is set, because the model files are not in this repository.
 - Checks: all phone tests and lint again, ruff, and the server and container tests of the voice. The full server
   suite ran for the version before, and nothing on the server changed since.
+
+## 2027-01-01 UTC · Shared Breeze playback
+
+**Scope and behavior** — `feature/shared-breeze` based on `762d558`. The Windows WPF client uses ADA's
+existing authenticated `ada-laptop-voice-v1` preparation and speech endpoints. The server alone owns
+the worker. Its capability check now requires nonempty reference, model, tokenizer and runtime files.
+Stop and same-session replacement invalidate queued sound even after generation ends. A competing
+session receives a busy response. Windows can use Breeze without Brooklyn, can retry a failed answer
+once locally before any sound is played, and offers replay after an interruption. Stop, lock and
+sign-out cancel pending playback. No protocol, database, prompt, Android source or autostart changes.
+
+**Checks and measurements** — Synthetic data in a separate checkout, with no production configuration.
+
+- Reproduced the original Windows silence and queued-frame failures before the fixes. The final Windows
+  suite passed 102 tests, including native Brooklyn and Parakeet, lock, fallback, malformed audio, token
+  renewal, owner and epoch checks. Built the Windows x64 release executable with locked dependencies.
+- Android debug APK built with the speech runtime. All 564 unit tests passed. Lint had 49 existing
+  warnings and no errors. Ten API 37 emulator checks covered bundled and Parakeet cold-start speech,
+  silence, synthetic wake, detector profiles, Brooklyn streaming and speeds, two audio focus cases,
+  real Breeze and a delayed response. A six-second simulated stall switched to local playback.
+- The emulator and a temporary Windows client probe signed in independently to a loopback-only
+  test server. One additional GPU worker served both clients. It became ready in 58.1 seconds with
+  a system-wide GPU memory increase of 2,261 MiB. Android reported first audio in 346 ms and 523 ms
+  after Stop with zero gaps. Windows received PCM in 282 ms, cancelled at the first frame on another
+  request and received fresh sound on the next one. The desktop probe consumed audio in memory.
+  The test container had a 2,750 MiB memory limit with swap allowed. These are observations from one run.
+- Ruff lint and format checks passed. The focused server and session suites passed 209 checks without
+  PostgreSQL and 109 with disposable PostgreSQL 18, including encrypted restore. SQLite skipped one
+  row-lock case covered by PostgreSQL. Six worker tests passed in a network-disabled container.
+  After adding the fast-streaming and warmup modules to the file check, all 27 laptop voice cases
+  passed again on SQLite and PostgreSQL. The installed runtime passed all 16 nonempty file checks.
+- Across the full Python suite and targeted reruns, 2,205 of 2,268 distinct host cases passed.
+  The 63 skips cover 33 backend-specific combinations and 30 opt-in live ASU cases. No requests
+  went to ASU. The six worker tests above ran separately because the host lacks NumPy. Checked
+  real isolated PDF parsing and recovery, Ollama health, and all three PostgreSQL tool flows.
+  Qwen3 8B timed out on the first cold calculator request. Loading it first took 45.6 seconds and
+  all three flows then passed with the normal request deadline. Cold starts can still time out.
+- Six failures on the first broad run passed in a 41-test rerun. Two foreground tests required
+  a Python environment in the checkout. Four date-dependent failures reproduced on the original
+  revision across SQLite and PostgreSQL. Synthetic benchmark records and their links now use
+  fixture dates, with a post-cutoff clock regression test. Document availability tests construct
+  future and expired dates relative to the test day. Production retrieval rules are unchanged.
+  Ruff checked 650 files for formatting. Alembic still reports a single head at `0025`.
+
+**Limits and rollout** — The emulator used a separate package. A read-only check of the installed
+Samsung APK (version 1.1.0-dev, build 29) found the Breeze playback class, protocol, voice ID and
+both endpoint paths. The phone stayed locked. No physical microphone, Samsung playback, speaker
+acoustics, Bluetooth, mobile network or Tailscale test was run. The existing standalone desktop and
+personal server stayed up. Adopting the shared worker requires running the updated server and desktop
+with the server's `ADA_BREEZE_FOLDER` configured. No Android protocol change or migration is needed.

@@ -29,7 +29,7 @@ public sealed class AppModel : Observable
         this.profile = profile;
         ui = Dispatcher.CurrentDispatcher;
         Preferences = file.Load();
-        Breeze = new BreezeModel(this, breeze ?? new NoBreeze());
+        Breeze = new BreezeModel(this, breeze ?? new Breeze(() => Api));
         Reader = new ReaderModel(this, voice ?? new NoVoice());
         Listener = new ListenerModel(this, hearing ?? new NoHearing());
         SignIn = new SignInModel(this);
@@ -112,7 +112,6 @@ public sealed class AppModel : Observable
     public async Task StartAsync()
     {
         beat.Start();
-        _ = Breeze.KeepReadyAsync();
         if (!ServerAddress.TryParse(Preferences.Server, out var address, out _))
         {
             await SignIn.FindAsync();
@@ -244,6 +243,7 @@ public sealed class AppModel : Observable
 
     internal void Attach(ServerAddress address, AdaApi client)
     {
+        Breeze.End();
         Server = address;
         Api = client;
         Raise(nameof(Server));
@@ -255,6 +255,7 @@ public sealed class AppModel : Observable
         Notice = "";
         Raise(nameof(OwnerName));
         Settings.Refresh();
+        _ = Breeze.KeepReadyAsync();
         await Chat.LoadAsync();
         await LoadPageAsync();
     }
@@ -268,6 +269,7 @@ public sealed class AppModel : Observable
 
     private void Clear()
     {
+        Breeze.End();
         announced = [];
         remindersPrimed = false;
         Notice = "";

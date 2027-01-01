@@ -14,6 +14,7 @@ internal sealed unsafe partial class Speaker : IDisposable
     private readonly nint device;
     private int waiting;
     private bool started;
+    internal bool Started => started;
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
     private struct Format { public ushort Tag, Channels; public uint Rate, BytesPerSecond; public ushort Block, Bits, Extra; }
@@ -57,8 +58,8 @@ internal sealed unsafe partial class Speaker : IDisposable
 
     private void Start()
     {
-        started = true;
         Check(waveOutRestart(device));
+        started = true;
     }
 
     private void Wait()

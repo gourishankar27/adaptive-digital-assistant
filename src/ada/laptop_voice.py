@@ -1,4 +1,4 @@
-"""ADA's voice for the owner's phone: Breeze speaks here and the sound leaves while it is being made.
+"""One shared Breeze worker streams speech to the owner's phone and desktop.
 
 Breeze runs in its own container without a network, through ops/speech-runtime/breeze_voice.py.
 The words and the sound stay in memory. They are never logged or stored.
@@ -27,7 +27,26 @@ PROTOCOL = "ada-laptop-voice-v1"
 MEDIA = "application/vnd.ada.speech"
 RATE = 24_000
 FAILED = object()
-NEEDED = ("voice/breeze_voice.py", "voice/voice.wav", "small/voice.pt", "small/reader.pt")
+# Shared preflight for the capability and prepare/speech endpoints. The worker's
+# ready frame is still required before either client may use the model.
+NEEDED = (
+    "voice/breeze_voice.py",
+    "voice/voice.wav",
+    "voice/voice.txt",
+    "small/voice.pt",
+    "small/reader.pt",
+    "models/breeze/config.json",
+    "models/breeze/tokenizer.json",
+    "models/breeze/tokenizer_config.json",
+    "models/breeze/audio_tokenizer/config.json",
+    "models/breeze/audio_tokenizer/model.safetensors",
+    "code/breeze-tts/configs/fast.json",
+    "code/breeze-tts/models/breeze.py",
+    "code/breeze-tts/models/fast_streaming.py",
+    "code/breeze-tts/models/warmup_profile.py",
+    "code/breeze-tts/breeze_infer/runtime.py",
+    "code/breeze-tts/breeze_infer/templates.py",
+)
 
 
 class SpeechInput(BaseModel):
@@ -50,13 +69,13 @@ class LaptopVoiceOutput(BaseModel):
 class Talk:
     """One text that is being spoken."""
 
-    def __init__(self, owner, process):
-        self.owner, self.process = owner, process
+    def __init__(self, owner, client, process):
+        self.owner, self.client, self.process = owner, client, process
         self.sound, self.stopped = SimpleQueue(), False
 
 
 class LaptopVoice:
-    """Keeps one Breeze ready while the phone uses it. It speaks one text at a time."""
+    """One worker, one playback request at a time, shared by authenticated clients."""
 
     def __init__(self, folder, *, command=None, idle=3600, loading=240, hang=15, retry=30):
         self.folder = Path(folder) if folder else None
@@ -68,9 +87,19 @@ class LaptopVoice:
         self._ready = self._closed = False
         self._not_before = 0.0
         self._talks = deque()
+        # The worker may have sent E while the HTTP consumer still has queued sound.
+        self._current = None
 
     def available(self):
-        return self.folder is not None and all((self.folder / part).is_file() for part in NEEDED)
+        if self.folder is None:
+            return False
+        try:
+            return all(
+                path.is_file() and path.stat().st_size > 0
+                for path in (self.folder / part for part in NEEDED)
+            )
+        except OSError:
+            return False
 
     def state(self):
         with self._lock:
@@ -100,7 +129,7 @@ class LaptopVoice:
                     self._watch(self.idle)
             elif not self._closed and time.monotonic() >= self._not_before:
                 self._not_before = time.monotonic() + self.retry
-                self._name = f"ada-phone-breeze-{time.time_ns()}"
+                self._name = f"ada-shared-breeze-{time.time_ns()}"
                 try:
                     self._process = subprocess.Popen(
                         self.command(self._name),
@@ -164,8 +193,9 @@ class LaptopVoice:
                 return
             name, self._process, self._ready = self._name, None, False
             self._timer.cancel()
-            while self._talks:
-                self._talks.popleft().sound.put(FAILED)
+            if self._current:
+                self._cancel(self._current)
+            self._talks.clear()
         threading.Thread(target=self._clean, args=(process, name), daemon=True).start()
 
     def _clean(self, process, name):
@@ -197,8 +227,19 @@ class LaptopVoice:
         process.stdin.write(json.dumps(order).encode() + b"\n")
         process.stdin.flush()
 
-    def speak(self, owner, text):
-        """Begin to speak. An owner's new text replaces the one before it."""
+    def _cancel(self, talk):
+        """Called with _lock. Wake a blocked reader and discard any buffered frames."""
+        talk.stopped = True
+        self._current = None
+        while not talk.sound.empty():
+            try:
+                talk.sound.get_nowait()
+            except Empty:
+                break
+        talk.sound.put(FAILED)
+
+    def speak(self, owner, text, *, client=None):
+        """Only a newer request in the same authenticated session replaces speech."""
         if self.prepare() != "ready":
             raise ServiceError(503, "laptop_voice_not_ready")
         with self._pipe:
@@ -206,12 +247,13 @@ class LaptopVoice:
                 if not self._ready:
                     raise ServiceError(503, "laptop_voice_not_ready")
                 process = self._process
-                playing = [talk for talk in self._talks if not talk.stopped]
-                if any(talk.owner != owner for talk in playing):
+                earlier = self._current
+                if earlier and (earlier.owner, earlier.client) != (owner, client):
                     raise ServiceError(503, "laptop_voice_busy")
-                for earlier in playing:
-                    earlier.stopped = True
-                talk = Talk(owner, process)
+                playing = earlier is not None and earlier in self._talks
+                if earlier:
+                    self._cancel(earlier)
+                talk = self._current = Talk(owner, client, process)
                 self._talks.append(talk)
             try:
                 if playing:
@@ -224,11 +266,21 @@ class LaptopVoice:
 
     def next(self, talk):
         """The next sound, or None after the last. Raises when Breeze failed or hangs."""
+        with self._lock:
+            if talk is not self._current:
+                raise ServiceError(503, "laptop_voice_stopped")
         try:
             sound = talk.sound.get(timeout=self.hang)
         except Empty:
-            self._end(talk.process)
+            with self._pipe:
+                if self._current is talk:
+                    self._end(talk.process)
             sound = FAILED
+        with self._lock:
+            if talk is not self._current:
+                raise ServiceError(503, "laptop_voice_stopped")
+            if sound is FAILED or sound is None:
+                self._current = None
         if sound is FAILED:
             raise ServiceError(503, "laptop_voice_stopped")
         return sound
@@ -236,9 +288,11 @@ class LaptopVoice:
     def stop(self, talk):
         with self._pipe:
             with self._lock:
-                if talk.stopped or talk not in self._talks:
+                if talk is not self._current:
                     return
-                talk.stopped = True
+                self._cancel(talk)
+                if talk not in self._talks:
+                    return
             try:
                 self._order(talk.process, stop=True)
             except (OSError, ValueError):
@@ -272,30 +326,32 @@ def laptop_voice_router(voice, current_user, error_responses):
         },
     )
     def speech(body: SpeechInput, request: Request, owner: str = private):
-        talk = voice.speak(owner, body.text)
         principal = request.scope["ada.principal"]
+        talk = voice.speak(owner, body.text, client=(principal.session_id, principal.credential_id))
         security = request.app.state.security
 
-        def piece(check):
+        def piece(checked):
             sound = voice.next(talk)
-            if check and not security.current(principal):
-                raise ServiceError(401, "invalid_token")
+            now = time.monotonic()
+            if now - checked > 1:
+                if not security.current(principal):
+                    raise ServiceError(401, "invalid_token")
+                checked = now
             kind, data = (b"E", b"") if sound is None else (b"A", sound)
-            return kind + len(data).to_bytes(4, "little") + data
+            return kind + len(data).to_bytes(4, "little") + data, checked
 
         async def sound():
             checked = time.monotonic()
             try:
                 while not await request.is_disconnected():
-                    check = time.monotonic() - checked > 1
-                    frame = await asyncio.to_thread(piece, check)
-                    if check:
-                        checked = time.monotonic()
+                    frame, checked = await asyncio.to_thread(piece, checked)
+                    if talk.stopped:
+                        break
                     yield frame
                     if frame[:1] == b"E":
                         return
             except ServiceError:
-                pass  # The phone sees that the end is missing.
+                pass  # The client sees that the end is missing.
             finally:
                 asyncio.get_running_loop().run_in_executor(None, voice.stop, talk)
 

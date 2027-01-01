@@ -79,10 +79,11 @@ public sealed class AdaHttp : IDisposable
         }
     }
 
-    /// <summary>Opens a server-sent event stream. The caller disposes the response.</summary>
-    public async Task<HttpResponseMessage> OpenStreamAsync(string path, string token, CancellationToken cancel, object? post = null)
+    /// <summary>Opens a typed stream from the configured ADA server. The caller disposes the response.</summary>
+    public async Task<HttpResponseMessage> OpenStreamAsync(string path, string token, CancellationToken cancel, object? post = null,
+        string? mediaType = null)
     {
-        var media = post is null ? "text/event-stream" : "application/x-ndjson";
+        var media = mediaType ?? (post is null ? "text/event-stream" : "application/x-ndjson");
         using var request = Request(post is null ? HttpMethod.Get : HttpMethod.Post, path, post, token);
         request.Headers.Accept.Clear();
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(media));

@@ -37,12 +37,13 @@ entry for your Windows account and removes it again when you turn it off.
 - **Read aloud** speaks an answer in ADA's voice. Use the speaker button
   under an answer, or turn on **Read answers aloud** in Settings to hear each new answer while the window is
   open. It is off at first. Reading stops when Windows locks, when you move to another chat and when you
-  ask something new. The voice runs on this PC. [Install Brooklyn](../../ops/speech-runtime/README.md#brooklyn-adas-voice), the
-  voice of the phone, once; without them the button is hidden.
-- **Speak with Breeze** in Settings is on at first. Breeze is ADA's voice on this PC and needs Docker Desktop, an
-  NVIDIA card and 2.2 GB of its memory. It loads when ADA opens, which takes about a minute. Brooklyn speaks until
-  then, whenever Breeze cannot run, and after you turn it off, for example to play a game. ADA starts Breeze
-  again by itself. The switch appears once [Breeze is prepared](../../ops/speech-runtime/README.md#breeze-on-the-laptop).
+  ask something new. The button is available when either Breeze is ready or [Brooklyn is installed](../../ops/speech-runtime/README.md#brooklyn-adas-voice).
+- **Speak with Breeze** is on by default when your signed-in ADA server offers [Breeze](../../ops/speech-runtime/README.md#breeze-on-the-laptop).
+  Your desktop and phone share one engine on that server. Windows sends the text to be spoken over the
+  authenticated ADA connection and plays the incoming audio. Turning the switch off affects only this PC.
+  During startup, while another device is speaking or if Breeze fails before playback starts, Windows reads
+  the answer locally with Brooklyn if installed. If sound cuts out partway through, use the speaker button
+  to replay the answer. Stop, lock and sign-out cancel playback and any pending fallback.
 - **Speak your message** is the microphone in the message box. Press it, talk, and the words appear while you
   speak. Press it again, press Enter, or stay quiet for five seconds to end. Nothing is sent until you
   press Send, so you can correct the words first. ADA then answers aloud; **Answer aloud when I speak** in
@@ -70,9 +71,8 @@ with an older one, reminder rules and connected accounts are still done in the p
   To name itself there, ADA adds one entry for your Windows account and a small picture in its settings folder.
 - `%LOCALAPPDATA%\ADA Desktop` holds only settings: the address, window size and choices, its picture, and the
   identifier of the last open chat.
-- The voice and listening files are in the folders `Breeze`, `Brooklyn` and `Parakeet` beside this repository.
-  The app looks beside its own folder and beside every folder above that. Without one of them it looks in
-  `breeze`, `voice` or `listening` in the app's data folder.
+- For local voices and recognition, Windows looks for `Brooklyn` and `Parakeet` beside the app or its parent
+  folders, then for `voice` and `listening` in the app's data folder. Configure `ADA_BREEZE_FOLDER` on the server.
 - Addresses must use HTTPS. Plain HTTP works only for this same PC. Database and model ports are
   refused.
 

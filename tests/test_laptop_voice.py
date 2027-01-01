@@ -43,8 +43,8 @@ while (text := orders.get()) is not None:
 @pytest.fixture
 def make(tmp_path):
     for part in NEEDED:
-        (tmp_path / part).parent.mkdir(exist_ok=True)
-        (tmp_path / part).touch()
+        (tmp_path / part).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / part).write_bytes(b"present")
     script, made = tmp_path / "stand_in.py", []
     script.write_text(STAND_IN)
 
@@ -102,6 +102,56 @@ def test_an_owners_new_words_replace_the_old_ones(make):
     new = voice.speak("a", "hello")
     assert refused(lambda: heard(voice, old)) == "laptop_voice_stopped"
     assert len(heard(voice, new)) == 3 * 960
+
+
+@pytest.mark.parametrize("finished", [True, False])
+@pytest.mark.parametrize("replace", [True, False])
+def test_stop_rejects_even_the_first_buffered_frame(make, finished, replace):
+    voice = ready(make())
+    old = voice.speak("a", "hello" if finished else "long")
+    wait(lambda: old.sound.qsize() >= (4 if finished else 8))
+    if replace:
+        new = voice.speak("a", "hello")
+    else:
+        voice.stop(old)
+    assert refused(lambda: voice.next(old)) == "laptop_voice_stopped"
+    voice.stop(old)  # Late disconnect must not cancel a newer request.
+    if replace:
+        assert len(heard(voice, new)) == 3 * 960
+
+
+def test_two_sessions_share_one_worker_without_interrupting_each_other(make):
+    voice = ready(make())
+    worker = voice._process
+    phone = voice.speak("a", "long", client="phone")
+    voice.next(phone)
+    assert refused(lambda: voice.speak("a", "hello", client="pc")) == "laptop_voice_busy"
+    assert voice.next(phone)
+    voice.stop(phone)
+    desktop = voice.speak("a", "hello", client="pc")
+    assert len(heard(voice, desktop)) == 3 * 960
+    assert voice._process is worker
+
+
+def test_partial_breeze_folder_is_not_advertised(make):
+    voice = make()
+    assert voice.available()
+    assert {
+        "voice/voice.txt",
+        "models/breeze/config.json",
+        "code/breeze-tts/models/fast_streaming.py",
+        "code/breeze-tts/models/warmup_profile.py",
+    } <= set(NEEDED)
+    for part in NEEDED:
+        path = voice.folder / part
+        path.unlink()
+        assert not voice.available()
+        assert refused(voice.prepare) == "laptop_voice_unavailable"
+        path.touch()
+        assert not voice.available()
+        path.write_bytes(b"present")
+    assert voice.available()
+    assert voice._process is None
 
 
 def test_another_owner_cannot_interrupt_or_hear_it(make):
@@ -199,6 +249,42 @@ def test_the_phone_gets_whole_sound_and_only_for_proper_words(speaking):
     assert reply.headers["cache-control"] == "no-store"
     assert frames(reply.content) == [(b"A", bytes([n]) * 960) for n in range(3)] + [(b"E", b"")]
     assert frames(c.post("laptop-voice/speech", json={"text": "break"}).content) == []
+
+
+def test_phone_and_desktop_sign_ins_share_one_worker(speaking, harness):
+    from test_password_sessions import login, setup
+
+    c, voice, _ = speaking
+    setup(harness)
+
+    def signed_in():
+        token = login(harness).json()["access_token"]
+        return {"Authorization": f"Bearer {token}"}
+
+    phone, desktop = signed_in(), signed_in()
+    worker = voice._process
+    path = "laptop-voice/speech"
+    with c.stream("POST", path, headers=phone, json={"text": "long"}) as reply:
+        it = reply.iter_raw()
+        assert next(it)
+        assert c.post("laptop-voice/prepare", headers=desktop).json()["state"] == "ready"
+        busy = c.post(path, headers=desktop, json={"text": "second"})
+        assert (busy.status_code, busy.json()) == (503, {"detail": "laptop_voice_busy"})
+        assert next(it)
+    wait(lambda: not voice._talks, 3)
+    assert frames(c.post(path, headers=desktop, json={"text": "second"}).content)[-1] == (
+        b"E",
+        b"",
+    )
+    assert voice._process is worker
+
+
+def test_missing_reference_disables_both_clients(speaking):
+    c, voice, _ = speaking
+    (voice.folder / "voice/voice.txt").unlink()
+    assert c.get("capabilities").json()["laptop_voice"] == "disabled"
+    assert c.post("laptop-voice/prepare").status_code == 503
+    assert c.post("laptop-voice/speech", json={"text": "hello"}).status_code == 503
 
 
 def test_sound_arrives_while_it_is_made_and_hanging_up_stops_it(speaking):

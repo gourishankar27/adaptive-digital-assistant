@@ -88,12 +88,15 @@ public sealed class Session(AdaHttp http, ICredentialVault vault, TimeProvider? 
         catch (AdaException) { /* Signed out here either way. The server session expires by itself. */ }
     }
 
-    public async Task<T> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken cancel, TimeSpan? timeout = null)
+    public Task<T> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken cancel, TimeSpan? timeout = null) =>
+        WithAccessAsync(token => http.SendAsync<T>(method, path, body, token, cancel, timeout), cancel);
+
+    internal async Task<T> WithAccessAsync<T>(Func<string, Task<T>> send, CancellationToken cancel)
     {
         var token = await TokenAsync(null, cancel).ConfigureAwait(false);
         try
         {
-            return await http.SendAsync<T>(method, path, body, token, cancel, timeout).ConfigureAwait(false);
+            return await send(token).ConfigureAwait(false);
         }
         catch (AdaException error) when (error.Failure == Failure.SignedOut)
         {
@@ -101,7 +104,7 @@ public sealed class Session(AdaHttp http, ICredentialVault vault, TimeProvider? 
             token = await TokenAsync(token, cancel).ConfigureAwait(false);
             try
             {
-                return await http.SendAsync<T>(method, path, body, token, cancel, timeout).ConfigureAwait(false);
+                return await send(token).ConfigureAwait(false);
             }
             catch (AdaException again) when (again.Failure == Failure.SignedOut)
             {

@@ -853,3 +853,15 @@ The owner then asked for spoken answers and follow-up questions. Answers to spok
 read aloud on an unlocked phone, which replaces the earlier screen-only rule for them. A spoken
 turn may use earlier spoken turns of the same chat as history. A typed or reviewed turn still
 never does, because its answer could later be offered as evidence.
+
+## 2027-01-01 · One Breeze worker for both clients
+
+The ADA server owns Breeze. Windows uses the same authenticated preparation and PCM stream as Android.
+The earlier desktop container duplicated model memory, startup work and file checks. Keeping the single
+worker in the existing single-process server lets both clients use one model and the same readiness check.
+The trade-off is a dependency on the signed-in server for Breeze. Each client can still play Brooklyn locally.
+
+Only a newer request from the same authenticated session may replace an active stream. A competing
+session gets a busy response and can use its local fallback. Disabling desktop Breeze, closing the app
+or locking Windows stops that client's use. The server retains its own idle and shutdown policy.
+This changes speech output only. Input recognition, transcript review and memory eligibility are unchanged.

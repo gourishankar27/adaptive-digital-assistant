@@ -101,12 +101,14 @@ after copying. The PC copy goes to the folder `Brooklyn` beside this repository.
 ADA's voice in the Windows app, chosen by the owner by ear on 2027-01-01. The license of Breeze TTS 2 allows research and personal,
 non-commercial use. It needs an NVIDIA card and Docker Desktop.
 
-The app starts a container without a network, without a log and with its files read-only. It sends the words
-through the container's input and plays the sound from its output. The container ends with the app.
+The ADA server owns one container shared by Android and Windows. It runs with networking and container logs
+disabled, read-only voice assets and a writable model cache. The two apps use their normal authenticated ADA
+connections. Only the server needs Docker and a compatible GPU. Keep the server on a single Uvicorn worker.
 
-All of its files are in one folder named `Breeze`, outside this repository. The app looks for it beside
-its own folder and beside every folder above that, so next to the repository is a good place. Without one it
-looks in `%LOCALAPPDATA%\ADA Desktop\breeze`. Only the Docker image is elsewhere, in Docker's own storage.
+Set `ADA_BREEZE_FOLDER` on the server to the absolute path of the prepared `Breeze` folder outside the
+repository. The server checks the worker, voice reference and transcript, model configuration, tokenizers,
+runtime modules, warmup profile and compact weights before advertising the feature. The worker must also
+signal readiness before either app can stream speech. The Docker image stays in Docker's own storage.
 
 ```
 Breeze/
@@ -143,11 +145,12 @@ Since 2027-01-01 the laptop's Breeze is ADA's normal voice on the phone as well,
 The server offers it once `ADA_BREEZE_FOLDER` is set to the folder above. Another voice can be picked in Voice
 controls, and the phone remembers that.
 
-- The server runs a second Breeze in its own container, so it needs 2.2 GB of graphics memory and 3.4 GB of
-  ordinary memory of its own. It starts when a phone that uses the voice opens ADA, and ends after an hour
-  without use.
-- The phone sends the words over the same signed-in connection as the chat. The server keeps and logs neither the
-  words nor the sound. The sound is not compressed: 384 kbit/s while it plays.
+- The first signed-in client to prepare the voice starts the worker. The server releases it after an hour
+  without use or at shutdown. Closing a client leaves the other client connected.
+- Each request streams uncompressed 24 kHz mono audio at 384 kbit/s. The server keeps the words and audio
+  in memory during the request and does not log them. A new request from the same session supersedes
+  its previous sound, including frames still queued on the server. A different session gets a busy response
+  while the voice is occupied, so its client can use its own fallback without interrupting the first.
 - The phone fetches the sound faster than it plays it. When nothing comes for three seconds, when the
   connection breaks or while Breeze starts, the phone's own voice says the rest.
 

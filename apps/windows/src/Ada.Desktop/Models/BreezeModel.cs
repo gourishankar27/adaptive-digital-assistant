@@ -2,17 +2,16 @@ using Ada.Desktop.Voice;
 
 namespace Ada.Desktop.Models;
 
-/// <summary>Keeps Breeze, ADA's voice on this PC, ready while the app is open. Brooklyn speaks whenever it is not.</summary>
+/// <summary>Tracks this client's use of the single server-managed Breeze worker.</summary>
 public sealed class BreezeModel(AppModel app, IBreeze breeze) : Observable
 {
     private enum Stage { Off, Starting, On }
-    private const string Cost = "Breeze uses 2.2 GB of this PC's graphics memory while ADA is open.";
     private Stage stage;
     private int attempt, failures;
     private DateTime next;
 
     public bool Installed => breeze.Installed;
-    public IVoice? Voice => stage == Stage.On ? breeze : null;
+    public IVoice? Voice => stage == Stage.On && Use && Installed ? breeze : null;
     public bool Use
     {
         get => app.Preferences.Breeze;
@@ -20,32 +19,31 @@ public sealed class BreezeModel(AppModel app, IBreeze breeze) : Observable
         {
             if (value == Use) return;
             app.Update(p => p with { Breeze = value });
-            failures = 0;
-            next = default;
             if (value) _ = KeepReadyAsync();
             else End();
             Raise();
         }
     }
+
+    private string Fallback => app.Reader.HasBrooklyn ? "Brooklyn can speak on this PC." : "Answers stay on screen.";
     public string Status => stage switch
     {
-        Stage.On => Cost + " Turn it off when a game needs that, and Brooklyn speaks, as on your phone.",
-        Stage.Starting => "Breeze is starting, which takes about a minute. Brooklyn speaks until then.",
-        _ when !Use => "Brooklyn speaks, as on your phone. " + Cost,
-        _ when failures > 0 => "Breeze did not start, so Brooklyn speaks. ADA tries again by itself. Check that Docker Desktop is open and that no game is using the graphics card.",
-        _ => "Breeze is not running, so Brooklyn speaks.",
+        Stage.On => "Your phone and desktop share one Breeze on the ADA server. Turning it off here only affects this PC.",
+        Stage.Starting => "The server is starting Breeze. This can take about a minute. " + Fallback,
+        _ when !Use => "Breeze is off on this PC. " + Fallback,
+        _ when failures > 0 => "ADA will retry Breeze when the server is ready. " + Fallback,
+        _ => "Waiting for the ADA server. " + Fallback,
     };
 
-    /// <summary>Starts Breeze unless it runs, is off or failed a moment ago. Docker often starts later than ADA.</summary>
     public async Task KeepReadyAsync()
     {
-        if (stage != Stage.Off || !Use || !Installed || DateTime.UtcNow < next) return;
+        if (app.Locked || stage != Stage.Off || !Use || !Installed || DateTime.UtcNow < next) return;
         var mine = ++attempt;
         To(Stage.Starting);
         try
         {
             await breeze.StartAsync();
-            if (mine != attempt) return; // It was turned off meanwhile.
+            if (mine != attempt) return;
             failures = 0;
             To(Stage.On);
         }
@@ -54,22 +52,30 @@ public sealed class BreezeModel(AppModel app, IBreeze breeze) : Observable
             if (mine != attempt) return;
             next = DateTime.UtcNow + Wait(++failures);
             To(Stage.Off);
+            if (error is Client.AdaException { Failure: Client.Failure.SignedOut } refusal) app.Failed(refusal);
         }
     }
 
     internal static TimeSpan Wait(int failures) => TimeSpan.FromSeconds(Math.Min(600, 25 * Math.Pow(2, failures - 1)));
 
-    /// <summary>It stopped while it was speaking, so it is loaded again.</summary>
+    /// <summary>Refresh the server connection without cancelling the current Brooklyn fallback.</summary>
     public void Failed()
     {
-        End();
+        Detach();
         _ = KeepReadyAsync();
     }
 
-    private void End()
+    public void End()
+    {
+        app.Reader.Stop();
+        Detach();
+    }
+
+    private void Detach()
     {
         attempt++;
-        app.Reader.Stop();
+        failures = 0;
+        next = default;
         breeze.End();
         To(Stage.Off);
     }
@@ -83,7 +89,7 @@ public sealed class BreezeModel(AppModel app, IBreeze breeze) : Observable
     private void To(Stage now)
     {
         stage = now;
-        Raise(nameof(Status));
+        Refresh();
         app.Reader.Refresh();
     }
 }

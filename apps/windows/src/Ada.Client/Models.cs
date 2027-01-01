@@ -22,6 +22,7 @@ public sealed record Capabilities
     public string OutreachProtocol { get; init; } = "disabled";
     public bool OutreachFocus { get; init; }
     public string SchedulingProtocol { get; init; } = "disabled";
+    public string LaptopVoice { get; init; } = "disabled";
     public string MemoryProposals { get; init; } = "";
     public bool StructuredMemory { get; init; }
 
@@ -29,6 +30,7 @@ public sealed record Capabilities
     [JsonIgnore] public bool HasJournal => JournalProtocol == "ada-journal-v1";
     [JsonIgnore] public bool HasModes => OutreachProtocol == "ada-outreach-v1";
     [JsonIgnore] public bool HasReminders => SchedulingProtocol == "ada-scheduling-v1";
+    [JsonIgnore] public bool HasLaptopVoice => LaptopVoice == "ada-laptop-voice-v1";
 }
 
 public sealed record Personality(Guid Id, string Name, string Style, string Warmth, string Detail);

@@ -1,5 +1,20 @@
 # Phase status
 
+## 2027-01-01 UTC · Desktop and phone share one Breeze worker
+
+Implemented on `feature/shared-breeze` from `762d558`. The Windows app now streams the same authenticated
+Breeze voice as Android. Either ready Breeze or local Brooklyn enables reading. Windows can retry the
+current answer locally before playback begins. Stop discards queued sound. Another signed-in session
+cannot replace an active stream, and an incomplete model folder no longer advertises the voice.
+
+Verified with the real Windows client library, an Android emulator and one isolated GPU worker.
+Both builds passed, as did 102 Windows tests, 564 Android unit tests and ten emulator checks.
+The final Python results were 2,205 host passes, 63 skips and six separate worker passes.
+The optional local Qwen calculator check passed after warming the model. Cold starts can time out.
+The locked Samsung's installed APK contains the expected protocol. Live Samsung playback is unverified.
+See [the work log](WORKLOG.md#2027-01-01-utc--shared-breeze-playback) for measurements and limits.
+The running personal server, installed clients and startup settings have not been changed.
+
 ## 2027-01-01 UTC · Breeze is ADA's voice on the phone and the laptop
 
 The owner tested the laptop's Breeze on the phone, likes it and keeps it. The phone now uses it by itself when the

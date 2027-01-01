@@ -16,6 +16,14 @@ is implied. Remaining physical/native redistribution gates stay open. Earlier
 phase version labels below retain their historical context.
 
 
+## Shared speech output
+
+Android and Windows negotiate `ada-laptop-voice-v1` with the same authenticated server. A single
+`LaptopVoice` instance in the server owns the [Breeze worker](../ops/speech-runtime/README.md#breeze-on-the-laptop).
+The prepare and speech routes reuse the owner's session. Replacement and Stop are scoped to the requesting
+session. Other sessions receive a busy response while the worker is occupied. Both clients retain local
+Brooklyn playback and on-device recognition. The Windows app does not start a separate speech container.
+
 ## Phase32 long reviewed voice and persistent local wake
 
 Migration0022 adds `long_voice_inputs`, bringing the inventory to77 tables and64

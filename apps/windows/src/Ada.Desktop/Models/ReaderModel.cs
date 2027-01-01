@@ -1,3 +1,4 @@
+using Ada.Client;
 using Ada.Desktop.Voice;
 
 namespace Ada.Desktop.Models;
@@ -22,7 +23,8 @@ public sealed class ReaderModel : Observable
 
     public Command Read { get; }
     public Command Try { get; }
-    public bool Installed => voice.Installed;
+    public bool HasBrooklyn => voice.Installed;
+    public bool Installed => app.Breeze.Voice is not null || HasBrooklyn;
     public bool Missing => !Installed;
     public bool Sampling { get => sampling; private set => Set(ref sampling, value, also: [nameof(TryText)]); }
     public string TryText => sampling ? "Stop" : app.Breeze.Voice is null ? "Hear Brooklyn" : "Hear Breeze";
@@ -64,17 +66,44 @@ public sealed class ReaderModel : Observable
 
     private async Task SpeakAsync(string text)
     {
-        if (!Installed) { Stop(); return; }
-        var mine = turn = new CancellationTokenSource();
+        if (app.Locked || !Installed) { Stop(); return; }
+        using var mine = turn = new CancellationTokenSource();
         var breeze = app.Breeze.Voice;
-        try { await Task.Run(() => (breeze ?? voice).Speak(text, mine.Token)); }
-        catch (Exception) when (mine.IsCancellationRequested) { /* It was stopped. */ }
+        bool Current() => turn == mine && !mine.IsCancellationRequested && !app.Locked;
+        Task Play(IVoice engine) => Task.Run(() => engine.Speak(text, mine.Token), mine.Token);
+        try
+        {
+            if (breeze is null) { await Play(voice); return; }
+            try { await Play(breeze); }
+            catch (Exception error) when (error is not OutOfMemoryException)
+            {
+                if (!Current()) return;
+                if (error is AdaException { Failure: Failure.SignedOut } signedOut)
+                {
+                    app.Failed(signedOut);
+                    return;
+                }
+                if (error is not AdaException { Code: "laptop_voice_busy" }) app.Breeze.Failed();
+                if (!Current()) return;
+                if (error is SpeechInterruptedException)
+                {
+                    app.Notice = "Speech stopped. Use the speaker button to replay the answer.";
+                    return;
+                }
+                if (!HasBrooklyn)
+                {
+                    app.Notice = "Breeze is unavailable. The answer is still on screen.";
+                    return;
+                }
+                app.Notice = "Brooklyn is reading this answer while Breeze is unavailable.";
+                await Play(voice);
+            }
+        }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
-            if (breeze is not null) app.Breeze.Failed();
-            app.Notice = breeze is null ? "ADA's voice stopped. The answer is still on screen." : "Breeze stopped, so Brooklyn speaks until it is back. The answer is still on screen.";
+            if (Current()) app.Notice = "ADA's voice stopped. The answer is still on screen.";
         }
-        if (turn == mine) Stop();
+        finally { if (turn == mine) Stop(); }
     }
 
     public void Stop()
