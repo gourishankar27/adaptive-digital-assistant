@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows I01 F12 · Validate dated prompt material before publication
+
+Clock notes now carry their original time basis. Revocation, changed clocks and revised work invalidate a pending result. Historical completed answers retain their exact snapshot. A prompt and its diagnostic consent share the same read before inference.
+
 ## 2027-01-01 UTC · Windows I02 · Reproducible autonomy checks
 
 The fixed evaluator passes its reference and rejects all four broken controls. Added named synthetic schema and evidence checks to the same runner. Live generation, blind owner ratings and the optional observation are held separately.

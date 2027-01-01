@@ -1,4 +1,5 @@
-from datetime import UTC, datetime
+import time
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -167,3 +168,98 @@ def test_daylight_transitions_and_local_midnight_are_absolute():
     first = local(ms("2027-11-07T05:30:00+00:00"), east)
     second = local(ms("2027-11-07T06:30:00+00:00"), east)
     assert first.hour == second.hour == 1 and first.fold == 0 and second.fold == 1
+
+
+@pytest.mark.parametrize("interruption", ["revoke", "reschedule", "zone", "unchanged"])
+def test_clock_source_is_live_until_the_first_delta(harness, interruption):
+    from test_streaming import status, submit
+    from test_talk_flow import Quiet
+
+    h = harness
+    cid, sid, data = enroll(h)
+    c = h["client"]
+    assert c.put("/v1/me/clock", json=data, headers=h["a"]).status_code == 200
+    url = f"/v1/conversations/{cid}/feature-prompt"
+    revision = c.get(url, headers=h["a"]).json()["revision"]
+    opts = dict(operation_id=str(uuid4()), expected_revision=revision, epoch=data["epoch"])
+    assert c.put(url, json=opts, headers=h["a"]).status_code == 200
+    key = str(uuid4())
+    task = body()
+    due = datetime.fromtimestamp((now_ms() + 86400000) / 1000, UTC)
+    task["fields"].update(
+        description="Practice compass", due_local=due.strftime("%Y-%m-%dT%H:%M"), timezone="UTC"
+    )
+    assert save(h, sid, key, task).status_code == 200
+    h["app"].state.chat.provider = provider = Quiet()
+    rid, result = submit(h, cid, content="What do I have due tomorrow?")
+    try:
+        assert result.status_code == 202 and provider.entered.wait(3)
+        with h["sessions"]() as db:
+            assert "Practice compass" in str(db.get(Request, (h["a_id"], rid)).messages)
+        if interruption == "revoke":
+            put(h, change(h, sid, "time_sense", False))
+        elif interruption == "reschedule":
+            moved = body(expected_revision=1)
+            moved["fields"].update(task["fields"])
+            moved["fields"]["due_local"] = (due + timedelta(days=2)).strftime("%Y-%m-%dT%H:%M")
+            assert save(h, sid, key, moved).status_code == 200
+        elif interruption == "zone":
+            updated = data | dict(
+                clock_revision=1,
+                operation_id=str(uuid4()),
+                zone="Pacific/Auckland",
+                expected_revision=2,
+            )
+            assert c.put("/v1/me/clock", json=updated, headers=h["a"]).status_code == 200
+    finally:
+        provider.release.set()
+    for _ in range(200):
+        outcome = status(h, rid).json()
+        if outcome["stream_state"] != "running":
+            break
+        time.sleep(0.01)
+    if interruption == "unchanged":
+        assert outcome["stream_state"] == "completed"
+    else:
+        assert outcome["stream_state"] == "failed"
+        assert not outcome["provisional"] and outcome["result"]["error_code"] == "context_changed"
+
+
+def test_clock_and_trace_read_one_grant_before_inference(harness, monkeypatch):
+    h = harness
+    cid, sid, data = enroll(h)
+    h["settings"].features = "time_sense,status,trace"
+    c = h["client"]
+    assert c.put("/v1/me/clock", json=data, headers=h["a"]).status_code == 200
+    for name in ("status", "trace"):
+        put(h, change(h, sid, name))
+    url = f"/v1/conversations/{cid}/feature-prompt"
+    revision = c.get(url, headers=h["a"]).json()["revision"]
+    opts = dict(operation_id=str(uuid4()), expected_revision=revision, epoch=data["epoch"])
+    assert c.put(url, json=opts, headers=h["a"]).status_code == 200
+    f = h["app"].state.features
+    read_state = f.snapshot
+    before = []
+    provider = h["provider"]
+    ran = []
+    complete = provider.complete
+
+    def counted(*args, **kwargs):
+        if not ran:
+            before.append(1)
+        return read_state(*args, **kwargs)
+
+    def respond(messages):
+        ran.append(1)
+        return complete(messages)
+
+    monkeypatch.setattr(f, "snapshot", counted)
+    monkeypatch.setattr(provider, "complete", respond)
+    rid = str(uuid4())
+    assert send(h, cid, "What's the local time?", rid).status_code == 200
+    assert ran and len(before) == 1
+    from ada.models import RetrievalTrace
+
+    with h["sessions"]() as db:
+        assert "America/New_York" in str(db.get(Request, (h["a_id"], rid)).messages)
+        assert "stage_metrics" in db.get(RetrievalTrace, (h["a_id"], rid)).plan

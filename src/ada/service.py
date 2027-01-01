@@ -153,6 +153,7 @@ class ChatService:
         learning=None,
         voice_style=None,
         spoken=False,
+        protected=False,
     ):
         system = {"role": "system", "content": conversation.system_prompt}
         system["content"] += prompt_expression(expression)
@@ -321,17 +322,21 @@ class ChatService:
                     result["budget"]["curiosity_context"] = "ada-curiosity-v1"
                 else:
                     result["budget"]["curiosity_context"] = "omitted_budget"
+        grant = None
         if (
             self.features is not None
             and self.settings.feature_names
+            and not protected
             and not spoken
             and conversation.prompt_version == FEATURE_PROMPT_VERSION
             and as_of is None
             and plan["time_mode"] == "current"
         ):
-            messages = self.features.compose(
+            messages, grant = self.features.compose(
                 db, conversation, messages, use_memory, result["selected"]
             )
+        elif not protected and not spoken:
+            grant = trace_grant(self.features, db, conversation)
         result["budget"].update(
             prompt_limit_bytes=self.settings.prompt_bytes,
             prompt_used_bytes=sum(message_cost(m) for m in messages),
@@ -360,7 +365,7 @@ class ChatService:
                     }
                 ),
             }
-        return messages, result
+        return messages, result, grant
 
     def chat(
         self,
@@ -550,13 +555,8 @@ class ChatService:
                         if self.learning and spoken_input is None and not protected
                         else None
                     )
-                    grant = (
-                        trace_grant(self.features, db, conversation)
-                        if not protected and spoken_input is None
-                        else None
-                    )
                     selection_start = mark()
-                    context, retrieval = self._context(
+                    context, retrieval, grant = self._context(
                         db,
                         conversation,
                         content,
@@ -568,6 +568,7 @@ class ChatService:
                         learning,
                         voice_style,
                         spoken=spoken_input is not None,
+                        protected=protected,
                     )
                     if protected:
                         retrieval["plan"]["no_derivation"] = True

@@ -196,10 +196,20 @@ class Clock:
 
     def context(self, db, user, conv, *, include_history=True):
         state = self.features.require(db, user, conv.scope_id, "time_sense")
+        return self.for_prompt(db, user, conv, state, include_history=include_history)
+
+    def for_prompt(self, db, user, conv, state, *, include_history, instant=None):
+        """Use only the grant read by the enclosing turn, never a client-supplied revision."""
+        require(
+            str(state.scope_id) == conv.scope_id
+            and user.id == conv.owner_id
+            and state.epoch == user.data_epoch
+            and any(x.feature == "time_sense" and x.effective for x in state.features)
+        )
         _, _, choice = self.get(db, user, state.home_id)
         if not choice or not choice.zone:
             return []
-        now = self.now()
+        now = self.now() if instant is None else instant
         if choice.observed_at > now + 300_000:
             return []
         try:
@@ -229,7 +239,29 @@ class Clock:
                 line = f"{kind} {stamp} {title}"
                 if len(" · ".join([*notes, line]).encode()) <= 475:
                     notes.append(line)
-        return [ContextLine("time", " · ".join(notes))]
+        # The time basis stays fixed. Publication still requires the original permission
+        # and any dates referenced by these words to be current.
+        source = f"clock/{state.revision}/{now}/{int(include_history)}"
+        return [ContextLine("time", " · ".join(notes), source)]
+
+    def still_current(self, db, user, conv, state, line):
+        parts = line["source"].split("/")
+        if (
+            len(parts) != 4
+            or parts[0] != "clock"
+            or parts[1] != str(state.revision)
+            or parts[3] not in ("0", "1")
+        ):
+            return False
+        instant = int(parts[2])
+        if not 0 <= instant <= self.now() + 300_000:
+            return False
+        checked = self.for_prompt(
+            db, user, conv, state, include_history=parts[3] == "1", instant=instant
+        )
+        return bool(
+            checked and checked[0].source == line["source"] and checked[0].value == line["value"]
+        )
 
 
 def clock_routes(api, service, auth):

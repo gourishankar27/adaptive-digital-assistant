@@ -275,13 +275,16 @@ class FeatureService:
     def compose(self, db, conversation, messages, use_memory, selected=()):
         from ada.feature_generation import compose
 
-        if not self.context_producers:
-            return messages
+        # Grant and prompt selection share one transaction-local read. Publication
+        # and the trace write still check fresh state after model execution.
         user = db.get(User, conversation.owner_id)
         if not user or user.deletion_job_id:
-            return messages
+            return messages, None
+        trace = None
         try:
             state = self.snapshot(db, user, conversation.scope_id)
+            if any(x.feature == "trace" and x.effective for x in state.features):
+                trace = state.revision
             lines = []
             if use_memory:
                 from ada.lexicon import vocabulary
@@ -311,14 +314,22 @@ class FeatureService:
                     )
             for item in state.features:
                 producer = self.context_producers.get(item.feature)
-                if item.feature == "time_sense" and item.effective and not use_memory:
-                    lines.extend(self.time.context(db, user, conversation, include_history=False))
+                if (
+                    item.feature == "time_sense"
+                    and item.effective
+                    and producer == self.time.context
+                ):
+                    lines.extend(
+                        self.time.for_prompt(
+                            db, user, conversation, state, include_history=use_memory
+                        )
+                    )
                 elif item.effective and producer and use_memory:
                     lines.extend(producer(db, user, conversation))
-            return compose(messages, lines, self.settings.prompt_bytes)
+            return compose(messages, lines, self.settings.prompt_bytes), trace
         except ServiceError:
             # Optional encrypted material may be locked. Never drop the requested turn.
-            return messages
+            return messages, trace
 
     def prompt(self, principal, cid, body=None):
         with self.locked(principal) as (db, user):
