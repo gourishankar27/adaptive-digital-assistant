@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W10 F18 · Private interests and occasional original questions
+
+Added a separate grant within the existing topic policy. The optional reply slot, duplicate and answered-question checks, conversation limits and source-linked history cover original questions. The leased weekly producer can choose a private topic or nothing.
+
 ## 2027-01-01 UTC · Windows W10 F56 · Windows personal practice, recaps, bedtime, comparisons and sensor history
 
 The optional life review surfaces use existing versioned owner services. Reports save the exact source selection. Reviewed erasure, individual source permissions, manual grades and personal trials stay independent. Mind reloads after a successful reconnect. No phone collection or automatic bedtime routine.

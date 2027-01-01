@@ -237,6 +237,22 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
             def complete(self, messages, schema, *, cancel, timeout, temperature):
                 import json
 
+                if schema.get("title") == "Thought":
+                    return Completion(
+                        json.dumps(
+                            {
+                                "choice": dict(
+                                    action="ask",
+                                    subject="origami",
+                                    area="interests",
+                                    question="Which origami shapes change most when folded twice?",
+                                    why="Explore the geometry of folds.",
+                                    links=[],
+                                )
+                            }
+                        ),
+                        "fixture",
+                    )
                 if schema.get("title") == "ReadingAnswer":
                     return Completion(
                         json.dumps(

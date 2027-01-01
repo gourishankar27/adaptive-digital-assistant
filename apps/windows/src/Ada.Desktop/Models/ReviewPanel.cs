@@ -32,6 +32,7 @@ public sealed partial class ReviewPanel : Observable
     public Command Open {get;}
     public Command Forget {get;}
     public bool CanForget=>Available("forget");
+    public bool CanQuestion=>Available("curiosity_open");
     public bool CanReviewLife=>Available("life");
     public bool CanBedtime=>CanReviewLife || (app.IsOffline && wasAvailable && !app.Locked);
     private bool wasAvailable;
@@ -80,6 +81,7 @@ public sealed partial class ReviewPanel : Observable
         {
             if(e.PropertyName!=nameof(MindModel.Options))return;
             Raise(nameof(CanForget));
+            Raise(nameof(CanQuestion));
             Raise(nameof(CanReviewLife));
             if(app.Link==Link.Online)wasAvailable=CanReviewLife;
             Raise(nameof(CanBedtime));
@@ -133,6 +135,7 @@ public sealed partial class ReviewPanel : Observable
         return key switch
         {
             "forget"=>Start(key,scope,ShowForgotten),
+            "curiosity_open"=>Start(key,scope,Questions),
             "life"=>Start(key,scope,Recaps),
             "documents"=>Start(key,scope,c=>MyFiles(c)),
             "study_cards"=>Start("life",scope,c=>Cards(c)),

@@ -585,6 +585,10 @@ class CuriosityService:
         if conv and self.chat.features and self.chat.features.names:
             guard = self.chat.features.initiative
             suppress = guard.paused(db, user, scope)
+            if "curiosity_open" in self.chat.features.names and body.intent != "interview":
+                from ada.features import lookup
+
+                suppress = suppress or bool(lookup(db, user, "interest_visit", conv.id))
             if not suppress and guard.enabled(db, user, scope):
                 op = str(body.operation_id)
                 reservation = guard.reserve(db, user, request, scope, "curiosity", topic, op)

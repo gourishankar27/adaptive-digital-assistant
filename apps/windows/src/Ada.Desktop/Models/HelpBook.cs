@@ -31,6 +31,7 @@ public sealed class HelpBook : Observable
     };
     internal static readonly Dictionary<string,string> Grants = new()
     {
+        ["curiosity_open"] = "Find Things I am curious about in Mind. The existing curiosity policy also applies. Quiet excludes a topic even when pinned. No notifications.",
         ["life"] = "Open Journal for weekly or monthly reviews and an optional bedtime check. Open Mind for personal study, comparisons and existing sensor history. Turn off review or erase individual saved records separately.",
         ["documents"] = "Drop a supported file into Documents, review its space and confirm. Ask about a passage or review removal there. Public searches require a separate preview and approval.",
         ["backup_state"] = "See backup stages in Settings and Check-up. This does not enroll keys or change a schedule. Disable in Mind to hide stage history.",

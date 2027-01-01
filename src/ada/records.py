@@ -515,6 +515,23 @@ class DecisionReceipt(Data):
     revision: int
 
 
+class Interest(Data):
+    subject: str
+    area: str
+    question: str
+    why: str
+    weight: float = 1.0
+    pinned: bool = False
+    quiet: bool = False
+    retired: bool = False
+    asked_at: int | None = None
+
+
+class InterestQuiet(Data):
+    keys: list[str]
+    active: bool
+
+
 class IdeaOffer(Data):
     text: str = Field(max_length=180)
     topic: str
@@ -550,6 +567,9 @@ class KeptIdea(Data):
 
 
 POLICIES = {
+    "interest": Policy(Interest, "Optional private topic and reviewed preferences"),
+    "interest_quiet": Policy(InterestQuiet, "Opaque topic exclusions", backup="guard"),
+    "interest_visit": Policy(Data, "One consideration and one presentation per conversation"),
     "own_promise": Policy(OwnPromise, "Source-bound commitment and independent proof"),
     "test_case": Policy(TestCaseData, "Owner-approved fictional regression"),
     "month_run": Policy(MonthReport, "Synthetic simulation aggregates", days=30),

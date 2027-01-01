@@ -5,6 +5,7 @@
              AutomationProperties.Name="Mind" IsVisibleChanged="PageShown">
     <DockPanel Margin="6,0,0,0">
         <WrapPanel DockPanel.Dock="Top" Margin="0,0,8,4">
+            <Button Content="Things I am curious about" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="curiosity_open" Visibility="{Binding Panel.CanQuestion, Converter={StaticResource Shown}}"/>
             <Button Content="My study cards" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="study_cards" Visibility="{Binding Panel.CanReviewLife, Converter={StaticResource Shown}}"/>
             <Button Content="Habit comparisons" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="trials" Visibility="{Binding Panel.CanReviewLife, Converter={StaticResource Shown}}"/>
             <Button Content="Sensor history" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="observations" Visibility="{Binding Panel.CanReviewLife, Converter={StaticResource Shown}}"/>

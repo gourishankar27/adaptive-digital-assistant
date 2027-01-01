@@ -193,6 +193,8 @@ internal static class FixtureJourney
                         await CheckDocuments(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "life"))
                         await CheckLife(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "curiosity_open"))
+                        await CheckCuriosity(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -1971,6 +1973,60 @@ internal static class FixtureJourney
         await InvokeVisible(window,"Confirm turn off");
         await Until(()=>!app.Panel.Visible,"Off");
         await ToggleGrant(app,"life",sid,false);
+    }
+
+    private static async Task CheckCuriosity(AppModel app,Window window,string directory)
+    {
+        var chat=app.Chat;
+        var sid=chat.ScopeId!.Value;
+        await ToggleGrant(app,"said_by",sid);
+        await ToggleGrant(app,"curiosity_open",sid);
+        const string heading="Things I am curious about";
+        await InvokeVisible(window,heading);
+        await PanelReady(app,heading);
+        var policy=await app.Api!.QuestionPolicyAsync(default);
+        if(!app.Panel.Items.Any(x=>x.Title.Contains("origami")))
+        {
+            var steps=new List<string>();
+            if(!policy.Settings.Enabled)steps.Add("Allow questions");
+            if(policy.Settings.Frequency!="every_reply")steps.Add("Consider every reply");
+            foreach(var label in steps)
+            {
+                await InvokeVisible(window,label);
+                await PanelReady(app,"Review question policy");
+                await InvokeVisible(window,"Confirm question policy");
+                await PanelReady(app,heading);
+            }
+            var original=chat.Selected!.Id;
+            var created=await app.Api.CreateAsync("Paper geometry",sid);
+            var prompt=await app.Api.PromptAsync(created.Id,null,default);
+            if(!prompt.Enabled)await app.Api.PromptAsync(created.Id,prompt,default);
+            app.Page=Page.Chat;
+            await chat.LoadAsync();
+            chat.Selected=chat.Conversations.Single(x=>x.Id==created.Id);
+            await Until(()=>!chat.Loading,"Chat for curiosity");
+            chat.ExtrasVisible=()=>app.Page==Page.Chat && window.IsVisible;
+            const string text="I have started experimenting with origami structures this term.";
+            chat.Edit(text,0,0,text.Length,'T');
+            chat.Send.Execute(null);
+            await PanelReady(app,"Something I wondered");
+            await CaptureSizes(window,directory,"original-question");
+            await InvokeVisible(window,"More");
+            await Until(()=>!app.Panel.Visible,"Answered curiosity control");
+            chat.Selected=chat.Conversations.Single(x=>x.Id==original);
+            await Until(()=>!chat.Loading,"Open original conversation");
+            app.Page=Page.Mind;
+            await Until(()=>app.Mind.CanChange,"Interests");
+            await InvokeVisible(window,heading);
+            await PanelReady(app,heading);
+            await InvokeVisible(window,"Pin topic");
+            await Until(()=>!app.Panel.Busy && app.Panel.Items.First().Actions.Any(x=>x.Label=="Unpin topic"),"Pinned");
+            await InvokeVisible(window,"Quiet");
+            await Until(()=>!app.Panel.Busy && app.Panel.Items.First().Detail.Contains("quiet"),"Quiet");
+        }
+        Assert.Contains(app.Panel.Items,x=>x.Title.Contains("origami") && x.Detail.Contains("quiet"));
+        await CaptureSizes(window,directory,"interests");
+        await ToggleGrant(app,"curiosity_open",sid,false);
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

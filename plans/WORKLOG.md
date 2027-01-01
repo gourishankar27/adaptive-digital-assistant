@@ -6800,3 +6800,7 @@ The account quota counts every upload, including new versions. Used existing upl
 ## 2027-01-01 UTC · Windows W10 F56 · Windows personal practice, recaps, bedtime, comparisons and sensor history
 
 SQLite and PostgreSQL ran the recap, trial, life search, observation, history removal, bedtime, study and new two-client grade cases (68 passed, SQLite skipped the PostgreSQL-only cursor lock). Initial Windows tests passed 179. WPF exercised the four flows against an isolated server. The offline extension exposed a missing permission refresh after a successful API call. Fixed it and verified fresh/restart twice, including offline closing, source revocation and a racing grade. Real writer quality remains held.
+
+## 2027-01-01 UTC · Windows W10 F18 · Private interests and occasional original questions
+
+The expanded question, curiosity, storage and help selection passed 70 with three skips across both databases. A fixture initially reused a chat with a legacy question. A separate synthetic chat demonstrated an original question, More, pin and Quiet. Restart retained preferences. Normalization covers a limited synonym set. Real model distinctiveness and broader paraphrase checks remain held.
