@@ -31,6 +31,7 @@ public sealed class ListenerModel : Observable
     public bool Installed => hearing.Installed;
     public bool Missing => !Installed;
     public bool On => now is not null;
+    public bool Finishing => now?.Finish.IsCancellationRequested == true;
 
     public void Refresh()
     {
@@ -73,7 +74,11 @@ public sealed class ListenerModel : Observable
     }
 
     /// <summary>Stops the microphone and keeps every word.</summary>
-    public void Finish() => now?.Finish.Cancel();
+    public void Finish()
+    {
+        now?.Finish.Cancel();
+        Raise(nameof(Finishing));
+    }
 
     /// <summary>Stops at once. Words already in the message box stay there.</summary>
     public void Drop()

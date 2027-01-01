@@ -118,6 +118,8 @@ internal static class FixtureJourney
                         await CheckIdeas(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "goal_coaching_v1"))
                         await CheckCoach(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "status"))
+                        await CheckStatus(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -137,6 +139,7 @@ internal static class FixtureJourney
                 Assert.Empty(app.Mind.EditZone);
                 Assert.False(app.Coach.Offered || app.Coach.IsOpen);
                 Assert.Empty(app.Coach.Goal);
+                Assert.Equal(Signal.Locked, app.Status.Current.Signal);
                 Assert.Empty(app.Review.Message);
                 Assert.Empty(app.Ideas.Line);
                 await app.LockAsync(false);
@@ -316,6 +319,44 @@ internal static class FixtureJourney
         Assert.Contains("establish", review.Title);
         review.Close.Execute(null);
         Assert.Empty(review.Message);
+    }
+
+    private static async Task CheckStatus(AppModel app, Window window, string directory)
+    {
+        var mind = app.Mind;
+        app.Page = Page.Mind;
+        await Until(() => mind.CanChange, "Ready for status");
+        if (!app.Status.Details)
+        {
+            mind.Toggle.Execute(mind.Options.Single(row => row.Option.Feature == "status"));
+            await Until(() => mind.CanChange && app.Status.Details, "Status grant");
+        }
+        await app.Status.PollAsync(app.Api!);
+        Assert.False(app.Status.Current.Active);
+        if (mind.HasDecisions)
+        {
+            var entry = mind.Decisions.First();
+            mind.Explain.Execute(entry);
+            await Until(() => mind.CanChange && mind.Reason.Length > 0, "Why a visible decision happened");
+            Assert.Contains(entry.Source, mind.Reason);
+            await CaptureSizes(window, directory, "why");
+        }
+        app.Page = Page.Chat;
+        await Until(() => !app.Chat.Loading, "Chat after status");
+        var quick = new QuickWindow(app) { ShowActivated = false, Topmost = false, ShowInTaskbar = false,
+            Left = -10000, Top = -10000 };
+        quick.Show();
+        try
+        {
+            Assert.Same(app, quick.DataContext);
+            var name = app.Status.Current.Accessible;
+            foreach (var view in new[] { window, quick })
+                Assert.Contains(All<Button>(view), b => b.IsVisible && new ButtonAutomationPeer(b).GetName() == name);
+            app.Status.Inspect.Execute(null);
+            Assert.Contains(name, app.Notice);
+            await Capture(quick, directory, "quick-status");
+        }
+        finally { app.Notice = ""; quick.Hide(); }
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

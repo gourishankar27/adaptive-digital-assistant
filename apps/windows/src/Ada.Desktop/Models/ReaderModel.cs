@@ -25,6 +25,7 @@ public sealed class ReaderModel : Observable
     public Command Try { get; }
     public bool HasBrooklyn => voice.Installed;
     public bool Installed => app.Breeze.Voice is not null || HasBrooklyn;
+    public bool Playing => turn is not null;
     public bool Missing => !Installed;
     public bool Sampling { get => sampling; private set => Set(ref sampling, value, also: [nameof(TryText)]); }
     public string TryText => sampling ? "Stop" : app.Breeze.Voice is null ? "Hear Brooklyn" : "Hear Breeze";
@@ -68,6 +69,7 @@ public sealed class ReaderModel : Observable
     {
         if (app.Locked || !Installed) { Stop(); return; }
         using var mine = turn = new CancellationTokenSource();
+        Raise(nameof(Playing));
         var breeze = app.Breeze.Voice;
         bool Current() => turn == mine && !mine.IsCancellationRequested && !app.Locked;
         Task Play(IVoice engine) => Task.Run(() => engine.Speak(text, mine.Token), mine.Token);
@@ -110,6 +112,7 @@ public sealed class ReaderModel : Observable
     {
         turn?.Cancel();
         turn = null;
+        Raise(nameof(Playing));
         if (row is { } old) old.Reading = false;
         row = null;
         Sampling = false;

@@ -91,6 +91,22 @@ class IdleWork:
             if self._active.get(lease.owner) == lease:
                 self._active.pop(lease.owner, None)
 
+    def live(self, db, user, scope, state):
+        """A durable unfinished row alone cannot prove a process is still working."""
+        with self._lock:
+            lease = self._active.get(user.id)
+        if not lease or lease.scope != scope or lease.cancel.is_set() or state.pause_background:
+            return None
+        records, _, item = self._current(db, user, lease)
+        if (
+            item.policy_revision == state.revision
+            and item.until > records.instant
+            and any(f.feature == item.feature and f.effective for f in state.features)
+            and not lease.cancel.is_set()
+        ):
+            return item.kind, min(item.until - records.instant, 60000)
+        return None
+
     def status(self, owner, scope):
         with self.features.locked(None, scope, owner=owner) as (db, user):
             records = Records(self.features.history, db, user, scope, instant=self.clock())

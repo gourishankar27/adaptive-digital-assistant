@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W04 F28 · Shared status and recorded reasons
+
+Orbs, main and Quick Ask windows and tray consume one activity projection. Activity expires with the server lease. Why now checks current access on demand. Passed 28 selected API and database checks and 122 Windows tests. Synthetic views passed fresh and after restart.
+
 ## 2027-01-01 UTC · Windows W03 F16 · Owner-requested judgment and offline support
 
 Implemented a per-turn evidence check, separate budget and simulation corrections, and a local support card. The focused checks passed 71 tests on the SQLite/PostgreSQL selection, including 40 pairs and 60 direct and 60 figurative cases. Windows passed 121 tests. The combined W02 run passed 209.

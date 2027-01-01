@@ -46,27 +46,21 @@ public sealed partial class Tray : IDisposable
         };
         icon.MouseDoubleClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) RequestOpen(); };
         icon.BalloonTipClicked += (_, _) => clicked?.Invoke();
-        app.PropertyChanged += AppChanged;
+        app.Status.PropertyChanged += AppChanged;
         Refresh();
         icon.Visible = true;
     }
 
     private void AppChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(AppModel.Link) or nameof(AppModel.Busy)) Refresh();
+        if (e.PropertyName is nameof(StatusModel.Current)) Refresh();
     }
 
     private void Refresh()
     {
-        icon.Text = app.Link switch
-        {
-            Link.Online when app.Busy => "ADA is answering",
-            Link.Online => "ADA is ready",
-            Link.Offline => "ADA can't be reached",
-            Link.Connecting => "ADA is connecting",
-            _ => "ADA: sign in",
-        };
-        var next = Draw(app.Link == Link.Online, app.Busy, Forms.SystemInformation.SmallIconSize.Width);
+        var snapshot = app.Status.Current;
+        icon.Text = snapshot.TrayText;
+        var next = Draw(app.Link == Link.Online && !app.Locked, snapshot.Active, Forms.SystemInformation.SmallIconSize.Width);
         icon.Icon = next;
         Release(current);
         current = next;
@@ -139,7 +133,7 @@ public sealed partial class Tray : IDisposable
 
     public void Dispose()
     {
-        app.PropertyChanged -= AppChanged;
+        app.Status.PropertyChanged -= AppChanged;
         clicked = null;
         menu.IsOpen = false;
         icon.Visible = false;

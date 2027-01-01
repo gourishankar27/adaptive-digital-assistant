@@ -44,6 +44,7 @@ public sealed class AppModel : Observable
         Coach = new CoachModel(this);
         Ideas = new IdeaModel(this);
         Review = new ReviewModel(this);
+        Status = new StatusModel(this);
         Settings = new SettingsModel(this, startup);
         beat = new DispatcherTimer(TimeSpan.FromSeconds(30), DispatcherPriority.Background, async (_, _) =>
         {
@@ -68,6 +69,7 @@ public sealed class AppModel : Observable
     public CoachModel Coach { get; }
     public IdeaModel Ideas { get; }
     public ReviewModel Review { get; }
+    public StatusModel Status { get; }
     public SettingsModel Settings { get; }
     public Command Go { get; }
     public Command DismissNotice { get; }
@@ -259,6 +261,7 @@ public sealed class AppModel : Observable
                 await Coach.RecheckAsync(api);
                 await Ideas.RecheckAsync(api);
                 await Review.RecheckAsync(api);
+                await Status.PollAsync(api);
                 if (Mind.Available && !Mind.Working && Page is Page.Mind or Page.Laptop or Page.Workshop or Page.Documents)
                     await Mind.LoadAsync();
             }

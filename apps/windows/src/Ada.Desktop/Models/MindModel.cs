@@ -42,6 +42,7 @@ public sealed partial class MindModel : Observable
         Move = new Command(() => ChangeAsync("settings_home", true, true), () => CanChange && CanBeHome);
         Upgrade = new Command(UpgradeAsync, () => CanChange && CanUpgrade);
         Topic = new Command(ControlAsync, p => CanChange && p is DecisionRow row && row.CanControl);
+        Explain = new Command(ExplainAsync, p => CanChange && p is DecisionRow && app.Status.Details);
         EarlierDecisions = new Command(() => RefreshAsync(null, timeline?.Cursor), () => CanChange && HasMore);
         UseZone = new Command(() => SetZoneAsync(EditZone.Trim()), () => CanChange && HasClock &&
             !string.IsNullOrWhiteSpace(EditZone) && EditZone.Trim() != localClock?.Zone);
@@ -56,6 +57,7 @@ public sealed partial class MindModel : Observable
     public Command Move { get; }
     public Command Upgrade { get; }
     public Command Topic { get; }
+    public Command Explain { get; }
     public Command EarlierDecisions { get; }
     public Command UseZone { get; }
     public Command ClearZone { get; }

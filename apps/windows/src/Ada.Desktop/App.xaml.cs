@@ -98,6 +98,7 @@ public partial class App : Application
         Views.DisplayOptions.Release();
         app?.Reader.Stop();
         app?.Listener.Drop();
+        app?.Status.Dispose();
         voice?.Dispose();
         hearing?.Dispose();
         app?.Breeze.End();

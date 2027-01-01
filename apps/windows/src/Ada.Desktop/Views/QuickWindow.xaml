@@ -19,7 +19,13 @@
         </Rectangle>
         <DockPanel>
             <DockPanel DockPanel.Dock="Top" Margin="12,12,10,4">
-                <v:Orb Width="40" Height="40" Active="{Binding Busy}" Dim="{Binding IsOffline}" />
+                <Button Style="{StaticResource Subtle}" Padding="1" MinHeight="40" Command="{Binding Status.Inspect}"
+                        ToolTip="{Binding Status.Current.Reason}" AutomationProperties.Name="{Binding Status.Current.Accessible}">
+                    <StackPanel>
+                        <v:Orb Width="34" Height="34" Active="{Binding Status.Current.Active}" Dim="{Binding IsOffline}" />
+                        <TextBlock Text="{Binding Status.Current.Accessible}" Style="{StaticResource Small}" FontSize="11" MaxWidth="90" TextWrapping="Wrap" TextAlignment="Center" />
+                    </StackPanel>
+                </Button>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                     <Button Style="{StaticResource IconButton}" Content="&#xE710;" Command="{Binding Chat.New}" ToolTip="New chat" AutomationProperties.Name="New chat" />
                     <ToggleButton x:Name="Pin" ToolTip="Keep open" AutomationProperties.Name="Keep open" Cursor="Hand">

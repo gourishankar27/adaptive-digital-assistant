@@ -25,6 +25,8 @@
                         </DockPanel>
                         <TextBlock Style="{StaticResource Quiet}" Margin="0,8,0,0" TextWrapping="Wrap"
                                    Text="{Binding Summary}" />
+                                   <TextBlock Text="{Binding Reason}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" IsVisibleChanged="ReasonVisible"
+                                   Visibility="{Binding Reason, Converter={StaticResource Shown}}" Margin="0,6,0,0" />
                         <ItemsControl ItemsSource="{Binding Decisions}" AutomationProperties.Name="Decision history">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -35,10 +37,9 @@
                                         </WrapPanel>
                                         <TextBlock Text="{Binding Outcome}" TextWrapping="Wrap" Margin="0,3,0,0" />
                                         <TextBlock Text="{Binding Cause}" Style="{StaticResource Quiet}" TextWrapping="Wrap" />
-                                        <StackPanel Visibility="{Binding HasExplanation, Converter={StaticResource Shown}}">
-                                            <TextBlock Text="ADA’s explanation" Style="{StaticResource Small}" Margin="0,6,0,2" />
-                                            <TextBlock Text="{Binding Entry.Explanation}" TextWrapping="Wrap" />
-                                        </StackPanel>
+                                        <Button Content="Why now?" Style="{StaticResource Subtle}" HorizontalAlignment="Left" CommandParameter="{Binding}"
+                                                Command="{Binding DataContext.Explain, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                Visibility="{Binding DataContext.Status.Details, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Shown}}" />
                                         <Button Content="{Binding Control}" Style="{StaticResource Subtle}"
                                                 Command="{Binding DataContext.Topic, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                 Visibility="{Binding CanControl, Converter={StaticResource Shown}}"

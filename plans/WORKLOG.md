@@ -6636,3 +6636,7 @@ The W01 combined suite passed 193 tests with one skip. For W02, used a scripted 
 ## 2027-01-01 UTC · Windows W03 F16 · Owner-requested judgment and offline support
 
 Used current scoped typed evidence and neutralized framing. Direct comparisons are deterministic. Ambiguous intent classification has a two-second limit. Normal reply replay remains available. A synthetic WPF review and correction passed on fresh start and restart. Fixed contrast for both controls and checked the narrow render again. The larger W03 run and blinded W08 evaluation remain separate. No production model or contact was used.
+
+## 2027-01-01 UTC · Windows W04 F28 · Shared status and recorded reasons
+
+W03 combined run passed 303 tests. Three SQLite skips required row locks and ran on PostgreSQL. Exhaustively checked status priority pairs including the lock and offline case. Checked real synthetic WPF main and Quick Ask surfaces and a decision read. Moved the reason into view after a narrow-screen inspection. Windows shell integration uses the projection. The fixture creates no real tray icon.

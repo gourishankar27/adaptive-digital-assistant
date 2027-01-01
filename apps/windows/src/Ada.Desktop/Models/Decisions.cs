@@ -34,6 +34,7 @@ public sealed record DecisionRow(Decision Entry)
     {
         "completed_turn" => "After a reply",
         "policy_change" => "Settings changed",
+        "owner_feedback" when Entry.Outcome == "rendered" => "Display confirmed by the app",
         "owner_feedback" => "Your feedback",
         "model" => "Model response",
         "quiet_window" => "Background work",
@@ -47,6 +48,33 @@ public sealed record DecisionRow(Decision Entry)
 public sealed partial class MindModel
 {
     private DecisionPage? timeline;
+    private string reason = "";
+    public string Reason { get => reason; private set => Set(ref reason, value); }
+
+    private async Task ExplainAsync(object? input)
+    {
+        if (input is not DecisionRow row || state?.ScopeId is not Guid scope || app.Api is not { } api ||
+            timeline?.Items.Contains(row.Entry) != true || !app.Status.Details) return;
+        var mine = Start();
+        Reason = "";
+        try
+        {
+            var detail = await api.WhyAsync(scope, row.Entry.Id, false, mine.Token);
+            if (!Current(mine, api) || !app.Status.Details) return;
+            Reason = row.Source + " · " + row.When + "  " + string.Join(" ", detail.Checks)
+                + (detail.Assessment == null ? "" : "  ADA’s assessment · " + detail.Assessment);
+        }
+        catch (OperationCanceledException) when (mine.IsCancellationRequested) { }
+        catch (AdaException)
+        {
+            if (Current(mine, api)) { Timeline(null); Reason = "That decision is no longer available."; }
+        }
+        finally
+        {
+            if (request == mine) { request = null; Working = false; }
+            mine.Dispose();
+        }
+    }
     public DecisionRow[] Decisions => timeline?.Items.Select(d => new DecisionRow(d)).ToArray() ?? [];
     public bool HasMore => timeline?.Cursor != null;
     public bool HasDecisions => timeline?.Items.Length > 0;
@@ -57,6 +85,7 @@ public sealed partial class MindModel
     private void Timeline(DecisionPage? page)
     {
         timeline = page;
+        Reason = "";
         Raise(nameof(Decisions));
         Raise(nameof(Summary));
         Raise(nameof(HasMore));
