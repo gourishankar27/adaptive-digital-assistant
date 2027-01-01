@@ -513,3 +513,47 @@ withdrawing access release the check. Test the permission-denied, unplugged,
 busy and muted cases with an owner present. Device APIs use Microsoft's
 [waveInOpen](https://learn.microsoft.com/en-us/windows/win32/api/mmeapi/nf-mmeapi-waveinopen)
 and [input capabilities](https://learn.microsoft.com/en-us/windows/win32/api/mmeapi/ns-mmeapi-waveincapsw).
+
+### Wake by voice on Windows
+
+Enable the separate wake permission for the space in Mind. Select an existing
+ordinary chat with an empty editor in that space. In **Laptop → Wake by voice**
+choose **Arm for this session**. No armed preference survives lock, sign-out or
+restart. The window and tray show capture. Either can turn it off or pause for
+one hour. Changing input, a call, other playback, a protected conversation,
+battery operation, stale presence, a busy PC, focus, Public mode or quiet hours
+can pause capture. If an essential signal cannot be verified, capture stays off.
+Verify microphone privacy, current power, the pinned input pack, mode and space
+if arming is unavailable. Never use the phrase as a login.
+
+Try Hey Ada or Hello Ada. A local speech gate keeps at most two seconds of
+pre-roll and allows at most 16 decoder calls per minute of listening. A likely
+greeting can get a slower second pass. A match permits a bounded continuation
+of up to 13 seconds. The combined recognition goes into the editor as unchecked
+speech. Older messages stay untouched. Nothing is submitted by a wake.
+Three triggers in two minutes pause the detector. Windows audio activity is
+checked through [Core Audio session identifiers](https://learn.microsoft.com/en-us/windows/win32/api/audiopolicy/nf-audiopolicy-iaudiosessioncontrol2-getprocessid).
+
+For an optional hands-free send after review, turn off memories and read aloud
+first. Enable the separate option before arming. Only simple public-topic
+questions from the built-in set qualify, for example a question about gravity.
+Choose **Reviewed · send by voice**, then say the one-time phrase shown on the
+unlocked foreground window. A mismatch, changed draft or lost permission
+does nothing. This path never confirms a reminder, tool or private answer.
+
+#### Verification
+
+The offline WakeBenchmark fixture requires an isolated directory named
+`synthetic-parakeet` containing copies of only the seven pinned assets. Set
+`ADA_SYNTHETIC_WAKE` to its full path only for the filtered Windows test.
+The output file benchmark.txt must be new. The fixture synthesizes into
+memory with two installed Windows voices. It checks positives, confusables,
+and eight hours of generated noise at accelerated sample speed. It reports
+processor time divided by represented audio duration and logical processors.
+This measures synthetic audio processing, excluding the shell and physical
+device. It cannot establish performance on an owner's pronunciation or TV.
+
+With separate permission check actual onset, joined commands, a normal and
+fast greeting near each microphone, TV and playback negatives, mains versus
+battery, suspend and lock. Record actual CPU and false activations over a
+supervised period separately. End with wake off and an empty test draft.

@@ -23,6 +23,7 @@ public sealed unsafe class Parakeet : IHearing, IDisposable, IInputTools
     public string? Preferred {get;set;}
     IReadOnlyList<CaptureDevice> IInputTools.Devices()=>Microphone.Devices();
     IMicrophone IInputTools.OpenInput(string? id)=>new Microphone(id);
+    IMicrophone IInputTools.OpenWake(string? id)=>new Microphone(id,20);
     string IInputTools.Recognize(float[] sound)
     {
         lock(one)

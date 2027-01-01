@@ -75,6 +75,7 @@ public sealed partial class ReaderModel : Observable
             _=app.Breeze.KeepReadyAsync();
         if (app.Locked || app.Input.Busy || !Installed) { Stop(); return; }
         using var mine = turn = new CancellationTokenSource();
+        app.Wake.Interrupt();
         Raise(nameof(Playing));
         RefreshMark();
         var breeze = app.Breeze.Voice;

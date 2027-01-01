@@ -194,6 +194,7 @@ public sealed partial class ChatModel : Observable
         public MessageRow Answer => answer;
         /// <summary>The owner asked by voice, so ADA answers by voice.</summary>
         public bool Spoken => spoken;
+        public bool Wake {get;init;}
         public OriginRange[]? Ranges { get; set; }
         public Correction? Correction { get; set; }
         public Guid OriginOperation { get; } = Guid.NewGuid();
@@ -249,6 +250,16 @@ public sealed partial class ChatModel : Observable
     /// <summary>Whether someone can currently see the chat, set by the windows.</summary>
     public Func<bool> IsWatched { get; set; } = () => false;
 
+    private bool fromWake;
+    internal void WakeDraft(string text)
+    {
+        if(!app.Locked && draft=="")
+        {
+            Hear(text);
+            fromWake=true;
+            spoken=false;
+        }
+    }
     public string Draft
     {
         get => draft;
@@ -259,6 +270,7 @@ public sealed partial class ChatModel : Observable
     {
         if (!edited) { edits.Clear(); Caret = value.Text.Length; Selection = 0; Composing = false; }
         if (string.IsNullOrWhiteSpace(value.Text)) spoken = false;
+        if(value.Text.Length==0)fromWake=false;
         origins = value;
         ResetRepeat();
         draftJoin=null;
@@ -457,6 +469,7 @@ public sealed partial class ChatModel : Observable
         Ideas.Clear();
         Schedules.Clear();
         var aloud = spoken;
+        var waking=fromWake;
         var ranges = origins.Ranges();
         var original=origins;
         var joined=draftJoin;
@@ -470,7 +483,7 @@ public sealed partial class ChatModel : Observable
         Draft = "";
         Settle();
         await AskAsync(new Turn(selected!.Id, Guid.NewGuid(), text, UseMemory, new MessageRow { Mine = false, Time = Words.Now, State = RowState.Writing }, aloud)
-            { Ranges = ranges, Correction = correction, Original=original, Joined=joined });
+            { Ranges = ranges, Correction = correction, Original=original, Joined=joined,Wake=waking });
     }
 
     private async Task<bool> CreateAsync(string text)
@@ -639,7 +652,7 @@ public sealed partial class ChatModel : Observable
                     app.Tell("ADA answered", "Your answer is ready.", Page.Chat);
             }
             // A closed window stays silent, because others may be in the room.
-            else if ((app.Preferences.ReadAloud || (mine.Spoken && app.Preferences.AnswerSpoken)) && !app.Listener.On &&
+            else if (!mine.Wake && (app.Preferences.ReadAloud || (mine.Spoken && app.Preferences.AnswerSpoken)) && !app.Listener.On &&
                 turn == mine && mine.Conversation == selected?.Id) _ = app.Reader.ReadAsync(row);
         }
         else

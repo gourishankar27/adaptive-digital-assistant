@@ -20,6 +20,16 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel>
                 <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Style="{StaticResource Quiet}" AutomationProperties.LiveSetting="Polite"/>
+                <Border Style="{StaticResource Card}" DataContext="{Binding Wake}" Margin="0,5,0,8" Visibility="{Binding Enabled, Converter={StaticResource Shown}}">
+                    <StackPanel>
+                        <TextBlock Text="Wake by voice" Style="{StaticResource Heading}"/>
+                        <TextBlock Text="{Binding Readiness}" Style="{StaticResource Quiet}" TextWrapping="Wrap"/>
+                        <TextBlock Text="Arm only in your own space. Uses this PC’s microphone, a two-second local buffer and the selected input. Wake is never proof of identity." TextWrapping="Wrap" Style="{StaticResource Quiet}" Margin="0,5"/>
+                        <CheckBox Content="Offer voice send after review" IsChecked="{Binding AllowReview}" Style="{StaticResource Switch}" IsEnabled="{Binding CanArm}" />
+                        <TextBlock Text="For general study questions only. Turn memories and read aloud off. Review and say the displayed phrase to send." Style="{StaticResource Quiet}" TextWrapping="Wrap" Visibility="{Binding AllowReview, Converter={StaticResource Shown}}"/>
+                        <Button Content="Arm for this session" HorizontalAlignment="Left" Style="{StaticResource Primary}" Command="{Binding Arm}" Visibility="{Binding Available, Converter={StaticResource Shown}}" />
+                    </StackPanel>
+                </Border>
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <TextBlock Text="On this laptop" Style="{StaticResource Heading}"/>

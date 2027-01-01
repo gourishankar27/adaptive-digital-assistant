@@ -29,6 +29,13 @@ internal sealed class DesktopSession : IDisposable
         app.Chat.ExtrasVisible = () => !app.Finder.IsOpen && main is { IsVisible: true, IsActive: true } && quick is not { IsVisible: true };
         SystemEvents.SessionSwitch += OnSessionSwitch;
         SystemEvents.PowerModeChanged+=OnPower;
+        app.Wake.SafeWindow=()=>Application.Current?.Windows.OfType<LibraryWindow>().Any()==false;
+        app.Wake.Open=()=>
+        {
+            if(app.Locked || app.Wake.SafeWindow()!=true)return false;
+            ShowMain();
+            return main?.IsVisible==true && main.WindowState!=WindowState.Minimized && main.IsActive;
+        };
     }
 
     internal void Remember() => main?.Remember();
@@ -97,6 +104,7 @@ internal sealed class DesktopSession : IDisposable
         if(e.Mode==PowerModes.Suspend)dispatcher.BeginInvoke(DispatcherPriority.Send,new Action(()=>
         {
             app.Input.Clear();app.Listener.Drop();app.Reader.Stop();
+            app.Wake.Suspend();
         }));
     }
 

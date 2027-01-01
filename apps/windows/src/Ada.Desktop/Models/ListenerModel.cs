@@ -62,6 +62,7 @@ public sealed class ListenerModel : Observable
     {
         if (On || !Installed || app.Locked || app.Input.Busy) return;
         bool extended=Continuous;
+        app.Wake.Interrupt();
         ready=false;
         app.Breeze.Interest(microphone:true);
         app.Vocabulary.Clear();

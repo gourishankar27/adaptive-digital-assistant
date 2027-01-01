@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W14 F60 · Draft-only Windows wake and separately reviewed voice send
+
+Pinned Parakeet synthetic wake recall 87/96, additional phrases 32/32, joined first words 67/72. Zero false activations on 264 confusables and eight accelerated noise hours. CPU per represented audio time 0.105% overall and 2.305% on dense speech over 32 logical processors. WPF fresh and restart passed with injected input. Locked Windows build 220 tests, final suite 221, Ruff 572 files.
+
 ## 2027-01-01 UTC · Windows W14 F49 · Explain the microphone signal locally
 
 Input checks and optional sentence comparison use volatile samples. Only an explicit device preference persists. Desktop 210 passed. The real WPF profile used two synthetic devices, fresh and after restart. Physical input held.

@@ -16,7 +16,7 @@ internal sealed unsafe partial class Microphone : IMicrophone
 {
     private const uint Done = 1;
     private const int Pieces = 8, Bytes = SpeechLevel.Rate / 10 * 2;
-    private readonly BlockingCollection<float[]> heard = new(6_000);
+    private readonly BlockingCollection<float[]> heard;
     private readonly AutoResetEvent filled = new(false);
     private readonly nint device;
     private readonly Header* headers;
@@ -66,8 +66,9 @@ internal sealed unsafe partial class Microphone : IMicrophone
     [StructLayout(LayoutKind.Sequential)]
     private struct Header { public nint Data; public uint Length, Recorded; public nint User; public uint Flags, Loops; public nint Next, Reserved; }
 
-    public Microphone(string? preferred=null)
+    public Microphone(string? preferred=null,int maxBlocks=3000)
     {
+        heard=new(Math.Clamp(maxBlocks,1,3000));
         var id=CaptureDevice.Resolve(preferred,Devices());
         var format = new Format { Tag = 1, Channels = 1, Rate = SpeechLevel.Rate, BytesPerSecond = SpeechLevel.Rate * 2, Block = 2, Bits = 16 };
         const uint callbackEvent = 0x50000;

@@ -70,6 +70,7 @@ public sealed partial class MindModel : Observable
     public string HomeTarget => $"Move pause settings and save receipts to {Space?.Name}";
     public bool Available => state is not null;
     public ReviewPanel Panel => app.Panel;
+    public WakeModel Wake=>app.Wake;
     public bool DocumentsAvailable => Hosts("documents");
     public bool LaptopAvailable => Hosts("laptop");
     public bool WorkshopAvailable => Hosts("workshop");

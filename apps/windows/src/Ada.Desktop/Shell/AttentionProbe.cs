@@ -35,7 +35,17 @@ internal static class AttentionProbe
     [ComImport,Guid("F4B1A599-7266-4319-A8CA-E70ACB11E8CD"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface Control { void GetState(out int state); }
 
-    internal static bool Quiet()
+    // IAudioSessionControl2 inherits nine IAudioSessionControl slots.
+    [ComImport,Guid("BFB7FF88-7239-4FC9-8FA2-07C950BE9C6D"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface Identified
+    {
+        void State();void Name();void Rename();void Icon();void ChangeIcon();void Group();void ChangeGroup();
+        void Register();void Unregister();void Identifier();void Instance();
+        [PreserveSig] int GetProcessId(out uint process);
+    }
+
+    internal static bool Quiet()=>ForWake(false);
+    internal static bool ForWake(bool ownCapture)
     {
         try
         {
@@ -49,7 +59,7 @@ internal static class AttentionProbe
                     for(uint i=0;i<n;i++)
                     {
                         list.Item(i,out var device);
-                        try { if(!Idle(device))return false; }
+                        try { if(!Idle(device,ownCapture))return false; }
                         finally { Marshal.ReleaseComObject(device); }
                     }
                     return n>0;
@@ -61,7 +71,7 @@ internal static class AttentionProbe
         catch(Exception e) when(e is not OutOfMemoryException){return false;}
     }
 
-    private static bool Idle(Endpoint device)
+    private static bool Idle(Endpoint device,bool ownCapture)
     {
         var iid=typeof(Manager).GUID;
         device.Activate(ref iid,23,0,out var manager);
@@ -74,7 +84,12 @@ internal static class AttentionProbe
                 for(int i=0;i<n;i++)
                 {
                     sessions.GetSession(i,out var stream);
-                    try { stream.GetState(out int state); if(state is not (0 or 2))return false; }
+                    try
+                    {
+                        stream.GetState(out int state);
+                        if(state is not (0 or 2) && (!ownCapture || stream is not Identified identified ||
+                            identified.GetProcessId(out uint pid)!=0 || pid!=Environment.ProcessId))return false;
+                    }
                     finally { Marshal.ReleaseComObject(stream); }
                 }
                 return true;

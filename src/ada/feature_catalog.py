@@ -13,6 +13,9 @@ class Feature:
 
 
 CATALOG = {
+    "desktop_wake": Feature(
+        "Wake by voice on this PC", page="laptop", device="windows", discretionary=False
+    ),
     "mic_check": Feature("Check my microphone", discretionary=False),
     "continue_thought": Feature(
         "Continuous drafts and sentence resume", requires=("talk_flow",), discretionary=False

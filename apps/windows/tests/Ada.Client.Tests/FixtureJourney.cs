@@ -74,8 +74,9 @@ internal static class FixtureJourney
         Assert.NotNull(plan);
         Assert.NotNull(plan.Fixture);
         Assert.True(await plan.VerifyAsync(), "Synthetic server identity");
+        var hearing=new ScriptedHearing();
         var app = new AppModel(new PreferenceFile(profile, transient: true), profile,
-            new Startup(new FixtureStartup(), ""), voice: new SilentPlayer(), hearing: new ScriptedHearing(), fixture: plan.Fixture);
+            new Startup(new FixtureStartup(), ""), voice: new SilentPlayer(), hearing: hearing, fixture: plan.Fixture);
         var window = new MainWindow(app)
         {
             ShowActivated = false, ShowInTaskbar = false,
@@ -221,6 +222,8 @@ internal static class FixtureJourney
                         await CheckContinuing(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "mic_check"))
                         await CheckInputs(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "desktop_wake"))
+                        await CheckWake(app, window, destination,hearing);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -245,6 +248,7 @@ internal static class FixtureJourney
                 Assert.Empty(app.Mind.EditZone);
                 Assert.False(app.Coach.Offered || app.Coach.IsOpen);
                 Assert.Empty(app.Coach.Goal);
+                Assert.False(app.Wake.Requested);Assert.False(app.Wake.Active);
                 Assert.False(app.Input.Busy);Assert.Empty(app.Input.Status);
                 Assert.Null(app.Panel.Plot);
                 Assert.False(app.Follow.Visible); Assert.Empty(app.Follow.Text);
@@ -953,8 +957,33 @@ internal static class FixtureJourney
     {
         public string? Preferred {get;set;}
         public IReadOnlyList<Ada.Desktop.Voice.CaptureDevice> Devices()=>[new("test-a","Synthetic headset",0),new("test-b","Synthetic array",1)];
-        public Ada.Desktop.Voice.IMicrophone OpenInput(string? id)=>new InputTests.Samples();
-        public string Recognize(float[] sound)=>Ada.Desktop.Voice.Calibration.Sentence;
+        internal bool Wake;
+        internal volatile bool Allow;
+        internal int Open;
+        private sealed class Waiting(ScriptedHearing parent):Ada.Desktop.Voice.IMicrophone
+        {
+            private readonly InputTests.Samples source=new();
+            private volatile bool closed;
+            public float[]? Next(int ms)
+            {
+                for(int i=0;i<ms/10 && !closed && !parent.Allow;i++)Thread.Sleep(10);
+                return closed || !parent.Allow?null:source.Next(ms);
+            }
+            public void Dispose()
+            {
+                if(closed)return;
+                closed=true;
+                Interlocked.Decrement(ref parent.Open);
+                source.Dispose();
+            }
+        }
+        public Ada.Desktop.Voice.IMicrophone OpenInput(string? id)
+        {
+            if(!Wake)return new InputTests.Samples();
+            Interlocked.Increment(ref Open);
+            return new Waiting(this);
+        }
+        public string Recognize(float[] sound)=>Wake?"Hey Ada, what is gravity?":Ada.Desktop.Voice.Calibration.Sentence;
         public bool Installed => true;
         public string Listen(IProgress<string> words, int longest, CancellationToken finish, CancellationToken drop)
         {
@@ -2759,6 +2788,59 @@ internal static class FixtureJourney
         Assert.Empty(input.Status);
         await ToggleGrant(app,"mic_check",sid,false);
         Assert.False(input.Enabled);
+    }
+
+    private static async Task CheckWake(AppModel app,Window window,string directory,ScriptedHearing hearing)
+    {
+        var wake=app.Wake;
+        var sid=app.Chat.ScopeId!.Value;
+        var use=app.Chat.UseMemory;
+        var opened=0;
+        var safe=false;
+        var foreground=app.Follow.Foreground;
+        app.Follow.Foreground=()=>true;
+        wake.Open=()=>{opened++;return true;};
+        wake.SafeWindow=()=>true;
+        wake.FixtureMode=()=>safe;
+        wake.FixtureProbe=()=>new(true,true,true,1000,true);
+        hearing.Wake=true;
+        await ToggleGrant(app,"desktop_wake",sid);
+        app.Chat.UseMemory=false;
+        app.Page=Page.Laptop;
+        await Until(()=>wake.CanArm,"Available to arm manually");
+        Assert.False(wake.Active);
+        wake.AllowReview=true;
+        await InvokeVisible(window,"Arm for this session");
+        await Until(()=>wake.Status.StartsWith("Paused"),"Reject public mode");
+        Assert.Equal(0,hearing.Open);
+        safe=true;
+        await Until(()=>hearing.Open==1,"Open only on verified signals");
+        await InvokeVisible(window,"Pause for an hour");
+        await Until(()=>hearing.Open==0 && wake.Requested && !wake.Active,"Release on pause");
+        await InvokeVisible(window,"Turn wake off");
+        await Until(()=>!wake.Requested,"Wake disarmed");
+        var count=app.Chat.Messages.Count;
+        wake.AllowReview=true;
+        hearing.Allow=true;
+        await InvokeVisible(window,"Arm for this session");
+        await Until(()=>app.Page==Page.Chat && app.Chat.Draft=="what is gravity?","Wake opened an editable draft");
+        Assert.Equal(0,hearing.Open);
+        Assert.Equal(1,opened);
+        await CaptureSizes(window,directory,"wake-draft");
+        await Until(()=>wake.CanReview,"Review policy");
+        await Task.Delay(2000);
+        await InvokeVisible(window,"Reviewed · send by voice");
+        await Until(()=>wake.Status.StartsWith("Review the draft"),"Reject TV instead of expected phrase");
+        Assert.Equal(count,app.Chat.Messages.Count);
+        Assert.Null(app.Api!.Session.Pending);
+        await InvokeVisible(window,"Turn wake off");
+        await Until(()=>!wake.Requested && !wake.Active,"Off after greeting");
+        app.Chat.Draft="";
+        app.Chat.UseMemory=use;
+        app.Follow.Foreground=foreground;
+        hearing.Wake=false;
+        await ToggleGrant(app,"desktop_wake",sid,false);
+        Assert.False(wake.Available);
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

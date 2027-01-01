@@ -93,6 +93,12 @@
                                 </WrapPanel>
                             </StackPanel>
                         </Border>
+                        <WrapPanel DockPanel.Dock="Top" DataContext="{Binding Wake}" Visibility="{Binding Requested, Converter={StaticResource Shown}}">
+                            <TextBlock Text="{Binding Status}" AutomationProperties.LiveSetting="Polite" VerticalAlignment="Center" TextWrapping="Wrap" Style="{StaticResource Quiet}" />
+                            <Button Content="Pause for an hour" Style="{StaticResource Subtle}" Command="{Binding Pause}" />
+                            <Button Content="Turn wake off" Style="{StaticResource Subtle}" Command="{Binding Off}" />
+                            <Button Content="Reviewed · send by voice" Style="{StaticResource Subtle}" Command="{Binding Review}" Visibility="{Binding CanReview, Converter={StaticResource Shown}}" />
+                        </WrapPanel>
                         <Border DockPanel.Dock="Top" DataContext="{Binding Notices}" Style="{StaticResource Card}"
                                 Visibility="{Binding Visible, Converter={StaticResource Shown}}" Margin="0,0,0,10" Padding="12,6">
                             <DockPanel>

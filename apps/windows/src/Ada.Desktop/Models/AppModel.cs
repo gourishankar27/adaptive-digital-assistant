@@ -59,15 +59,18 @@ public sealed class AppModel : Observable
         Edge = new EdgeModel(this);
         Settings = new SettingsModel(this, startup);
         Input=new InputModel(this,hearing as IInputTools);
+        Wake=new WakeModel(this,hearing as IInputTools);
         Help = new HelpBook(this);
         Follow = new FollowModel(this);
         Mind.PropertyChanged+=(_,e)=>
         {
-            if(e.PropertyName==nameof(Mind.Options)){Listener.OptionsChanged();Input.Options();}
+            if(e.PropertyName==nameof(Mind.Options)){Listener.OptionsChanged();Input.Options();Wake.Options();}
         };
         Chat.PropertyChanged+=(_,e)=>
         {
             if(e.PropertyName is nameof(Chat.Selected) or nameof(Chat.NewSpace))Listener.OptionsChanged();
+            if(e.PropertyName is nameof(Chat.Selected) or nameof(Chat.UseMemory) or nameof(Chat.Draft))
+                Wake.ChatChanged();
         };
         beat = new DispatcherTimer(TimeSpan.FromSeconds(30), DispatcherPriority.Background, async (_, _) =>
         {
@@ -109,6 +112,7 @@ public sealed class AppModel : Observable
     public EdgeModel Edge { get; }
     public SettingsModel Settings { get; }
     public InputModel Input {get;}
+    public WakeModel Wake {get;}
     public HelpBook Help { get; }
     public Command Go { get; }
     public Command DismissNotice { get; }
@@ -128,6 +132,7 @@ public sealed class AppModel : Observable
         {
             if (!Set(ref link, value, also: [nameof(LinkText), nameof(IsSignedIn), nameof(NeedsSignIn), nameof(IsOffline)])) return;
             if (value == Link.Online) return;
+            Wake.Clear();
             Input.Clear();
             Reader.Stop();
             Listener.Drop();
@@ -174,6 +179,7 @@ public sealed class AppModel : Observable
             if (!Set(ref page, value)) return;
             if(value!=Page.Chat) { Listener.Drop(); Reader.Stop(); }
             if(value!=Page.Settings)Input.Clear();
+            if(value is not (Page.Chat or Page.Laptop))Wake.Interrupt();
             Coach.Clear();
             Ideas.Clear();
             Review.Clear();
@@ -430,6 +436,7 @@ public sealed class AppModel : Observable
         remindersPrimed = false;
         Notice = "";
         Chat.Clear();
+        Wake.Clear();
         Input.Clear();
         Notices.Clear();
         Follow.Clear(true);

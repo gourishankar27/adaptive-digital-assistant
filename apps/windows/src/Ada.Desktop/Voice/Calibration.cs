@@ -21,6 +21,7 @@ internal interface IInputTools
     IReadOnlyList<CaptureDevice> Devices();
     string? Preferred {get;set;}
     IMicrophone OpenInput(string? id);
+    IMicrophone OpenWake(string? id)=>OpenInput(id);
     string Recognize(float[] sound);
 }
 

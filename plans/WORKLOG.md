@@ -6856,3 +6856,7 @@ Repeated first, middle and final sentence interrupts 20 times each with under-20
 ## 2027-01-01 UTC · Windows W14 F49 · Explain the microphone signal locally
 
 Calibrated gain, clipping, noise, onset, missing samples, recognition omission, missing decoder, cancellation and delayed decode. Measured no test-folder changes or same-thread HTTP request from the injected check. Fixed selected device display after inspecting the minimum-size render. No owner microphone was used.
+
+## 2027-01-01 UTC · Windows W14 F60 · Draft-only Windows wake and separately reviewed voice send
+
+Initial gate missed 20/96. Re-decoding candidate greetings at a slower rate, narrowly agreeing on joined sounds and retaining the first command across the boundary improved recall. At rates −2, 0 and +3 the low/high noise results were 16/16 and 16/16, 16/16 and 15/16, then 13/16 and 11/16. Two-processor control measured 6.247% dense, 0.261% overall. Repeated with the machine processor count and unseen phrases. No real microphones, playback or personal sessions. Verified battery, mode, noise, lock, pause and opt-out vetoes using injected adapters. The fixture rejected the wrong spoken confirmation with no send. Only manually armed drafts are eligible, with optional foreground challenge after review for simple public study questions. Actual pronunciation, ambient CPU, Windows audio coexistence and tray behavior remain supervised checks.
