@@ -205,6 +205,7 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
             journal.mkdir(mode=0o700)
     settings = Settings(
         features=",".join(CATALOG) if features == "all" else features,
+        station_enabled=bool(instance and (features == "all" or "routines" in features.split(","))),
         life_enabled=bool(instance and (features == "all" or "life" in features.split(","))),
         private_history_enabled=bool(
             instance and (features == "all" or "life" in features.split(","))
@@ -279,6 +280,17 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
                             }
                         ),
                         "fixture",
+                    )
+                if schema.get("title") == "RoutineProposal":
+                    steps = [
+                        dict(kind="app", value=""),
+                        dict(kind="wait", value="1"),
+                        dict(kind="memory", value=""),
+                    ]
+                    return Completion(json.dumps(dict(steps=steps)), "fixture")
+                if schema.get("title") == "RoutineReply":
+                    return Completion(
+                        json.dumps(dict(answer="Open the workspace again.")), "fixture"
                     )
                 if schema.get("title") == "Direction":
                     data = json.loads(messages[-1]["content"])["items"]
@@ -531,6 +543,7 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
 
         app.state.private_history.history.vault = FixtureVault()
         app.state.outreach.history = app.state.private_history.history
+        app.state.station.history = app.state.private_history.history
         if features == "all" or "weekly" in features.split(","):
             app.state.features.weekly.clock = lambda: test_tick() + 7 * 86400000
         if features == "all" or "diary" in features.split(","):

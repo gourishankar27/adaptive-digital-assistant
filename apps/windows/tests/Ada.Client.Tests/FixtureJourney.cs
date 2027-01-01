@@ -235,6 +235,8 @@ internal static class FixtureJourney
                         await CheckMusic(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "resume"))
                         await CheckResume(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "routines"))
+                        await CheckRoutines(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -3084,6 +3086,137 @@ internal static class FixtureJourney
         await ToggleGrant(app,"music",sid,false);
         await ToggleGrant(app,"commands",sid,false);
         Assert.Null(player.Current);
+    }
+
+    private static async Task CheckRoutines(AppModel app,Window window,string directory)
+    {
+        var sid=app.Chat.ScopeId!.Value;
+        var api=app.Api!;
+        await ToggleGrant(app,"commands",sid);
+        await ToggleGrant(app,"routines",sid);
+        app.Page=Page.Laptop;
+        await Until(()=>app.Mind.CanChange,"Routines available");
+        var helper=Guid.NewGuid();
+        var url=$"v1/scopes/{sid:D}/station/";
+        var grant=await api.Session.SendAsync<StationGrant>(HttpMethod.Put,url+"grant",new{
+            OperationId=Guid.NewGuid(),ExpectedEpoch=app.Mind.State!.Epoch,HelperId=helper,
+            Actions=new[]{"workspace"},PrivateDisplay=true,Review="confirm",FolderLabel="Training"
+        },default);
+        var panel=app.Panel;
+        var store=app.Store<RoutineBook>("routines-v1",sid);
+        var launches=0;
+        async Task Service(string expected)
+        {
+            using var lifetime=new CancellationTokenSource(TimeSpan.FromSeconds(9));
+            var ct=lifetime.Token;
+            while(true)
+            {
+                await Task.Delay(80,ct);
+                var packet=await api.Session.SendAsync<JsonObject>(HttpMethod.Post,url+"next",
+                    new{grant.GrantId,HelperId=helper,PrivateDisplay=true},ct);
+                if(packet["job"] is not JsonObject job)continue;
+                var operation=Guid.Parse(job["operation_id"]!.GetValue<string>());
+                Assert.Equal(expected,job["stage"]!.GetValue<string>());
+                Assert.Equal("workspace",job["action"]!.GetValue<string>());
+                var version=new string('a',64);
+                if(expected=="apply")
+                {
+                    Assert.Equal(version,job["version"]!.GetValue<string>());
+                    await api.Session.SendAsync<JsonObject>(HttpMethod.Post,url+"check",new{
+                        grant.GrantId,HelperId=helper,PrivateDisplay=true,OperationId=operation,Version=version},ct);
+                    launches++;
+                }
+                await api.Session.SendAsync<JsonObject>(HttpMethod.Post,url+"answer",new{
+                    grant.GrantId,HelperId=helper,PrivateDisplay=true,OperationId=operation,Stage=expected,
+                    Version=version,Outcome="completed"},ct);
+                return;
+            }
+        }
+        async Task Press(string label,string title,object? context=null)
+        {
+            await InvokeVisible(window,label,context);
+            await PanelReady(app,title);
+        }
+        const string name="Study session";
+        await Press("New routine","Routines");
+        panel.Input=name;
+        await Press("Start a draft","Routine draft");
+        panel.Input="Open my workspace then wait 1 second and show my memory list";
+        await Press("Suggest steps","Routine draft");
+        Assert.Contains("Replace each",panel.Note);
+        await Press("Save routine","Routine draft");
+        Assert.Null(store.Load());
+        var replace=panel.Items.First(i=>i.Title=="Step 1").Actions[0];
+        await Press("Replace step","Routine draft",replace);
+        await Press("Choose enrolled app","Choose an app");
+        await Press("Choose workspace","Review replacement");
+        await Press("Use replacement","Routine draft");
+        panel.Input="begin the seminar";
+        await Press("Add phrase","Routine draft");
+        await Press("Save routine","Review routine");
+        var plan=Assert.Single(store.Load()!.Entries);
+        Assert.Equal(3,plan.Steps.Length);
+        var title="Run "+name;
+        await Press("Try it",title);
+        Assert.Equal(0,launches);
+        var inspect=Service("inspect");
+        await Press("Confirm step","Windows approval");
+        await inspect;
+        await CaptureSizes(window,directory,"routine-approval");
+        var apply=Service("apply");
+        await Press("Approve this target",title);
+        await apply;
+        Assert.Equal(1,launches);
+        await Press("Confirm step",title);
+        Assert.Contains("Step 3",panel.Note);
+        await InvokeVisible(window,"Stop routine");
+        await Until(()=>!panel.Visible,"Stopped before last step");
+        Assert.Equal(new[]{"done","done","stopped"},Assert.Single(store.Load()!.Logs).Results.Select(x=>x.State));
+        await Press("New routine","Routines");
+        await Press("Open receipt","Routine receipt");
+        await CaptureSizes(window,directory,"routine-receipt");
+        Assert.Equal(1,launches);
+        app.Page=Page.Chat;
+        var chat=app.Chat;
+        await Until(()=>!chat.Loading,"Trigger routine");
+        const string trigger="begin the seminar";
+        chat.Draft="";
+        chat.Edit(trigger,0,0,trigger.Length,'T');
+        await Until(()=>chat.Send.CanExecute(null),"Routine command ready");
+        chat.Send.Execute(null);
+        await PanelReady(app,"Review routine");
+        Assert.Equal(1,launches);
+        await Press("Try it",title);
+        inspect=Service("inspect");
+        await Press("Confirm step","Windows approval");
+        await inspect;
+        apply=Service("apply");
+        await Press("Approve this target",title);
+        await apply;
+        await Press("Confirm step",title);
+        await Press("Confirm step","Routine result");
+        Assert.Equal(2,launches);
+        Assert.All(store.Load()!.Logs[0].Results,r=>Assert.Equal("done",r.State));
+        await Press("View receipt","Routine receipt");
+        await Press("All routines","Routines");
+        await Press("Review routine","Review routine");
+        await Press("Delete routine","Delete this routine?");
+        await Press("Delete routine and receipts","Routines");
+        Assert.Empty(store.Load()!.Logs);
+        panel.Input="Question only";
+        await Press("Start a draft","Routine draft");
+        panel.Input="What is a pattern?";
+        await Press("Ask ADA","Routine draft");
+        await Press("Save routine","Review routine");
+        await Press("Try it","Run Question only");
+        await Press("Confirm step","Routine result");
+        Assert.Contains(panel.Items,x=>x.Detail=="Open the workspace again.");
+        Assert.Equal(2,launches);
+        await api.Session.SendAsync<StationGrant>(HttpMethod.Post,url+"revoke",
+            new{OperationId=Guid.NewGuid(),grant.GrantId},default);
+        await ToggleGrant(app,"routines",sid,false);
+        Assert.False(panel.Visible);
+        await ToggleGrant(app,"commands",sid,false);
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

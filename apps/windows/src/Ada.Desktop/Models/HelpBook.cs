@@ -31,6 +31,7 @@ public sealed class HelpBook : Observable
     };
     internal static readonly Dictionary<string,string> Grants = new()
     {
+        ["routines"] = "Open New routine on Laptop. Choose a name, phrases and reviewed steps. Try it shows the next action. Close stops the run. Inspect receipts before running anything again. Delete a routine with its receipts to forget it.",
         ["resume"] = "Open Laptop and Remember my place. Choose ADA local to track eligible long recordings. Review the saved minute before playback. Disable and clear removes the positions on this PC.",
         ["music"] = "Open Local recordings on Laptop. Pick a folder. Ask to play a named item or a playlist. Review the artist and version, then start. Remove the folder to forget it. External lookup is separate.",
         ["weather"] = "In Settings choose Weather, look up one town, then confirm its region and units. Request weather in Today or Chat. Forget town or disable the permission to clear the local cache. Personal use only.",

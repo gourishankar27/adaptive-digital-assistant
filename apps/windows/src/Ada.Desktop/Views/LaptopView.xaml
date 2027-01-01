@@ -10,6 +10,7 @@
             </StackPanel>
         </DockPanel>
         <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <Button Content="New routine" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="routines" Visibility="{Binding Panel.CanRoutines, Converter={StaticResource Shown}}"/>
             <Button Content="Remember my place" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="resume" Visibility="{Binding Panel.CanResume, Converter={StaticResource Shown}}"/>
             <Button Content="Local recordings" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="music" Visibility="{Binding Panel.CanMusic, Converter={StaticResource Shown}}"/>
             <Button Content="I'm busy" Command="{Binding Panel.Open}" CommandParameter="step_aside" Style="{StaticResource Subtle}"

@@ -224,3 +224,9 @@ Optional Windows POST /v1/scopes/{scope_id}/recording-choice interprets an
 explicit owner description under the music grant. It returns constrained facets
 only. The catalog, key, player and positions are local to Windows. Existing clients
 need no new fields and receive no playback commands.
+
+Optional Windows POST /v1/scopes/{scope_id}/routines/draft and /routines/question
+under the same scope accept an authenticated feature snapshot and one text input.
+They return typed suggestions or a standalone answer with no tool authority.
+The Windows client keeps the routine, triggers and receipts locally. Existing
+station requests, preview approvals, permission checks and Android calls are unchanged.

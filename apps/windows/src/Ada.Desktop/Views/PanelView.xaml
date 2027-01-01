@@ -3,7 +3,7 @@
     <Border Style="{StaticResource Card}" Padding="14,9" Margin="0,0,0,6">
         <StackPanel>
             <DockPanel>
-                <Button Style="{StaticResource Subtle}" DockPanel.Dock="Right" Command="{Binding Close}" Content="Close"/>
+                <Button Style="{StaticResource Subtle}" DockPanel.Dock="Right" Command="{Binding Close}" Content="{Binding CloseText}"/>
                 <TextBlock Style="{StaticResource Heading}" Text="{Binding Title}" VerticalAlignment="Center" TextWrapping="Wrap"/>
             </DockPanel>
             <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto">

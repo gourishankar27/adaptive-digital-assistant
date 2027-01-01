@@ -13,6 +13,13 @@ class Feature:
 
 
 CATALOG = {
+    "routines": Feature(
+        "Owner routines",
+        page="laptop",
+        requires=("commands",),
+        device="windows",
+        discretionary=False,
+    ),
     "resume": Feature(
         "Remember my place",
         page="laptop",

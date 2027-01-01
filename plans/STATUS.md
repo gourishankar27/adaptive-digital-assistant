@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W16 F05 · Owner routines and durable step receipts
+
+Laptop → New routine supports local creation, sentence proposals, reviewed replacements, triggers, opt-in steps, stop and receipts. Authorization is unchanged. Accept only station-enrolled Calculator or workspace and simple owner-entered HTTPS destinations. Browser dispatch has no completion proof and ends the run as unknown. Real execution and live inference held.
+
 ## 2027-01-01 UTC · Windows W15 F50 · Remember a verified position
 
 Remember my place adds source opt-in, a protected 200-item list, checked local reopen, seek verification, deletion and disable-and-clear. Windows sessions without stable non-private identities are excluded. Controlled transport passed. No real player used.

@@ -63,6 +63,7 @@ public sealed partial class AppModel : Observable
         Actions=new DesktopActions(this);
         Weather=new WeatherModel(this);
         Recordings=new RecordingModel(this);
+        Panel.RegisterRoutines();
         Help = new HelpBook(this);
         Follow = new FollowModel(this);
         Mind.PropertyChanged+=(_,e)=>

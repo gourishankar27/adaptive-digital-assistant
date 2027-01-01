@@ -32,6 +32,7 @@ public sealed partial class ReviewPanel : Observable
     public Command Open {get;}
     public Command Forget {get;}
     public bool CanForget=>Available("forget");
+    public bool CanRoutines=>Available("routines");
     public bool CanResume=>Available("resume");
     public bool CanMusic=>Available("music");
     public bool CanWeek=>Available("weekly");
@@ -94,6 +95,7 @@ public sealed partial class ReviewPanel : Observable
         {
             if(e.PropertyName!=nameof(MindModel.Options))return;
             Raise(nameof(CanForget));
+            Raise(nameof(CanRoutines));
             Raise(nameof(CanResume));
             Raise(nameof(CanMusic));
             Raise(nameof(CanWeek));
@@ -135,6 +137,7 @@ public sealed partial class ReviewPanel : Observable
         app.Mind.State?.Revision==c.State.Revision;
     private void Refresh()
     {
+        Raise(nameof(CloseText));
         foreach(var name in new[]{nameof(Title),nameof(Note),nameof(Items),nameof(Prompt),nameof(HasInput),nameof(Visible)}) Raise(name);
     }
     public void Clear()
@@ -142,6 +145,7 @@ public sealed partial class ReviewPanel : Observable
         var old=life;
         life=new();
         old.Cancel();
+        StopRoutine();
         old.Dispose();
         session=null;
         verifyView=null;
@@ -161,6 +165,7 @@ public sealed partial class ReviewPanel : Observable
         return key switch
         {
             "forget"=>Start(key,scope,ShowForgotten),
+            "routines"=>Start(key,scope,c=>RoutineHome(c)),
             "resume"=>Start(key,scope,c=>SavedPlaces(c)),
             "music"=>Start(key,scope,Recordings),
             "weekly"=>Start(key,scope,c=>Week(c)),
@@ -231,6 +236,10 @@ public sealed partial class ReviewPanel : Observable
                 await run(c);
             },error=>Failed(ct,error));
         }
+            catch(Exception ex) when(LocalStoreFailure(key,ex))
+        {
+            if(!ct.IsCancellationRequested){Clear();app.Notice="Local data could not be read. Check the profile and storage.";}
+        }
         finally {if(!ct.IsCancellationRequested)Busy=false;}
     }
     private void Failed(CancellationToken ct,AdaException error)
@@ -282,6 +291,10 @@ public sealed partial class ReviewPanel : Observable
         Items=items.ToArray();
         Refresh();
     }
+    private static bool LocalStoreFailure(string key,Exception error)=>
+        key is "music" or "resume" or "commands" or "routines" && error is System.IO.IOException or
+            System.IO.InvalidDataException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException;
+
     private PanelButton Button(ReviewSession c,string label,Func<Task> run)
     {
         PanelButton? button=null;
@@ -290,6 +303,10 @@ public sealed partial class ReviewPanel : Observable
             if(!Live(c) || Busy || !Items.Any(i=>i.Actions.Any(b=>ReferenceEquals(b,button))))return;
             Busy=true;
             try { await app.TryAsync(_=>run(),error=>Failed(c.Stop,error)); }
+            catch(Exception ex) when(LocalStoreFailure(feature,ex))
+            {
+                if(!c.Stop.IsCancellationRequested){Clear();app.Notice="Local operation interrupted. Check storage and any pending outcome before trying again.";}
+            }
             finally { if(!c.Stop.IsCancellationRequested)Busy=false; }
         },()=>!Busy && Live(c)));
         return button;

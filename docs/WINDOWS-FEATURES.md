@@ -666,3 +666,38 @@ collection for that same active item until it restarts. Removing the approved
 folder or revoking this permission also clears positions on this PC. A corrupt
 list must be reset. The cache belongs to the current Windows user, server, ADA
 owner and space and does not travel with an ADA backup.
+
+## Routines
+
+Enable commands and routines. In Laptop → New routine, pick a name, then use
+Start a draft. The name also works as a direct Chat phrase. Add up to eight
+alternatives. Choose the type for each step and enter a value where needed.
+“Study session” could open the enrolled workspace, wait one second and show
+this space's memories. Save stores the reviewed list on this Windows profile.
+Try it starts a new receipt. Each step needs a click. Stop routine, change pages
+or lock to interrupt. A phrase opens a review and never executes the list.
+
+- Up to 50 routines, 20 steps apiece. Time and date, mode and focus reuse direct
+  command parsing. Focus changes the shared setting for 1–180 minutes. Waits
+  accept 1–600 seconds. Speech is a separate explicit aloud action.
+- A standalone question sends only that question to the configured model. Its
+  answer is display only. Memory displays current active claims in this space.
+  Suggest steps sends the draft sentence separately. Replace empty destinations
+  and review the old and proposed step before saving.
+- Choose an enrolled app uses the existing Windows station. Only Calculator
+  and the helper's approved workspace are eligible. The helper pins the
+  executable or checks the workspace snapshot, paths and grant. It may require
+  another approval. Enrollment expiry requires replacing the step. No script,
+  app arguments, nested call, termination action or user-supplied executable.
+- An owner-entered HTTPS address may include a simple path. Credentials,
+  downloads, query parameters, fragments, local addresses and other protocols
+  are outside this subset. An open request cannot establish browser success.
+  Put it last. The run ends with an unknown outcome and cannot proceed by itself.
+
+The last 100 local receipts retain the frozen list and step outcomes. Outputs,
+answers and memory contents are not copied to receipts. A pending action at a
+crash becomes unknown. Completed effects are never undone or replayed by recovery.
+Inspect the original destination before deliberately starting over. Delete a
+routine to remove its local receipts. Station-side receipts keep their own
+retention and access rules. Revoking access stops runs without deleting saved
+routines. Reset unreadable storage only if losing its protected contents is acceptable.
