@@ -109,8 +109,10 @@ class Changes:
             "project_term": "dictionary",
             "owner_term": "global_dictionary",
             "kept_idea": "ideas",
+            "memory_note": "sureness",
         }
         self.handlers = {}
+        self.handlers["memory_note"] = lambda value, old: ("confirmed", "owner")
 
     def on(self, db, user, sid):
         if "memory_changes" not in self.f.names:

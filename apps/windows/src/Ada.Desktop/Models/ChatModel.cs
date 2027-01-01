@@ -424,6 +424,12 @@ public sealed class ChatModel : Observable
     {
         var text = draft.Trim();
         if (!CanSend || text.Length is 0 or > AdaApi.MaxMessage) return;
+        if (UseMemory && origins.Codes.All(c=>c is 'T' or 'V' or 'D') && await Panel.AskSource(text))
+        {
+            if (Panel.Visible && text==draft.Trim()) Draft="";
+            return;
+        }
+        Panel.Clear();
         Coach.Clear();
         Ideas.Clear();
         Schedules.Clear();

@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W06 F08 · Dated evidence in Memory and Chat
+
+Added explicit confirmation with a material revision check. Dated quotes are read against the current authorization and the selected answer. Upgraded prompts can carry a short caution. SQLite/PostgreSQL retrieval tests passed 45 with one skip. Windows passed 158 tests plus two WPF profile journeys.
+
 ## 2027-01-01 UTC · Windows W06 F32 · Review and undo specific additions
 
 Optional protected day and chat history links additions, corrections and recovery to living evidence. Windows previews dependency counts and limits undo to eligible unchanged additions. Both database engines reconciled 500 synthetic rows. The focused regression suite passed 124 checks with one skip. Windows passed 157 tests and the fresh and restarted review journeys. Old-backup rehearsal with automatic additions is tracked under F06 and I01.

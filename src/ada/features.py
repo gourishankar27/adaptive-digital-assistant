@@ -245,7 +245,7 @@ class FeatureService:
         require(not background or not state.pause_background, 409, "background_paused")
         return state
 
-    def compose(self, db, conversation, messages, use_memory):
+    def compose(self, db, conversation, messages, use_memory, selected=()):
         from ada.feature_generation import compose
 
         if not self.context_producers:
@@ -258,6 +258,13 @@ class FeatureService:
             lines = []
             if use_memory:
                 from ada.lexicon import vocabulary
+
+                if selected and any(
+                    x.feature == "sureness" and x.effective for x in state.features
+                ):
+                    from ada.sureness import guidance
+
+                    lines.extend(guidance(self, db, user, conversation.scope_id, selected))
 
                 lines.extend(
                     vocabulary(self, db, user, conversation, messages[-1]["content"], state)
@@ -438,6 +445,7 @@ def feature_router(service, current_user, errors):
     from ada.said_by import authorship_routes
     from ada.second_look import judgment_routes
     from ada.sentence_review import sentence_routes
+    from ada.sureness import sureness_routes
     from ada.time_sense import clock_routes
     from ada.word_fixes import word_routes
 
@@ -452,6 +460,7 @@ def feature_router(service, current_user, errors):
     judgment_routes(api, service, auth)
     authorship_routes(api, service, auth)
     clock_routes(api, service, auth)
+    sureness_routes(api, service, auth)
     change_routes(api, service, auth)
     forget_routes(api, service, auth)
     lexicon_routes(api, service, auth)

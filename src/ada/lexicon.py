@@ -446,7 +446,12 @@ def current_context(f, db, request, conv):
         if not isinstance(packet, dict) or packet.get("type") != CONTEXT_VERSION:
             return True
         checked = [r for r in packet["items"] if r["kind"] == "correction" and r.get("source")]
-        if not checked:
+        advice = [
+            r
+            for r in packet["items"]
+            if r["kind"] == "grounding" and (r.get("source") or "").startswith("age/")
+        ]
+        if not checked and not advice:
             return True
         if conv is None:
             from ada.models import Conversation
@@ -456,6 +461,13 @@ def current_context(f, db, request, conv):
             return False
         user = db.get(User, request.owner_id)
         state = f.snapshot(db, user, conv.scope_id)
+        if advice:
+            from ada.sureness import still_valid
+
+            if not still_valid(f, db, user, conv, request, advice, state):
+                return False
+        if not checked:
+            return True
         current = vocabulary(f, db, user, conv, request.messages[-1]["content"], state)
         return all(
             any(row.source == x["source"] and row.value == x["value"] for row in current)

@@ -92,6 +92,9 @@
                             <Border Style="{StaticResource Card}" Margin="6" Padding="18,15">
                                 <DockPanel>
                                     <WrapPanel DockPanel.Dock="Bottom">
+                                        <Button Content="Source age" Style="{StaticResource Subtle}" CommandParameter="{Binding}"
+                                            Command="{Binding DataContext.Panel.Age, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            Visibility="{Binding DataContext.Panel.CanAge, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource Shown}}"/>
                                     <Button HorizontalAlignment="Left" Content="View source"
                                             Command="{Binding DataContext.Inspect, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                             CommandParameter="{Binding}" Style="{StaticResource Subtle}" AutomationProperties.HelpText="{Binding Subject}" />

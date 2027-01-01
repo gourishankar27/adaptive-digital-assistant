@@ -158,3 +158,5 @@ Dictionary editing is additive at `/v1/scopes/{scope_id}/dictionary`. POST previ
 The optional Windows memory recovery API uses authenticated GET `/v1/scopes/{scope_id}/memory/forgotten` and POST `/v1/scopes/{scope_id}/memory/{claim_id}/review`. The latter previews an operation and accepts its five-minute token with the same operation ID. The conversation change stream also advances for memory-only changes. IDs and request arrays can both be empty, and the client must acknowledge the sequence. Hidden claims stay out of claim lookups even when recovery controls are disabled. Old source conversations are a separate owner resource.
 
 The optional memory_changes feature adds a day or conversation filter at GET /v1/me/memory-changes and scoped detail and preview/confirm reverse operations under /v1/scopes/{scope_id}/changes/{identity}. Existing message, retrieval and mobile memory payloads are unchanged.
+
+Optional authenticated sureness reads bind a claim to a space or a request to its original conversation and space. A scoped confirm-current POST requires the displayed stamp, policy revision, operation and epoch. The mobile claim and answer shapes are unchanged.

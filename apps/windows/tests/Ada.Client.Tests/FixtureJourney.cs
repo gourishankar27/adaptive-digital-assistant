@@ -154,6 +154,8 @@ internal static class FixtureJourney
                         await CheckForget(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "memory_changes"))
                         await CheckChanges(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "sureness"))
+                        await CheckAge(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -1172,6 +1174,43 @@ internal static class FixtureJourney
         await ToggleGrant(app,"forget",sid,false);
         app.Page=Page.Chat;
         await Until(()=>!app.Chat.Loading,"Chat ready");
+    }
+
+    private static async Task CheckAge(AppModel app, Window window, string directory)
+    {
+        var chat=app.Chat;
+        var sid=chat.ScopeId!.Value;
+        await ToggleGrant(app,"forget",sid);
+        await ToggleGrant(app,"sureness",sid);
+        await SelectMemory(app,sid);
+        var fact=app.Memory.Facts.First(x=>x.ScopeId==sid);
+        await InvokeVisible(window,"Source age",fact);
+        await PanelReady(app,"Source age");
+        Assert.Contains(fact.Quote,app.Panel.Items.Single().Detail);
+        await InvokeVisible(window,"Still true");
+        await Until(()=>!app.Panel.Busy && app.Panel.Items.Any(x=>x.Title.StartsWith("confirmed")),"Owner confirmed");
+        await CaptureSizes(window,directory,"source-age");
+        app.Page=Page.Chat;
+        await Until(()=>!chat.Loading && chat.Messages.Any(m=>!m.Mine && m.State==RowState.Settled),"Saved answer");
+        await InvokeVisible(window,"How do you know?",chat.Messages.Last(x=>!x.Mine && x.State==RowState.Settled));
+        await PanelReady(app,"How do you know?");
+        app.Panel.Clear();
+        if(chat.Messages.Last() is {Mine:false,State:RowState.Settled})
+        {
+            chat.UseMemory=true;
+            chat.Draft="";
+            const string question="Where did you get that?";
+            int count=chat.Messages.Count;
+            chat.Edit(question,0,0,question.Length,'T');
+            chat.Send.Execute(null);
+            await PanelReady(app,"How do you know?");
+            Assert.Equal(count,chat.Messages.Count);
+            app.Panel.Clear();
+        }
+        await ToggleGrant(app,"sureness",sid,false);
+        await ToggleGrant(app,"forget",sid,false);
+        app.Page=Page.Chat;
+        await Until(()=>!chat.Loading,"Chat ready");
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

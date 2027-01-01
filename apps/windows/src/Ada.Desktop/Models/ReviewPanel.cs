@@ -33,6 +33,9 @@ public sealed partial class ReviewPanel : Observable
     {
         this.app=app;
         Close=new Command(Clear);
+        Age=new Command(p=>p is MemoryRow {Id:Guid id,ScopeId:Guid sid} row && app.Memory.Facts.Contains(row)
+            ? Start("sureness",sid,c=>Source(c,id)):Task.CompletedTask,_=>!Busy);
+        How=new Command(p=>p is MessageRow row?Explain(row):Task.CompletedTask,_=>!Busy);
         Open=new Command(p=>OpenAsync((string)p!),p=>p is string && !Busy);
         Forget=new Command(p=>p is MemoryRow {Id:Guid id,ScopeId:Guid sid} row && app.Memory.Facts.Contains(row)
             ? Start("forget",sid,c=>ReviewFact(c,id,"forget")):Task.CompletedTask,_=>!Busy);
@@ -41,6 +44,7 @@ public sealed partial class ReviewPanel : Observable
             if(e.PropertyName!=nameof(MindModel.Options))return;
             Raise(nameof(CanForget));
             Raise(nameof(CanAudit));
+            Raise(nameof(CanAge));
             if(session!=null && !Live(session))Clear();
         };
     }

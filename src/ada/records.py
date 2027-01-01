@@ -202,6 +202,12 @@ class Definition(Data):
     origin: Literal["editor", "import", "chat"]
 
 
+class MemoryNote(Data):
+    stamp: str
+    confirmed: int = Field(ge=0)
+    origin: Literal["owner"] = "owner"
+
+
 class MemoryChange(Data):
     target_kind: str
     target: str
@@ -341,6 +347,8 @@ class KeptIdea(Data):
 
 
 POLICIES = {
+    "memory_note": Policy(MemoryNote, "Owner confirmed that an existing fact remains true"),
+    "memory_receipt": Policy(Reversal, "Memory decision idempotency", limit=512),
     "memory_change": Policy(MemoryChange, "Source-bound reversible change history", days=365),
     "reversal": Policy(Reversal, "Acknowledged reversal", limit=512, backup="guard"),
     "memory_hidden": Policy(MemoryHold, "Thirty day recovery window", backup="guard"),

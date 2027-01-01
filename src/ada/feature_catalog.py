@@ -13,6 +13,9 @@ class Feature:
 
 
 CATALOG = {
+    "sureness": Feature(
+        "Show source age and reconfirm facts", requires=("forget",), discretionary=False
+    ),
     "memory_changes": Feature(
         "Explain and reverse memory changes", requires=("forget",), discretionary=False
     ),

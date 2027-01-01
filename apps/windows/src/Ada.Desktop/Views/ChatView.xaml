@@ -34,7 +34,7 @@
                             <Button Style="{StaticResource Subtle}" Content="Check now" Margin="6,0,0,0" Visibility="{Binding CanCheck, Converter={StaticResource Shown}}"
                                     Command="{Binding DataContext.Check, RelativeSource={RelativeSource AncestorType=v:ChatView}}" />
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="-8,4,0,0" Visibility="{Binding IsWriting, Converter={StaticResource Shown}, ConverterParameter=not}">
+                        <WrapPanel Margin="-8,4,0,0" Visibility="{Binding IsWriting, Converter={StaticResource Shown}, ConverterParameter=not}">
                             <Button Style="{StaticResource IconButton}" Width="30" Height="28" FontSize="13" Content="&#xE8C8;" ToolTip="Copy" Click="Copy" AutomationProperties.Name="Copy answer"
                                     Visibility="{Binding HasText, Converter={StaticResource Shown}}" />
                             <Button Width="30" Height="28" FontSize="13" Command="{Binding DataContext.Reader.Read, RelativeSource={RelativeSource AncestorType=v:ChatView}}" CommandParameter="{Binding}">
@@ -64,8 +64,11 @@
                                     <Button Content="Why" Style="{StaticResource Subtle}" FontSize="12" ToolTip="Explain sources and timing" CommandParameter="{Binding}"
                                     Command="{Binding DataContext.Checkup.Inspect, RelativeSource={RelativeSource AncestorType=v:ChatView}}"
                                     Visibility="{Binding DataContext.Checkup.Enabled, RelativeSource={RelativeSource AncestorType=v:ChatView}, Converter={StaticResource Shown}}" />
+                            <Button Content="How do you know?" Style="{StaticResource Subtle}" FontSize="12" CommandParameter="{Binding}"
+                                    Command="{Binding DataContext.Panel.How, RelativeSource={RelativeSource AncestorType=v:ChatView}}"
+                                    Visibility="{Binding DataContext.Panel.CanAge, RelativeSource={RelativeSource AncestorType=v:ChatView}, Converter={StaticResource Shown}}"/>
                             <TextBlock Text="{Binding Time}" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="6,0,0,0" />
-                        </StackPanel>
+                        </WrapPanel>
                         <ItemsControl ItemsSource="{Binding Sources}" Margin="0,6,0,0" Visibility="{Binding SourcesOpen, Converter={StaticResource Shown}}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>

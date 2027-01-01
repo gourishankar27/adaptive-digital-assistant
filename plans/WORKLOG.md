@@ -6710,3 +6710,7 @@ The initial disabled route case failed as expected. Adjusted the evidence-reuse 
 ## 2027-01-01 UTC · Windows W06 F32 · Review and undo specific additions
 
 Tested concurrent reverse, source disappearance, rollback, supersession, conflicting dependent edits, a cycle, 30-day expiry and scope checks. Fixed the inventory seed to use distinct operation hashes and a restart case that reused a conflicting preference. A restore conflict withheld consent as designed. History-only links cannot change the expiry comparison. No live activation.
+
+## 2027-01-01 UTC · Windows W06 F08 · Dated evidence in Memory and Chat
+
+Verified day boundaries, missing and wrong answers, disputes, exact sources, prompt opt-in, confirmed dates, deleted sources and immutable replay. The Windows matcher covers 42 variants plus positive and negative controls. Fixed a XAML closing tag before the passing run. The desktop fixture confirmed original wording, owner confirmation and answer inspection under automation. No live model or microphone used.

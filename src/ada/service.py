@@ -316,7 +316,9 @@ class ChatService:
             and as_of is None
             and plan["time_mode"] == "current"
         ):
-            messages = self.features.compose(db, conversation, messages, use_memory)
+            messages = self.features.compose(
+                db, conversation, messages, use_memory, result["selected"]
+            )
         result["budget"].update(
             prompt_limit_bytes=self.settings.prompt_bytes,
             prompt_used_bytes=sum(message_cost(m) for m in messages),
