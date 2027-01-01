@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W04 F23 · Quiet Windows notices
+
+Added one scoped notice queue, duplicate windows, overflow count and signed-in target checks. The 126 Windows tests passed, including synthetic bursts and existing reminder behavior. Verified the notice UI on fresh start and restart with fake OS callbacks.
+
 ## 2027-01-01 UTC · Windows W04 F28 · Shared status and recorded reasons
 
 Orbs, main and Quick Ask windows and tray consume one activity projection. Activity expires with the server lease. Why now checks current access on demand. Passed 28 selected API and database checks and 122 Windows tests. Synthetic views passed fresh and after restart.

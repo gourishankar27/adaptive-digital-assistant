@@ -48,7 +48,8 @@ public sealed class WindowsNotices(string folder)
             var document = new XmlDocument();
             document.LoadXml(Content(title, text, reminder));
             var tag = reminder ? ReminderTag : "notice";
-            var notice = new ToastNotification(document) { Tag = tag, Group = Group, ExpirationTime = DateTimeOffset.Now.AddDays(1) };
+            var notice = new ToastNotification(document) { Tag = tag, Group = Group,
+                ExpirationTime = reminder ? DateTimeOffset.Now.AddDays(1) : DateTimeOffset.Now.AddMinutes(1) };
             notice.Activated += (_, _) => onClick();
             shown[tag] = notice;
             notifier.Show(notice);

@@ -78,6 +78,16 @@
                     </DockPanel>
 
                     <DockPanel Grid.Column="1" Margin="8,0,16,16">
+                        <Border DockPanel.Dock="Top" DataContext="{Binding Notices}" Style="{StaticResource Card}"
+                                Visibility="{Binding Visible, Converter={StaticResource Shown}}" Margin="0,0,0,10" Padding="12,6">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource Subtle}" Content="Dismiss" AutomationProperties.Name="Dismiss notice" Command="{Binding Dismiss}" />
+                                <Button DockPanel.Dock="Right" Style="{StaticResource Subtle}" Content="Open" AutomationProperties.Name="Open notice" Command="{Binding Open}" />
+                                <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite">
+                                    <Run Text="{Binding Label, Mode=OneWay}" /><Run Text="{Binding More, Mode=OneWay}" />
+                                </TextBlock>
+                            </DockPanel>
+                        </Border>
                         <Border DockPanel.Dock="Top" Margin="0,0,0,12" Padding="16,8,8,8" CornerRadius="14" Background="#332A1226" BorderBrush="#66EFA5C8" BorderThickness="1"
                                 Visibility="{Binding IsOffline, Converter={StaticResource Shown}}">
                             <DockPanel>

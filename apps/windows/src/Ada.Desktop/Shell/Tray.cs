@@ -67,9 +67,10 @@ public sealed partial class Tray : IDisposable
     }
 
     /// <summary>Shows a short notice. Callers pass only general wording.</summary>
-    public void Notice(string title, string text, bool reminder, Action onClick)
+    public void Notice(string title, string text, bool reminder, Action onClick, bool fallback = true)
     {
         if (notices.Show(title, text, reminder, () => owner.Dispatcher.BeginInvoke(onClick))) return;
+        if (!fallback) return;
         clicked = onClick;
         icon.ShowBalloonTip(6000, title, text, Forms.ToolTipIcon.None);
     }

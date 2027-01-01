@@ -60,6 +60,11 @@ public partial class App : Application
         tray.Open += ShowMain;
         tray.Quick += desktop.ToggleQuick;
         tray.Quit += Quit;
+        app.Notices.Screen = new WindowsScreenState();
+        app.Notices.Toast += (card, open) => tray.Notice("ADA", card.Label, card.Kind == NoticeKind.Due, async () =>
+        {
+            if (await open() && !app.Locked && app.Link == Link.Online) ShowMain();
+        }, fallback: false);
         app.Announce += (title, text, page) => tray.Notice(title, text, page == Page.Today, () => { app.Page = page; ShowMain(); });
         app.RemindersHandled += notices.ClearReminder;
         app.PropertyChanged += (_, change) => { if (change.PropertyName == nameof(AppModel.Preferences)) ApplyPreferences(); };
@@ -99,6 +104,7 @@ public partial class App : Application
         app?.Reader.Stop();
         app?.Listener.Drop();
         app?.Status.Dispose();
+        app?.Notices.Clear();
         voice?.Dispose();
         hearing?.Dispose();
         app?.Breeze.End();

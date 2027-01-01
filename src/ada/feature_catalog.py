@@ -13,6 +13,9 @@ class Feature:
 
 
 CATALOG = {
+    "quiet_notices": Feature(
+        "Consolidate notifications and check before opening", discretionary=False
+    ),
     "status": Feature("Show live activity and decision details", discretionary=False),
     "honest_friend": Feature(
         "Ask for a second look and protect sensitive turns",

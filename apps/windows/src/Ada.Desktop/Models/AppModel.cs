@@ -45,6 +45,7 @@ public sealed class AppModel : Observable
         Ideas = new IdeaModel(this);
         Review = new ReviewModel(this);
         Status = new StatusModel(this);
+        Notices = new NoticeModel(this);
         Settings = new SettingsModel(this, startup);
         beat = new DispatcherTimer(TimeSpan.FromSeconds(30), DispatcherPriority.Background, async (_, _) =>
         {
@@ -70,6 +71,7 @@ public sealed class AppModel : Observable
     public IdeaModel Ideas { get; }
     public ReviewModel Review { get; }
     public StatusModel Status { get; }
+    public NoticeModel Notices { get; }
     public SettingsModel Settings { get; }
     public Command Go { get; }
     public Command DismissNotice { get; }
@@ -262,6 +264,7 @@ public sealed class AppModel : Observable
                 await Ideas.RecheckAsync(api);
                 await Review.RecheckAsync(api);
                 await Status.PollAsync(api);
+                await Notices.ObserveAsync(api);
                 if (Mind.Available && !Mind.Working && Page is Page.Mind or Page.Laptop or Page.Workshop or Page.Documents)
                     await Mind.LoadAsync();
             }
@@ -278,10 +281,13 @@ public sealed class AppModel : Observable
         var policy = await api.ReminderPolicyAsync();
         if (policy is not { Enabled: true, GloballyEnabled: true }) return;
         var due = (await api.RemindersAsync()).Where(TodayModel.IsWaiting).ToList();
-        var fresh = due.Any(item => !announced.Contains(item.Id));
+        var item = due.FirstOrDefault(row => !announced.Contains(row.Id));
+        var fresh = item is not null;
+        Notices.Reconcile(due.Select(row => row.Id));
         announced = [.. due.Select(item => item.Id)];
         // Reminders that were already waiting when the app started are on the Today page, not announced.
-        if (fresh && remindersPrimed) Tell("ADA reminder", "You have a reminder waiting.", Page.Today);
+        if (item != null && remindersPrimed && !Notices.Requested(item.Id, item.ScopeId, NoticeKind.Due))
+            Tell("ADA reminder", "You have a reminder waiting.", Page.Today);
         remindersPrimed = true;
         if (due.Count == 0) RemindersHandled?.Invoke();
         if (fresh && Page == Page.Today) await Today.LoadAsync();
@@ -338,6 +344,7 @@ public sealed class AppModel : Observable
         remindersPrimed = false;
         Notice = "";
         Chat.Clear();
+        Notices.Clear();
         Coach.Clear();
         Ideas.Clear();
         Review.Clear();

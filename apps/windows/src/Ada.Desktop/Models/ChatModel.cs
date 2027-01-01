@@ -119,6 +119,7 @@ public sealed class ChatModel : Observable
                 Review.Clear();
                 var ids = change.Ids.ToHashSet();
                 var requests = change.Requests.ToHashSet();
+                foreach (var removed in requests) app.Notices.Resolve(removed);
                 if (api.Session.Pending is { } pending && (ids.Contains(pending.ConversationId) || requests.Contains(pending.RequestId)))
                     api.Session.Track(null);
                 if (turn is not null && (ids.Contains(turn.Conversation) || requests.Contains(turn.Request)))
@@ -546,7 +547,11 @@ public sealed class ChatModel : Observable
         {
             row.Text = update.Text;
             row.State = RowState.Settled;
-            if (!IsWatched()) app.Tell("ADA answered", "Your answer is ready.", Page.Chat);
+            if (!IsWatched())
+            {
+                if (ScopeId is not Guid scope || !app.Notices.Requested(mine.Request, scope, NoticeKind.Answer, mine.Conversation))
+                    app.Tell("ADA answered", "Your answer is ready.", Page.Chat);
+            }
             // A closed window stays silent, because others may be in the room.
             else if ((app.Preferences.ReadAloud || (mine.Spoken && app.Preferences.AnswerSpoken)) && !app.Listener.On &&
                 turn == mine && mine.Conversation == selected?.Id) _ = app.Reader.ReadAsync(row);

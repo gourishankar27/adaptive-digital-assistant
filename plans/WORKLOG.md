@@ -6640,3 +6640,7 @@ Used current scoped typed evidence and neutralized framing. Direct comparisons a
 ## 2027-01-01 UTC · Windows W04 F28 · Shared status and recorded reasons
 
 W03 combined run passed 303 tests. Three SQLite skips required row locks and ran on PostgreSQL. Exhaustively checked status priority pairs including the lock and offline case. Checked real synthetic WPF main and Quick Ask surfaces and a decision read. Moved the reason into view after a narrow-screen inspection. Windows shell integration uses the projection. The fixture creates no real tray icon.
+
+## 2027-01-01 UTC · Windows W04 F23 · Quiet Windows notices
+
+Used a monotonic clock and an explicit Windows screen-state adapter. Optional cards require current authorization, mode and presence. A reminder is a separate requested path and stays in Today even after its card expires. Checked a duplicate answer, an absent reminder, a cancelled activation and the narrow view. No live shell notice was shown. Outreach tests are in progress.

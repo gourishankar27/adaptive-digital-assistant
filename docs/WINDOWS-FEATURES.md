@@ -147,3 +147,18 @@ In an enrolled space, matching messages and responses retain normal authenticate
 chat replay but have no evidence versions, learning snapshot or later model history.
 The local message itself uses no model and saves no signals. The detector can
 miss indirect wording or misunderstand a quotation.
+
+## Desktop activity and notices
+
+The tray and the two chat views project one current activity. Select the status
+for a short explanation. Allow Status and Mind in a space to inspect a recorded
+decision. No live work label survives cancellation or lease expiry. A recorded
+model response is an assessment and can be absent.
+
+Quiet notices groups answer receipts and due items. Only opaque identifiers,
+an expiry and category are needed. Opening a card checks access and the original
+destination. Dismiss closes the card only. Today still owns due items. Failure
+to show a toast never marks a task done. The optional presentation check uses
+[Windows notification state](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shqueryusernotificationstate)
+and a fresh mode reading. Permission to present is separate from a producer's
+authority to make contact. The synthetic shell intercepts notifications.

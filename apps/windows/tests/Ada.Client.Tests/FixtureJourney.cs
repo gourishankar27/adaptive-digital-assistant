@@ -120,6 +120,8 @@ internal static class FixtureJourney
                         await CheckCoach(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "status"))
                         await CheckStatus(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "quiet_notices"))
+                        await CheckNotices(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -139,6 +141,7 @@ internal static class FixtureJourney
                 Assert.Empty(app.Mind.EditZone);
                 Assert.False(app.Coach.Offered || app.Coach.IsOpen);
                 Assert.Empty(app.Coach.Goal);
+                Assert.False(app.Notices.Visible);
                 Assert.Equal(Signal.Locked, app.Status.Current.Signal);
                 Assert.Empty(app.Review.Message);
                 Assert.Empty(app.Ideas.Line);
@@ -357,6 +360,61 @@ internal static class FixtureJourney
             await Capture(quick, directory, "quick-status");
         }
         finally { app.Notice = ""; quick.Hide(); }
+    }
+
+    private sealed class FakeScreen : IScreenState
+    {
+        public bool? Accepting() => true;
+    }
+
+    private static async Task CheckNotices(AppModel app, Window window, string directory)
+    {
+        if (app.Fixture is null) throw new InvalidOperationException();
+        var scope = app.Chat.ScopeId!.Value;
+        var mind = app.Mind;
+        app.Page = Page.Mind;
+        await Until(() => mind.CanChange, "Ready for notice choice");
+        if (!mind.Enabled("quiet_notices", scope))
+        {
+            mind.Toggle.Execute(mind.Options.Single(row => row.Option.Feature == "quiet_notices"));
+            await Until(() => mind.CanChange && mind.Enabled("quiet_notices", scope), "Notice feature");
+        }
+        app.Page = Page.Chat;
+        await Until(() => !app.Chat.Loading, "Chat after notice grant");
+        var id = app.Chat.Messages.Last(m => !m.Mine).RequestId;
+        if (id == Guid.Empty) id = (await app.Api!.HistoryAsync(app.Chat.Selected!.Id)).Last().RequestId;
+        var notices = app.Notices;
+        notices.Screen = new FakeScreen();
+        var old = app.Preferences.Notify;
+        app.Update(p => p with { Notify = true });
+        var captured = new List<(Card, Func<Task<bool>>)>();
+        void Collect(Card item, Func<Task<bool>> click) => captured.Add((item, click));
+        notices.Toast += Collect;
+        try
+        {
+            Assert.False(notices.Visible);
+            var chat = app.Chat.Selected!.Id;
+            Assert.True(notices.Requested(id, scope, NoticeKind.Answer, chat));
+            Assert.True(notices.Requested(id, scope, NoticeKind.Answer, chat));
+            Assert.True(notices.Visible);
+            Assert.Single(captured);
+            Assert.Equal("Your answer is ready.", notices.Label);
+            await CaptureSizes(window, directory, "notice");
+            Assert.True(await captured[0].Item2());
+            Assert.False(notices.Visible);
+            Assert.True(notices.Requested(Guid.NewGuid(), scope, NoticeKind.Due));
+            Assert.False(await captured.Last().Item2());
+            Assert.False(notices.Visible);
+            Assert.True(notices.Requested(Guid.NewGuid(), scope, NoticeKind.Due));
+            notices.Clear();
+            Assert.False(await captured.Last().Item2());
+        }
+        finally
+        {
+            notices.Toast -= Collect;
+            notices.Screen = null;
+            app.Update(p => p with { Notify = old });
+        }
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)
