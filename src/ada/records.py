@@ -202,6 +202,22 @@ class Definition(Data):
     origin: Literal["editor", "import", "chat"]
 
 
+class MemoryChange(Data):
+    target_kind: str
+    target: str
+    stamp: str
+    cause: str
+    actor: str
+    previous: int | None = None
+    following: int | None = None
+    chat: str | None = None
+    reverses: str | None = None
+
+
+class Reversal(Data):
+    binding: str
+
+
 class MemoryHold(Data):
     until: int
     agreed: int = 1
@@ -325,6 +341,8 @@ class KeptIdea(Data):
 
 
 POLICIES = {
+    "memory_change": Policy(MemoryChange, "Source-bound reversible change history", days=365),
+    "reversal": Policy(Reversal, "Acknowledged reversal", limit=512, backup="guard"),
     "memory_hidden": Policy(MemoryHold, "Thirty day recovery window", backup="guard"),
     **{
         name: Policy(Exclusion, "Prevent reuse of a forgotten fact", backup="guard")
@@ -597,6 +615,8 @@ class Records:
                 anchor=str(uuid4()),
                 at=self.instant,
             )
+        if recorder := self.db.info.get("changes"):
+            recorder.record(self, row, value, expected)
         return row
 
 

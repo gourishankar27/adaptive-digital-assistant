@@ -264,3 +264,9 @@ In Mind turn on memory recovery for a single space. The host must also have conv
 Use **Recently forgotten** to restore during the 30 days. A competing newer fact needs review first. Restore keeps the original effective dates. After the deadline the fact remains hidden even if cleanup has been delayed. The expiry job may erase only unchanged dependencies under the approved policy. Extra affected answers, correction chains and other unresolved links require review. **Erase now** lists affected turns and counts. An expired review or a new dependency requires another preview.
 
 The server keeps a matching block for the original evidence and the normalized subject, predicate and value until you choose **Review release** and approve. A release permits new learning. It cannot restore an erased fact. An independent recovery ledger retains the content-free operation history needed to apply those choices to older backups.
+
+### Memory changes
+
+Enable Forget and What changed in one space. In Memory choose a day, or use Review this chat in a saved ordinary conversation. Changes begin with consent. For a year ADA can resolve the protected event references against surviving evidence, at 40 rows per page. The selected clock sets the day boundary. Missing clock settings use UTC. Each event records its author, effect and target version. Removing evidence also removes dependent records. Hidden facts and replaced revisions do not supply text.
+
+Preview undo, review dependent counts, then confirm within five minutes. Undo of an unchanged new fact uses Recently forgotten and the same 30-day policy. An unchanged new definition, meaning, spelling or kept idea can instead be removed. Later revisions and dependent edits need their own review. Previous revisions are never recreated out of the change record. The counter-operation is recorded atomically. Completed answers keep their historical wording until their own removal.

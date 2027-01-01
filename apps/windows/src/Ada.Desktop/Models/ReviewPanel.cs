@@ -27,6 +27,7 @@ public sealed partial class ReviewPanel : Observable
     public Command Open {get;}
     public Command Forget {get;}
     public bool CanForget=>Available("forget");
+    public bool CanAudit=>Available("memory_changes");
 
     public ReviewPanel(AppModel app)
     {
@@ -39,6 +40,7 @@ public sealed partial class ReviewPanel : Observable
         {
             if(e.PropertyName!=nameof(MindModel.Options))return;
             Raise(nameof(CanForget));
+            Raise(nameof(CanAudit));
             if(session!=null && !Live(session))Clear();
         };
     }
@@ -71,6 +73,7 @@ public sealed partial class ReviewPanel : Observable
         return key switch
         {
             "forget"=>Start(key,scope,ShowForgotten),
+            "memory_changes"=>Start(key,scope,c=>Changes(c,null,0)),
             _=>Task.CompletedTask
         };
     }

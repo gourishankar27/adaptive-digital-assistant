@@ -688,6 +688,8 @@ class ProposalService:
                 p.status = "accepted" if body.decision == "accept" else "rejected"
                 p.rejection_reason = body.annotation if body.decision == "reject" else None
                 db.flush()
+                if result["claim_id"] and (audit := db.info.get("changes")):
+                    audit.claim(db, claim, "corrected" if target else "approved")
                 return result, True
         except IntegrityError:
             raise ServiceError(409, "review_conflict") from None

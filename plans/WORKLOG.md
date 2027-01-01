@@ -6706,3 +6706,7 @@ Access and stale consent tests preceded the handler. The import and scope checks
 ## 2027-01-01 UTC · Windows W06 F10 · Scoped hiding, recovery and reviewed erasure
 
 The initial disabled route case failed as expected. Adjusted the evidence-reuse assertion to expect a missing hidden source and a conflict for a new equivalent assertion. SQLite and disposable PostgreSQL passed 12 core checks, 10 further recovery and race checks, and four searches and stale erasure checks. Replayed a current independent ledger against older savepoints on both engines for hiding, restoration and erasure. This is database-level recovery evidence. Broader suite passed 168 with seven engine-specific skips. Windows passed 157 checks. Two isolated WPF fresh and restart journeys verified the controls and the final explicit expiry wording. Reviewed minimum-size captures. Raw deletion, prior completed snapshots and the original conversation have distinct roles. The current feature is off by default and requires host deletion support. No personal erase or real backup was performed.
+
+## 2027-01-01 UTC · Windows W06 F32 · Review and undo specific additions
+
+Tested concurrent reverse, source disappearance, rollback, supersession, conflicting dependent edits, a cycle, 30-day expiry and scope checks. Fixed the inventory seed to use distinct operation hashes and a restart case that reused a conflicting preference. A restore conflict withheld consent as designed. History-only links cannot change the expiry comparison. No live activation.

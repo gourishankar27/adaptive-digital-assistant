@@ -13,6 +13,9 @@ class Feature:
 
 
 CATALOG = {
+    "memory_changes": Feature(
+        "Explain and reverse memory changes", requires=("forget",), discretionary=False
+    ),
     "forget": Feature("Forget and recover memories", discretionary=False),
     "dictionary": Feature(
         "Define technical terms in Words",

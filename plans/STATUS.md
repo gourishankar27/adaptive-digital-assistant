@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W06 F32 · Review and undo specific additions
+
+Optional protected day and chat history links additions, corrections and recovery to living evidence. Windows previews dependency counts and limits undo to eligible unchanged additions. Both database engines reconciled 500 synthetic rows. The focused regression suite passed 124 checks with one skip. Windows passed 157 tests and the fresh and restarted review journeys. Old-backup rehearsal with automatic additions is tracked under F06 and I01.
+
 ## 2027-01-01 UTC · Windows W06 F10 · Scoped hiding, recovery and reviewed erasure
 
 W05 phase suite finished with 220 passes and three SQLite-only native-lock skips. New recovery reviews hide claims, remove search and embedding rows and block stale inference. The deadline is checked on every restore. Expiry processing is a callable unit for W09. A changed graph or unresolved correction chain keeps the item hidden pending review.

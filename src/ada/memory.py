@@ -363,6 +363,8 @@ class MemoryService:
                         row.created_at,
                     )
                 index_claim(db, row)
+                if audit := db.info.get("changes"):
+                    audit.claim(db, row, "added")
                 return public_claim(row), True
         except IntegrityError as exc:
             raise ServiceError(409, "claim_conflict") from exc
@@ -424,6 +426,8 @@ class MemoryService:
                 index_claim(db, replacement)
                 old.valid_to, old.superseded_by, old.status = start, replacement.id, "superseded"
                 db.flush()
+                if audit := db.info.get("changes"):
+                    audit.claim(db, replacement, "corrected")
                 return public_claim(replacement), True
         except IntegrityError as exc:
             raise ServiceError(409, "claim_conflict") from exc

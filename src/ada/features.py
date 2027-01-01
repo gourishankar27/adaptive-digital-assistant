@@ -126,6 +126,10 @@ class FeatureService:
         from ada.forget import Forget
 
         self.forget = Forget(self)
+        from ada.memory_changes import Changes
+
+        self.changes = Changes(self)
+        self.sessions.configure(info={**self.sessions.kw["info"], "changes": self.changes})
         self.generation = Generation(self, chat)
         self.initiative = Initiative(self)
         self.idle = IdleWork(self)
@@ -429,6 +433,7 @@ def feature_router(service, current_user, errors):
     from ada.initiative import routes
     from ada.lexicon import lexicon_routes
     from ada.meanings import meaning_routes
+    from ada.memory_changes import change_routes
     from ada.moves import move_routes
     from ada.said_by import authorship_routes
     from ada.second_look import judgment_routes
@@ -447,6 +452,7 @@ def feature_router(service, current_user, errors):
     judgment_routes(api, service, auth)
     authorship_routes(api, service, auth)
     clock_routes(api, service, auth)
+    change_routes(api, service, auth)
     forget_routes(api, service, auth)
     lexicon_routes(api, service, auth)
     meaning_routes(api, service, auth)

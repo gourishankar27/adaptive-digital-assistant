@@ -64,6 +64,7 @@ public sealed class ChatModel : Observable
     public VocabularyModel Vocabulary => app.Vocabulary;
     public MeaningModel Meanings => app.Meanings;
     public LexiconModel Lexicon => app.Lexicon;
+    public ReviewPanel Panel => app.Panel;
     public CheckupModel Checkup => app.Checkup;
     public ReviewModel Review => app.Review;
     internal Func<bool> ExtrasVisible { get; set; } = () => false;
@@ -83,6 +84,7 @@ public sealed class ChatModel : Observable
     private long removalRevision;
     private void SwitchDraft(Guid? destination)
     {
+        if(app.Page==Page.Chat) app.Panel.Clear();
         Coach.Clear();
         Ideas.Clear();
         Schedules.Clear();

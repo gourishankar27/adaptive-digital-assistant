@@ -152,6 +152,8 @@ internal static class FixtureJourney
                         await CheckDictionary(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "forget"))
                         await CheckForget(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "memory_changes"))
+                        await CheckChanges(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -1121,6 +1123,53 @@ internal static class FixtureJourney
         Assert.Empty((await app.Api.ForgottenAsync(sid, default)).Items);
         await ToggleGrant(app,"forget",sid,false);
         Assert.Empty(app.Panel.Items);
+        app.Page=Page.Chat;
+        await Until(()=>!app.Chat.Loading,"Chat ready");
+    }
+
+    private static async Task<Guid> AddTestFact(AppModel app,Guid sid,string topic,string value)
+    {
+        var session=app.Api!.Session;
+        string text="I prefer "+value+".";
+        var note=await session.SendAsync<JsonObject>(HttpMethod.Post,$"v1/scopes/{sid}/notes",new{sourceId=Guid.NewGuid(),content=text},default);
+        var id=Guid.NewGuid();
+        await session.SendAsync<JsonObject>(HttpMethod.Post,$"v1/scopes/{sid}/claims",new{claimId=id,subject="user",
+            predicate=topic,value,kind="preference",sourceVersionId=note["id"]!.GetValue<string>(),spanStart=0,spanEnd=text.Length},default);
+        return id;
+    }
+
+    private static async Task CheckChanges(AppModel app,Window window,string directory)
+    {
+        Guid sid=app.Chat.ScopeId!.Value;
+        await ToggleGrant(app,"forget",sid);
+        await ToggleGrant(app,"memory_changes",sid);
+        string value="Willow "+Guid.NewGuid().ToString("N")[..8];
+        var k=await AddTestFact(app,sid,"test_choice_"+value[^8..],value);
+        await SelectMemory(app,sid);
+        await InvokeVisible(window,"What changed");
+        await PanelReady(app,"What changed");
+        var entry=app.Panel.Items.Single(x=>x.Detail.Contains(value));
+        await CaptureSizes(window,directory,"changes");
+        await InvokeVisible(window,"Review undo",entry.Actions.Single());
+        await PanelReady(app,"Undo this change?");
+        await InvokeVisible(window,"Confirm undo");
+        await Until(()=>!app.Panel.Visible && !app.Memory.Loading && app.Memory.Facts.All(x=>x.Id!=k),"Addition undone");
+        await Until(()=>app.Memory.Facts.Count>0 && !app.Memory.Loading,"Remaining facts");
+        Assert.DoesNotContain(await app.Api!.ClaimsAsync(sid),x=>x.Id==k);
+        await InvokeVisible(window,"Recently forgotten");
+        await PanelReady(app,"Recently forgotten");
+        await InvokeVisible(window,"Restore");
+        await PanelReady(app,"Restore this memory?");
+        await InvokeVisible(window,"Confirm restore");
+        await Until(()=>!app.Panel.Visible && !app.Memory.Loading && app.Memory.Facts.Any(x=>x.Id==k),"Reversed fact restored");
+        app.Page=Page.Chat;
+        await Until(()=>!app.Chat.Loading,"Chat ready");
+        await InvokeVisible(window,"Review this chat");
+        await PanelReady(app,"Review this chat");
+        Assert.DoesNotContain(app.Panel.Items,x=>x.Detail.Contains(value));
+        app.Panel.Clear();
+        await ToggleGrant(app,"memory_changes",sid,false);
+        await ToggleGrant(app,"forget",sid,false);
         app.Page=Page.Chat;
         await Until(()=>!app.Chat.Loading,"Chat ready");
     }

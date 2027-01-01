@@ -65,6 +65,19 @@ class MemoryImpact(BaseModel):
     counts: dict[str, int] = {}
 
 
+def dependency_stamp(db, user, store, rows):
+    # History entries describe this operation and cannot add new dependencies to erase.
+    notes = {r.id for r in rows if r.kind == "memory_change"}
+    return digest(
+        sorted(
+            (r.id, r.revision)
+            for r in rows
+            if r.id not in notes
+            and (r.kind != "record_link" or protected_value(store, db, user, r).child not in notes)
+        )
+    )
+
+
 def get_claim(db, owner, sid, k):
     return db.scalar(select(Claim).filter_by(owner_id=owner, scope_id=sid, id=k))
 
@@ -260,7 +273,7 @@ class Forget:
             scope_id=s.scope, epoch=state.epoch, revision=state.revision, items=items, blocks=blocks
         )
 
-    def review(self, s, k, body, *, automatic=False, principal=None):
+    def review(self, s, k, body, *, automatic=False, principal=None, origin_change=None):
         db, user, sid, store = s.db, s.user, s.scope, s.history
         action = body.action
         now = s.instant
@@ -269,7 +282,7 @@ class Forget:
         require(state.epoch == body.epoch)
         op = str(body.operation_id)
         previous = db.get(ChatRemoval, (user.id, op))
-        binding = fingerprint(user, sid + "/" + k, body)
+        binding = fingerprint(user, sid + "/" + k + (origin_change or ""), body)
         if previous:
             require(previous.digest == binding and "memory_guard" in previous.decisions)
             return MemoryImpact(state=previous.decisions["memory_guard"]["result"])
@@ -332,7 +345,7 @@ class Forget:
                     and meta.until <= now
                     and not affected
                     and not blockers
-                    and meta.at_hide == digest(sorted((r.id, r.revision) for r in plan["derived"])),
+                    and meta.at_hide == dependency_stamp(db, user, store, plan["derived"]),
                     409,
                     "cleanup_needs_review",
                 )
@@ -344,6 +357,7 @@ class Forget:
             "memory_hidden",
             [
                 action,
+                origin_change,
                 op,
                 k,
                 state.epoch,
@@ -403,7 +417,7 @@ class Forget:
                 MemoryHold(
                     until=now + 30 * DAY,
                     fingerprint=signature,
-                    at_hide=digest(sorted((r.id, r.revision) for r in derived)),
+                    at_hide=dependency_stamp(db, user, store, derived),
                 ),
             )
             proof = Exclusion(original=k)
@@ -430,6 +444,12 @@ class Forget:
         result = dict(forget="hidden", restore="restored", erase="erased", release="released")[
             action
         ]
+        if (
+            action in ("forget", "restore")
+            and not origin_change
+            and (audit := db.info.get("changes"))
+        ):
+            audit.claim(db, row, result)
         choices["memory_guard"] = dict(
             action=action,
             claim=k,
