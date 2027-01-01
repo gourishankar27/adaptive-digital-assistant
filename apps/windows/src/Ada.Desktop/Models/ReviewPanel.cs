@@ -32,6 +32,7 @@ public sealed partial class ReviewPanel : Observable
     public Command Open {get;}
     public Command Forget {get;}
     public bool CanForget=>Available("forget");
+    public bool CanRecover=>Available("recovery");
     public bool CanGrowth=>Available("growth");
     public bool CanRoutines=>Available("routines");
     public bool CanResume=>Available("resume");
@@ -96,6 +97,7 @@ public sealed partial class ReviewPanel : Observable
         {
             if(e.PropertyName!=nameof(MindModel.Options))return;
             Raise(nameof(CanForget));
+            Raise(nameof(CanRecover));
             Raise(nameof(CanGrowth));
             Raise(nameof(CanRoutines));
             Raise(nameof(CanResume));
@@ -168,7 +170,9 @@ public sealed partial class ReviewPanel : Observable
         return key switch
         {
             "forget"=>Start(key,scope,ShowForgotten),
+            "recovery"=>Start(key,scope,c=>Recovery(c,false)),
             "growth"=>Start(key,scope,GrowthBoard),
+            "move_plan"=>Start("recovery",scope,c=>Recovery(c,true)),
             "routines"=>Start(key,scope,c=>RoutineHome(c)),
             "resume"=>Start(key,scope,c=>SavedPlaces(c)),
             "music"=>Start(key,scope,Recordings),

@@ -4,6 +4,7 @@
              xmlns:v="clr-namespace:Ada.Desktop.Views">
     <DockPanel>
         <TextBlock DockPanel.Dock="Top" Text="Settings" Style="{StaticResource Title}" Margin="6,0,0,16" />
+        <v:PanelView DockPanel.Dock="Top" DataContext="{Binding Panel}" Visibility="{Binding Visible, Converter={StaticResource Shown}}"/>
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <v:TileGrid MinTileWidth="400" Margin="-7,-7,-7,0">
                 <Border Style="{StaticResource Card}" Margin="7" Padding="20" DataContext="{Binding Help}">
@@ -79,6 +80,8 @@
                             <Button Content="Check now" Command="{Binding Test}" Style="{StaticResource Primary}" Margin="0,0,6,0" />
                             <Button Content="Test model" Command="{Binding Generate}" Style="{StaticResource Subtle}" />
                             <Button Content="Copy report" Command="{Binding Copy}" Style="{StaticResource Subtle}" ToolTip="Copy component and status codes only" />
+                            <Button Content="Practise recovery" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="recovery" Visibility="{Binding Panel.CanRecover, Converter={StaticResource Shown}}"/>
+                            <Button Content="Move ADA" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="move_plan" Visibility="{Binding Panel.CanRecover, Converter={StaticResource Shown}}"/>
                         </WrapPanel>
                         <ItemsControl ItemsSource="{Binding Rows}" AutomationProperties.Name="Check-up results" AutomationProperties.LiveSetting="Polite">
                             <ItemsControl.ItemTemplate>

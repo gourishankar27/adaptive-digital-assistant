@@ -14,6 +14,12 @@ def admission_owner(settings, root):
     # Kernel lock spans disconnect/reconnect; PG lock catches other configured profiles.
     acl(root)
     with Singleton(root / "api.lock"):
+        if (root / "move-state.json").exists():
+            from sqlalchemy.engine import make_url
+
+            from ada.moving import allowed
+
+            allowed(root, make_url(settings.database_url).database)
         engine, connection = None, None
         try:
             engine = create_engine(settings.database_url, connect_args={"connect_timeout": 5})

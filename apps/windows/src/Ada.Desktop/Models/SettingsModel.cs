@@ -22,6 +22,7 @@ public sealed class SettingsModel : Observable
 
     public Command SignOut { get; }
     public CheckupModel Checkup => app.Checkup;
+    public ReviewPanel Panel=>app.Panel;
     public InputModel Input=>app.Input;
     public WeatherModel Weather=>app.Weather;
     public HelpBook Help => app.Help;

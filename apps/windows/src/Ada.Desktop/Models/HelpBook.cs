@@ -31,6 +31,7 @@ public sealed class HelpBook : Observable
     };
     internal static readonly Dictionary<string,string> Grants = new()
     {
+        ["recovery"] = "In Settings and Check-up, preview a verified encrypted backup. Rehearsal uses an isolated temporary database. Move ADA shows the offline operator steps. A rehearsal cannot migrate this installation.",
         ["growth"] = "Open Growth in Mind. Select a week and a metric to inspect dates and evidence. Disabled sources are marked. Unrated and failed opportunities are separate. Disable Growth to hide the page.",
         ["routines"] = "Open New routine on Laptop. Choose a name, phrases and reviewed steps. Try it shows the next action. Close stops the run. Inspect receipts before running anything again. Delete a routine with its receipts to forget it.",
         ["resume"] = "Open Laptop and Remember my place. Choose ADA local to track eligible long recordings. Review the saved minute before playback. Disable and clear removes the positions on this PC.",
@@ -96,6 +97,8 @@ public sealed class HelpBook : Observable
     };
     internal static readonly Dictionary<string,(string Label, string Effect)> Commands = new()
     {
+        ["practise"] = ("Practise recovery", "Review the managed backup and confirm an isolated restore. Never start the restored installation."),
+        ["move_guide"] = ("Move ADA", "Review the transfer manifest, exclusions and separate offline steps."),
         ["town_find"] = ("Look up town", "Send the typed town only to Open-Meteo geocoding. Select a region from the list."),
         ["town_pick"] = ("Town and region", "Review the region and location before saving. No GPS is used."),
         ["temperature"] = ("Fahrenheit", "Choose Fahrenheit or turn off for Celsius. Apply with Use selected town."),

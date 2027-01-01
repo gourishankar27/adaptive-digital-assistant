@@ -544,6 +544,27 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
         app.state.private_history.history.vault = FixtureVault()
         app.state.outreach.history = app.state.private_history.history
         app.state.station.history = app.state.private_history.history
+        if "recovery" in settings.feature_names:
+            from uuid import UUID
+
+            from ada.rehearsal import RecoveryView
+
+            class MockRecovery:
+                def inspect(self, owner):
+                    return RecoveryView(
+                        ready=True,
+                        stamp=UUID(owner),
+                        schema_head="0025",
+                        entries=2,
+                        tables=90,
+                        bytes=8000,
+                        synthetic=True,
+                    )
+
+                def run(self, owner, current):
+                    return {"open_sessions": 0, "tables": 90}
+
+            app.state.features.recovery.adapter = MockRecovery()
         if features == "all" or "weekly" in features.split(","):
             app.state.features.weekly.clock = lambda: test_tick() + 7 * 86400000
         if features == "all" or "diary" in features.split(","):

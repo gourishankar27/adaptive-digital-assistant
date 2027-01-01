@@ -6884,3 +6884,7 @@ Exported two additive routes and inspected the diff. 44 Python checks across SQL
 ## 2027-01-01 UTC · Windows W17 F57 · Inspect weekly observations
 
 History and recap regression 27 passed. Growth and help 7 passed on final targeted rerun including both databases. Two seeded 90-day expected tallies, votes, withdrawals, undo and visibility checked. This tests the reducer against independent day labels, not a human longitudinal finding. WPF fresh and restart passed including stale view withdrawal, keyboard names, empty chart and exact note ID. The initial schema export revealed a Week naming collision. Renamed the type and verified only the new route and four new schemas remain. Disabling Growth hides the dashboard without changing source data.
+
+## 2027-01-01 UTC · Windows W17 F51 · Rehearsal and fenced offline moves
+
+Managed backup, container, recovery and deletion tests on the disposable native PG18 fixture and SQLite gave 21 passes and 2 SQLite-only exclusions. The final move and container selection passed 9 tests. The PG17 temporary Docker drill passed twice including current deletion replay, zero open sessions and journal restoration. Recovery access and Windows help passed 3 tests. Fresh and restart WPF exercised a labeled simulated preview, guide, confirmation and grant removal. Inspected the minimum-size move view. OpenAPI adds just the scoped recovery path and two models. A real offline move requires approval, matching assets and re-enrollment. The host fence assumes managed startup and an intact operations folder.

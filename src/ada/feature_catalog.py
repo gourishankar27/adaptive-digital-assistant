@@ -13,6 +13,9 @@ class Feature:
 
 
 CATALOG = {
+    "recovery": Feature(
+        "Rehearse encrypted recovery", requires=("backup_state",), discretionary=False
+    ),
     "growth": Feature("Compare recent weeks", requires=("time_sense",), discretionary=False),
     "routines": Feature(
         "Owner routines",

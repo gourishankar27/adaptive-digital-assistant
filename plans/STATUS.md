@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W17 F51 · Rehearsal and fenced offline moves
+
+Added a reviewed Windows drill and a separate, explicit offline operator path. Source surrender, target acceptance and pre-acceptance rollback bind to encrypted receipts and single-owner PostgreSQL identity. No schema migration or live operation. See docs/MOVE-ADA.md.
+
 ## 2027-01-01 UTC · Windows W17 F57 · Inspect weekly observations
 
 Mind → Growth reads dated, permission-filtered sources. Independent text rows, optional bars, defined denominators, revision-bound evidence pages and current grant checks. No scoring writes or model call.

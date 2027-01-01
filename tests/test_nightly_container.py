@@ -86,3 +86,10 @@ def test_nightly_container_restore(recovery_database, tmp_path, monkeypatch):
     assert result.copied_at and result.rehearsed_at and restored == [True]
     assert not list(mirror.glob("*.dpapi")) and len(list(mirror.glob("*.adaenc"))) == 2
     assert tool.nightly(args).generations == 1 and restored == [True]
+    from ada.rehearsal import Rehearsal
+
+    drill = Rehearsal(settings.model_copy(update={"feature_backup_root": str(root)}))
+    preview = drill.inspect(owner)
+    assert preview.entries == 1 and preview.ready
+    verified = drill.run(owner, preview)
+    assert verified["open_sessions"] == 0 and verified["tables"] == preview.tables

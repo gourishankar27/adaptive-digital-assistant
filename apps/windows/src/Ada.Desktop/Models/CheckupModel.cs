@@ -72,6 +72,7 @@ public sealed record DiagnosticLine(string Component, string Code, long At,Backu
 public sealed class CheckupModel : Observable
 {
     private readonly AppModel app;
+    public ReviewPanel Panel=>app.Panel;
     private CancellationTokenSource life = new();
     private Guid request;
     private bool busy;

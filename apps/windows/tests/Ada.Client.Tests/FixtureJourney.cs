@@ -239,6 +239,8 @@ internal static class FixtureJourney
                         await CheckRoutines(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "growth"))
                         await CheckGrowth(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "recovery"))
+                        await CheckRecovery(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -3255,6 +3257,29 @@ internal static class FixtureJourney
         if(graph)await ToggleGrant(app,"drawings",sid,false);
         await ToggleGrant(app,"memory_changes",sid,false);
         await ToggleGrant(app,"forget",sid,false);
+    }
+
+    private static async Task CheckRecovery(AppModel app, Window window, string directory)
+    {
+        var sid=app.Chat.ScopeId!.Value;
+        foreach(var key in new[]{"status","trace","backup_state","recovery"}) await ToggleGrant(app,key,sid);
+        app.Page=Page.Settings;
+        await InvokeVisible(window,"Move ADA");
+        await PanelReady(app,"Move ADA");
+        Assert.Contains("Simulation",app.Panel.Note);
+        await CaptureSizes(window,directory,"move");
+        app.Panel.Close.Execute(null);
+        await InvokeVisible(window,"Practise recovery");
+        await PanelReady(app,"Practise recovery");
+        await InvokeVisible(window,"Confirm isolated restore");
+        await PanelReady(app,"Recovery result");
+        Assert.Contains("Simulation",app.Panel.Note);
+        await CaptureSizes(window,directory,"drill");
+        app.Panel.Close.Execute(null);
+        await ToggleGrant(app,"recovery",sid,false);
+        app.Page=Page.Settings;
+        await InvokeVisible(window,"Practise recovery");
+        Assert.False(app.Panel.Visible);
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

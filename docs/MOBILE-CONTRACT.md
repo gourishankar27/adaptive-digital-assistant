@@ -235,3 +235,7 @@ Authenticated GET /v1/me/growth uses scope_id and 1–14 weeks, default 12.
 A selected metric, start date and matching snapshot stamp return the current
 evidence page. A changed view invalidates that request. Read only, optional,
 with no change to existing recap types.
+
+### F51
+
+Windows only. The scoped recovery GET and POST require an authenticated owner and explicit recovery grant. A short-lived preview is bound to the scope, snapshot and feature revision. No archive paths, contents, credentials or transfer commands cross this route. Existing phone contracts are unchanged.

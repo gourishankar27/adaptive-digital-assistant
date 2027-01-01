@@ -159,9 +159,16 @@ def newest(root):
     return max(pairs, key=lambda path: path.name)
 
 
-def rehearse(root, artifact, port, phrase):
+def rehearse(root, artifact, port, phrase, post_snapshot=None):
     manifest = Bundle(artifact, phrase).manifest
-    name = "ada-restore-" + secrets.token_hex(4)
+    endpoint = subprocess.check_output(
+        ["docker", "context", "inspect", "--format", '{{(index .Endpoints "docker").Host}}'],
+        text=True,
+        timeout=10,
+    ).strip()
+    if os.environ.get("DOCKER_HOST") or not endpoint.startswith(("npipe:////./pipe/", "unix:///")):
+        raise RecoveryError("local_database_required")
+    name = "ada-restore-" + secrets.token_hex(12)
     word = secrets.token_urlsafe(24)
     run = [
         "docker",
@@ -175,9 +182,11 @@ def rehearse(root, artifact, port, phrase):
         "/var/lib/postgresql/data",
     ]
     run += ["-e", "POSTGRES_PASSWORD", "-p", f"127.0.0.1:{port}:5432", IMAGE]
-    subprocess.run(
-        run, check=True, stdout=subprocess.DEVNULL, env=dict(os.environ, POSTGRES_PASSWORD=word)
-    )
+    name = subprocess.check_output(
+        run, text=True, env=dict(os.environ, POSTGRES_PASSWORD=word)
+    ).strip()
+    if not re.fullmatch(r"[a-f0-9]{64}", name):
+        raise RecoveryError("unverified_container")
     try:
         ready = ["docker", "exec", name, "pg_isready", "-q", "-h", "127.0.0.1", "-U", "postgres"]
         for _ in range(60):
@@ -191,7 +200,7 @@ def rehearse(root, artifact, port, phrase):
         with tempfile.TemporaryDirectory() as folder:
             # The newest deletion list is the independent minimum the restore must respect.
             ledger = Path(folder) / "ledger.adaenc"
-            shutil.copyfile(root / (artifact.stem + ".ledger.adaenc"), ledger)
+            shutil.copyfile(post_snapshot or root / (artifact.stem + ".ledger.adaenc"), ledger)
             files = private_directory(Path(folder) / "journal")
             receipt = operations.restore(
                 server + "postgres",
@@ -216,7 +225,7 @@ def rehearse(root, artifact, port, phrase):
             "open_sessions": open_sessions,
         }
     finally:
-        subprocess.run(["docker", "stop", name], stdout=subprocess.DEVNULL)
+        subprocess.run(["docker", "stop", name], check=True, stdout=subprocess.DEVNULL)
 
 
 def local_container(container, port):
@@ -326,6 +335,9 @@ def main():
     parser.add_argument("--copy-to", type=Path, help="existing second folder for the new backup")
     parser.add_argument("--recovery-key", type=Path, help="recovery key file to save or to use")
     parser.add_argument("--port", type=int, default=55440)
+    parser.add_argument(
+        "--post-snapshot", type=Path, help="Fresh encrypted deletion list for an isolated rehearsal"
+    )
     args = parser.parse_args()
     root = args.folder.resolve()
     try:
@@ -356,7 +368,7 @@ def main():
                 phrase = open_key(args.recovery_key, getpass.getpass("Recovery passphrase: "))
             else:
                 phrase = key(root)
-            result = rehearse(root, artifact, args.port, phrase)
+            result = rehearse(root, artifact, args.port, phrase, args.post_snapshot)
     except (RecoveryError, HostError) as error:
         print(json.dumps({"action": args.action, "ok": False, "reason": str(error)}))
         return 1

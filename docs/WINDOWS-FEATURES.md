@@ -727,3 +727,7 @@ cannot support a trend. Mixed prompt policies suppress a rate. Watch for the
 30-day decision and idea retention boundary, partial 2,000-row scans per source,
 current-week labels and disabled sources. Corrections, erasures and changes to
 grants can reduce past counts. This page neither exports nor adjusts any score.
+
+### F51 · Recover and move
+
+Settings → Check-up previews a matching managed snapshot. A separate confirmation rehearses restoration in an isolated database. The Move ADA guide explains offline steps and defaults to a paused target. See [Move ADA](MOVE-ADA.md) for data coverage, failure handling and rollback.
