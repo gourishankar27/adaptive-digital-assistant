@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows I01 · Keep cancelled turns clear and exercise enlarged Windows text
+
+Only a settled reply offers source and review controls. Navigation takes the width its labels need. The Memory heading and Auto switch fit beside their controls. The Windows tests passed 239. The focused large-text walkthrough and restart passed in 29 and 30 seconds after correcting the capture harness.
+
 ## 2027-01-01 UTC · Windows I03 · Separate timestamps and opaque identifiers from exported text
 
 The first complete SQLite run at afeda0c had 1,973 passes, 1,222 skips and six failures. Four legacy upgrades and a listener regression received focused corrections. The remaining export assertion mistook four digits of a generated UUID for authored data. The corrected workshop suite passed 10 on SQLite and PostgreSQL.

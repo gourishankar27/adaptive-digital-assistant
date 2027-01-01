@@ -27,14 +27,14 @@
                         <TextBlock Text="Thinking" Style="{StaticResource Quiet}" Margin="0,4,0,0" Visibility="{Binding IsThinking, Converter={StaticResource Shown}}" />
                         <v:RichText Source="{Binding Text}" Foreground="{DynamicResource Text}" FontFamily="{StaticResource TextFont}" FontSize="14.5" Margin="0,3,0,0"
                                     Visibility="{Binding HasText, Converter={StaticResource Shown}}" AutomationProperties.Name="ADA said" />
-                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0" Visibility="{Binding HasProblem, Converter={StaticResource Shown}}">
-                            <TextBlock Text="{Binding Problem}" Style="{StaticResource Quiet}" Foreground="{DynamicResource Rose}" VerticalAlignment="Center" />
+                        <WrapPanel Margin="0,4,0,0" Visibility="{Binding HasProblem, Converter={StaticResource Shown}}">
+                            <TextBlock Text="{Binding Problem}" Style="{StaticResource Quiet}" Foreground="{DynamicResource Rose}" VerticalAlignment="Center" TextWrapping="Wrap" />
                             <Button Style="{StaticResource Subtle}" Content="Try again" Margin="6,0,0,0" Visibility="{Binding CanRetry, Converter={StaticResource Shown}}"
                                     Command="{Binding DataContext.Retry, RelativeSource={RelativeSource AncestorType=v:ChatView}}" CommandParameter="{Binding}" />
                             <Button Style="{StaticResource Subtle}" Content="Check now" Margin="6,0,0,0" Visibility="{Binding CanCheck, Converter={StaticResource Shown}}"
                                     Command="{Binding DataContext.Check, RelativeSource={RelativeSource AncestorType=v:ChatView}}" />
-                        </StackPanel>
-                        <WrapPanel Margin="-8,4,0,0" Visibility="{Binding IsWriting, Converter={StaticResource Shown}, ConverterParameter=not}">
+                        </WrapPanel>
+                        <WrapPanel Margin="-8,4,0,0" Visibility="{Binding HasAnswer, Converter={StaticResource Shown}}">
                             <Button Style="{StaticResource IconButton}" Width="30" Height="28" FontSize="13" Content="&#xE8C8;" ToolTip="Copy" Click="Copy" AutomationProperties.Name="Copy answer"
                                     Visibility="{Binding HasText, Converter={StaticResource Shown}}" />
                             <Button Width="30" Height="28" FontSize="13" Command="{Binding DataContext.Reader.Read, RelativeSource={RelativeSource AncestorType=v:ChatView}}" CommandParameter="{Binding}">

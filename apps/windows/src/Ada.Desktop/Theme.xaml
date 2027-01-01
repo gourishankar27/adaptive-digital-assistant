@@ -185,8 +185,9 @@
 
     <Style x:Key="Nav" TargetType="RadioButton" BasedOn="{StaticResource ButtonBase}">
         <Setter Property="Foreground" Value="{DynamicResource Faint}" />
-        <Setter Property="Width" Value="60" />
-        <Setter Property="Height" Value="58" />
+        <Setter Property="MinWidth" Value="60" />
+        <Setter Property="MinHeight" Value="58" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="Margin" Value="0,3" />
         <Setter Property="Template">
             <Setter.Value>
@@ -198,7 +199,7 @@
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                             <TextBlock FontFamily="{StaticResource IconFont}" FontSize="19" Text="{TemplateBinding Tag}"
                                        Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" />
-                            <TextBlock FontSize="11" Margin="0,5,0,0" Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" />
+                            <TextBlock FontSize="11" Margin="3,5,3,0" Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" />
                         </StackPanel>
                     </Grid>
                     <ControlTemplate.Triggers>

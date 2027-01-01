@@ -81,6 +81,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--features", default="")
+    parser.add_argument("--large-text", action="store_true", help="also render labels at 200%")
     args = parser.parse_args()
     dest = args.output.resolve()
     if dest.is_relative_to(ROOT) or dest.exists():
@@ -98,6 +99,7 @@ def main():
         ADA_WINDOWS_TEST_WRAP=secrets.token_hex(32),
         ADA_WPF_FIXTURE_RUN="AdaTest" + uuid4().hex,
         ADA_WPF_FEATURES=args.features,
+        ADA_WPF_LARGE_TEXT="1" if args.large_text else "0",
         ADA_ROVER_ROOT=str(ROOT),
         DOTNET_PROCESSOR_COUNT="2",
     )
@@ -119,7 +121,7 @@ def main():
                     cwd=ROOT / "apps" / "windows",
                     env=env,
                     check=True,
-                    timeout=540 if args.features == "all" else 180,
+                    timeout=960 if args.features == "all" else 180,
                 )
             for view in ("normal", "minimum", "double", "signed-out", "page-Chat", "page-Settings"):
                 if (output / f"{view}.png").stat().st_size < 1000:

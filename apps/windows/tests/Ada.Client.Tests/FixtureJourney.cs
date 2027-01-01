@@ -47,7 +47,7 @@ internal static class FixtureJourney
         }
     }
 
-    internal static async Task Capture(Window window, string directory, string name, int scale = 1)
+    internal static async Task Capture(Window window, string directory, string name, int scale = 1, FrameworkElement? target = null)
     {
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         var root = (FrameworkElement)window.Content;
@@ -63,6 +63,40 @@ internal static class FixtureJourney
         png.Frames.Add(BitmapFrame.Create(bitmap));
         using var stream = new FileStream(Path.Combine(directory, name + ".png"), FileMode.CreateNew);
         png.Save(stream);
+        if (scale == 2 && Environment.GetEnvironmentVariable("ADA_WPF_LARGE_TEXT") == "1")
+            await CheckLargeText(window, root, directory, name + "-text", target);
+    }
+
+    // A high DPI bitmap does not exercise font reflow. Override only rendered
+    // labels and inputs in this fixture. Remove the override without replacing
+    // the binding, style, or Windows accessibility preferences.
+    private static async Task CheckLargeText(Window window, FrameworkElement root, string directory, string name, FrameworkElement? target)
+    {
+        var font = TextBlock.FontSizeProperty;
+        var labels = Visuals<FrameworkElement>(root)
+            .Where(v => v.IsVisible && (v is TextBox || v is TextBlock label &&
+                !label.FontFamily.Source.Contains("Icons", StringComparison.OrdinalIgnoreCase)))
+            .Select(v => (View:v, Size:(double)v.GetValue(font), Local:v.ReadLocalValue(font))).ToArray();
+        Assert.NotEmpty(labels);
+        Assert.All(labels, p => Assert.True(p.Local == DependencyProperty.UnsetValue || p.Local is double));
+        try
+        {
+            // This fixture can be offscreen, where the animation clock may never tick.
+            foreach (var (view, size, _) in labels) view.SetValue(font, 2*size);
+            Assert.All(labels, p => Assert.Equal(2*p.Size, (double)p.View.GetValue(font)));
+            root.UpdateLayout();
+            target?.BringIntoView();
+            await Capture(window, directory, name);
+        }
+        finally
+        {
+            foreach (var (view, _, old) in labels)
+            {
+                if (old == DependencyProperty.UnsetValue) view.ClearValue(font);
+                else view.SetValue(font, old);
+            }
+            root.UpdateLayout();
+        }
     }
 
     internal static async Task CheckAsync(string profile)
@@ -416,14 +450,19 @@ internal static class FixtureJourney
         Assert.Empty(app.Notice);
     }
 
-    private static async Task CaptureSizes(Window window, string directory, string label)
+    private static async Task CaptureSizes(Window window, string directory, string label, FrameworkElement? target = null)
     {
         await Capture(window, directory, label);
         var (width, height) = (window.Width, window.Height);
         window.Width = window.MinWidth;
         window.Height = window.MinHeight;
+        if (target != null)
+        {
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            target.BringIntoView();
+        }
         await Capture(window, directory, label + "-minimum");
-        await Capture(window, directory, label + "-double", 2);
+        await Capture(window, directory, label + "-double", 2, target);
         window.Width = width;
         window.Height = height;
     }
@@ -1243,7 +1282,15 @@ internal static class FixtureJourney
 
     private static async Task PanelReady(AppModel app,string title)
     {
-        await Until(()=>app.Panel.Visible && !app.Panel.Busy && app.Panel.Title==title,"Review · "+title);
+        try
+        {
+            await Until(()=>app.Panel.Visible && !app.Panel.Busy && app.Panel.Title==title,"Review · "+title);
+        }
+        catch (Xunit.Sdk.XunitException)
+        {
+            Assert.Fail($"Review · {title}, visible={app.Panel.Visible}, busy={app.Panel.Busy}, " +
+                $"notice={app.HasNotice}, input rejected={app.Notice.StartsWith("Select an exact public topic")}");
+        }
     }
 
     private static async Task CheckForget(AppModel app, Window window, string directory)
@@ -1969,7 +2016,9 @@ internal static class FixtureJourney
         await PanelReady(app,"Research record");
         await CaptureSizes(window,directory,"public-review");
         await InvokeVisible(window,"Decline");
-        await Until(()=>!app.Panel.Busy && app.Panel.Note.Contains("cancelled"),"Decline research");
+        await Until(()=>!app.Panel.Visible || (!app.Panel.Busy && !app.Panel.Note.EndsWith("pending approval")),"Decline research");
+        Assert.True(app.Panel.Visible && app.Panel.Note.Contains("cancelled"),
+            $"Research cancelled, visible={app.Panel.Visible}, busy={app.Panel.Busy}, connected={app.Link}, notice={app.HasNotice}");
         await ToggleGrant(app,"documents",sid,false);
     }
 
@@ -2747,6 +2796,8 @@ internal static class FixtureJourney
         Assert.Null(app.Api.Session.Pending);
         Assert.True(TalkFlow.Cancelled(await app.Api.StatusAsync(rid),chat.Selected!.Id,rid));
         await CaptureSizes(window,directory,"after-join");
+        Assert.DoesNotContain(Visuals<Button>(window), b=>b.IsVisible &&
+            b.DataContext==chat.Messages.Last() && b.Content is "Why" or "How did this help?" or "Draw example");
         chat.Send.Execute(null);
         await Until(()=>!app.Busy && chat.Draft=="","Explicit send of single combined request");
         Assert.Equal(rid,chat.LastJoin?.Original);
@@ -2816,7 +2867,9 @@ internal static class FixtureJourney
         input.Sentence=true;
         await InvokeVisible(window,"Start input check");
         await Until(()=>!input.Busy && input.Status.Contains("matched"),"Signal and optional decoder");
-        await CaptureSizes(window,directory,"input-report");
+        var report = Visuals<TextBlock>(window).Single(t=>t.DataContext==input && t.Text==input.Status);
+        report.BringIntoView();
+        await CaptureSizes(window,directory,"input-report",report);
         Assert.DoesNotContain(input.Prompt,input.Status);
         input.Device=input.Inputs[0];
         await InvokeVisible(window,"Use this input for dictation");

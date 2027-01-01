@@ -174,7 +174,7 @@
                     <StackPanel>
                         <TextBlock Text="Where you are" Style="{StaticResource Heading}" Margin="0,0,0,12" />
                         <UniformGrid Columns="2" Margin="-3,0" IsEnabled="{Binding CanSetMode}">
-                            <RadioButton Style="{StaticResource Pill}" Margin="3" Tag="&#xE945;" Content="Automatic" IsChecked="{Binding Mode, Converter={StaticResource Same}, ConverterParameter=auto}" />
+                            <RadioButton Style="{StaticResource Pill}" Margin="3" Tag="&#xE945;" Content="Auto" AutomationProperties.Name="Automatic mode" IsChecked="{Binding Mode, Converter={StaticResource Same}, ConverterParameter=auto}" />
                             <RadioButton Style="{StaticResource Pill}" Margin="3" Tag="&#xE80F;" Content="Home" IsChecked="{Binding Mode, Converter={StaticResource Same}, ConverterParameter=home}" />
                             <RadioButton Style="{StaticResource Pill}" Margin="3" Tag="&#xE821;" Content="Work" IsChecked="{Binding Mode, Converter={StaticResource Same}, ConverterParameter=work}" />
                             <RadioButton Style="{StaticResource Pill}" Margin="3" Tag="&#xE716;" Content="Public" IsChecked="{Binding Mode, Converter={StaticResource Same}, ConverterParameter=public}" />

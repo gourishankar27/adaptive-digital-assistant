@@ -6940,3 +6940,7 @@ The all-grants exercise found indirect access through resume, recovery, backup s
 ## 2027-01-01 UTC · Windows I03 · Separate timestamps and opaque identifiers from exported text
 
 Retained the exact request ID, complete date, place, name and synthetic badge checks over the whole envelope. Check a bare year separately on every content field and the whole portable export. Only opaque case IDs, revision stamps and numeric expiration metadata are excluded from the bare-year check. No production change. Both databases exercised 100 synthetic drafts and export previews each. Full rerun is tracked separately.
+
+## 2027-01-01 UTC · Windows I01 · Keep cancelled turns clear and exercise enlarged Windows text
+
+The full synthetic WPF run passed both lifetimes in 5m50s and 7m54s. Inspection found that an offscreen animation clock could leave some labels unchanged. The optional --large-text check now saves original local sizes, asserts every rendered text label and text input reaches 200% before reflow and restores the defaults. The selected Memory, Today, Chat and Mind rerun passed both times. The full capture process gets room for hundreds of images. Per-action deadlines stay unchanged. Full candidate rerun and physical Windows scaling are separate checks.

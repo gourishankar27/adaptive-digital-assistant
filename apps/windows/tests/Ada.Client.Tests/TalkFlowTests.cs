@@ -5,6 +5,26 @@ namespace Ada.Client.Tests;
 public sealed class TalkFlowTests
 {
     [Fact]
+    public void A_withdrawn_or_partial_answer_has_no_review_actions()
+    {
+        var row = new MessageRow { Mine = false };
+        Assert.False(row.HasAnswer);
+        row.Text = "A draft with a label [M1]";
+        Assert.True(row.HasAnswer && row.HasSources);
+        foreach (var state in Enum.GetValues<RowState>().Where(value => value != RowState.Settled))
+        {
+            row.State = state;
+            Assert.False(row.HasAnswer);
+            Assert.False(row.HasSources);
+        }
+        row.State = RowState.Settled;
+        Assert.True(row.HasAnswer);
+        row.Text = "";
+        Assert.False(row.HasAnswer);
+        Assert.False(new MessageRow { Mine = true, Text = "Owner words" }.HasAnswer);
+    }
+
+    [Fact]
     public void Forty_unfinished_and_forty_finished_endings()
     {
         string[] parts=["between","because","and","or","but","the","with","so","if","when"];

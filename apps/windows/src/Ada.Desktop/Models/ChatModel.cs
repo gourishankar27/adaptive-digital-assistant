@@ -28,11 +28,11 @@ public sealed partial class MessageRow : Observable
     public string Time { get; init; } = "";
     /// <summary>Speech that nobody checked before it was sent.</summary>
     public bool Unchecked { get; init; }
-    public string Text { get => text; set => Set(ref text, value, also: [nameof(HasSources), nameof(IsThinking), nameof(HasText)]); }
+    public string Text { get => text; set => Set(ref text, value, also: [nameof(HasSources), nameof(IsThinking), nameof(HasText), nameof(HasAnswer)]); }
     public RowState State
     {
         get => state;
-        set => Set(ref state, value, also: [nameof(IsThinking), nameof(IsWriting), nameof(HasProblem), nameof(CanRetry), nameof(CanCheck), nameof(HasSources)]);
+        set => Set(ref state, value, also: [nameof(IsThinking), nameof(IsWriting), nameof(HasProblem), nameof(CanRetry), nameof(CanCheck), nameof(HasSources), nameof(HasAnswer)]);
     }
     public string Problem { get => problem; set => Set(ref problem, value); }
     public bool HasText => text.Length > 0;
@@ -43,7 +43,8 @@ public sealed partial class MessageRow : Observable
     public bool Joined {get=>joined;internal set=>Set(ref joined,value,also:[nameof(CanRetry)]);}
     public bool CanRetry => !Joined && state is RowState.NotSent or RowState.NoAnswer;
     public bool CanCheck => state is RowState.Unknown;
-    public bool HasSources => !Mine && !IsWriting && Labels().IsMatch(text);
+    public bool HasAnswer => !Mine && state == RowState.Settled && HasText;
+    public bool HasSources => HasAnswer && Labels().IsMatch(text);
     public bool SourcesOpen { get => sourcesOpen; set => Set(ref sourcesOpen, value); }
     public ObservableCollection<SourceRow> Sources { get; } = [];
     /// <summary>ADA is reading this answer aloud.</summary>

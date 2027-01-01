@@ -44,7 +44,8 @@
             </StackPanel>
             <StackPanel>
                 <TextBlock Text="{Binding Count}" Style="{StaticResource Overline}" />
-                <TextBlock Text="What ADA remembers" Style="{StaticResource Title}" Margin="0,4,0,0" />
+                <TextBlock Text="Memory" AutomationProperties.Name="What ADA remembers" Style="{StaticResource Title}"
+                           TextTrimming="CharacterEllipsis" Margin="0,4,10,0" />
             </StackPanel>
         </DockPanel>
         <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" Margin="0,10,0,0"
