@@ -149,6 +149,7 @@ class Extra(Data):
     lease_end: int
     state: Literal["reserved", "authorized", "rendered", "revoked"]
     issued: str | None = None
+    deduplicate: bool = False
 
 
 class Decision(Data):
@@ -223,6 +224,17 @@ class AnswerTrace(Data):
     shortened: bool
 
 
+class RaisedItem(Data):
+    pass
+
+
+class MoveState(Data):
+    target_stamp: str = Field(pattern=r"^[0-9a-f]{32}$")
+    count: int = Field(ge=0)
+    until: int = Field(ge=0)
+    dismissed: bool
+
+
 class DecisionReceipt(Data):
     binding: str
     revision: int
@@ -263,6 +275,11 @@ class KeptIdea(Data):
 
 
 POLICIES = {
+    "raised_item": Policy(RaisedItem, "One optional approach per item and day", days=4, limit=1024),
+    "move_state": Policy(MoveState, "Deferred or retired decisions", limit=1024),
+    "move_receipt": Policy(
+        DecisionReceipt, "Decision deferral receipt", limit=1024, days=30, backup="guard"
+    ),
     "answer_trace": Policy(AnswerTrace, "Answer stage timings", days=30, limit=1024),
     "idea_offer": Policy(IdeaOffer, "Temporary proposed method", days=1, limit=4096),
     "idea_outcome": Policy(IdeaOutcome, "Selected feedback, no drafts", days=30, limit=2048),

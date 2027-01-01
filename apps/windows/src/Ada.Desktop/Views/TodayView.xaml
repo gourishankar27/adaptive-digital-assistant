@@ -35,6 +35,54 @@
             <Border Style="{StaticResource Card}" Padding="0">
                 <Grid>
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,18,12,14" Focusable="False">
+                        <StackPanel>
+                            <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,6,14" DataContext="{Binding Moves}" Visibility="{Binding Visible, Converter={StaticResource Shown}}">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="Refresh" Style="{StaticResource Subtle}" Command="{Binding More}" />
+                                        <TextBlock Style="{StaticResource Heading}" Text="Your move" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                    <TextBlock Style="{StaticResource Quiet}" Text="{Binding Summary}" TextWrapping="Wrap" Margin="0,6,0,8"/>
+                                    <StackPanel Visibility="{Binding Detail, Converter={StaticResource Shown}}" IsVisibleChanged="ShowDecision">
+                                        <TextBlock Style="{StaticResource Body}" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                        <WrapPanel Margin="0,6,0,10">
+                                            <Button Content="{Binding Action}" Visibility="{Binding Action, Converter={StaticResource Shown}}" Style="{StaticResource Primary}" Command="{Binding Confirm}" Margin="0,0,6,4"/>
+                                            <Button Style="{StaticResource Subtle}" Content="Close" Command="{Binding Close}" />
+                                        </WrapPanel>
+                                    </StackPanel>
+                                    <ItemsControl ItemsSource="{Binding Groups}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Expander Header="{Binding Name}" IsExpanded="{Binding Expanded, Mode=OneTime}" Foreground="{DynamicResource Text}" Margin="0,3">
+                                                    <ItemsControl ItemsSource="{Binding Lines}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <StackPanel Margin="12,6,0,8">
+                                                                    <TextBlock Text="{Binding Title}" Style="{StaticResource Body}" TextWrapping="Wrap"/>
+                                                                    <TextBlock Text="{Binding Detail}" Style="{StaticResource Quiet}" TextWrapping="Wrap" Margin="0,2,0,5"/>
+                                                                    <WrapPanel>
+                                                                        <Button Style="{StaticResource Primary}" Content="Open" Command="{Binding Open}" CommandParameter="" Margin="0,2,6,2" />
+                                                                        <Button Style="{StaticResource Subtle}" Content="Tomorrow" Command="{Binding Tomorrow}" CommandParameter="" Margin="0,2,6,2" />
+                                                                        <Button Style="{StaticResource Subtle}" Content="Next week" Command="{Binding Week}" CommandParameter="" Margin="0,2,6,2" />
+                                                                        <Button Style="{StaticResource Subtle}" Content="{Binding Retire}" Command="{Binding Hide}" Visibility="{Binding MayDismiss, Converter={StaticResource Shown}}"/>
+                                                                    </WrapPanel>
+                                                                </StackPanel>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </Expander>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <ItemsControl ItemsSource="{Binding Overflow}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Style="{StaticResource Subtle}" Content="{Binding Label}" Command="{Binding DataContext.More, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Margin="0,4,0,0" HorizontalAlignment="Left" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
                         <ItemsControl ItemsSource="{Binding Groups}" Focusable="False">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -91,6 +139,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        </StackPanel>
                     </ScrollViewer>
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="{Binding IsEmpty, Converter={StaticResource Shown}}">
                         <TextBlock Text="Nothing on your list" Style="{StaticResource Heading}" HorizontalAlignment="Center" />

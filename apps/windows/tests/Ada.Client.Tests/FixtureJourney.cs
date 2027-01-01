@@ -124,6 +124,8 @@ internal static class FixtureJourney
                         await CheckNotices(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "trace"))
                         await CheckDiagnostics(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "moves"))
+                        await CheckMoves(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -143,6 +145,7 @@ internal static class FixtureJourney
                 Assert.Empty(app.Mind.EditZone);
                 Assert.False(app.Coach.Offered || app.Coach.IsOpen);
                 Assert.Empty(app.Coach.Goal);
+                Assert.Empty(app.Moves.Rows);
                 Assert.Empty(app.Checkup.Why);
                 Assert.False(app.Notices.Visible);
                 Assert.Equal(Signal.Locked, app.Status.Current.Signal);
@@ -457,6 +460,40 @@ internal static class FixtureJourney
         Assert.DoesNotContain(row.Text, check.Why);
         await CaptureSizes(window, directory, "explanation");
         check.Close.Execute(null);
+    }
+
+    private static async Task CheckMoves(AppModel app, Window window, string directory)
+    {
+        var scope = app.Mind.State!.ScopeId!.Value;
+        var mind = app.Mind;
+        app.Page = Page.Mind;
+        await Until(() => mind.CanChange, "Move controls");
+        if (!mind.Enabled("moves", scope))
+        {
+            mind.Toggle.Execute(mind.Options.Single(o => o.Option.Feature == "moves"));
+            await Until(() => mind.CanChange && mind.Enabled("moves", scope), "Move permission");
+        }
+        const string name = "Check the synthetic wheel spacing";
+        await app.Api!.AddWorkAsync(scope, new WorkFields("task", name));
+        var moves = app.Moves;
+        app.Page = Page.Today;
+        await Until(() => !app.Today.Loading && moves.Visible, "Move queue available");
+        if (moves.Rows.All(i => i.Title != name))
+        {
+            var extra = Assert.Single(moves.Overflow, i => i.Source == "work");
+            moves.More.Execute(extra);
+            await Until(() => moves.Rows.Any(i => i.Title == name), "Waiting task in overflow");
+        }
+        var decision = moves.Rows.First(i => i.Title == name);
+        Assert.True(moves.Dot);
+        decision.Open.Execute(null);
+        await Until(() => !moves.Busy && moves.Action == "Mark this task done", "Review task");
+        await CaptureSizes(window, directory, "moves");
+        moves.Confirm.Execute(null);
+        await Until(() => !moves.Busy && !app.Today.Loading && moves.Rows.All(r => r.Item.Target != decision.Item.Target), "Move resolved");
+        Assert.Equal("done", (await app.Api.WorkDetailAsync(scope, decision.Item.Target, default)).Fields.Status);
+        app.Page = Page.Chat;
+        Assert.Empty(moves.Rows);
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

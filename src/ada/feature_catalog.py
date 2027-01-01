@@ -13,6 +13,9 @@ class Feature:
 
 
 CATALOG = {
+    "moves": Feature(
+        "Bring decisions together in Today", requires=("status",), discretionary=False
+    ),
     "trace": Feature("Inspect answers and run check-up", requires=("status",), discretionary=False),
     "quiet_notices": Feature(
         "Consolidate notifications and check before opening", discretionary=False

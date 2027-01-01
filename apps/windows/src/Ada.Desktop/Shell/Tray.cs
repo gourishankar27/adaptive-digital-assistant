@@ -47,20 +47,21 @@ public sealed partial class Tray : IDisposable
         icon.MouseDoubleClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) RequestOpen(); };
         icon.BalloonTipClicked += (_, _) => clicked?.Invoke();
         app.Status.PropertyChanged += AppChanged;
+        app.Moves.PropertyChanged += AppChanged;
         Refresh();
         icon.Visible = true;
     }
 
     private void AppChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(StatusModel.Current)) Refresh();
+        if (e.PropertyName is nameof(StatusModel.Current) or nameof(MoveModel.Dot)) Refresh();
     }
 
     private void Refresh()
     {
         var snapshot = app.Status.Current;
         icon.Text = snapshot.TrayText;
-        var next = Draw(app.Link == Link.Online && !app.Locked, snapshot.Active, Forms.SystemInformation.SmallIconSize.Width);
+        var next = Draw(app.Link == Link.Online && !app.Locked, snapshot.Active, Forms.SystemInformation.SmallIconSize.Width, app.Moves.Dot);
         icon.Icon = next;
         Release(current);
         current = next;
@@ -104,7 +105,7 @@ public sealed partial class Tray : IDisposable
     }
 
     /// <summary>ADA's orb and orbit, drawn at the exact tray size so it stays sharp.</summary>
-    internal static Icon Draw(bool online, bool busy, int size)
+    internal static Icon Draw(bool online, bool busy, int size, bool waiting = false)
     {
         using var bitmap = new Bitmap(size, size);
         using (var g = Graphics.FromImage(bitmap))
@@ -121,6 +122,7 @@ public sealed partial class Tray : IDisposable
             using (var pen = new Pen(ring, 2.4f)) g.DrawEllipse(pen, -14.5f, -6f, 29f, 12f);
             g.Restore(state);
             using (var brush = new SolidBrush(busy ? Color.FromArgb(0xEF, 0xA5, 0xC8) : dot)) g.FillEllipse(brush, 22, 20, 8, 8);
+            if (online && waiting) g.FillEllipse(Brushes.Gold, 3, 3, 8, 8);
         }
         return Icon.FromHandle(bitmap.GetHicon());
     }
@@ -135,6 +137,7 @@ public sealed partial class Tray : IDisposable
     public void Dispose()
     {
         app.Status.PropertyChanged -= AppChanged;
+        app.Moves.PropertyChanged -= AppChanged;
         clicked = null;
         menu.IsOpen = false;
         icon.Visible = false;

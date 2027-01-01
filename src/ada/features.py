@@ -125,6 +125,7 @@ class FeatureService:
         self.chat = chat
         self.time = Clock(self)
         self.health = Health(self)
+        self.move_sources = {}
         self.context_producers = {"time_sense": self.time.context}
 
     @property
@@ -409,6 +410,7 @@ def feature_router(service, current_user, errors):
     from ada.diagnostics import diagnostic_routes
     from ada.ideas import idea_routes
     from ada.initiative import routes
+    from ada.moves import move_routes
     from ada.said_by import authorship_routes
     from ada.second_look import judgment_routes
     from ada.time_sense import clock_routes
@@ -417,6 +419,7 @@ def feature_router(service, current_user, errors):
     auth = Depends(principal_access(service, current_user))
     routes(api, service, auth)
     diagnostic_routes(api, service, auth)
+    move_routes(api, service, auth)
     activity_routes(api, service, auth)
     idea_routes(api, service, auth)
     judgment_routes(api, service, auth)

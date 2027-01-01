@@ -508,6 +508,7 @@ def create_app(settings=None, provider=None, sessions=None):
     from ada.connected import Connected, connected_router
 
     app.state.connected = Connected(app.state.scheduling, settings)
+    app.state.features.connected = app.state.connected
     app.include_router(connected_router(app.state.connected, current_user, error_responses))
     from ada.temporary import Temporary, temporary_router
 
@@ -572,6 +573,7 @@ def create_app(settings=None, provider=None, sessions=None):
     from ada.study import Study, study_router
 
     app.state.study = Study(app.state.scheduling, settings)
+    app.state.features.study = app.state.study
     app.state.study.outreach = app.state.outreach
     app.include_router(study_router(app.state.study, current_user, error_responses))
     from ada.frame import Frames, frame_router

@@ -17,6 +17,12 @@ public sealed record SuggestionRow(Proposal Item, string Subject, string Predica
 public sealed class MemoryModel : SpacePage
 {
     private string search = "";
+    private Guid? focusSuggestion;
+    internal void FocusSuggestion(Guid target, Guid scope)
+    {
+        focusSuggestion = target;
+        Space = Spaces.FirstOrDefault(s => s.Id == scope) ?? new Space(scope, "");
+    }
 
     public MemoryModel(AppModel app) : base(app)
     {
@@ -72,7 +78,7 @@ public sealed class MemoryModel : SpacePage
             Facts.Add(new MemoryRow(c.Subject, c.Predicate, c.Value, Label(c.Kind),
                 Words.Day(c.CreatedAt) + (ShowsNames ? "  ·  " + NameOf(c.ScopeId) : ""), c.Evidence.Quote, c.Evidence));
         Suggestions.Clear();
-        foreach (var p in waiting.Where(p => p.Status == "pending"))
+        foreach (var p in waiting.Where(p => p.Status == "pending").OrderByDescending(p => p.Id == focusSuggestion))
             Suggestions.Add(new SuggestionRow(p, p.Subject, p.Predicate, p.Value, Label(p.Kind),
                 p.Conflicts.Count > 0 ? $"ADA already remembers “{p.Conflicts[0].Value}”. Compare them in the phone app." : ""));
         Refresh();
@@ -85,6 +91,7 @@ public sealed class MemoryModel : SpacePage
     private async Task ReviewAsync(SuggestionRow row, bool accept)
     {
         if (await App.TryAsync(api => api.ReviewAsync(row.Item, accept))) Suggestions.Remove(row);
+        await App.Moves.PollAsync();
         Refresh();
         await LoadAsync();
     }
@@ -100,6 +107,7 @@ public sealed class MemoryModel : SpacePage
     {
         ClearOrigin();
         base.Clear();
+        focusSuggestion = null;
         Facts.Clear();
         Suggestions.Clear();
         Search = "";

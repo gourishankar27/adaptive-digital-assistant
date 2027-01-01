@@ -21,6 +21,7 @@ from ada.records import (
     DecisionReceipt,
     Extra,
     Outcome,
+    RaisedItem,
     Records,
     Ref,
     StopTopic,
@@ -218,6 +219,19 @@ class Initiative:
             else None,
         )
 
+    def _daily_item(self, records, state, topic_key):
+        from ada.schedule_time import zone
+        from ada.time_sense import local
+
+        if not any(r.feature == "moves" and r.effective for r in state.features):
+            return None
+        clock = None
+        if any(r.feature == "time_sense" and r.effective for r in state.features):
+            clock = self.features.time.get(records.db, records.user, state.home_id)[2]
+        name = clock.zone if clock and clock.zone else "UTC"
+        day = local(records.instant, zone(name)).date().isoformat()
+        return records.address("raised_item", [topic_key, day, name])
+
     def reserve(self, db, user, request, scope, producer, topic, operation, **flags):
         now = self.clock()
         if producer not in PRIORITY or not self._eligible(db, user, request, scope, now, **flags):
@@ -236,6 +250,11 @@ class Initiative:
             return None
         row = records.find("turn_extra", request.id)
         state = self.features.snapshot(db, user, scope)
+        deduplicate = bool(re.fullmatch(r"[0-9a-fA-F-]{36}", topic))
+        if deduplicate:
+            address = self._daily_item(records, state, topic_key)
+            if address and records.find("raised_item", address):
+                return None
         if row:
             if row.quarantined:
                 return None
@@ -257,6 +276,7 @@ class Initiative:
             Extra(
                 producer=producer,
                 topic_key=topic_key,
+                deduplicate=deduplicate,
                 sources=[source],
                 operation=operation,
                 policy_revision=state.revision,
@@ -287,6 +307,17 @@ class Initiative:
             and now < value.lease_end
             and not self._stopped(records, value.topic_key)
         )
+        if valid and value.deduplicate:
+            address = self._daily_item(records, state, value.topic_key)
+            if address:
+                if records.find("raised_item", address):
+                    valid = False
+                else:
+                    records.save(
+                        "raised_item",
+                        RaisedItem(event_at=now, sources=value.sources),
+                        anchor=address,
+                    )
         records.save(
             "turn_extra",
             value.model_copy(

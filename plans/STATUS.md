@@ -1,5 +1,16 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W04 F20 · One current decision list in Today
+
+Windows now resolves, defers or retires individual decisions. Task and
+reminder changes use their original services. Optional outreach keyed to an
+item checks its local day. A stale reminder cannot use the new acknowledgement.
+
+Ruff passed. Server suite passed 94 with two SQLite row-lock skips. Warm
+HTTP p95 with 2,000 synthetic tasks and 20 calls was 59.5 ms on SQLite and
+63.9 ms on PostgreSQL. Windows passed 128 tests. Fresh and restarted WPF
+completed a task. Future producer integrations remain in I01.
+
 ## 2027-01-01 UTC · Windows W04 F24 · Answer explanations and installation check-up
 
 Scoped Why and Settings checks run with explicit grants. Optional timing

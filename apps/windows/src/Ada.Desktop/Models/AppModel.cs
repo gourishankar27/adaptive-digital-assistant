@@ -47,6 +47,7 @@ public sealed class AppModel : Observable
         Status = new StatusModel(this);
         Notices = new NoticeModel(this);
         Checkup = new CheckupModel(this);
+        Moves = new MoveModel(this);
         Settings = new SettingsModel(this, startup);
         beat = new DispatcherTimer(TimeSpan.FromSeconds(30), DispatcherPriority.Background, async (_, _) =>
         {
@@ -74,6 +75,7 @@ public sealed class AppModel : Observable
     public StatusModel Status { get; }
     public NoticeModel Notices { get; }
     public CheckupModel Checkup { get; }
+    public MoveModel Moves { get; }
     public SettingsModel Settings { get; }
     public Command Go { get; }
     public Command DismissNotice { get; }
@@ -97,6 +99,7 @@ public sealed class AppModel : Observable
             Ideas.Clear();
             Review.Clear();
             Checkup.Clear();
+            Moves.Clear();
             Memory.ClearOrigin();
             Mind.Clear();
             if (!CanOpen(Page)) Page = Page.Chat;
@@ -130,6 +133,7 @@ public sealed class AppModel : Observable
             Ideas.Clear();
             Review.Clear();
             Checkup.Clear();
+            Moves.Clear(keepDot: true);
             Memory.ClearOrigin();
             Notice = ""; // It belonged to the page being left.
             _ = LoadPageAsync();
@@ -269,6 +273,7 @@ public sealed class AppModel : Observable
                 await Review.RecheckAsync(api);
                 await Status.PollAsync(api);
                 await Checkup.RefreshAsync();
+                await Moves.PollAsync();
                 await Notices.ObserveAsync(api);
                 if (Mind.Available && !Mind.Working && Page is Page.Mind or Page.Laptop or Page.Workshop or Page.Documents)
                     await Mind.LoadAsync();
@@ -354,6 +359,7 @@ public sealed class AppModel : Observable
         Ideas.Clear();
         Review.Clear();
         Checkup.Clear();
+        Moves.Clear();
         Today.Clear();
         Memory.Clear();
         Journal.Clear();

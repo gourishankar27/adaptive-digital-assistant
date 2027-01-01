@@ -6655,3 +6655,13 @@ streaming, context and the contract on SQLite and disposable PostgreSQL.
 Ruff passed. Verified scripted generation, intercepted copy and a new answer
 in Settings and Chat across restart. The review cannot attest to real host
 or provider readiness.
+
+## 2027-01-01 UTC · Windows W04 F20 · One current decision list in Today
+
+Built scope-specific projections, conflict/review, question, study, failed
+chat, cached resource warning and expiration adapters. Counted overflow before
+pagination. Corrected test clock ordering and shared test-vault setup. Reached
+a synthetic task through overflow in the WPF journey. Added automatic scrolling
+to the decision after visual inspection, to verify on the next WPF run. No
+live notices or account connections. The folded promise and possibility groups
+accept additional adapters as their owning services become available.

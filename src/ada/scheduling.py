@@ -684,7 +684,7 @@ class SchedulingService:
                 )
             ]
 
-    def inbox_action(self, owner, key, body, principal=None):
+    def inbox_action(self, owner, key, body, principal=None, *, guard=None):
         payload = {"item_id": key, **body.model_dump(mode="json")}
         with self.sessions.begin() as db:
             self._owner(db, owner, principal)
@@ -692,6 +692,8 @@ class SchedulingService:
             if old:
                 return old.result
             row = self._item(db, owner, key)
+            if guard is not None:
+                guard(db, row)
             if body.action == "snooze":
                 row.available_at = self._until(body.until)
             elif body.action == "dismiss":

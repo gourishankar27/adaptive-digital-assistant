@@ -176,3 +176,19 @@ in `ADA_FEATURE_BACKUP_ROOT`. Missing telemetry stays unknown. Test model sends
 a fixed synthetic request to the configured provider only when selected.
 A scripted response stays labeled synthetic. Copy report includes component and
 status codes only. This check cannot repair settings or restart the service.
+
+## Your move
+
+Allow Status and Bring decisions together in a space. Today shows that space's
+queue even when the regular work list shows every space. Choose a specific space
+to change the queue. Local time follows the approved zone or the displayed UTC
+fallback. Requests check the target again on open. The first view shows at most
+12 rows and three per source. Use the overflow links for successive groups.
+
+Tomorrow and Next week move a decision to local midnight one or seven days
+ahead. The task, due time and requested reminders keep their original schedule.
+Hide a suggestion to retire this version. Editing the underlying item makes it
+eligible again. A generic dot indicates waiting decisions. Missing adapters and
+incomplete results have separate labels. A connection item derives only from an
+expired local grant. Renew access in the original account controls. No remote
+credential check occurs here.

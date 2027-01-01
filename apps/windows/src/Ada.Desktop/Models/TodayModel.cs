@@ -33,6 +33,7 @@ public sealed class TodayModel : SpacePage
 
     public Command Add { get; }
     public CoachModel Coach => App.Coach;
+    public MoveModel Moves => App.Moves;
     public Command Finish { get; }
     public Command CloseReminder { get; }
     public Command Focus { get; }
@@ -48,7 +49,7 @@ public sealed class TodayModel : SpacePage
     /// <summary>Where a new item is saved, chosen separately from what the list shows.</summary>
     public Space? Target { get => target; set => Set(ref target, value); }
     public IEnumerable<Space> Targets => Spaces.Where(s => s.Id is not null);
-    public bool IsEmpty => Groups.Count == 0 && !Loading;
+    public bool IsEmpty => Groups.Count == 0 && !Loading && !Moves.Visible;
     public bool HasReminders => Reminders.Count > 0;
     public string ReminderNote => policy switch
     {
@@ -108,6 +109,8 @@ public sealed class TodayModel : SpacePage
         var work = offered.HasWork ? await GatherAsync(id => api.WorkAsync(id)) : [];
         if (!current()) return;
         Arrange(work);
+        await Moves.RefreshAsync();
+        Raise(nameof(IsEmpty));
     }
 
     private void Arrange(List<WorkItem> items)
