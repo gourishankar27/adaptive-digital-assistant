@@ -32,6 +32,7 @@
                         <CheckBox Style="{StaticResource Switch}" Content="This is a goal" IsChecked="{Binding NewIsGoal}" />
                         <Button Content="ADA owes you" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="own_promises"
                                 Visibility="{Binding Panel.CanOwe, Converter={StaticResource Shown}}"/>
+                                <Button Content="Follow-ups" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="followups" Visibility="{Binding Panel.CanFollow, Converter={StaticResource Shown}}"/>
                         <Button Content="Possible routines" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="patterns"
                                 Visibility="{Binding Panel.CanPatterns, Converter={StaticResource Shown}}"/>
                         <Button Content="Background work" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="background"

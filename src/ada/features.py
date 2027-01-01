@@ -149,6 +149,8 @@ class FeatureService:
         names = self.settings.feature_names
         if not self.settings.coaching_enabled:
             names = names - {"goal_coaching_v1"}
+        if not self.settings.outreach_enabled:
+            names = names - {"followups"}
         return names
 
     def managed(self, db, user, scope, key):
@@ -371,7 +373,13 @@ class FeatureService:
                 .filter_by(owner_id=user.id, scope_id=old)
                 .where(
                     HistoryRecord.kind.in_(
-                        ("feature_receipt", "owner_clock", "clock_receipt", "lookup_usage")
+                        (
+                            "feature_receipt",
+                            "owner_clock",
+                            "clock_receipt",
+                            "lookup_usage",
+                            "follow_timing",
+                        )
                     )
                 )
                 .order_by(HistoryRecord.id)
@@ -479,6 +487,7 @@ def feature_router(service, current_user, errors):
     from ada.comparisons import compare_routes
     from ada.diagnostics import diagnostic_routes
     from ada.finder import finder_routes
+    from ada.followups import routes as follow_routes
     from ada.forget import forget_routes
     from ada.ideas import idea_routes
     from ada.initiative import routes
@@ -532,6 +541,7 @@ def feature_router(service, current_user, errors):
     opinion_routes(api, service, auth)
     method_routes(api, service, auth)
     commitment_routes(api, service, auth)
+    follow_routes(api, service, auth)
     desk_routes(api, service, auth)
     notebook_routes(api, service, auth)
     pattern_routes(api, service, auth)

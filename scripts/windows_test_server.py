@@ -213,6 +213,9 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
         provider="fake",
         journal_root=str(journal),
         outreach_enabled=True,
+        outreach_notifications=bool(
+            instance and (features == "all" or "followups" in features.split(","))
+        ),
         outreach_context=True,
         outreach_focus=True,
         coaching_enabled=instance is not None
@@ -488,6 +491,16 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
 
         app.state.private_history.history.vault = FixtureVault()
         app.state.outreach.history = app.state.private_history.history
+        if features == "all" or "followups" in features.split(","):
+            service = app.state.features.follows
+            normal = service.observe
+
+            def observe(records, state, item, source, spans):
+                normal(records, state, item, source, spans)
+                if source.content == "Ask me about my interview in 1 minute.":
+                    app.state.outreach.clock = lambda: test_tick() + 120000
+
+            service.observe = observe
         for target in (app.state.life, app.state.study, app.state.observations, app.state.personal):
             target.history = app.state.private_history.history
 

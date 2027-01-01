@@ -31,6 +31,14 @@ public sealed partial class ReviewPanel
                         await app.Schedules.DraftAsync(c.Scope,"",()=>Live(c),row);
                         if(Live(c) && app.Schedules.IsOpen)Clear();
                     }));
+                if(row.Capability=="followup" && row.CanAccept)
+                    buttons.Add(Button(c,"Choose invitation",async()=>
+                    {
+                        var next=await c.Api.FollowPageAsync(c.Scope,c.Stop);
+                        Show(c,"Link an invitation","Only accepting a later invitation can close this commitment.",
+                            next.Items.Where(p=>p.Status=="waiting")
+                            .Select(p=>new PanelItem(p.Category,Date(p.Earliest),Button(c,"Link this follow-up",()=>Act("accept",p.Id)))));
+                    }));
                 if(row.Capability=="study" && row.CanAccept)
                     buttons.Add(Button(c,"Choose study plan",async()=>
                     {

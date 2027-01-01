@@ -301,7 +301,7 @@ class Commitments:
             elif status == "accepted":
                 reason = "Waiting for your separate schedule confirmation."
         elif p.capability in self.links and has(
-            state, "self_study" if p.capability == "study" else p.capability
+            state, {"study": "self_study", "followup": "followups"}.get(p.capability, p.capability)
         ):
             if p.target:
                 status, proof = self.links[p.capability](s, p)
@@ -382,6 +382,11 @@ class Commitments:
                 require(not study.paused and study.stage not in ("invalid", "finished"))
                 files(s, study)
                 changes.update(target=plan.id)
+            elif item.capability == "followup":
+                from ada.followups import target
+
+                require(body.target)
+                changes.update(target=target(s, body.target))
             elif item.capability == "memory_test":
                 from ada.recall_trial import resolve
 

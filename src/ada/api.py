@@ -561,6 +561,7 @@ def create_app(settings=None, provider=None, sessions=None):
 
     app.state.outreach = Outreach(app.state.scheduling, settings)
     app.state.outreach.initiative = app.state.features.initiative
+    app.state.features.outreach = app.state.outreach
     app.include_router(outreach_router(app.state.outreach, current_user, error_responses))
     app.include_router(mode_router(app.state.outreach, current_user, error_responses))
     from ada.promises import promise_router

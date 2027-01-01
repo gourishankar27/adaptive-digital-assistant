@@ -13,6 +13,9 @@ class Feature:
 
 
 CATALOG = {
+    "followups": Feature(
+        "Invite me back to a topic", requires=("said_by", "time_sense", "quiet_notices")
+    ),
     "look_up": Feature(
         "Review optional Wikimedia lookups",
         page="documents",

@@ -19267,6 +19267,296 @@
         }
       }
     },
+    "/v1/scopes/{scope_id}/follow-ups/v2": {
+      "get": {
+        "tags": [
+          "Optional features"
+        ],
+        "summary": "Board",
+        "operationId": "board_v1_scopes__scope_id__follow_ups_v2_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Scope Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sanitized validation issues or error code; input is omitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorOutput"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Optional features"
+        ],
+        "summary": "Decide",
+        "operationId": "decide_v1_scopes__scope_id__follow_ups_v2_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Scope Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invite"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sanitized validation issues or error code; input is omitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorOutput"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/scopes/{scope_id}/study-plans": {
       "get": {
         "tags": [
@@ -66303,6 +66593,34 @@
         ],
         "title": "CuriositySource"
       },
+      "Decision-Output": {
+        "properties": {
+          "at": {
+            "type": "integer",
+            "title": "At"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "category",
+          "action",
+          "status"
+        ],
+        "title": "Decision"
+      },
       "DecisionAction": {
         "properties": {
           "operation_id": {
@@ -70693,6 +71011,186 @@
         ],
         "title": "Focus"
       },
+      "FollowAction": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Revision"
+          },
+          "epoch": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Epoch"
+          },
+          "protocol": {
+            "type": "string",
+            "const": "ada-follow-up-v2",
+            "title": "Protocol"
+          },
+          "mode_revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Mode Revision"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "claim",
+              "deliver",
+              "active",
+              "yes",
+              "later",
+              "not_this",
+              "answered",
+              "stop",
+              "resume",
+              "speech",
+              "plan",
+              "retire",
+              "release"
+            ],
+            "title": "Action"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "notice",
+              "speech"
+            ],
+            "title": "Channel",
+            "default": "notice"
+          },
+          "signals": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Signals"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
+          },
+          "lease_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lease Id"
+          },
+          "work_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Revision"
+          },
+          "stamp": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stamp"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "expected_revision",
+          "epoch",
+          "protocol",
+          "mode_revision",
+          "action"
+        ],
+        "title": "FollowAction"
+      },
+      "FollowPage": {
+        "properties": {
+          "protocol": {
+            "type": "string",
+            "title": "Protocol",
+            "default": "ada-follow-up-v2"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Pending"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/Decision-Output"
+            },
+            "type": "array",
+            "title": "Decisions"
+          },
+          "stopped": {
+            "type": "boolean",
+            "title": "Stopped"
+          },
+          "speak": {
+            "type": "boolean",
+            "title": "Speak"
+          },
+          "hold": {
+            "type": "integer",
+            "title": "Hold"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "decisions",
+          "stopped",
+          "speak",
+          "hold"
+        ],
+        "title": "FollowPage"
+      },
       "ForgetAction": {
         "properties": {
           "operation_id": {
@@ -71780,6 +72278,63 @@
           "preview_hash"
         ],
         "title": "Interrupted"
+      },
+      "Invite": {
+        "properties": {
+          "protocol": {
+            "type": "string",
+            "title": "Protocol",
+            "default": "ada-follow-up-v2"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "claimed",
+              "held",
+              "invited",
+              "open",
+              "updated"
+            ],
+            "title": "State",
+            "default": "held"
+          },
+          "lease_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lease Id"
+          },
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
+          },
+          "until": {
+            "type": "integer",
+            "title": "Until",
+            "default": 0
+          },
+          "question": {
+            "type": "string",
+            "title": "Question",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "Invite"
       },
       "Item": {
         "properties": {
@@ -75886,6 +76441,54 @@
           "text_hash"
         ],
         "title": "PdfPageOutput"
+      },
+      "Pending": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "stamp": {
+            "type": "string",
+            "title": "Stamp"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "earliest": {
+            "type": "integer",
+            "title": "Earliest"
+          },
+          "expires": {
+            "type": "integer",
+            "title": "Expires"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight"
+          },
+          "rest": {
+            "type": "integer",
+            "title": "Rest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "stamp",
+          "category",
+          "earliest",
+          "expires",
+          "status",
+          "weight",
+          "rest"
+        ],
+        "title": "Pending"
       },
       "PersonalityInput": {
         "properties": {
@@ -83073,6 +83676,70 @@
           "vector"
         ],
         "title": "SignalWrite"
+      },
+      "Signals": {
+        "properties": {
+          "age": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Age"
+          },
+          "foreground": {
+            "type": "boolean",
+            "title": "Foreground"
+          },
+          "unlocked": {
+            "type": "boolean",
+            "title": "Unlocked"
+          },
+          "free": {
+            "type": "boolean",
+            "title": "Free"
+          },
+          "approval": {
+            "type": "boolean",
+            "title": "Approval"
+          },
+          "presentation": {
+            "type": "boolean",
+            "title": "Presentation"
+          },
+          "music": {
+            "type": "boolean",
+            "title": "Music"
+          },
+          "call": {
+            "type": "boolean",
+            "title": "Call"
+          },
+          "voice": {
+            "type": "boolean",
+            "title": "Voice"
+          },
+          "reply": {
+            "type": "boolean",
+            "title": "Reply"
+          },
+          "distress": {
+            "type": "boolean",
+            "title": "Distress"
+          }
+        },
+        "type": "object",
+        "required": [
+          "age",
+          "foreground",
+          "unlocked",
+          "free",
+          "approval",
+          "presentation",
+          "music",
+          "call",
+          "voice",
+          "reply",
+          "distress"
+        ],
+        "title": "Signals"
       },
       "SourceAge": {
         "properties": {

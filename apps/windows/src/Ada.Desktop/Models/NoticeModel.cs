@@ -128,6 +128,8 @@ public sealed class NoticeModel : Observable
     public string More => queue.Pending + queue.Overflow > 0 ? $" · {queue.Pending + queue.Overflow} more" : "";
     public Command Open { get; }
     public Command Dismiss { get; }
+    internal bool CanInvite(Guid scope)=>Enabled(scope) && !queue.HasItems && scope==allowedSpace &&
+        (app.Fixture==null?Allowed(Environment.TickCount64):!focused && Screen?.Accepting()==true);
 
     private bool Enabled(Guid scope) => app.Preferences.Notify && app.Mind.Enabled("quiet_notices", scope);
     private bool Allowed(long now)

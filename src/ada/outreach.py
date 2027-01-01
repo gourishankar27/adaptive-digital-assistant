@@ -353,7 +353,7 @@ class Outreach(Modes):
             )
         return panel.effective == "home"
 
-    def dispatch(self, owner, scope, p, body):
+    def dispatch(self, owner, scope, p, body, *, extra=None):
         final = isinstance(body, Delivery)
         held = Result(state="held")
         with self.authority(owner, scope, p) as (db, u, key, m, cfg):
@@ -371,6 +371,7 @@ class Outreach(Modes):
                         k: getattr(body, k)
                         for k in ("channel", "expected_epoch", "expected_revision")
                     },
+                    *([extra.binding] if extra else []),
                 ]
             )
             receipt = db.get(HistoryRecord, (owner, op))
@@ -419,6 +420,11 @@ class Outreach(Modes):
                 and (not paused or (v["topic"] == "reminder" and v["reason"] == "requested_time"))
                 and self.eligible(u, scope, p, m, cfg, body.channel, v, now)
             ]
+            if extra:
+                if not eligible and not paused:
+                    eligible = extra.candidates(db, u, m, cfg, now, lease if receipt else None)
+                else:
+                    eligible = []
             if not eligible:
                 if final:
                     self.history.replace(db, u, scope, receipt, old | {"used": True})
@@ -431,6 +437,8 @@ class Outreach(Modes):
                 lease = dict(
                     op=op, id=row.id, lease=str(uuid4()), until=min(v["expiry"], now + 5000)
                 )
+                if extra:
+                    lease["ticket"] = v["stamp"]
                 self.history.add(
                     db,
                     u,
@@ -443,7 +451,10 @@ class Outreach(Modes):
                 )
             if final:
                 self.history.replace(db, u, scope, receipt, old | {"used": True})
-                self.history.replace(db, u, scope, row, v | {"state": "delivered"})
+                if extra:
+                    extra.delivered(db, u, row, v, now)
+                else:
+                    self.history.replace(db, u, scope, row, v | {"state": "delivered"})
                 recent.append(now)
             if not receipt or final:
                 update = dict(lease={} if final else lease, recent=recent)

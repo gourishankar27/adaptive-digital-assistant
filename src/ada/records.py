@@ -522,6 +522,40 @@ class PredictedRange(BaseModel):
     high: float = Field(ge=-1e6, le=1e6)
 
 
+class FollowThread(Data):
+    category: Literal["personal", "work", "study"]
+    topic: str = Field(max_length=140)
+    earliest: int
+    deadline: int
+    status: Literal["waiting", "invited", "open", "answered", "cancelled", "retired", "missed"] = (
+        "waiting"
+    )
+    sent: int = 0
+    until: int = 0
+    viewer: str | None = None
+    accepted: int = 0
+    proof: str | None = None
+    held: int = 0
+    answer: Ref | None = None
+
+
+class FollowTiming(Data):
+    released: int = 0
+    last: int = 0
+    hold: int = 0
+    stopped: bool = False
+    resumed: int = 0
+    speak: bool = False
+    weights: dict[str, float] = Field(default_factory=dict)
+    rest: dict[str, int] = Field(default_factory=dict)
+
+
+class FollowDecision(Data):
+    action: str
+    category: str
+    status: str
+
+
 class LookupRule(Data):
     terms: list[str] = Field(default_factory=list, max_length=8)
     until: int = 0
@@ -692,6 +726,11 @@ class KeptIdea(Data):
 
 
 POLICIES = {
+    "follow_thread": Policy(FollowThread, "Time-limited opportunity linked to the owner's source"),
+    "follow_timing": Policy(
+        FollowTiming, "Owner holds and category feedback", scope="home", deletion="review"
+    ),
+    "follow_decision": Policy(FollowDecision, "Bounded reasons for outreach", days=30),
     "lookup_rule": Policy(LookupRule, "Optional study vocabulary for one project"),
     "lookup_usage": Policy(
         LookupUsage, "Owner daily request count", scope="home", deletion="review", backup="guard"

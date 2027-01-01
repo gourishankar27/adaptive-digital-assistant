@@ -252,6 +252,8 @@ def authorship_routes(api, service, auth):
                     from ada.recall import recognize
 
                     recognize(service, records, item)
+                if any(x.feature == "followups" and x.effective for x in state.features):
+                    service.follows.observe(records, state, item, source, body.spans)
             return _load(service, db, user, key)[0]
 
     @api.get("/v1/source-versions/{version_id}/said-by", response_model=OriginDetail)

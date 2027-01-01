@@ -81,6 +81,18 @@
                     </DockPanel>
 
                     <DockPanel Grid.Column="1" Margin="8,0,16,16">
+                        <Border DockPanel.Dock="Top" DataContext="{Binding Follow}" Style="{StaticResource Card}"
+                                Visibility="{Binding Visible, Converter={StaticResource Shown}}" Margin="0,0,0,10" Padding="12,6">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                                <WrapPanel>
+                                    <Button Content="Yes" Command="{Binding Choose}" CommandParameter="yes" Style="{StaticResource Subtle}" Visibility="{Binding Waiting,Converter={StaticResource Shown}}"/>
+                                    <Button Content="Already answered" Command="{Binding Choose}" CommandParameter="answered" Style="{StaticResource Subtle}" Visibility="{Binding Opened,Converter={StaticResource Shown}}"/>
+                                    <Button Content="Later" Command="{Binding Choose}" CommandParameter="later" Style="{StaticResource Subtle}"/>
+                                    <Button Content="Not this" Command="{Binding Choose}" CommandParameter="not_this" Style="{StaticResource Subtle}"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
                         <Border DockPanel.Dock="Top" DataContext="{Binding Notices}" Style="{StaticResource Card}"
                                 Visibility="{Binding Visible, Converter={StaticResource Shown}}" Margin="0,0,0,10" Padding="12,6">
                             <DockPanel>

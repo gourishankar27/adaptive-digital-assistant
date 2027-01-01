@@ -203,6 +203,8 @@ internal static class FixtureJourney
                         await CheckNotebook(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "look_up"))
                         await CheckLookup(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "followups"))
+                        await CheckInvitations(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -227,6 +229,7 @@ internal static class FixtureJourney
                 Assert.Empty(app.Mind.EditZone);
                 Assert.False(app.Coach.Offered || app.Coach.IsOpen);
                 Assert.Empty(app.Coach.Goal);
+                Assert.False(app.Follow.Visible); Assert.Empty(app.Follow.Text);
                 Assert.Empty(app.Panel.Items);
                 Assert.Empty(app.Lexicon.Rows);
                 Assert.Empty(app.Meanings.Items);
@@ -2229,6 +2232,82 @@ internal static class FixtureJourney
             await Go("No","No lookup sent");
             Assert.Contains("measurement",app.Panel.Items.Single().Detail);
         }
+    }
+
+    private static async Task CheckInvitations(AppModel app,Window window,string directory)
+    {
+        if(app.Fixture==null)throw new InvalidOperationException();
+        var api=app.Api!;
+        var sid=app.Chat.ScopeId!.Value;
+        foreach(var key in new[]{"said_by","time_sense","quiet_notices","followups"})await ToggleGrant(app,key,sid);
+        var fresh=directory.EndsWith("fresh",StringComparison.OrdinalIgnoreCase);
+        var old=app.Preferences.Notify;
+        app.Update(p=>p with {Notify=true});
+        app.Notices.Screen=new FakeScreen();
+        var follow=app.Follow;
+        var current=await api.ModeAsync(sid);
+        var begin=((DateTime.UtcNow.Hour+10)%24)*60;
+        if(fresh)
+        {
+            current=await api.OutreachAsync(current with {Selected="home",QuietStart=begin,QuietEnd=begin+1},true,false,"UTC",default);
+            if(current.FocusUntil>0)await api.FocusAsync(current,0);
+            app.Page=Page.Chat;
+            var chat=app.Chat;
+            await Until(()=>!chat.Loading,"Ready for dated invitation");
+            chat.UseMemory=true;
+            chat.ExtrasVisible=()=>true;
+            chat.Draft="";
+            const string cue="Ask me about my interview in 1 minute.";
+            chat.Edit(cue,0,0,cue.Length,'T');
+            chat.Send.Execute(null);
+            await Until(()=>!app.Busy && !chat.Loading && chat.Draft=="","Invitation request");
+            await Task.Delay(500);
+            chat.ExtrasVisible=()=>false;
+            app.Review.Clear();
+            app.Coach.Clear();
+            app.Ideas.Clear();
+            app.Panel.Clear();
+            app.Notices.Clear();
+            app.Notice="";
+            Assert.Contains((await api.FollowPageAsync(sid,default)).Items,i=>i.Status=="waiting");
+            follow.Foreground=()=>true;
+            await app.Notices.ObserveAsync(api);
+            follow.TestIdle=()=>600001;
+            follow.TestQuiet=true;
+            await follow.ObserveAsync(api);
+            Assert.False(follow.Visible);
+            follow.TestIdle=()=>150;
+            follow.TestQuiet=false;
+            await follow.ObserveAsync(api);
+            Assert.False(follow.Visible);
+            follow.TestQuiet=true;
+            await follow.ObserveAsync(api);
+            Assert.Equal("Is there time to talk?",follow.Text);
+            await CaptureSizes(window,directory,"invitation");
+            await InvokeVisible(window,"Yes");
+            await Until(()=>follow.Opened,"Topic after yes");
+            Assert.Contains("interview",follow.Text);
+            await InvokeVisible(window,"Later");
+            await Until(()=>!follow.Visible,"Deferred");
+            follow.Foreground=null;
+        }
+        Assert.False(follow.Visible);
+        app.Page=Page.Today;
+        await Until(()=>!app.Today.Loading,"Check follow-ups");
+        app.Today.Target=app.Today.Targets.Single(x=>x.Id==sid);
+        await InvokeVisible(window,"Follow-ups");
+        await PanelReady(app,"Follow-ups");
+        Assert.Contains(app.Panel.Items,i=>i.Title.EndsWith("later"));
+        await CaptureSizes(window,directory,"follow-ups");
+        await InvokeVisible(window,"Review disabling outreach");
+        await PanelReady(app,"Confirm shared outreach");
+        await InvokeVisible(window,"Go back");
+        await PanelReady(app,"Follow-ups");
+        app.Panel.Clear();
+        app.Notices.Screen=null;
+        app.Update(p=>p with {Notify=old});
+        app.Page=Page.Chat;
+        await Until(()=>!app.Chat.Loading,"Leave invitations");
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

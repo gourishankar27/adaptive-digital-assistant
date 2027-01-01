@@ -59,6 +59,7 @@ public sealed class AppModel : Observable
         Edge = new EdgeModel(this);
         Settings = new SettingsModel(this, startup);
         Help = new HelpBook(this);
+        Follow = new FollowModel(this);
         beat = new DispatcherTimer(TimeSpan.FromSeconds(30), DispatcherPriority.Background, async (_, _) =>
         {
             Breeze.Tick();
@@ -87,6 +88,7 @@ public sealed class AppModel : Observable
     public ReviewModel Review { get; }
     public StatusModel Status { get; }
     public NoticeModel Notices { get; }
+    public FollowModel Follow { get; }
     public CheckupModel Checkup { get; }
     public MoveModel Moves { get; }
     public ScheduleModel Schedules { get; }
@@ -320,6 +322,7 @@ public sealed class AppModel : Observable
                 await Finder.RecheckAsync();
                 await Edge.RecheckAsync(api);
                 await Notices.ObserveAsync(api);
+                await Follow.ObserveAsync(api);
                 if (Mind.Available && !Mind.Working && Page is Page.Mind or Page.Laptop or Page.Workshop or Page.Documents)
                     await Mind.LoadAsync();
             }
@@ -404,6 +407,7 @@ public sealed class AppModel : Observable
         Notice = "";
         Chat.Clear();
         Notices.Clear();
+        Follow.Clear(true);
         Coach.Clear();
         Ideas.Clear();
         Review.Clear();

@@ -23,6 +23,11 @@ public partial class MainWindow : Window
         Deactivated += (_, _) => { if (app.Coach.Offered) app.Coach.Clear(); };
         Deactivated += (_, _) => app.Ideas.Clear();
         Deactivated += (_, _) => app.Review.Clear();
+        if(app.Fixture is null)
+        {
+            app.Follow.Foreground=()=>IsActive && IsVisible && WindowState!=WindowState.Minimized;
+            Deactivated+=(_,_)=>app.Follow.Clear(true);
+        }
         StateChanged += (_, _) =>
         {
             if (WindowState == WindowState.Minimized) app.Listener.Finish(); // No microphone behind a hidden window.

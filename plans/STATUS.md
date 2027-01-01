@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W12 F13 · Dated, private invitations
+
+Added an optional versioned follow-up flow over outreach, with expiring neutral cards, source revalidation, plans, commitment proof and category feedback. Android v1 retained. Simulated attention only. No daily client, speech output or hardware session was exercised.
+
 ## 2027-01-01 UTC · Windows W11 F43 · Reviewed optional public topics
 
 Authenticated Study lookup uses a finite vocabulary, single-use five-minute previews, exact broker requests and a ten-attempt local daily limit. Seven-day project permissions start off and permit only selected eligible study topics. A declined lookup leaves a local comparison to try. The regular public research and Android interfaces remain available.
