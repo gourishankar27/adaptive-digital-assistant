@@ -22,6 +22,7 @@ public sealed class SettingsModel : Observable
 
     public Command SignOut { get; }
     public CheckupModel Checkup => app.Checkup;
+    public EdgeModel Edge => app.Edge;
     public string Shortcut => HotKey.Label;
     public string Version => typeof(SettingsModel).Assembly.GetName().Version?.ToString(3) ?? "";
     public string Owner => app.OwnerName;

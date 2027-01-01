@@ -13,6 +13,9 @@ class Feature:
 
 
 CATALOG = {
+    "edge_panel": Feature(
+        "Dock the active chat on this laptop", requires=("status",), discretionary=False
+    ),
     "search": Feature("Search this space from Ctrl+K", discretionary=False),
     "moves": Feature(
         "Bring decisions together in Today", requires=("status",), discretionary=False

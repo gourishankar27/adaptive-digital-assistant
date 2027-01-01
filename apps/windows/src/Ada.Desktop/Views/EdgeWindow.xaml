@@ -1,0 +1,28 @@
+<Window x:Class="Ada.Desktop.Views.EdgeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="clr-namespace:Ada.Desktop.Views"
+        Title="ADA panel" Width="440" Height="640" ResizeMode="NoResize" WindowStyle="None"
+        ShowInTaskbar="False" ShowActivated="False" WindowStartupLocation="Manual"
+        Background="{DynamicResource Night}" Foreground="{DynamicResource Text}"
+        FontFamily="{StaticResource TextFont}" FontSize="14" UseLayoutRounding="True">
+    <Grid>
+        <StackPanel Visibility="{Binding Edge.Folded, Converter={StaticResource Shown}}" VerticalAlignment="Center">
+            <v:Orb Width="34" Height="34" Dim="True"/>
+            <Button Style="{StaticResource Subtle}" Content="+" AutomationProperties.Name="Expand ADA" Command="{Binding Edge.Fold}" />
+            <Button Style="{StaticResource Subtle}" Content="×" AutomationProperties.Name="Hide panel" Command="{Binding Edge.Toggle}" />
+        </StackPanel>
+        <DockPanel Visibility="{Binding Edge.Folded, Converter={StaticResource Shown}, ConverterParameter=not}">
+            <DockPanel DockPanel.Dock="Top" Margin="10,14,10,8">
+                <Button DockPanel.Dock="Right" Content="Hide" Command="{Binding Edge.Toggle}" Style="{StaticResource Subtle}"/>
+                <Button DockPanel.Dock="Right" Content="Fold" Command="{Binding Edge.Fold}" Style="{StaticResource Subtle}" />
+                <v:Orb Width="36" Height="36" Active="{Binding Status.Current.Active}" Margin="4,0,10,0"/>
+                <TextBlock VerticalAlignment="Center" Style="{StaticResource Body}" Text="{Binding Status.Current.Accessible}" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+            <TextBlock DockPanel.Dock="Top" Text="{Binding Edge.Timer}" Style="{StaticResource Quiet}" Margin="16,0,16,6" Visibility="{Binding Edge.Timer, Converter={StaticResource Shown}}"/>
+            <TextBlock DockPanel.Dock="Top" Text="{Binding Edge.Reminder}" Style="{StaticResource Quiet}" TextTrimming="CharacterEllipsis" Margin="16,0,16,6" Visibility="{Binding Edge.Reminder, Converter={StaticResource Shown}}"/>
+            <v:ChatView x:Name="Box" DataContext="{Binding Chat}" Compact="True"/>
+        </DockPanel>
+        <Border Background="{DynamicResource Night}" Visibility="{Binding Locked, Converter={StaticResource Shown}}" />
+    </Grid>
+</Window>

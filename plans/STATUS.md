@@ -1,5 +1,16 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W04 F29 · One docked chat with shared selection
+
+Settings offers the per-device edge panel after a matching space grant.
+Quick Ask and the main and docked views share one stream, draft and caret.
+Fold removes visible text. The adapter checks presentation, work area and
+capture protection. The timer slot awaits the owning timer service in F04.
+
+Windows passed 134, server feature/contract checks passed 14 and the offscreen
+WPF fresh and restart paths passed twice. Actual monitor, capture, hotkey
+and foreground behavior remain held for a separate device test.
+
 ## 2027-01-01 UTC · Windows W04 F22 · Search commands and protected source passages
 
 Ctrl+K offers local navigation and opt-in search in one authorized space.

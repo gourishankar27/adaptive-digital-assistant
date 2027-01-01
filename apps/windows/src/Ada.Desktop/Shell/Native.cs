@@ -102,13 +102,13 @@ public static partial class WindowEffects
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool SetWindowDisplayAffinity(nint window, uint affinity);
 
-    public static void Apply(Window window, bool hideFromCapture)
+    public static bool Apply(Window window, bool hideFromCapture)
     {
         var handle = new WindowInteropHelper(window).EnsureHandle();
         Set(handle, 20, 1);                 // dark title bar and shadow
         Set(handle, 33, 2);                 // rounded corners
         Set(handle, 34, 0x004A2D2A);        // border, as 0x00BBGGRR
-        SetWindowDisplayAffinity(handle, hideFromCapture ? 0x11u : 0u);
+        return SetWindowDisplayAffinity(handle, hideFromCapture ? 0x11u : 0u);
     }
 
     private static void Set(nint handle, int attribute, int value) =>
@@ -118,14 +118,16 @@ public static partial class WindowEffects
 /// <summary>A system-wide shortcut that opens the quick panel. Reports when another app owns it.</summary>
 public sealed partial class HotKey : IDisposable
 {
-    private const int Message = 0x0312, Id = 0x0ADA;
+    private const int Message = 0x0312;
+    private readonly int Id;
     private const uint Alt = 1, Control = 2, NoRepeat = 0x4000, KeyA = 0x41;
     private readonly HwndSource source;
     private bool registered;
 
-    public HotKey(HwndSource source)
+    public HotKey(HwndSource source, bool edge = false)
     {
         this.source = source;
+        Id = edge ? 0x0ADB : 0x0ADA;
         source.AddHook(Receive);
     }
 
@@ -139,10 +141,10 @@ public sealed partial class HotKey : IDisposable
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool UnregisterHotKey(nint window, int id);
 
-    public bool Enable(bool on)
+    public bool Enable(bool on, uint key = KeyA)
     {
         if (registered) UnregisterHotKey(source.Handle, Id);
-        registered = on && RegisterHotKey(source.Handle, Id, Control | Alt | NoRepeat, KeyA);
+        registered = on && RegisterHotKey(source.Handle, Id, Control | Alt | NoRepeat, key);
         return registered == on;
     }
 

@@ -21,7 +21,8 @@ public sealed partial class FinderModel : Observable
     internal static readonly string[] Settings =
     [
         "Start with Windows", "Notifications", "Quick ask shortcut", "Answer aloud when I speak",
-        "Read answers aloud", "Speak with Breeze", "Hide ADA from screenshots and screen sharing"
+        "Read answers aloud", "Speak with Breeze", "Hide ADA from screenshots and screen sharing",
+        "Enable edge panel", "Dock on left"
     ];
 
     private readonly AppModel app;

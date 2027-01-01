@@ -128,6 +128,8 @@ internal static class FixtureJourney
                         await CheckMoves(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "search"))
                         await CheckFinder(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "edge_panel"))
+                        await CheckEdge(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -550,6 +552,111 @@ internal static class FixtureJourney
         Assert.Equal(enabled, app.Settings.Notify);
         app.Page = Page.Chat;
         app.Chat.Draft = "";
+    }
+
+    private sealed class SimulatedDisplay : IEdgePlatform, IScreenState
+    {
+        public bool Free = true;
+        public bool Visible = true;
+        public bool Collision;
+        public bool Protect = true;
+        public int Calls;
+        public bool Occupied => !Free;
+        public bool Register(string? key) => key == null || !Collision;
+        public bool Capture(EdgeWindow window, bool hide) { Calls++; return Protect; }
+        public bool? Accepting() => Visible;
+        public nint Previous() => 9;
+        public void Return(nint previous) => Assert.Equal(9, (int)previous);
+        public string? Place(EdgeWindow window, string? monitor, bool left, bool folded)
+        {
+            window.Left = window.Top = -10000;
+            window.Width = folded ? 60 : 440;
+            window.Height = folded ? 174 : 640;
+            return "test-monitor";
+        }
+    }
+
+    private static async Task CheckEdge(AppModel app, Window window, string directory)
+    {
+        var mind = app.Mind;
+        app.Page = Page.Mind;
+        await Until(() => mind.CanChange, "Panel controls");
+        if (!app.Edge.Eligible)
+        {
+            mind.Toggle.Execute(mind.Options.Single(o => o.Option.Feature == "edge_panel"));
+            await Until(() => mind.CanChange && app.Edge.Eligible, "Panel permission");
+        }
+        var sim = new SimulatedDisplay { Collision = true };
+        var previous = app.Notices.Screen;
+        app.Notices.Screen = sim;
+        bool main = false;
+        using var panel = new EdgeDock(app, sim, () => main = true);
+        Assert.Throws<InvalidOperationException>(() => new EdgeDock(app, sim, () => { }));
+        app.Edge.Enabled = true;
+        panel.Toggle();
+        Assert.True(main);
+        Assert.False(panel.Visible);
+        sim.Collision = false;
+        app.Edge.Key = "Q";
+        app.Page = Page.Chat;
+        const string text = "Unsent orbit";
+        app.Chat.Edit(text, 0, 0, text.Length, 'T');
+        app.Chat.Caret = 3;
+        app.Chat.Selection = 2;
+        app.Chat.Composing = true;
+        panel.Toggle();
+        Assert.Null(panel.Window);
+        app.Chat.Composing = false;
+        sim.Protect = false;
+        panel.Toggle();
+        await Until(() => sim.Calls > 0, "Panel protected");
+        Assert.False(panel.Visible);
+        sim.Protect = true;
+        panel.Toggle();
+        await Until(() => panel.Visible, "Open edge");
+        var edge = panel.Window!;
+        var quick = new QuickWindow(app) { ShowActivated = false, Topmost = false,
+            Left = -10000, Top = -10000, ShowInTaskbar = false };
+        quick.Show();
+        try
+        {
+            foreach (var target in new Window[] { window, quick, edge })
+            {
+                var chat = All<ChatView>(target).First(c => c.IsVisible);
+                Assert.Same(app.Chat, chat.DataContext);
+                var box = All<TextBox>(chat).Single(c => new TextBoxAutomationPeer(c).GetName() == "Message ADA");
+                Assert.Equal(text, box.Text);
+                chat.FocusComposer();
+                Assert.Equal(3, box.SelectionStart);
+                Assert.Equal(2, box.SelectionLength);
+            }
+            await Capture(edge, directory, "panel");
+            app.Edge.Fold.Execute(null);
+            await Until(() => app.Edge.Folded, "Fold");
+            await Capture(edge, directory, "panel-folded");
+            Assert.DoesNotContain(All<TextBox>(edge), c => c.IsVisible);
+            app.Edge.Fold.Execute(null);
+            sim.Visible = false;
+            panel.Check();
+            Assert.False(panel.Visible);
+            Assert.Equal(text, app.Chat.Draft);
+            sim.Visible = true;
+            panel.Toggle();
+            await Until(() => panel.Visible, "Panel after presentation");
+            Assert.Same(edge, panel.Window);
+            int prior = app.Chat.Messages.Count;
+            app.Chat.Send.Execute(null);
+            await Until(() => !app.Busy && app.Chat.Messages.Count >= prior + 2, "Single shared exchange");
+            Assert.Equal(prior + 2, app.Chat.Messages.Count);
+            Assert.Empty(app.Chat.Draft);
+            app.Edge.Enabled = false;
+            Assert.False(panel.Visible);
+        }
+        finally
+        {
+            quick.Hide();
+            app.Notices.Screen = previous;
+        }
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

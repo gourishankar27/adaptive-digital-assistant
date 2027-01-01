@@ -68,6 +68,9 @@ public sealed class ChatModel : Observable
     private readonly DraftHistory edits = new();
     private DraftOrigins origins = DraftOrigins.From("");
     internal event Action? DraftReplaced;
+    internal int Caret { get; set; }
+    internal int Selection { get; set; }
+    internal bool Composing { get; set; }
     private readonly SemaphoreSlim syncing = new(1, 1);
     internal event Action<ChatChange>? Removed;
     private long removalGeneration;
@@ -226,7 +229,7 @@ public sealed class ChatModel : Observable
 
     private void Replace(DraftOrigins value, bool edited = false)
     {
-        if (!edited) edits.Clear();
+        if (!edited) { edits.Clear(); Caret = value.Text.Length; Selection = 0; Composing = false; }
         if (string.IsNullOrWhiteSpace(value.Text)) spoken = false;
         origins = value;
         Review.Draft(value.Text, value.Codes.All(c => c is 'T' or 'V' or 'D'));

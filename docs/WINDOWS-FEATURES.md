@@ -206,3 +206,19 @@ tasks, goals, active reminders and reviewed journal files. Every additional
 source must supply its own permission check and reading handler. The service
 keeps no query history. The event scan is bounded at 50,000 records per search.
 Partial results are labeled and an incomplete journal scan is discarded.
+
+## Edge panel
+
+Allow Status and Dock the active chat in Mind and enable the edge panel
+in Settings. Choose the side and shortcut. The default combination is
+Ctrl+Alt+E. Leave the listener idle while changing the active composer.
+The main window, Quick Ask and the panel display the same draft. Optional
+offers belong to the main view. Fold hides the text. Escape closes the panel.
+
+The device remembers the side, monitor, shortcut and enable choice.
+[Shortcut registration](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-registerhotkey) can fail on a collision.
+[Work area placement](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowpos) avoids activation.
+[Returning focus](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setforegroundwindow) depends on Windows.
+[Display affinity](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowdisplayaffinity) is a capture mitigation with
+platform limits. If the required request fails, the panel stays hidden.
+The fixture simulates screen and capture outcomes only.

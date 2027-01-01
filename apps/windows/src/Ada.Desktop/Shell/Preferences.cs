@@ -8,6 +8,10 @@ public sealed record Preferences
 {
     public string? Server { get; init; }
     public bool Shortcut { get; init; } = true;
+    public bool EdgeEnabled { get; init; }
+    public bool EdgeLeft { get; init; }
+    public string EdgeKey { get; init; } = "E";
+    public string? EdgeMonitor { get; init; }
     public bool Notify { get; init; } = true;
     public bool HideFromCapture { get; init; } = true;
     public bool ReadAloud { get; init; }

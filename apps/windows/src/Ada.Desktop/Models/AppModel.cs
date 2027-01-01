@@ -49,6 +49,7 @@ public sealed class AppModel : Observable
         Checkup = new CheckupModel(this);
         Moves = new MoveModel(this);
         Finder = new FinderModel(this);
+        Edge = new EdgeModel(this);
         Settings = new SettingsModel(this, startup);
         beat = new DispatcherTimer(TimeSpan.FromSeconds(30), DispatcherPriority.Background, async (_, _) =>
         {
@@ -78,6 +79,7 @@ public sealed class AppModel : Observable
     public CheckupModel Checkup { get; }
     public MoveModel Moves { get; }
     public FinderModel Finder { get; }
+    public EdgeModel Edge { get; }
     public SettingsModel Settings { get; }
     public Command Go { get; }
     public Command DismissNotice { get; }
@@ -278,6 +280,7 @@ public sealed class AppModel : Observable
                 await Checkup.RefreshAsync();
                 await Moves.PollAsync();
                 await Finder.RecheckAsync();
+                await Edge.RecheckAsync(api);
                 await Notices.ObserveAsync(api);
                 if (Mind.Available && !Mind.Working && Page is Page.Mind or Page.Laptop or Page.Workshop or Page.Documents)
                     await Mind.LoadAsync();
@@ -291,10 +294,13 @@ public sealed class AppModel : Observable
 
     private async Task RemindersAsync(AdaApi api)
     {
+        Edge.Reminders([]);
         if (!api.Session.Capabilities.HasReminders) return;
         var policy = await api.ReminderPolicyAsync();
         if (policy is not { Enabled: true, GloballyEnabled: true }) return;
         var due = (await api.RemindersAsync()).Where(TodayModel.IsWaiting).ToList();
+        if (Api != api || Locked || Link != Link.Online) return;
+        Edge.Reminders(due);
         var item = due.FirstOrDefault(row => !announced.Contains(row.Id));
         var fresh = item is not null;
         Notices.Reconcile(due.Select(row => row.Id));

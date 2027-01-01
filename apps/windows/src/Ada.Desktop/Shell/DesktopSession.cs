@@ -13,11 +13,19 @@ internal sealed class DesktopSession : IDisposable
     private readonly Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
     private MainWindow? main;
     private QuickWindow? quick;
+    private readonly HotKey? edgeKey;
+    private readonly EdgeDock? edge;
 
-    internal DesktopSession(AppModel model)
+    internal DesktopSession(AppModel model, System.Windows.Interop.HwndSource? helper = null)
     {
         app = model;
-        app.Chat.IsWatched = () => main is { IsVisible: true, IsActive: true } || quick is { IsVisible: true };
+        if (helper != null && app.Fixture == null)
+        {
+            edgeKey = new HotKey(helper, edge: true);
+            edge = new EdgeDock(app, new EdgePlatform(edgeKey), ShowMain);
+            edgeKey.Pressed += edge.Toggle;
+        }
+        app.Chat.IsWatched = () => main is { IsVisible: true, IsActive: true } || quick is { IsVisible: true } || edge?.Visible == true && !app.Edge.Folded;
         app.Chat.ExtrasVisible = () => !app.Finder.IsOpen && main is { IsVisible: true, IsActive: true } && quick is not { IsVisible: true };
         SystemEvents.SessionSwitch += OnSessionSwitch;
     }
@@ -36,6 +44,7 @@ internal sealed class DesktopSession : IDisposable
         if (Application.Current.Windows.OfType<LibraryWindow>().FirstOrDefault() is not { } library)
             return false;
         quick?.Hide();
+        edge?.Hide(false);
         if (library.WindowState == WindowState.Minimized) library.WindowState = WindowState.Normal;
         library.Activate();
         return true;
@@ -77,10 +86,15 @@ internal sealed class DesktopSession : IDisposable
         if (!locking && !opening) return;
         dispatcher.BeginInvoke(DispatcherPriority.Send, new Action(async () =>
         {
-            if (locking) quick?.Hide();
+            if (locking) { quick?.Hide(); edge?.Hide(false); }
             await app.LockAsync(locking);
         }));
     }
 
-    public void Dispose() => SystemEvents.SessionSwitch -= OnSessionSwitch;
+    public void Dispose()
+    {
+        SystemEvents.SessionSwitch -= OnSessionSwitch;
+        edge?.Dispose();
+        edgeKey?.Dispose();
+    }
 }

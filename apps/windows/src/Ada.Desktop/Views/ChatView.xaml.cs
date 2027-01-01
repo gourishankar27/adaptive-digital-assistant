@@ -33,6 +33,20 @@ public partial class ChatView : UserControl
             if (e.NewValue is ChatModel chat) { chat.Grew += Down; chat.DraftReplaced += ResetUndo; }
         };
         Composer.PreviewTextInput += (_, _) => Expect('T');
+        Composer.SelectionChanged += (_, _) =>
+        {
+            if (Composer.IsKeyboardFocused && DataContext is ChatModel model && Composer.Text == model.Draft)
+            {
+                model.Caret = Composer.SelectionStart;
+                model.Selection = Composer.SelectionLength;
+            }
+        };
+        TextCompositionManager.AddPreviewTextInputStartHandler(Composer, (_, _) =>
+        {
+            if (DataContext is ChatModel model) model.Composing = true;
+        });
+        Composer.PreviewTextInput += (_, _) => { if (DataContext is ChatModel model) model.Composing = false; };
+        Composer.LostKeyboardFocus += (_, _) => { if (DataContext is ChatModel model) model.Composing = false; };
         DataObject.AddPastingHandler(Composer, (_, _) => Expect('P'));
         IsVisibleChanged += (_, e) =>
         {
@@ -72,8 +86,12 @@ public partial class ChatView : UserControl
 
     public void FocusComposer()
     {
-        Composer.Focus();
-        Composer.CaretIndex = Composer.Text.Length;
+        var model = DataContext as ChatModel;
+        if (model?.Composing == true) return;
+        int start = Math.Clamp(model?.Caret ?? Composer.Text.Length, 0, Composer.Text.Length);
+        int count = Math.Clamp(model?.Selection ?? 0, 0, Composer.Text.Length - start);
+        if (model?.Host.Fixture == null) Composer.Focus();
+        Composer.Select(start, count);
     }
 
     private void Down(bool force)

@@ -6674,3 +6674,11 @@ physical row order on SQLite fixed that regression. Exercised owner isolation,
 removed targets, a changed journal file, recent chats, search past event 60,
 preserved draft and settings navigation without activation. Adjusted reading
 panel opacity after review. Further source adapters join at their owning phase.
+
+## 2027-01-01 UTC · Windows W04 F29 · One docked chat with shared selection
+
+Used a distinct hotkey identifier, local layout, simulated screen state,
+capture denial and work areas at three scales. Verified the same selection
+and draft across three views, held IME handover, duplicate dock refusal,
+folding, a simulated presentation and one two-event exchange. No keyboard
+registration or real foreground change was used in the test harness.

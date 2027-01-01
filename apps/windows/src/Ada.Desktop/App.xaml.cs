@@ -53,7 +53,7 @@ public partial class App : Application
         app = new AppModel(new PreferenceFile(profile), profile, new Startup(new RunKey(), Environment.ProcessPath!),
             voice = new Brooklyn(BrooklynFiles.Default), hearing = new Parakeet(ParakeetFiles.Default));
         helper = new HwndSource(new HwndSourceParameters("ADA helper") { Width = 0, Height = 0, WindowStyle = 0 });
-        desktop = new DesktopSession(app);
+        desktop = new DesktopSession(app, helper);
         hotKey = new HotKey(helper);
         hotKey.Pressed += desktop.ToggleQuick;
         tray = new Tray(app, helper, notices = new WindowsNotices(new PreferenceFile(profile).Folder));
