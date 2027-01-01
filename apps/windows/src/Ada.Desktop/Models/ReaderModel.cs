@@ -25,12 +25,13 @@ public sealed class ReaderModel : Observable
     public bool Installed => voice.Installed;
     public bool Missing => !Installed;
     public bool Sampling { get => sampling; private set => Set(ref sampling, value, also: [nameof(TryText)]); }
-    public string TryText => sampling ? "Stop" : "Hear Brooklyn";
+    public string TryText => sampling ? "Stop" : app.Breeze.Voice is null ? "Hear Brooklyn" : "Hear Breeze";
 
     public void Refresh()
     {
         Raise(nameof(Installed));
         Raise(nameof(Missing));
+        Raise(nameof(TryText));
     }
 
     private Task Toggle(MessageRow answer)
@@ -65,9 +66,14 @@ public sealed class ReaderModel : Observable
     {
         if (!Installed) { Stop(); return; }
         var mine = turn = new CancellationTokenSource();
-        try { await Task.Run(() => voice.Speak(text, mine.Token)); }
+        var breeze = app.Breeze.Voice;
+        try { await Task.Run(() => (breeze ?? voice).Speak(text, mine.Token)); }
         catch (Exception) when (mine.IsCancellationRequested) { /* It was stopped. */ }
-        catch (Exception error) when (error is not OutOfMemoryException) { app.Notice = "ADA's voice stopped. The answer is still on screen."; }
+        catch (Exception error) when (error is not OutOfMemoryException) 
+        {
+            if (breeze is not null) app.Breeze.End();
+            app.Notice = breeze is null ? "ADA's voice stopped. The answer is still on screen." : "Breeze stopped, so ADA is back to Brooklyn. The answer is still on screen.";
+        }
         if (turn == mine) Stop();
     }
 

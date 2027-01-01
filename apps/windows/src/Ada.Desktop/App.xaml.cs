@@ -19,6 +19,7 @@ public partial class App : Application
     private DesktopSession? desktop;
     private Brooklyn? voice;
     private Parakeet? hearing;
+    private Breeze? breeze;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -36,7 +37,8 @@ public partial class App : Application
         RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
 
         app = new AppModel(new PreferenceFile(profile), profile, new Startup(new RunKey(), Environment.ProcessPath!),
-            voice = new Brooklyn(BrooklynFiles.Default), hearing = new Parakeet(ParakeetFiles.Default));
+            voice = new Brooklyn(BrooklynFiles.Default), hearing = new Parakeet(ParakeetFiles.Default),
+            breeze = new Breeze(Breeze.DefaultFolder));
         helper = new HwndSource(new HwndSourceParameters("ADA helper") { Width = 0, Height = 0, WindowStyle = 0 });
         desktop = new DesktopSession(app);
         hotKey = new HotKey(helper);
@@ -84,6 +86,7 @@ public partial class App : Application
         app?.Listener.Drop();
         voice?.Dispose();
         hearing?.Dispose();
+        breeze?.Dispose();
         desktop?.Dispose();
         hotKey?.Dispose();
         tray?.Dispose();

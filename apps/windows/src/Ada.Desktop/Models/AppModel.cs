@@ -23,12 +23,13 @@ public sealed class AppModel : Observable
     private HashSet<Guid> announced = [];
     private bool remindersPrimed;
 
-    public AppModel(PreferenceFile file, string profile, Startup startup, IVoice? voice = null, IHearing? hearing = null)
+    public AppModel(PreferenceFile file, string profile, Startup startup, IVoice? voice = null, IHearing? hearing = null, IBreeze? breeze = null)
     {
         this.file = file;
         this.profile = profile;
         ui = Dispatcher.CurrentDispatcher;
         Preferences = file.Load();
+        Breeze = new BreezeModel(this, breeze ?? new NoBreeze());
         Reader = new ReaderModel(this, voice ?? new NoVoice());
         Listener = new ListenerModel(this, hearing ?? new NoHearing());
         SignIn = new SignInModel(this);
@@ -45,6 +46,7 @@ public sealed class AppModel : Observable
     }
 
     public SignInModel SignIn { get; }
+    public BreezeModel Breeze { get; }
     public ReaderModel Reader { get; }
     public ListenerModel Listener { get; }
     public ChatModel Chat { get; }

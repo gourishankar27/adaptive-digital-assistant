@@ -96,6 +96,26 @@ Put the four model files and `ptts_ffi.dll` in one folder and run
 `python scripts/install_brooklyn.py <folder> --laptop --serial <phone>`. It checks every file before and
 after copying. The PC copy goes to `%LOCALAPPDATA%\ADA Desktop\voice`. Then close ADA and open it again.
 
+## Breeze on the laptop
+
+A trial voice for the Windows app only. The license of Breeze TTS 2 allows research and personal,
+non-commercial use. It needs an NVIDIA card with about 10 GB of free memory and Docker Desktop.
+
+The app starts a container without a network, without a log and with its files read-only. It sends the words
+through the container's input and plays the sound from its output. The container ends with the app.
+
+1. Get `BreezeBlue/Breeze-TTS-2` from Hugging Face at revision `3e28c5151381a722f1d8661b4118c298caa77aa4` and
+   `https://github.com/breezeblue-ai/breeze-tts` at commit `a43d19e718b322e1cb3b2aa66f6d37d7945f4b21`.
+2. In this folder, build the image: `docker build -f breeze.Dockerfile -t ada-breeze .`
+3. Copy the model to `/models/breeze` and the code to `/code/breeze-tts` in the Docker volume
+   `ada-breeze-model`. Reading the model from a shared Windows folder instead takes 90 seconds rather than 8.
+4. Put `breeze_voice.py`, `voice.wav` and `voice.txt` in `%LOCALAPPDATA%\ADA Desktop\breeze`. The WAV is a short
+   sample of the wanted voice and the text says its exact words. Use a voice that Breeze designed
+   itself, never a real person's.
+
+`breeze_voice.py` prepares the model for one saved voice only. That takes 9.6 GB in place of 15, and the
+start takes about 24 seconds in place of 3 minutes.
+
 Primary sources:
 
 - [Pinned sherpa release](https://github.com/k2-fsa/sherpa-onnx/releases/tag/v1.13.8)

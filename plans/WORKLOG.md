@@ -6355,3 +6355,23 @@ documentation. No live configuration was changed.
   pause, minimizing, locking and closing the quick panel each ended it. The test program used 1.3 GB of
   memory while the model was loaded; the model is freed a minute after use.
 - Not checked yet: the laptop's real microphone, a real voice and a noisy room.
+
+## 2027-01-01 UTC · Breeze as a trial voice on the laptop
+
+- Earlier measurements used Breeze with everything it can do: 14.9 GiB of graphics memory and about 3 minutes to
+  start. ADA needs one saved voice, so its container now prepares only that. With the model in a Docker volume
+  it starts in 24 seconds and uses 9.6 GB.
+- Measured on the laptop's RTX 4090: first sound after 0.10 to 0.25 seconds, or 0.5 in one long answer. 20.6
+  seconds of speech took 10.4. No sound arrived late.
+- The app talks to the container through its input and output. The container has no network, no log and no
+  extra rights, reads its files read-only and ends with the app. Words are never on a command line or a port.
+- The choice is not saved, so the graphics memory is never taken at Windows sign-in. Brooklyn speaks while
+  Breeze starts and after a failure.
+- Windows: 92 tests passed. The container script's 3 tests passed inside the container; the main Python
+  environment skips them, because it has no NumPy. Ruff passed. The server did not change.
+- With a throwaway server and invented chats, the real window started Breeze, read two answers, stopped one
+  after a second and went back to Brooklyn. The sound was counted, not played.
+- Not checked yet: how Breeze sounds in the app, and Breeze together with the microphone. The model and
+  the microphone's model share the PC but not the graphics card. The image was not rebuilt from the new Dockerfile,
+  which records the versions of the one in use.
+- The phone keeps Brooklyn. Breeze is too large for it.

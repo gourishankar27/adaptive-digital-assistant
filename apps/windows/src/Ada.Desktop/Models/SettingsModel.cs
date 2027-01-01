@@ -44,6 +44,7 @@ public sealed class SettingsModel : Observable
     public bool HideFromCapture { get => app.Preferences.HideFromCapture; set { app.Update(p => p with { HideFromCapture = value }); Raise(); } }
     public ReaderModel Reader => app.Reader;
     public ListenerModel Listener => app.Listener;
+    public BreezeModel Breeze => app.Breeze;
     public bool AnswerSpoken { get => app.Preferences.AnswerSpoken; set { app.Update(p => p with { AnswerSpoken = value }); if (!value) app.Reader.Stop(); Raise(); } }
     public bool ReadAloud { get => app.Preferences.ReadAloud; set { app.Update(p => p with { ReadAloud = value }); if (!value) app.Reader.Stop(); Raise(); } }
     public bool UseShortcut { get => app.Preferences.Shortcut; set { app.Update(p => p with { Shortcut = value }); Raise(); } }
@@ -66,6 +67,7 @@ public sealed class SettingsModel : Observable
     {
         app.Reader.Refresh();
         app.Listener.Refresh();
+        app.Breeze.Refresh();
         foreach (var name in new[] { nameof(Owner), nameof(Address), nameof(Model), nameof(Features), nameof(StartWithWindows) }) Raise(name);
     }
 }

@@ -39,6 +39,9 @@ entry for your Windows account and removes it again when you turn it off.
   open. It is off at first. Reading stops when Windows locks, when you move to another chat and when you
   ask something new. The voice runs on this PC. [Install her files](../../ops/speech-runtime/README.md#brooklyn-adas-voice)
   once; without them the button is hidden.
+- **Try Breeze** in Settings swaps Brooklyn for a larger voice until you go back or quit ADA. It needs Docker
+  and about 10 GB of graphics memory, and is ready after about half a minute. Brooklyn speaks meanwhile,
+  and again if Breeze fails. The button appears once [Breeze is prepared](../../ops/speech-runtime/README.md#breeze-on-the-laptop).
 - **Speak your message** is the microphone in the message box. Press it, talk, and the words appear while you
   speak. Press it again, press Enter, or stay quiet for five seconds to end. Nothing is sent until you
   press Send, so you can correct the words first. ADA then answers aloud; **Answer aloud when I speak** in
@@ -75,7 +78,7 @@ with an older one, reminder rules and connected accounts are still done in the p
 | --- | --- |
 | `src/Ada.Client` | Connection, sign-in, live answers and typed routes. No Windows code |
 | `src/Ada.Desktop/Shell` | Clock icon, shortcut, startup, Credential Manager, settings file |
-| `src/Ada.Desktop/Voice` | Brooklyn and Parakeet: the pinned files, their libraries, the sound output, the microphone and what is worth reading |
+| `src/Ada.Desktop/Voice` | Brooklyn, Breeze and Parakeet: the pinned files, their libraries, the sound output, the microphone and what is worth reading |
 | `src/Ada.Desktop/Models` | What each page shows and does |
 | `src/Ada.Desktop/Views` | WPF pages, the orb and the shared theme |
 | `tests/Ada.Client.Tests` | Checks for the parts above, without a network |
