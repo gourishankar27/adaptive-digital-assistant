@@ -166,3 +166,5 @@ Small repairs adds GET and POST /v1/scopes/{scope_id}/memory/checks. Reading use
 Authenticated Recall controls use GET and POST /v1/scopes/{scope_id}/memory/{identity}/recall and an optional scoped POST for a related citation. Only the Windows client asks to display it. Missing embedding data and old prompt versions keep the original selection order.
 
 Windows overnight learning is optional. GET and POST `/v1/scopes/{scope_id}/memory/ideas` and GET `/v1/me/nights` require current access. Source selection and automatic saving are separate. Undo consumes a reviewed signed preview. New claims use the existing memory contract. Android requests lacking explicit attribution cannot opt in by accident.
+
+Owner-only GET and POST `/v1/scopes/{scope_id}/memory/tests` are additive. Evaluations use a disposable context, never a conversation or replay record. Mobile clients need no changes.

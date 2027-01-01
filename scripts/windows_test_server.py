@@ -142,6 +142,13 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
             text = next((a for q, a in ANSWERS.items() if asked.startswith(q)), None)
             text = text or "This is a scripted test answer. No model was used."
             evidence = "\n".join(m.get("content", "") for m in messages)
+            if "exact stored value" in asked and "favourite tea" in asked:
+                match = re.search(
+                    r'"label"\s*:\s*"(M\d+)"[^}]*?"value"\s*:\s*"Jasmine green tea in the afternoon"',
+                    evidence,
+                )
+                if match:
+                    return "Jasmine green tea in the afternoon [" + match[1] + "]"
             if asked.startswith("what tea") and re.search(r'"label"\s*:\s*"M1"', evidence):
                 text += " [M1]"
             return text

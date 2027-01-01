@@ -169,6 +169,28 @@ class FeatureService:
                 owned_scope(db, user.id, scope, lock=True)
             yield db, user
 
+    @contextmanager
+    def protected_change(self, principal, scope, *, erases=False):
+        """Serialize optional record erasure with the independent recovery ledger.
+
+        Validate owner, grant and inputs before invoking the supplied fence. Publish
+        the new floor after commit, also on a replay after interrupted publication.
+        """
+        from contextlib import nullcontext
+
+        if erases:
+            require(self.forget.publish and self.forget.write_floor, 503, "ledger_unavailable")
+        with self.forget.publish if erases else nullcontext():
+
+            def fence():
+                require(erases)
+                self.forget.write_floor(prepare=True)
+
+            with self.locked(principal, scope) as (db, user):
+                yield db, user, fence
+            if erases:
+                self.forget.write_floor()
+
     def _contents(self, db, user, scope, row):
         if not row:
             return {}
@@ -449,6 +471,7 @@ def feature_router(service, current_user, errors):
     from ada.moves import move_routes
     from ada.night_memory import night_routes
     from ada.recall import recall_routes
+    from ada.recall_trial import trial_routes
     from ada.said_by import authorship_routes
     from ada.second_look import judgment_routes
     from ada.sentence_review import sentence_routes
@@ -467,6 +490,7 @@ def feature_router(service, current_user, errors):
     judgment_routes(api, service, auth)
     authorship_routes(api, service, auth)
     clock_routes(api, service, auth)
+    trial_routes(api, service, auth)
     night_routes(api, service, auth)
     recall_routes(api, service, auth)
     check_routes(api, service, auth)

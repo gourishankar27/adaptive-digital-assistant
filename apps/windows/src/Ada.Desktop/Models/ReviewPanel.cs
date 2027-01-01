@@ -27,6 +27,7 @@ public sealed partial class ReviewPanel : Observable
     public Command Open {get;}
     public Command Forget {get;}
     public bool CanForget=>Available("forget");
+    public bool CanTest=>Available("memory_test");
     public bool CanNight=>Available("night_memory");
     public bool CanScan=>Available("memory_checks");
     public bool CanAudit=>Available("memory_changes");
@@ -35,6 +36,10 @@ public sealed partial class ReviewPanel : Observable
     {
         this.app=app;
         Close=new Command(Clear);
+        Test=new Command(p=>p is MemoryRow {Id:Guid id,ScopeId:Guid sid} row && app.Memory.Facts.Contains(row)
+            ?Start("memory_test",sid,c=>Tests(c,claim:id)):Task.CompletedTask,_=>!Busy);
+        app.Moves.Register("memory_test",(list,item,token)=>token.IsCancellationRequested?Task.CompletedTask:
+            Start("memory_test",list.ScopeId,c=>Tests(c,focus:item.Target)));
         Recall=new Command(p=>p is MemoryRow {Id:Guid id,ScopeId:Guid sid} row && app.Memory.Facts.Contains(row)
             ? Start("recall",sid,c=>RecallFact(c,id)):Task.CompletedTask,_=>!Busy);
         app.Moves.Register("repair",(list,item,token)=>token.IsCancellationRequested?Task.CompletedTask:
@@ -49,6 +54,7 @@ public sealed partial class ReviewPanel : Observable
         {
             if(e.PropertyName!=nameof(MindModel.Options))return;
             Raise(nameof(CanForget));
+            Raise(nameof(CanTest));
             Raise(nameof(CanNight));
             Raise(nameof(CanScan));
             Raise(nameof(CanAudit));
@@ -86,6 +92,7 @@ public sealed partial class ReviewPanel : Observable
         return key switch
         {
             "forget"=>Start(key,scope,ShowForgotten),
+            "memory_test"=>Start(key,scope,c=>Tests(c)),
             "night_memory"=>Start(key,scope,c=>Night(c)),
             "memory_checks"=>Start(key,scope,c=>Repairs(c)),
             "memory_changes"=>Start(key,scope,c=>Changes(c,null,0)),
@@ -134,6 +141,11 @@ public sealed partial class ReviewPanel : Observable
         {
             "deletion_disabled"=>"Recovery records are unavailable. Deletion stays off.",
             "repair_capacity"=>"The repair list is full. Resolve or dismiss existing findings before scanning again.",
+            "test_capacity"=>"Retire an existing question before adding another.",
+            "already_approved"=>"This fact already has a question. Open Memory checks in Mind.",
+            "invalid_question"=>"Use a short question about a current fact.",
+            "unsupported_answer"=>"Choose a short fact with a single value.",
+            "feature_provider_unavailable"=>"The model is unavailable. No result was recorded.",
             "review_expired" or "forget_expired"=>"This review or recovery window expired. Refresh Memory.",
             "pin_limit"=>"Pins are limited to 12 and 400 UTF-8 bytes in this space. Unpin an item before adding another.",
             "memory_changed" or "feature_changed" or "review_conflicts"=>"The records changed. Reopen the review.",

@@ -202,6 +202,21 @@ class Definition(Data):
     origin: Literal["editor", "import", "chat"]
 
 
+class MemoryQuestion(Data):
+    question: str = Field(min_length=1, max_length=240)
+    stamp: str
+    criterion: Literal["exact"] = "exact"
+
+
+class MemoryResult(Data):
+    day: int
+    stages: list[Literal["retrieval", "selection", "citation", "answer", "pass"]] = Field(
+        min_length=1, max_length=2
+    )
+    regression: bool
+    evaluation: str
+
+
 class NightSource(Data):
     enabled: bool
 
@@ -412,6 +427,8 @@ class KeptIdea(Data):
 
 
 POLICIES = {
+    "memory_question": Policy(MemoryQuestion, "Owner-confirmed recall check"),
+    "memory_result": Policy(MemoryResult, "Recall test stage and retry", days=90),
     "night_source": Policy(NightSource, "Ordinary chat selected for optional memory work"),
     "read_cursor": Policy(ReadCursor, "Last processed source position and retry policy"),
     "night_run": Policy(NightRun, "Committed night unit and generation version", days=90),

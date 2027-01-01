@@ -165,6 +165,8 @@ internal static class FixtureJourney
                         await CheckRecall(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "night_memory"))
                         await CheckNights(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "memory_test"))
+                        await CheckTrials(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -1319,6 +1321,43 @@ internal static class FixtureJourney
             await ToggleGrant(app,grant,sid,false);
         app.Page=Page.Chat;
         await Until(()=>!chat.Loading,"After night");
+    }
+
+    private static async Task CheckTrials(AppModel app, Window window,string directory)
+    {
+        var sid=app.Chat.ScopeId!.Value;
+        foreach(var name in new[]{"forget","sureness","memory_test"})await ToggleGrant(app,name,sid);
+        await SelectMemory(app,sid);
+        var fact=app.Memory.Facts.Single(x=>x.ScopeId==sid && x.Predicate=="favourite tea");
+        await InvokeVisible(window,"Test recall",fact);
+        await PanelReady(app,"Check this memory?");
+        Assert.Contains(fact.Value,app.Panel.Items.Single().Title);
+        await CaptureSizes(window,directory,"test-question");
+        await InvokeVisible(window,"Confirm question and answer");
+        await PanelReady(app,"Memory checks");
+        Assert.Contains("No result",app.Panel.Items.Single().Detail);
+        app.Page=Page.Mind;
+        await Until(()=>app.Mind.CanChange && app.Mind.State?.ScopeId==sid,"Recall space");
+        await InvokeVisible(window,"Memory checks");
+        await PanelReady(app,"Memory checks");
+        await InvokeVisible(window,"Check now");
+        await Until(()=>!app.Panel.Busy && app.Panel.Items.Any(i=>i.Detail.Contains("Correct answer and source")),"Test result");
+        await CaptureSizes(window,directory,"memory-tests");
+        await InvokeVisible(window,"Inspect nights");
+        await PanelReady(app,"Recall history");
+        Assert.Equal(15,app.Panel.Items.Length);
+        await CaptureSizes(window,directory,"test-nights");
+        await InvokeVisible(window,"Back");
+        await PanelReady(app,"Memory checks");
+        await InvokeVisible(window,"Retire question");
+        await PanelReady(app,"Retire this question?");
+        await InvokeVisible(window,"Remove question and checks");
+        await PanelReady(app,"Memory checks");
+        Assert.Empty(app.Panel.Items);
+        await ToggleGrant(app,"memory_test",sid,false);
+        Assert.False(app.Panel.Visible);
+        app.Page=Page.Chat;
+        await Until(()=>!app.Chat.Loading,"After recall");
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

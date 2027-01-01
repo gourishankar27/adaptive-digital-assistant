@@ -1,9 +1,12 @@
 <UserControl x:Class="Ada.Desktop.Views.MindView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="clr-namespace:Ada.Desktop.Views"
              AutomationProperties.Name="Mind" IsVisibleChanged="PageShown">
     <DockPanel Margin="6,0,0,0">
         <DockPanel DockPanel.Dock="Top" Margin="0,0,8,14">
+            <Button DockPanel.Dock="Right" Content="Memory checks" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="memory_test"
+                    Visibility="{Binding Panel.CanTest, Converter={StaticResource Shown}}"/>
             <ComboBox x:Name="Area" DockPanel.Dock="Right" MinWidth="142" MaxWidth="198" VerticalAlignment="Center"
                       ItemsSource="{Binding Spaces}" SelectedItem="{Binding Space}" IsEnabled="{Binding Idle}"
                       AutomationProperties.Name="Space for decisions" />
@@ -15,6 +18,7 @@
         </DockPanel>
         <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message}" AutomationProperties.LiveSetting="Polite"
                    TextWrapping="Wrap" Margin="0,8,0,0" Style="{StaticResource Quiet}" />
+        <v:PanelView DockPanel.Dock="Top" DataContext="{Binding Panel}" Visibility="{Binding Visible, Converter={StaticResource Shown}}"/>
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
             <StackPanel Margin="0,0,8,0">
                 <Border Style="{StaticResource Card}">

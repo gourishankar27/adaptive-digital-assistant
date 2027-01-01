@@ -13,6 +13,7 @@ class Feature:
 
 
 CATALOG = {
+    "memory_test": Feature("Test recall of selected facts", requires=("sureness", "forget")),
     "night_memory": Feature(
         "Review selected chats during quiet hours",
         requires=("forget", "memory_changes", "said_by", "word_fixes"),

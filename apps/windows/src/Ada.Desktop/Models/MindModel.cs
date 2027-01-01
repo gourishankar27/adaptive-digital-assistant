@@ -69,6 +69,7 @@ public sealed partial class MindModel : Observable
     public bool CanBeHome => state?.CanBeHome is true;
     public string HomeTarget => $"Move pause settings and save receipts to {Space?.Name}";
     public bool Available => state is not null;
+    public ReviewPanel Panel => app.Panel;
     public bool DocumentsAvailable => Hosts("documents");
     public bool LaptopAvailable => Hosts("laptop");
     public bool WorkshopAvailable => Hosts("workshop");
@@ -82,6 +83,7 @@ public sealed partial class MindModel : Observable
         set
         {
             if (value is null || Working || !spaces.Contains(value) || !Set(ref space, value)) return;
+            app.Panel.Clear();
             Timeline(null);
             ClockView(null);
             _ = LoadAsync();

@@ -1,5 +1,11 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W06 F09 · Check selected facts without reinforcing them
+
+An owner can approve exact recall questions in Memory, inspect 14 UTC nights under Mind and retire a question with its results. Uses the real retrieval and streamed answer path with disposable context. No answers enter history. Results carry retrieval, selection, citation or meaning failures. A failed retry after two valid passes can surface one review in Today.
+
+All seven W06 feature suites with help checks passed 102 tests on SQLite and disposable PostgreSQL. Full scripted desktop flow passed fresh and restarted. Locked Windows build and 158 tests passed. Timing and quality on an actual configured model remain unverified.
+
 ## 2027-01-01 UTC · Windows W06 F06 · Approved quiet-chat review and reversible nights
 
 Implemented in an isolated Windows checkout. Explicit chat selection, separate automatic grant, source-constrained extraction and manual review with per-fact and batch undo. A quiet-window lease commits facts, source cursor and audit together. New records use the sealed registry. No migration or deployment. Clock automation belongs to W09. Real provider quality remains unverified.
