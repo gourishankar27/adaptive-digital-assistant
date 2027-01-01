@@ -163,6 +163,9 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
             return Completion(self.answer(messages), self.model, 10, 60)
 
         def stream(self, messages, cancel):
+            if messages[-1]["content"] == "Explain the difference between":
+                if cancel.wait(8):
+                    return
             text = self.answer(messages)
             for part in re.findall(r"\S+\s*", text):
                 if cancel.wait(0.03):

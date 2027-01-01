@@ -39,7 +39,9 @@ public sealed partial class MessageRow : Observable
     public bool IsWriting => state is RowState.Writing or RowState.Stopping;
     public bool IsThinking => IsWriting && text.Length == 0;
     public bool HasProblem => state is RowState.NotSent or RowState.Unknown or RowState.NoAnswer;
-    public bool CanRetry => state is RowState.NotSent or RowState.NoAnswer;
+    private bool joined;
+    public bool Joined {get=>joined;internal set=>Set(ref joined,value,also:[nameof(CanRetry)]);}
+    public bool CanRetry => !Joined && state is RowState.NotSent or RowState.NoAnswer;
     public bool CanCheck => state is RowState.Unknown;
     public bool HasSources => !Mine && !IsWriting && Labels().IsMatch(text);
     public bool SourcesOpen { get => sourcesOpen; set => Set(ref sourcesOpen, value); }
@@ -52,7 +54,7 @@ public sealed partial class MessageRow : Observable
 }
 
 /// <summary>Conversations and the one answer in progress. The main window and quick panel share it.</summary>
-public sealed class ChatModel : Observable
+public sealed partial class ChatModel : Observable
 {
     private const int Shown = 60;
     private readonly AppModel app;
@@ -196,6 +198,11 @@ public sealed class ChatModel : Observable
         public Correction? Correction { get; set; }
         public Guid OriginOperation { get; } = Guid.NewGuid();
         public bool First { get; set; } = true;
+        public long Started {get;}=Environment.TickCount64;
+        public DraftOrigins? Original {get;init;}
+        public JoinMark? Joined {get;init;}
+        public bool SawText {get;set;}
+        public TaskCompletionSource Ended {get;}=new(TaskCreationOptions.RunContinuationsAsynchronously);
         public CancellationTokenSource Stop { get; set; } = new();
         public bool Active { get; set; }
     }
@@ -209,6 +216,7 @@ public sealed class ChatModel : Observable
         Visible.Filter = row => search.Length == 0 || ((ConversationRow)row).Title.Contains(search, StringComparison.CurrentCultureIgnoreCase);
         New = new Command(StartNew, () => app.Link == Link.Online);
         Send = new Command(SendAsync, () => CanSend);
+        JoinThought=new Command(JoinAsync,()=>OfferJoin);
         ReviewVoice = new Command(() =>
         {
             Replace(Vocabulary.Review(origins));
@@ -251,12 +259,14 @@ public sealed class ChatModel : Observable
         if (!edited) { edits.Clear(); Caret = value.Text.Length; Selection = 0; Composing = false; }
         if (string.IsNullOrWhiteSpace(value.Text)) spoken = false;
         origins = value;
+        draftJoin=null;
         Review.Draft(value.Text, value.Codes.All(c => c is 'T' or 'V' or 'D'));
         if (value.Text.Length > 0 && Ideas.Offered) Ideas.Clear();
         if (value.Text.Length > 0 && Meanings.Visible && app.Page == Page.Chat) Meanings.Clear();
         if (app.Page == Page.Chat && (Lexicon.Asking || Lexicon.Visible)) Lexicon.Clear();
         if (value.Text.Length > 0 && Schedules.IsOpen && app.Page == Page.Chat) Schedules.Clear();
         Set(ref draft, value.Text, nameof(Draft), nameof(CanSend));
+        UpdateJoin();
         Raise(nameof(CanReviewVoice));
         if (!edited) DraftReplaced?.Invoke();
     }
@@ -298,7 +308,7 @@ public sealed class ChatModel : Observable
     public bool ShowsWelcome => Messages.Count == 0 && !Loading;
     public Guid? ScopeId => selected?.ScopeId;
     public string Title => selected?.Title ?? "New chat";
-    public bool CanSend => app.Link == Link.Online && turn is not { Active: true } && !string.IsNullOrWhiteSpace(draft) && !Loading && !app.Listener.On;
+    public bool CanSend => !joining && app.Link == Link.Online && turn is not { Active: true } && !string.IsNullOrWhiteSpace(draft) && !Loading && !app.Listener.On;
 
     public ConversationRow? Selected
     {
@@ -436,6 +446,8 @@ public sealed class ChatModel : Observable
         Schedules.Clear();
         var aloud = spoken;
         var ranges = origins.Ranges();
+        var original=origins;
+        var joined=draftJoin;
         var correction = Vocabulary.Take(text);
         Meanings.Clear();
         Lexicon.Clear();
@@ -445,7 +457,8 @@ public sealed class ChatModel : Observable
         if (selected is null || app.Locked || text != draft.Trim()) return;
         Draft = "";
         Settle();
-        await AskAsync(new Turn(selected!.Id, Guid.NewGuid(), text, UseMemory, new MessageRow { Mine = false, Time = Words.Now, State = RowState.Writing }, aloud) { Ranges = ranges, Correction = correction });
+        await AskAsync(new Turn(selected!.Id, Guid.NewGuid(), text, UseMemory, new MessageRow { Mine = false, Time = Words.Now, State = RowState.Writing }, aloud)
+            { Ranges = ranges, Correction = correction, Original=original, Joined=joined });
     }
 
     private async Task<bool> CreateAsync(string text)
@@ -520,6 +533,8 @@ public sealed class ChatModel : Observable
             {
                 if (turn != mine || mine.Stop.IsCancellationRequested) return;
                 turnText = update.Text;
+                mine.SawText|=turnText.Length>0;
+                UpdateJoin();
                 if (update.State == "cancel_requested") mine.Answer.State = RowState.Stopping;
                 if (update.Finished)
                 {
@@ -545,6 +560,8 @@ public sealed class ChatModel : Observable
         finally
         {
             mine.Active = false;
+            mine.Ended.TrySetResult();
+            UpdateJoin();
             if (turn == mine || turn is null)
             {
                 paint.Stop();
@@ -623,6 +640,7 @@ public sealed class ChatModel : Observable
 
     private void Paint()
     {
+        UpdateJoin();
         if (turn is not { Active: true } live || live.Answer.Text == turnText || !live.Answer.IsWriting) return;
         live.Answer.Text = turnText;
         Grew?.Invoke(false);
@@ -651,7 +669,7 @@ public sealed class ChatModel : Observable
 
     private Task RetryAsync(MessageRow row)
     {
-        if (app.Link != Link.Online || turn is { Active: true }) return Task.CompletedTask;
+        if (app.Link != Link.Online || joining || row.Joined || draftJoin!=null || turn is { Active: true }) return Task.CompletedTask;
         if (turn is not null && row == turn.Answer)
         {
             // The same identifier and words, so ADA can never answer one question twice.

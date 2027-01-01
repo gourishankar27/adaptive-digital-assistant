@@ -13,6 +13,11 @@ class Feature:
 
 
 CATALOG = {
+    "talk_flow": Feature(
+        "Join unfinished thoughts and vary repeated explanations",
+        requires=("said_by",),
+        discretionary=False,
+    ),
     "weekly": Feature("Review what changed my mind", requires=("mind", "time_sense")),
     "customs": Feature("Welcome shared customs", requires=("mind", "said_by")),
     "drawings": Feature("Draw interactive examples", discretionary=False),

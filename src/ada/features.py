@@ -286,6 +286,11 @@ class FeatureService:
             if use_memory:
                 from ada.lexicon import vocabulary
 
+                if any(x.feature == "talk_flow" and x.effective for x in state.features):
+                    from ada.talk_flow import hint
+
+                    lines.extend(hint(messages))
+
                 if selected and any(
                     x.feature == "sureness" and x.effective for x in state.features
                 ):

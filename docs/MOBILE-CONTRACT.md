@@ -214,3 +214,8 @@ Drawing examples are a separate authenticated POST `/v1/scopes/{scope_id}/drawin
 Authenticated GET and POST `/v1/scopes/{scope_id}/customs` provide an optional owner review and a separately authorized Windows callback. An offered ID never changes the saved assistant message or the phone's factual retrieval.
 
 The optional weekly review uses scoped GET and POST `/v1/scopes/{scope_id}/weekly`. It is independent of life recaps, diary and chat. Current phone requests do not opt in to weekly review.
+
+The optional Windows POST /v1/requests/{request_id}/stop-for-join requires a current
+authorized scope and feature snapshot. It only cancels an eligible initial stream
+without output. Existing cancellation, terminal states and Android replay remain
+unchanged. The caller must receive confirmation before preparing another draft.

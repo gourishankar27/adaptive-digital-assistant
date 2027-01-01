@@ -6844,3 +6844,7 @@ Selected the explicit owner route for jokes and rituals. No automatic inference 
 ## 2027-01-01 UTC · Windows W13 F46 · Weekly changes with dated causes
 
 The test initially counted an independent shelf call as a second report. Separated providers by schema and checked one of each. Exercised empty and missed periods, a 167-hour week, competing writers, fabricated claims, a prediction miss, contradictory measurements, retraction, hostile metadata and cause review. In WPF a shelf revision was linked to its changed audience and disappeared after source removal on restart. Older editions store only opaque source handles. Model quality and independent evaluation remain held.
+
+## 2027-01-01 UTC · Windows W14 F25 · Keep the next clause editable
+
+Exercised separate questions, 40 pairs of endings, fillers, late output and cancellation. The first render offered a misleading retry on the stopped fragment. Removed it and repeated the real WPF fixture with a new assertion. Phone behavior unchanged. Synthetic provider only.

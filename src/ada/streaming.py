@@ -348,7 +348,7 @@ class StreamingService:
             return self.status(owner, rid)
         return value
 
-    def cancel(self, owner, rid, attempt):
+    def cancel(self, owner, rid, attempt, *, join=None):
         self.status(owner, rid)
         # Same conversation -> request -> attempt lock order as final publication.
         with self.sessions() as db:
@@ -356,8 +356,14 @@ class StreamingService:
             if request is None:
                 raise ServiceError(404, "request_not_found")
             cid = request.conversation_id
-        with self.sessions.begin() as db:
-            db.scalar(
+        session = (
+            self.chat.features.locked(None, str(join.scope_id), owner=owner)
+            if join
+            else self.sessions.begin()
+        )
+        with session as context:
+            db = context[0] if join else context
+            conv = db.scalar(
                 select(Conversation)
                 .where(Conversation.owner_id == owner, Conversation.id == cid)
                 .with_for_update()
@@ -380,6 +386,10 @@ class StreamingService:
                 raise ServiceError(409, "attempt_superseded")
             if row is None:
                 raise ServiceError(409, "streaming_unavailable")
+            if join:
+                from ada.talk_flow import authorize
+
+                authorize(self.chat.features, db, context[1], join, conv, request, row)
             if row.cancel_receipt:
                 result = row.cancel_receipt
             else:

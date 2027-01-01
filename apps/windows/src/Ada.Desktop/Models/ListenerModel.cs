@@ -58,7 +58,7 @@ public sealed class ListenerModel : Observable
             var all = await Task.Run(() => hearing.Listen(words, room, mine.Finish.Token, mine.Drop.Token));
             if (now != mine) return;
             Show(mine, all);
-            if (string.IsNullOrWhiteSpace(all)) app.Notice = "ADA didn't hear any words.";
+            if (app.Chat.Flow ? !TalkFlow.Words(all) : string.IsNullOrWhiteSpace(all)) app.Notice = "ADA didn't hear any words.";
             else await app.Vocabulary.FinalAsync(mine.Before, all, mine.Drop.Token);
         }
         catch (Exception) when (mine.Drop.IsCancellationRequested) { /* It was stopped. */ }
@@ -72,7 +72,8 @@ public sealed class ListenerModel : Observable
     private void Show(Recording mine, string text)
     {
         if (now != mine || text.Length == 0) return;
-        var all = mine.Before + text;
+        if(app.Chat.Flow && !TalkFlow.Words(text))return;
+        var all = app.Chat.Flow ? TalkFlow.Append(mine.Before,text) : mine.Before + text;
         app.Chat.Hear(all.Length > AdaApi.MaxMessage ? all[..AdaApi.MaxMessage] : all, mine.Before.TrimEnd().Length);
     }
 

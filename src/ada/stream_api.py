@@ -11,6 +11,7 @@ from starlette.background import BackgroundTask
 
 from ada.errors import ServiceError
 from ada.stream_contracts import CancelInput, CancelReceipt, StreamEventOutput, StreamStatus
+from ada.talk_flow import JoinInput
 
 
 def stream_router(service, current_user, error_responses, chat_input, request_output):
@@ -50,6 +51,12 @@ def stream_router(service, current_user, error_responses, chat_input, request_ou
     @router.post("/requests/{request_id}/cancel", response_model=CancelReceipt, responses=errors)
     def cancel(request_id: UUID, body: CancelInput, owner: str = private):
         return service.cancel(owner, str(request_id), body.attempt)
+
+    @router.post(
+        "/requests/{request_id}/stop-for-join", response_model=CancelReceipt, responses=errors
+    )
+    def stop_for_join(request_id: UUID, body: JoinInput, owner: str = private):
+        return service.cancel(owner, str(request_id), body.attempt, join=body)
 
     @router.get(
         "/requests/{request_id}/stream",

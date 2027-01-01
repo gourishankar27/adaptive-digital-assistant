@@ -160,6 +160,10 @@
                 <Button DockPanel.Dock="Bottom" HorizontalAlignment="Left" Style="{StaticResource Subtle}"
                         Margin="10,0,0,4" Command="{Binding ReviewVoice}" Content="I reviewed the dictated words"
                         Visibility="{Binding CanReviewVoice, Converter={StaticResource Shown}}" />
+                <Button DockPanel.Dock="Bottom" HorizontalAlignment="Left" Style="{StaticResource Subtle}"
+                        Margin="10,0,0,4" Command="{Binding JoinThought}" Content="Join my thought"
+                        ToolTip="Stop the unanswered request and combine both parts in an editable draft"
+                        Visibility="{Binding OfferJoin, Converter={StaticResource Shown}}" />
                 <StackPanel DockPanel.Dock="Bottom" DataContext="{Binding Vocabulary}">
                     <WrapPanel Visibility="{Binding Offered, Converter={StaticResource Shown}}">
                         <TextBlock Text="{Binding Offer}" Style="{StaticResource Body}" TextWrapping="Wrap" VerticalAlignment="Center" MaxWidth="360"/>

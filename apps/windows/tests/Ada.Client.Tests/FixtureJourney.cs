@@ -215,6 +215,8 @@ internal static class FixtureJourney
                         await CheckCustoms(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "weekly"))
                         await CheckWeekly(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "talk_flow"))
+                        await CheckTalkFlow(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -2627,6 +2629,42 @@ internal static class FixtureJourney
             Assert.Contains("removed",app.Panel.Note);
         }
         app.Panel.Clear();
+    }
+
+    private static async Task CheckTalkFlow(AppModel app,Window window,string directory)
+    {
+        var chat=app.Chat;
+        var sid=chat.ScopeId!.Value;
+        foreach(var k in new[]{"said_by","talk_flow"})await ToggleGrant(app,k,sid);
+        app.Page=Page.Chat;
+        await Until(()=>!chat.Loading,"Flow source");
+        chat.UseMemory=true;
+        chat.Draft="";
+        const string first="Explain the difference between", next="a sensor and an actuator.";
+        chat.Edit(first,0,0,first.Length,'T');
+        chat.Send.Execute(null);
+        await Until(()=>app.Api?.Attempt is {Number:1} && chat.Draft=="","Confirmed live stream");
+        var rid=app.Api!.Attempt!.Value.Request;
+        chat.Edit(next,0,0,next.Length,'T');
+        await Until(()=>chat.OfferJoin,"Offer to join the next clause");
+        await CaptureSizes(window,directory,"before-join");
+        await InvokeVisible(window,"Join my thought");
+        await Until(()=>!app.Busy && chat.HasJoinedDraft && chat.CanSend,"Confirmed cancelled turn and combined draft");
+        Assert.Equal(first+" "+next,chat.Draft);
+        Assert.False(chat.Messages.Last().CanRetry);
+        Assert.Equal(chat.Draft.Length,chat.Caret);
+        Assert.Null(app.Api.Session.Pending);
+        Assert.True(TalkFlow.Cancelled(await app.Api.StatusAsync(rid),chat.Selected!.Id,rid));
+        await CaptureSizes(window,directory,"after-join");
+        chat.Send.Execute(null);
+        await Until(()=>!app.Busy && chat.Draft=="","Explicit send of single combined request");
+        Assert.Equal(rid,chat.LastJoin?.Original);
+        Assert.Equal(1,chat.LastJoin?.Attempt);
+        Assert.Equal(first.Length,chat.LastJoin?.Boundary);
+        Assert.Equal(RowState.Settled,chat.Messages.Last().State);
+        Assert.NotEqual(rid,chat.Messages.Last().RequestId);
+        await ToggleGrant(app,"talk_flow",sid,false);
+        Assert.False(chat.OfferJoin);
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

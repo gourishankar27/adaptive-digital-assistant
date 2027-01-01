@@ -461,3 +461,14 @@ Retire removes the phrase and timing, leaves the original chat and records opaqu
 Set a zone and enable weekly review in Mind. The week ends at the start of the chosen local day, initially Sunday. Only the latest closed interval can be written. The first publication pins its dates and zone. A change of weekday cannot produce two reports for one ISO due week. A missed week never queues extra messages. The idle worker may select a page once. Refresh is explicit and retains up to eight editions.
 
 The model receives a sample of up to sixteen short descriptions of outcomes, never the creative text, document passage, diary or private chat. It may select up to five verbatim supported lines or none. Review cause rechecks the corresponding source and shows its date and revision as read-only information. Removed or changed records no longer support the original line. A weekly page holds opaque selection handles, no copy of the source. Removing the page suppresses that week. The most recent 104 pages appear in navigation.
+
+### Continue an incomplete turn
+
+Enable Word origins and the talk flow option for this space. If a second clause fits
+an unfinished turn, choose **Join my thought** within 20 seconds of starting it.
+The editor restores both clauses only after the server confirms the first attempt
+stopped before displaying any answer. Review and send once. An action, retry,
+timeout or visible answer leaves the new words separate. No history is rewritten.
+Silence and fillers leave the draft alone. On an upgraded prompt a repeated long
+explanation may guide the next answer. Code, quotations and deliberate repeats
+are exempt. Turn off talk flow to remove that guidance and the join control.

@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W14 F25 · Keep the next clause editable
+
+Guarded opt-in stream cancellation, draft origin preservation and optional future repetition guidance. Windows tests 196 passed. Targeted server tests 70 passed with one PostgreSQL-only case skipped on SQLite. Isolated Windows HTTP profile passed fresh and restart.
+
 ## 2027-01-01 UTC · Windows W13 F46 · Weekly changes with dated causes
 
 One weekly report per space and due week with explicit day selection, up to eight revisions, protected links, source rechecks, suppression and leased latest-week drafting. 52 Python checks passed on both stores. Locked offline restore, 194 Windows tests, release build, Ruff across 570 files and the combined W13 fresh and restarted WPF journey passed. The API change is additive.

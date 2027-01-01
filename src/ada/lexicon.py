@@ -453,7 +453,8 @@ def current_context(f, db, request, conv):
         ]
         pins = [r for r in packet["items"] if (r.get("source") or "").startswith("pins/")]
         methods = [r for r in packet["items"] if (r.get("source") or "").startswith("style/")]
-        if not checked and not advice and not pins and not methods:
+        flow = any(r.get("source") == "flow/v1" for r in packet["items"])
+        if not checked and not advice and not pins and not methods and not flow:
             return True
         if conv is None:
             from ada.models import Conversation
@@ -463,6 +464,8 @@ def current_context(f, db, request, conv):
             return False
         user = db.get(User, request.owner_id)
         state = f.snapshot(db, user, conv.scope_id)
+        if flow and not enabled(state, "talk_flow"):
+            return False
         if methods:
             if not enabled(state, "style"):
                 return False
