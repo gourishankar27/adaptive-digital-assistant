@@ -37,6 +37,16 @@ internal static class FixtureJourney
         }
     }
 
+    private static IEnumerable<T> Visuals<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root,i);
+            if (child is T item) yield return item;
+            foreach (var element in Visuals<T>(child)) yield return element;
+        }
+    }
+
     internal static async Task Capture(Window window, string directory, string name, int scale = 1)
     {
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
@@ -136,6 +146,8 @@ internal static class FixtureJourney
                         await CheckSchedules(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "word_fixes"))
                         await CheckSpelling(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "corrections"))
+                        await CheckMeanings(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -160,6 +172,7 @@ internal static class FixtureJourney
                 Assert.Empty(app.Mind.EditZone);
                 Assert.False(app.Coach.Offered || app.Coach.IsOpen);
                 Assert.Empty(app.Coach.Goal);
+                Assert.Empty(app.Meanings.Items);
                 Assert.Empty(app.Vocabulary.Marks);
                 Assert.Empty(app.Vocabulary.Rows);
                 Assert.False(app.Schedules.IsOpen);
@@ -905,6 +918,71 @@ internal static class FixtureJourney
         Assert.Equal("I met Katherine today.",chat.Draft);
         Assert.Empty(words.Marks);
         chat.Draft = "";
+    }
+
+    private static async Task CheckMeanings(AppModel app, Window window, string directory)
+    {
+        var sid = app.Chat.ScopeId!.Value;
+        var mind = app.Mind;
+        var chat = app.Chat;
+        app.Page = Page.Mind;
+        await Until(() => mind.CanChange, "Meaning controls");
+        if (!mind.Enabled("corrections", sid))
+        {
+            mind.Toggle.Execute(mind.Options.Single(o => o.Option.Feature == "corrections"));
+            await Until(() => mind.CanChange && mind.Enabled("corrections", sid), "Meaning review");
+        }
+        Assert.False(mind.Enabled("auto_meanings",sid));
+        app.Page = Page.Chat;
+        await Until(() => !chat.Loading, "Chat for corrections");
+        chat.ExtrasVisible = () => app.Page == Page.Chat && window.IsVisible;
+        chat.UseMemory = true;
+        var m = app.Meanings;
+        async Task Speak(string text)
+        {
+            chat.Edit(text,0,0,text.Length,'T');
+            chat.Send.Execute(null);
+            await Until(() => !app.Busy && m.Visible, "Correction available");
+        }
+        await Speak("When I say KF, I mean Kalman filter.");
+        Assert.True(m.Selected!.Proposed);
+        Assert.Equal("KF", m.Selected.Term);
+        await CaptureSizes(window, directory, "meaning");
+        m.Act.Execute("approve");
+        await Until(() => !m.Busy && m.Selected?.Active == true,"Approved meaning");
+        m.RetryAnswer.Execute(null);
+        Assert.Contains("Kalman filter", chat.Draft);
+        chat.Draft = "";
+        app.Page = Page.Memory;
+        await Until(() => !app.Memory.Loading, "Rule library ready");
+        app.Memory.Space = app.Memory.Spaces.Single(s => s.Id == sid);
+        await Until(() => !app.Memory.Loading, "Correct space");
+        m.Load.Execute(null);
+        await Until(() => m.Selected?.Active == true, "Scoped meanings");
+        m.Act.Execute("wrong");
+        await Until(() => m.Selected?.Wrong == 1 && !m.Busy,"Report misunderstanding");
+        m.Act.Execute("retract");
+        await Until(() => m.Selected?.Wrong == 0 && !m.Busy,"Retract");
+        m.Act.Execute("pause");
+        await Until(() => m.Selected?.Paused == true && !m.Busy,"Pause definition");
+        await CaptureSizes(window, directory, "meanings");
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        window.UpdateLayout();
+        Assert.NotNull(m.Selected);
+        var row = Visuals<Button>(window).Single(b => b.IsVisible && b.Command == m.Choose);
+        Assert.Equal(m.Selected.Label,row.Content);
+        Assert.True(row.IsEnabled);
+        row.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        m.Act.Execute("remove");
+        await Until(() => m.Items.Length == 0 && !m.Busy,"Removed meaning");
+        Assert.Empty((await app.Api!.MeaningsAsync(sid,default)).Items);
+        app.Page = Page.Chat;
+        await Until(() => !chat.Loading, "Chat after meanings");
+        var before = await app.Api.StyleAsync(chat.Selected!.Id,default);
+        await Speak("Please be more formal.");
+        Assert.True(m.ReviewingStyle);
+        m.Close.Execute(null);
+        Assert.Equal(before, await app.Api.StyleAsync(chat.Selected!.Id,default));
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

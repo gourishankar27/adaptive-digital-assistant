@@ -189,6 +189,21 @@ class OriginSpan(Schema):
     ]
 
 
+class MeaningFeedback(Schema):
+    operation: str
+    helpful: bool
+
+
+class MeaningRule(Data):
+    term: str = Field(min_length=1, max_length=64)
+    meaning: str = Field(min_length=1, max_length=128)
+    context: str = Field(max_length=48)
+    state: Literal["proposed", "active", "paused", "sample", "declined"]
+    origin: Literal["review", "auto", "repeated"]
+    outcomes: list[MeaningFeedback] = Field(default_factory=list, max_length=64)
+    reset_epoch: int = Field(ge=0)
+
+
 class WordFix(Data):
     heard: str = Field(min_length=1, max_length=90)
     intended: str = Field(min_length=1, max_length=90)
@@ -287,6 +302,9 @@ class KeptIdea(Data):
 
 
 POLICIES = {
+    "meaning_rule": Policy(
+        MeaningRule, "Owner corrections and reversible outcome feedback", limit=16384
+    ),
     "word_fix": Policy(WordFix, "Reviewed changes to fresh dictation", limit=2048),
     "language_change": Policy(
         LanguageChange, "Vocabulary revision or operation receipt", limit=512, backup="guard"

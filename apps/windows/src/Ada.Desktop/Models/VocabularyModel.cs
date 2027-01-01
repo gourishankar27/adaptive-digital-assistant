@@ -78,6 +78,7 @@ public sealed partial class VocabularyModel : Observable
 
     private async Task LoadAsync()
     {
+        app.Meanings.Clear();
         Clear();
         if (app.Memory.Space?.Id is not Guid sid || !Enabled(sid))
         {
@@ -177,6 +178,20 @@ public sealed partial class VocabularyModel : Observable
         shown = list;
         operation = Guid.NewGuid();
         Refresh();
+    }
+
+    internal async Task RecheckAsync(AdaApi api)
+    {
+        if (shown is not { } list || saving) return;
+        var token = lifetime.Token;
+        try
+        {
+            var latest = await api.WordsAsync(list.ScopeId,token);
+            if (!token.IsCancellationRequested && !saving && shown == list &&
+                (latest.Collection != list.Collection || latest.Revision != list.Revision)) Clear();
+        }
+        catch (OperationCanceledException) { }
+        catch (AdaException) { if (!token.IsCancellationRequested) Clear(); }
     }
 
     private async Task ChangeAsync(string action, Guid? id)

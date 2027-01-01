@@ -210,6 +210,8 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
             def complete(self, messages, schema, *, cancel, timeout, temperature):
                 import json
 
+                if schema.get("title") == "MeaningPick":
+                    return Completion('{"term":"KF","meaning":"Kalman filter"}', "scripted")
                 if schema.get("title") == "Ready":
                     return Completion('{"ready":true}', "scripted")
                 if schema.get("title") == "Suggestion":

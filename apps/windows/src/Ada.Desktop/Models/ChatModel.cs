@@ -62,6 +62,7 @@ public sealed class ChatModel : Observable
     public IdeaModel Ideas => app.Ideas;
     public ScheduleModel Schedules => app.Schedules;
     public VocabularyModel Vocabulary => app.Vocabulary;
+    public MeaningModel Meanings => app.Meanings;
     public CheckupModel Checkup => app.Checkup;
     public ReviewModel Review => app.Review;
     internal Func<bool> ExtrasVisible { get; set; } = () => false;
@@ -85,6 +86,7 @@ public sealed class ChatModel : Observable
         Ideas.Clear();
         Schedules.Clear();
         Vocabulary.Clear();
+        Meanings.Clear();
         Review.Clear();
         Checkup.Clear();
         app.Listener.Drop();
@@ -127,6 +129,7 @@ public sealed class ChatModel : Observable
                 Ideas.Clear();
                 Schedules.Clear();
                 Vocabulary.Clear();
+                Meanings.Clear();
                 Review.Clear();
                 Checkup.Clear();
                 var ids = change.Ids.ToHashSet();
@@ -241,6 +244,7 @@ public sealed class ChatModel : Observable
         origins = value;
         Review.Draft(value.Text, value.Codes.All(c => c is 'T' or 'V' or 'D'));
         if (value.Text.Length > 0 && Ideas.Offered) Ideas.Clear();
+        if (value.Text.Length > 0 && Meanings.Visible && app.Page == Page.Chat) Meanings.Clear();
         if (value.Text.Length > 0 && Schedules.IsOpen && app.Page == Page.Chat) Schedules.Clear();
         Set(ref draft, value.Text, nameof(Draft), nameof(CanSend));
         Raise(nameof(CanReviewVoice));
@@ -416,6 +420,7 @@ public sealed class ChatModel : Observable
         var aloud = spoken;
         var ranges = origins.Ranges();
         var correction = Vocabulary.Take(text);
+        Meanings.Clear();
         Checkup.Clear();
         if (!Review.Support) Review.Clear();
         if (selected is null && !await CreateAsync(text)) return;
@@ -552,6 +557,7 @@ public sealed class ChatModel : Observable
             if (Visible() && mine.Question.Length <= 480) Review.Offer(consent, mine.Request);
             async Task AdditionsAsync()
             {
+                if (await Meanings.AfterAsync(api, consent, mine.Request, mine.Question, Visible, mine.Stop.Token)) return;
                 if (await Schedules.AfterAsync(api, consent, mine.Request, mine.Question, Visible, mine.Stop.Token)) return;
                 if (await Coach.AfterAsync(api, consent, mine.Conversation, mine.Request, Visible, mine.Stop.Token)) return;
                 if (Visible()) await Ideas.AfterAsync(api, consent, mine.Request, Visible, mine.Stop.Token);

@@ -3,6 +3,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:v="clr-namespace:Ada.Desktop.Views">
     <DockPanel>
+        <Button Content="Review meanings" Style="{StaticResource Subtle}" Command="{Binding Meanings.Load}" HorizontalAlignment="Left"
+                DockPanel.Dock="Top" Visibility="{Binding Meanings.Available, Converter={StaticResource Shown}}"/>
+        <v:MeaningView DockPanel.Dock="Top" DataContext="{Binding Meanings}" Visibility="{Binding Visible, Converter={StaticResource Shown}}"/>
         <StackPanel DockPanel.Dock="Top" DataContext="{Binding Vocabulary}" Visibility="{Binding Available, Converter={StaticResource Shown}}" Margin="6,0,0,8">
             <WrapPanel>
                 <Button Content="Word repairs" Command="{Binding Load}" Style="{StaticResource Subtle}"/>

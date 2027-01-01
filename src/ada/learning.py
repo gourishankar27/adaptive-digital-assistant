@@ -71,6 +71,7 @@ def continuity_message(snapshot):
 class LearningService:
     def __init__(self, sessions, proposals, consolidator, threshold=3, clock=now_ms):
         self.sessions, self.proposals, self.consolidator = sessions, proposals, consolidator
+        self.features = None
         self.threshold, self.clock = threshold, clock
 
     def config_output(self, row, scope):
@@ -170,10 +171,13 @@ class LearningService:
                 )
                 db.add(row)
             status = "off" if reset else body.status
+            # Erasing dependent records may flush the whole session.
+            row.revision += 1
             if status == "off":
                 self._erase(db, owner, scope)
+                if self.features:
+                    self.features.glossary.erase(db, db.get(User, owner), scope)
                 row.epoch += 1
-            row.revision += 1
             row.status = status
             row.continuity_enabled = not reset and status == "enrolled" and body.continuity_enabled
             return self._publish(db, owner, scope, body, action, digest, row)

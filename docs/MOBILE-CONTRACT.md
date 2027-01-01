@@ -148,3 +148,7 @@ Encrypted journal v7 retains earlier records and reserves one exact owned job
 body before submission; restore never POSTs. Navigation contexts are separate
 from ordinary chat input and factual retrieval. See
 [EPISODES-AND-CONSOLIDATION.md](EPISODES-AND-CONSOLIDATION.md).
+
+## Optional Windows features
+
+The desktop discovers owner grants from authenticated `GET /v1/me/features`. A missing API or grant leaves existing mobile behavior available. The Windows endpoints for decisions, word origins, goal delivery, optional context, suggestions, search, schedule reviews and language feedback are additive. Old clients keep their existing request and response shapes. Word repairs and meaning reviews take the current owner epoch, grant revision, collection and operation ID. A missing session gets 401, wrong space or disabled access gets 404 and stale reviews get 409. A separate audited per-chat prompt upgrade governs future turns on the shared server. Previously completed turns keep their saved snapshots.

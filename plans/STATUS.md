@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W05 F14 · Review literal corrections
+
+Scoped correction review, preference preview, assisted redraft and reversible feedback are available behind owner choices. Isolated scripted extraction only. Configured provider quality is held.
+
 ## 2027-01-01 UTC · Windows W05 F07 · Repair a reviewed dictation
 
 Sealed, source-linked spelling rules for new Windows speech, review, decline, removal and one-tap draft Undo. 65 focused server checks and 154 Windows tests passed. Two isolated WPF runs passed with an injected text recognizer. The preceding W04 regression suite finished with 516 passes and six skips.

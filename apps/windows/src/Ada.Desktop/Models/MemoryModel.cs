@@ -43,6 +43,7 @@ public sealed class MemoryModel : SpacePage
     public Command Inspect { get; }
     public Command DismissSource { get; }
     public VocabularyModel Vocabulary => App.Vocabulary;
+    public MeaningModel Meanings => App.Meanings;
     private string origin = "";
     private int inspection;
     public string Origin { get => origin; private set => Set(ref origin, value, also: [nameof(HasOrigin)]); }
@@ -71,6 +72,7 @@ public sealed class MemoryModel : SpacePage
     protected override async Task FillAsync(AdaApi api, Func<bool> current)
     {
         Vocabulary.Clear();
+        Meanings.Clear();
         ClearOrigin();
         var facts = await GatherAsync(id => api.ClaimsAsync(id));
         var waiting = await GatherAsync(id => api.SuggestionsAsync(id));

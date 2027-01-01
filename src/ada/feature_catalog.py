@@ -13,6 +13,12 @@ class Feature:
 
 
 CATALOG = {
+    "corrections": Feature(
+        "Review meanings I correct in conversation", requires=("mind", "said_by")
+    ),
+    "auto_meanings": Feature(
+        "Accept my explicit definitions for this space", requires=("corrections", "mind", "said_by")
+    ),
     "word_fixes": Feature(
         "Review corrections to dictated words", requires=("said_by",), discretionary=False
     ),

@@ -6694,3 +6694,7 @@ Started with attribution, concurrency and clock failures. Preserved legacy previ
 ## 2027-01-01 UTC · Windows W05 F07 · Repair a reviewed dictation
 
 Started with unreviewed and pasted failures, then covered conflicting edits, origin, deletion and replays. Exercised 50 synthetic repairs and 50 ordinary edits and corrected a missed sound variant. Warm matcher p95 was 0.310 ms for 300 rules and 300 matches over 100 runs, excluding HTTP. An initial capture missed the underline. Moving the layer exposed a reattachment crash. Retaining the original layer during unload fixed it. Verified the minimum render and repeated the restart test. No physical voice, microphone or installed recognizer check.
+
+## 2027-01-01 UTC · Windows W05 F14 · Review literal corrections
+
+Tested unsupported and invented definitions before approving writes. Fixed learning reset initialization and replaced a blank selector exposed by a minimum-width capture with labeled choices. 112 server checks passed across SQLite and disposable PostgreSQL, three skipped, then three prompt and conflict checks passed. Definition triggers scored 50 true accepts and 50 true rejects with zero misses or false accepts on synthetic cases. Windows passed 155 checks before the final selector adjustment. The isolated WPF fresh and restart checks passed again with a rendered row assertion. The optional prompt and API were regenerated, old prompt snapshots still replay. External inference remains unauthorized.
