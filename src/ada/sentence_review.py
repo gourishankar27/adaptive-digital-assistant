@@ -78,6 +78,8 @@ def fence(f, db, user, scope, definition, approval):
         409,
         "schedule_review_changed",
     )
+    if approval.commitment:
+        f.commitments.fence(db, user, scope, definition, approval)
     if approval.request_id:
         rid = str(approval.request_id)
         _, _, kind = statement(f, db, user, scope, rid)

@@ -292,6 +292,8 @@ class SchedulingService:
             "scope_id": scope,
             **body.model_dump(mode="json", exclude={"desktop"} if not body.desktop else set()),
         }
+        if body.desktop and not body.desktop.commitment:
+            payload["desktop"].pop("commitment", None)
         with self.sessions.begin() as db:
             user = self._owner(db, owner, principal)
             fence(self.features, db, user, scope, body.definition, body.desktop)
@@ -428,6 +430,8 @@ class SchedulingService:
             str(definition.source.source_version_id) if definition.source else None
         )
         row.origin_kind, row.origin_id = self._origin(principal)
+        if intent.get("_desktop") and approval.commitment:
+            self.features.commitments.link(db, user, row.scope_id, approval, str(body.operation_id))
         return self._receipt(
             db,
             owner,

@@ -13,6 +13,9 @@ class Feature:
 
 
 CATALOG = {
+    "own_promises": Feature(
+        "Track commitments in ADA’s answers", requires=("mind", "time_sense", "said_by")
+    ),
     "patterns": Feature(
         "Notice repeated goals in approved overnight chats",
         requires=(

@@ -436,6 +436,8 @@ class ChatService:
                 conversation.revision += 1
                 record_chat_event(db, conversation, request_id, "assistant", completion.text)
                 capture_answer(self.features, db, row, duration, None)
+                if self.features and "own_promises" in self.features.names:
+                    self.features.commitments.capture(db, row)
                 return public_request(row, db.get(RetrievalTrace, (owner, request_id)))
         finally:
             self.capacity.release()
@@ -577,6 +579,13 @@ class ChatService:
                         }
                     if spoken_input is not None:
                         retrieval["plan"]["input_trust"] = "spoken_unreviewed"
+                    elif (
+                        self.features
+                        and "own_promises" in self.features.names
+                        and not protected
+                        and use_memory
+                    ):
+                        self.features.commitments.enroll(db, conversation, retrieval["plan"])
                     old = Request(
                         owner_id=owner,
                         id=request_id,

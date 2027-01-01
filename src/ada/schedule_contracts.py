@@ -59,6 +59,7 @@ class ScheduleDefinition(ScheduleInput):
 
 
 class DesktopReview(ScheduleInput):
+    commitment: UUID | None = None
     schedule_id: UUID
     expected_generation: int = Field(ge=0, strict=True)
     request_id: UUID | None = None

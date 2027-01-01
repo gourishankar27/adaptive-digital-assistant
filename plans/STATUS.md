@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W07 F35 · Commitment follow-through
+
+Windows Today lists independently verified answer commitments. Acceptance alone cannot schedule a reminder, completion needs an inbox delivery or a later linked recall result. One correction competes through the ordinary delivery slot. Fixture only. F13 and F17 integrations await their respective implementations. No notifications or changes to existing answers.
+
 ## 2027-01-01 UTC · Windows W07 F15 · Notice repeated intentions and routine windows
 
 Patterns now share the enrolled overnight pass. A separate grant permits completed work, explicit focus starts and reviewed practice. The authenticated Today panel shows at most one subject per day. Goal creation and reminder scheduling retain their respective confirmation flows.

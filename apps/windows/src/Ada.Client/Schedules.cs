@@ -16,7 +16,7 @@ public sealed record Scheduled(Guid Id, Guid ScopeId, int Generation, string Sta
 public sealed record ScheduleResult(Guid OperationId, string Action, string State, Guid? ScheduleId, Guid? ItemId,
     int? Generation, Intent? Definition, Occurrence[]? Occurrences, long? PreviewExpiresAt, ScheduleResult? SchedulePreview);
 public sealed record DesktopReview(Guid ScheduleId, int ExpectedGeneration, Guid? RequestId, long Revision,
-    long Epoch, long ClockRevision);
+    long Epoch, long ClockRevision, Guid? Commitment=null);
 public sealed record PendingSchedule(Guid Owner, long Epoch, Guid ScopeId, Guid OperationId, string Action, Guid Target)
 {
     public bool Work => Action is "save" or "reminder_confirm";

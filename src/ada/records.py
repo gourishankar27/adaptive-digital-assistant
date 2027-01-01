@@ -208,6 +208,17 @@ class Sighting(Data):
     points: list[list[int]] = Field(max_length=24)
 
 
+class OwnPromise(Data):
+    start: int
+    end: int
+    capability: Literal["reminder", "followup", "study", "memory_test", "unsupported"]
+    deadline: int | None = None
+    status: Literal["said", "accepted", "planned", "withdrawn"] = "said"
+    receipt: str | None = None
+    target: str | None = None
+    corrected: bool = False
+
+
 class PatternChoice(Data):
     choice: Literal["offered", "no", "later", "shelved", "shelve_offer"]
     day: int
@@ -440,6 +451,7 @@ class KeptIdea(Data):
 
 
 POLICIES = {
+    "own_promise": Policy(OwnPromise, "Source-bound commitment and independent proof"),
     "routine_event": Policy(Sighting, "Explicit focus or reviewed practice event", days=28),
     "pattern_observation": Policy(Sighting, "Approved opportunities and source offsets", days=91),
     "pattern_choice": Policy(

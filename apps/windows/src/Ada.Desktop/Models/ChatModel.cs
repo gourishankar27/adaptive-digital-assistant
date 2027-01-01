@@ -574,6 +574,7 @@ public sealed class ChatModel : Observable
             if (Visible() && mine.Question.Length <= 480) Review.Offer(consent, mine.Request);
             async Task AdditionsAsync()
             {
+                if (await Panel.CorrectPromiseAsync(api,consent,mine.Request,Visible,mine.Stop.Token))return;
                 if (await Meanings.AfterAsync(api, consent, mine.Request, mine.Question, Visible, mine.Stop.Token)) return;
                 if (await Schedules.AfterAsync(api, consent, mine.Request, mine.Question, Visible, mine.Stop.Token)) return;
                 if (await Lexicon.AskAsync(api, consent, mine.Request, mine.Question, Visible, mine.Stop.Token)) return;

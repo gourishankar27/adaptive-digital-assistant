@@ -293,6 +293,8 @@ class StreamingService:
                 conversation.revision += 1
                 record_chat_event(db, conversation, rid, "assistant", completion.text)
                 capture_answer(self.chat.features, db, request, duration, first_ms)
+                if self.chat.features and "own_promises" in self.chat.features.names:
+                    self.chat.features.commitments.capture(db, request)
             else:
                 request.status, request.response, request.error_code = "failed", None, error
             self._event(

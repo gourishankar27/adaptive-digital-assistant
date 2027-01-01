@@ -27,6 +27,7 @@ public sealed partial class ReviewPanel : Observable
     public Command Open {get;}
     public Command Forget {get;}
     public bool CanForget=>Available("forget");
+    public bool CanOwe=>Available("own_promises");
     public bool CanPatterns=>Available("patterns");
     public bool CanTest=>Available("memory_test");
     public bool CanNight=>Available("night_memory");
@@ -55,6 +56,7 @@ public sealed partial class ReviewPanel : Observable
         {
             if(e.PropertyName!=nameof(MindModel.Options))return;
             Raise(nameof(CanForget));
+            Raise(nameof(CanOwe));
             Raise(nameof(CanPatterns));
             Raise(nameof(CanTest));
             Raise(nameof(CanNight));
@@ -94,6 +96,7 @@ public sealed partial class ReviewPanel : Observable
         return key switch
         {
             "forget"=>Start(key,scope,ShowForgotten),
+            "own_promises"=>Start(key,scope,c=>Owed(c)),
             "patterns"=>Start(key,scope,c=>Patterns(c)),
             "memory_test"=>Start(key,scope,c=>Tests(c)),
             "night_memory"=>Start(key,scope,c=>Night(c)),

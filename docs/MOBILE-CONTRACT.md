@@ -170,3 +170,5 @@ Windows overnight learning is optional. GET and POST `/v1/scopes/{scope_id}/memo
 Owner-only GET and POST `/v1/scopes/{scope_id}/memory/tests` are additive. Evaluations use a disposable context, never a conversation or replay record. Mobile clients need no changes.
 
 POST `/v1/scopes/{scope_id}/patterns` is an optional review using current epoch, feature revision and an operation ID. Acceptance returns a preview only. Existing work and schedule endpoints retain their own confirmation rules.
+
+Optional owner routes GET `/v1/me/commitments`, POST `/v1/me/commitments/{identity}/actions` and POST `/v1/requests/{request_id}/commitment-correction` support desktop review. Desktop reminder previews can carry an accepted commitment ID. Omitting it preserves the previous preview digest. Ordinary reminder confirmation and delivery remain separate.

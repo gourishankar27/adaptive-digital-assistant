@@ -169,6 +169,8 @@ internal static class FixtureJourney
                         await CheckTrials(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "patterns"))
                         await CheckPatterns(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "own_promises"))
+                        await CheckOwed(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -1412,6 +1414,72 @@ internal static class FixtureJourney
         await ToggleGrant(app,"patterns",sid,false);
         app.Page=Page.Chat;
         await Until(()=>!chat.Loading,"After patterns");
+    }
+
+    private static async Task CheckOwed(AppModel app,Window window,string directory)
+    {
+        var chat=app.Chat;
+        var api=app.Api!;
+        var sid=chat.ScopeId!.Value;
+        foreach(var key in new[]{"said_by","time_sense","own_promises"})await ToggleGrant(app,key,sid);
+        app.Page=Page.Chat;
+        await Until(()=>!chat.Loading,"Commitment chat");
+        chat.UseMemory=true;
+        chat.ExtrasVisible=()=>app.Page==Page.Chat && window.IsVisible;
+        async Task Ask(string text)
+        {
+            chat.Draft="";
+            chat.Edit(text,0,0,text.Length,'T');
+            chat.Send.Execute(null);
+            await Until(()=>!app.Busy && !chat.Loading && chat.Draft=="","Promise sent");
+        }
+        await Ask("Can you make the sample call?");
+        await PanelReady(app,"A correction");
+        await CaptureSizes(window,directory,"correction");
+        app.Panel.Clear();
+        await Ask("Can we revisit the sample outline?");
+        await Until(()=>!app.Busy && !chat.Loading,"Second answer");
+        app.Page=Page.Today;
+        await Until(()=>!app.Today.Loading,"View commitments");
+        app.Today.Target=app.Today.Targets.Single(x=>x.Id==sid);
+        await InvokeVisible(window,"ADA owes you");
+        await PanelReady(app,"ADA owes you");
+        var unsupported=app.Panel.Items.Single(i=>i.Title.Contains("call the studio"));
+        await InvokeVisible(window,"You don't need to",unsupported.Actions.Single());
+        await Until(()=>!app.Panel.Busy && app.Panel.Items.All(x=>!x.Title.Contains("call the studio")),"Offer withdrawn");
+        await InvokeVisible(window,"Accept offer only");
+        await Until(()=>!app.Panel.Busy && app.Panel.Items.Any(x=>x.Title.StartsWith("accepted")),"Accepted without effect");
+        await CaptureSizes(window,directory,"owed");
+        Assert.Empty(await api.ScheduledAsync(sid,default));
+        if(app.Mind.Enabled("scheduling",sid))
+        {
+            var model=app.Schedules;
+            await InvokeVisible(window,"Review one reminder");
+            await Until(()=>model.IsOpen && !model.Busy && !app.Panel.Visible,"Review owner reminder");
+            Assert.Contains("sample outline",model.Source);
+            model.Wording="Look at the sample outline";
+            model.At=DateTime.UtcNow.AddHours(5).ToString("yyyy-MM-dd HH:mm",System.Globalization.CultureInfo.InvariantCulture);
+            model.Act.Execute("preview");
+            await Until(()=>!model.Busy && model.Awaiting,"Preview linked reminder");
+            model.Act.Execute("confirm");
+            await Until(()=>!model.Busy && model.Rows.Length==1,"Confirm linked reminder");
+            var grant=await api.FeaturesAsync(sid,default);
+            var receipt=Assert.Single((await api.OwedAsync(grant,sid,default)).Items);
+            Assert.Equal("planned",receipt.State);
+            Assert.Null(receipt.Proof);
+            model.Remove.Execute(model.Rows[0]);
+            model.Act.Execute("confirm");
+            await Until(()=>!model.Busy && model.Rows.Length==0,"Cancelled linked reminder");
+            model.Close.Execute(null);
+            app.Today.Target=app.Today.Targets.Single(x=>x.Id==sid);
+            await InvokeVisible(window,"ADA owes you");
+            await PanelReady(app,"ADA owes you");
+        }
+        await InvokeVisible(window,"You don't need to");
+        await Until(()=>!app.Panel.Busy && !app.Panel.Items.Any(),"No open commitments");
+        await ToggleGrant(app,"own_promises",sid,false);
+        app.Page=Page.Chat;
+        await Until(()=>!chat.Loading,"After commitments");
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

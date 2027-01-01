@@ -139,6 +139,10 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
 
         def answer(self, messages):
             asked = messages[-1]["content"].casefold()
+            if asked == "can we revisit the sample outline?":
+                return "I will remind you about the sample outline tomorrow."
+            if asked == "can you make the sample call?":
+                return "I will call the studio tomorrow."
             text = next((a for q, a in ANSWERS.items() if asked.startswith(q)), None)
             text = text or "This is a scripted test answer. No model was used."
             evidence = "\n".join(m.get("content", "") for m in messages)

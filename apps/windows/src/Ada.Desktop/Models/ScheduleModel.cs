@@ -232,11 +232,20 @@ public sealed class ScheduleModel : Observable
             if (review?.Kind == "direct" && CanEdit) await Suggest(api, ct);
         });
 
-    internal async Task DraftAsync(Guid sid,string wording,Func<bool> current)
+    internal async Task DraftAsync(Guid sid,string wording,Func<bool> current,PromiseLine? offer=null)
     {
         if(Busy || IsOpen){app.Notice="Finish the current reminder review first.";return;}
         await LoadAsync(sid,visible:current);
-        if(IsOpen && sid==scope && current())Wording=wording;
+        if(IsOpen && sid==scope && current())
+        {
+            if(offer is {Schedule: Guid key} && binding!=null)
+            {
+                binding=binding with {ScheduleId=key,Commitment=offer.Id};
+                Source="ADA offered · "+offer.Quote+" Enter your own one-time reminder and time.";
+                Changed();
+            }
+            Wording=wording;
+        }
     }
 
     private static async Task<ScheduleRow[]> LoadRows(AdaApi api, Guid sid, CancellationToken ct)
@@ -312,6 +321,7 @@ public sealed class ScheduleModel : Observable
     private async Task Preview(AdaApi api, CancellationToken ct)
     {
         if (!CanEdit || binding == null) return;
+        if(binding.Commitment!=null && Repeat!="once"){Note="Use a one-time reminder for a commitment.";return;}
         if (!DateTime.TryParseExact(At.Trim(), "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture,
             DateTimeStyles.None, out var local) || !int.TryParse(Times, out int count) || count is < 1 or > 100 ||
             Repeat == "once" && count != 1 || string.IsNullOrWhiteSpace(Wording))

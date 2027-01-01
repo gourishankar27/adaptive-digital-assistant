@@ -31,6 +31,7 @@ public sealed class HelpBook : Observable
     };
     internal static readonly Dictionary<string,string> Grants = new()
     {
+        ["own_promises"] = "Open Today → ADA owes you. An offer is separate from scheduling. Review reminders before confirming. A delivered inbox item or a verified check can prove completion. Withdraw unneeded offers.",
         ["patterns"] = "In Today choose Possible routines to review a repeated goal or habit. Later waits a week. No suppresses that subject. A preview does not schedule anything.",
         ["routine_activity"] = "Add focus starts, study practice and completed work as routine signals. Turn off to use only approved chats.",
         ["memory_test"] = "Choose Test recall on a fact in Memory. Confirm the question and exact expected value. Mind → Memory checks shows fourteen UTC nights and explains a miss. Retire a question to erase its results.",
