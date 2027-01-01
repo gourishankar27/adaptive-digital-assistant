@@ -63,6 +63,7 @@ public sealed class ChatModel : Observable
     public ScheduleModel Schedules => app.Schedules;
     public VocabularyModel Vocabulary => app.Vocabulary;
     public MeaningModel Meanings => app.Meanings;
+    public LexiconModel Lexicon => app.Lexicon;
     public CheckupModel Checkup => app.Checkup;
     public ReviewModel Review => app.Review;
     internal Func<bool> ExtrasVisible { get; set; } = () => false;
@@ -87,6 +88,7 @@ public sealed class ChatModel : Observable
         Schedules.Clear();
         Vocabulary.Clear();
         Meanings.Clear();
+        Lexicon.Clear();
         Review.Clear();
         Checkup.Clear();
         app.Listener.Drop();
@@ -130,6 +132,7 @@ public sealed class ChatModel : Observable
                 Schedules.Clear();
                 Vocabulary.Clear();
                 Meanings.Clear();
+                Lexicon.Clear();
                 Review.Clear();
                 Checkup.Clear();
                 var ids = change.Ids.ToHashSet();
@@ -245,6 +248,7 @@ public sealed class ChatModel : Observable
         Review.Draft(value.Text, value.Codes.All(c => c is 'T' or 'V' or 'D'));
         if (value.Text.Length > 0 && Ideas.Offered) Ideas.Clear();
         if (value.Text.Length > 0 && Meanings.Visible && app.Page == Page.Chat) Meanings.Clear();
+        if (app.Page == Page.Chat && (Lexicon.Asking || Lexicon.Visible)) Lexicon.Clear();
         if (value.Text.Length > 0 && Schedules.IsOpen && app.Page == Page.Chat) Schedules.Clear();
         Set(ref draft, value.Text, nameof(Draft), nameof(CanSend));
         Raise(nameof(CanReviewVoice));
@@ -421,6 +425,7 @@ public sealed class ChatModel : Observable
         var ranges = origins.Ranges();
         var correction = Vocabulary.Take(text);
         Meanings.Clear();
+        Lexicon.Clear();
         Checkup.Clear();
         if (!Review.Support) Review.Clear();
         if (selected is null && !await CreateAsync(text)) return;
@@ -559,6 +564,7 @@ public sealed class ChatModel : Observable
             {
                 if (await Meanings.AfterAsync(api, consent, mine.Request, mine.Question, Visible, mine.Stop.Token)) return;
                 if (await Schedules.AfterAsync(api, consent, mine.Request, mine.Question, Visible, mine.Stop.Token)) return;
+                if (await Lexicon.AskAsync(api, consent, mine.Request, mine.Question, Visible, mine.Stop.Token)) return;
                 if (await Coach.AfterAsync(api, consent, mine.Conversation, mine.Request, Visible, mine.Stop.Token)) return;
                 if (Visible()) await Ideas.AfterAsync(api, consent, mine.Request, Visible, mine.Stop.Token);
             }

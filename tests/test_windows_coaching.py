@@ -21,11 +21,11 @@ def arranged(h):
     return cid, sid, item, path
 
 
-def annotate(h, cid, sid, rid, text, origin="typed"):
+def annotate(h, cid, sid, rid, text, origin="typed", revision=3):
     data = dict(
         scope_id=sid,
         conversation_id=cid,
-        expected_revision=3,
+        expected_revision=revision,
         attempt=1,
         epoch=0,
         operation_id=str(uuid4()),

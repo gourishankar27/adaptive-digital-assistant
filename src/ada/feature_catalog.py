@@ -13,6 +13,16 @@ class Feature:
 
 
 CATALOG = {
+    "dictionary": Feature(
+        "Define technical terms in Words",
+        requires=("mind", "said_by", "word_fixes", "corrections"),
+        discretionary=False,
+    ),
+    "global_dictionary": Feature(
+        "Include separately entered personal terms",
+        requires=("dictionary", "mind", "said_by", "word_fixes", "corrections"),
+        discretionary=False,
+    ),
     "corrections": Feature(
         "Review meanings I correct in conversation", requires=("mind", "said_by")
     ),

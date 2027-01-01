@@ -8,6 +8,7 @@ from sqlalchemy import delete, func, select
 from ada.diagnostics import capture_answer, elapsed_ms, mark
 from ada.errors import ServiceError
 from ada.evidence import record_chat_event
+from ada.lexicon import current_context
 from ada.models import Conversation, Request, RetrievalTrace, User, now_ms
 from ada.providers import Completion, ProviderError
 from ada.service import public_request, request_fingerprint
@@ -217,6 +218,8 @@ class StreamingService:
                 or row.instance_id != self.instance
             ):
                 return False
+            if not current_context(self.chat.features, db, request, None):
+                raise ProviderError("context_changed")
             if now_ms() > row.deadline_at:
                 raise ProviderError("provider_timeout")
             if len((row.provisional + text).encode("utf-8")) > MAX_TEXT_BYTES:
@@ -263,6 +266,8 @@ class StreamingService:
                 row.state, error = "cancelled", "request_cancelled"
             elif error is not None:
                 row.state = "interrupted" if error == "interrupted" else "failed"
+            elif not current_context(self.chat.features, db, request, conversation):
+                row.state, error = "failed", "context_changed"
             elif now_ms() > row.deadline_at:
                 row.state, error = "failed", "provider_timeout"
             elif (

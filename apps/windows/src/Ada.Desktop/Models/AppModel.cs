@@ -51,6 +51,7 @@ public sealed class AppModel : Observable
         Schedules = new ScheduleModel(this);
         Vocabulary = new VocabularyModel(this);
         Meanings = new MeaningModel(this);
+        Lexicon = new LexiconModel(this);
         Finder = new FinderModel(this);
         Edge = new EdgeModel(this);
         Settings = new SettingsModel(this, startup);
@@ -85,6 +86,7 @@ public sealed class AppModel : Observable
     public ScheduleModel Schedules { get; }
     public VocabularyModel Vocabulary { get; }
     public MeaningModel Meanings { get; }
+    public LexiconModel Lexicon { get; }
     public FinderModel Finder { get; }
     public EdgeModel Edge { get; }
     public SettingsModel Settings { get; }
@@ -115,6 +117,7 @@ public sealed class AppModel : Observable
             Schedules.Clear();
             Vocabulary.Clear();
             Meanings.Clear();
+            Lexicon.Clear();
             Finder.Close(restore: false);
             Memory.ClearOrigin();
             Mind.Clear();
@@ -153,6 +156,7 @@ public sealed class AppModel : Observable
             Schedules.Clear();
             Vocabulary.Clear();
             Meanings.Clear();
+            Lexicon.Clear();
             Memory.ClearOrigin();
             Notice = ""; // It belonged to the page being left.
             _ = LoadPageAsync();
@@ -290,6 +294,7 @@ public sealed class AppModel : Observable
                 await Coach.RecheckAsync(api);
                 await Ideas.RecheckAsync(api);
                 await Meanings.RecheckAsync(api);
+                await Lexicon.RecheckAsync(api);
                 await Vocabulary.RecheckAsync(api);
                 await Review.RecheckAsync(api);
                 await Status.PollAsync(api);
@@ -389,6 +394,7 @@ public sealed class AppModel : Observable
         Schedules.Clear();
         Vocabulary.Clear();
         Meanings.Clear();
+        Lexicon.Clear();
         Finder.Close(restore: false);
         Today.Clear();
         Memory.Clear();

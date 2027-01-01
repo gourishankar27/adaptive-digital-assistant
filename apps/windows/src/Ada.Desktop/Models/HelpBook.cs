@@ -31,6 +31,8 @@ public sealed class HelpBook : Observable
     };
     internal static readonly Dictionary<string,string> Grants = new()
     {
+        ["dictionary"] = "Choose a space in Memory and open Words. Preview the term or file, then confirm. Only selected manual terms can be exported to readable text. Remove a term to end its use in future answers.",
+    ["global_dictionary"] = "Create a shared term from scratch in Words in your personal settings space. Each receiving space must opt in. Local terms take priority. Turn off here to exclude shared terms.",
         ["corrections"] = "Review what a term means in this space after a correction. Only approved definitions can shape future replies in opted-in chats. Pause, retract feedback or remove in Memory. Reset learning clears them.",
         ["auto_meanings"] = "Save unambiguous definitions from your verified corrections without another review. Changing this affects future definitions. Remove earlier ones from Memory.",
         ["word_fixes"] = "Offer spellings after reviewed dictation. Only confirmed repairs apply to new speech in this space. Inspect or undo markings in chat and remove rules in Memory. Stop use by disabling word repairs.",

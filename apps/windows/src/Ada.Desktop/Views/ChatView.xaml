@@ -228,6 +228,12 @@
                 </StackPanel>
             </ScrollViewer>
         </Border>
+        <v:WordsView DockPanel.Dock="Bottom" Margin="18,0,18,4" DataContext="{Binding Lexicon}" Visibility="{Binding Visible, Converter={StaticResource Shown}}"/>
+        <WrapPanel DockPanel.Dock="Bottom" Margin="24,0,24,8" DataContext="{Binding Lexicon}" Visibility="{Binding Asking, Converter={StaticResource Shown}}">
+            <TextBlock Style="{StaticResource Body}" Text="{Binding Question}" VerticalAlignment="Center"/>
+            <Button Style="{StaticResource Subtle}" Content="Define term" Command="{Binding Act}" CommandParameter="answer"/>
+            <Button Style="{StaticResource Subtle}" Content="Skip" Command="{Binding Close}"/>
+        </WrapPanel>
         <v:MeaningView DockPanel.Dock="Bottom" DataContext="{Binding Meanings}" Margin="18,0,18,6"
                        Visibility="{Binding Visible, Converter={StaticResource Shown}}" />
         <v:ScheduleView DockPanel.Dock="Bottom" DataContext="{Binding Schedules}" Margin="18,0,18,6" MaxHeight="338"
@@ -263,6 +269,8 @@
         <DockPanel DockPanel.Dock="Top" x:Name="Header" Margin="26,18,20,10">
             <Button DockPanel.Dock="Right" Content="Chat library" Click="Library"
                     ToolTip="Groups, Private, Incognito and conversation cleanup" />
+            <Button DockPanel.Dock="Right" Content="Define term" Command="{Binding Lexicon.Open}" Style="{StaticResource Subtle}"
+                    Visibility="{Binding Lexicon.Available, Converter={StaticResource Shown}}"/>
                     <Button DockPanel.Dock="Right" Content="A second look" Style="{StaticResource Subtle}" Command="{Binding Review.Look}"
                         Visibility="{Binding Review.Available, Converter={StaticResource Shown}}" Margin="0,0,8,0"
                         ToolTip="Review your last typed claim and evidence. Use separate sentences for the claim and the observation." />

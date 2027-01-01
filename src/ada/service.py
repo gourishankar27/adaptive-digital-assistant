@@ -399,6 +399,16 @@ class ChatService:
                 )
                 if row.status != "running" or row.attempt != attempt:
                     raise ServiceError(409, "request_superseded")
+                from ada.lexicon import current_context
+
+                if not current_context(self.features, db, row, conversation):
+                    row.status, row.error_code, row.finished_at = (
+                        "failed",
+                        "context_changed",
+                        now_ms(),
+                    )
+                    db.commit()
+                    raise ServiceError(409, "context_changed")
                 row.status, row.response, row.finished_at = "completed", completion.text, now_ms()
                 row.model = completion.model
                 row.input_tokens, row.output_tokens = (
@@ -583,6 +593,10 @@ class ChatService:
                         spoken=spoken_input is not None,
                     )
                 else:
+                    from ada.lexicon import current_context
+
+                    if not current_context(self.features, db, old, conversation):
+                        raise ServiceError(409, "context_changed")
                     old.status, old.error_code = "running", None
                     old.attempt += 1
                     old.started_at, old.finished_at = now_ms(), None

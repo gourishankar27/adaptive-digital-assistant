@@ -246,12 +246,14 @@ class FeatureService:
         try:
             state = self.snapshot(db, user, conversation.scope_id)
             lines = []
+            if use_memory:
+                from ada.lexicon import vocabulary
+
+                lines.extend(
+                    vocabulary(self, db, user, conversation, messages[-1]["content"], state)
+                )
             for item in state.features:
                 producer = self.context_producers.get(item.feature)
-                if item.feature == "corrections" and item.effective and use_memory:
-                    lines.extend(
-                        self.glossary.context(db, user, conversation, messages[-1]["content"])
-                    )
                 if item.feature == "time_sense" and item.effective and not use_memory:
                     lines.extend(self.time.context(db, user, conversation, include_history=False))
                 elif item.effective and producer and use_memory:
@@ -418,6 +420,7 @@ def feature_router(service, current_user, errors):
     from ada.finder import finder_routes
     from ada.ideas import idea_routes
     from ada.initiative import routes
+    from ada.lexicon import lexicon_routes
     from ada.meanings import meaning_routes
     from ada.moves import move_routes
     from ada.said_by import authorship_routes
@@ -437,6 +440,7 @@ def feature_router(service, current_user, errors):
     judgment_routes(api, service, auth)
     authorship_routes(api, service, auth)
     clock_routes(api, service, auth)
+    lexicon_routes(api, service, auth)
     meaning_routes(api, service, auth)
     word_routes(api, service, auth)
     sentence_routes(api, service, auth)

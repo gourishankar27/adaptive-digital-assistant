@@ -194,6 +194,18 @@ class MeaningFeedback(Schema):
     helpful: bool
 
 
+class Definition(Data):
+    term: str = Field(min_length=1, max_length=64)
+    heard: str = Field(max_length=90)
+    context: str = Field(max_length=48)
+    meaning: str = Field(min_length=1, max_length=128)
+    origin: Literal["editor", "import", "chat"]
+
+
+class TermAsked(Data):
+    pass
+
+
 class MeaningRule(Data):
     term: str = Field(min_length=1, max_length=64)
     meaning: str = Field(min_length=1, max_length=128)
@@ -306,6 +318,11 @@ POLICIES = {
         MeaningRule, "Owner corrections and reversible outcome feedback", limit=16384
     ),
     "word_fix": Policy(WordFix, "Reviewed changes to fresh dictation", limit=2048),
+    "project_term": Policy(Definition, "Explicit terms in a single space", limit=2048),
+    "owner_term": Policy(
+        Definition, "Independently authored shared terms", scope="home", limit=2048
+    ),
+    "asked_term": Policy(TermAsked, "Abbreviation already raised", limit=1024),
     "language_change": Policy(
         LanguageChange, "Vocabulary revision or operation receipt", limit=512, backup="guard"
     ),

@@ -79,6 +79,7 @@ public sealed partial class VocabularyModel : Observable
     private async Task LoadAsync()
     {
         app.Meanings.Clear();
+        app.Lexicon.Clear();
         Clear();
         if (app.Memory.Space?.Id is not Guid sid || !Enabled(sid))
         {
@@ -106,9 +107,19 @@ public sealed partial class VocabularyModel : Observable
         try
         {
             var list = await api.WordsAsync(sid, timeout.Token);
+            var spoken = list.Items.AsEnumerable();
+            if (app.Mind.Enabled("dictionary",sid))
+            {
+                var book = await api.TermsAsync(sid,timeout.Token);
+                if (list.Revision!=book.Revision || timeout.IsCancellationRequested) return;
+                var entries = book.Items.Where(x=>x.Manual && x.Active && x.Heard.Length>0).ToArray();
+                var local = entries.Where(x=>!x.Shared).Select(x=>WordRepair.Key(x.Heard)).ToHashSet();
+                spoken = spoken.Concat(entries.Where(x=>!x.Shared || !local.Contains(WordRepair.Key(x.Heard)))
+                    .Select(x=>new Spelling(x.Id,x.Heard,x.Term,x.Context,true,x.Id)));
+            }
             if (timeout.IsCancellationRequested || !Enabled(sid) || list.Revision != app.Mind.State?.Revision ||
                 (app.Chat.ScopeId ?? app.Chat.NewSpace?.Id) != sid || app.Chat.Draft != before + words) return;
-            var adjusted = new Spellings(list.Items).Apply(words);
+            var adjusted = new Spellings(spoken).Apply(words);
             if (before.Length + adjusted.Text.Length > AdaApi.MaxMessage) return;
             shown = list;
             prefix = before.Length;

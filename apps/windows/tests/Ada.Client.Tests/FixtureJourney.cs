@@ -148,6 +148,8 @@ internal static class FixtureJourney
                         await CheckSpelling(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "corrections"))
                         await CheckMeanings(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "dictionary"))
+                        await CheckDictionary(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -172,6 +174,7 @@ internal static class FixtureJourney
                 Assert.Empty(app.Mind.EditZone);
                 Assert.False(app.Coach.Offered || app.Coach.IsOpen);
                 Assert.Empty(app.Coach.Goal);
+                Assert.Empty(app.Lexicon.Rows);
                 Assert.Empty(app.Meanings.Items);
                 Assert.Empty(app.Vocabulary.Marks);
                 Assert.Empty(app.Vocabulary.Rows);
@@ -983,6 +986,99 @@ internal static class FixtureJourney
         Assert.True(m.ReviewingStyle);
         m.Close.Execute(null);
         Assert.Equal(before, await app.Api.StyleAsync(chat.Selected!.Id,default));
+    }
+
+    private static async Task ToggleGrant(AppModel app, string key, Guid sid, bool on=true)
+    {
+        app.Page=Page.Mind;
+        var mind=app.Mind;
+        await Until(()=>mind.CanChange && mind.State!.ScopeId==sid, "Consent · "+key);
+        var row=mind.Options.Single(o=>o.Option.Feature==key);
+        if(row.Option.Enabled!=on) mind.Toggle.Execute(row);
+        await Until(()=>mind.CanChange && mind.Enabled(key,sid)==on, "Changed · "+key);
+    }
+
+    private static async Task InvokeVisible(Window window, string label, object? context=null)
+    {
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        window.UpdateLayout();
+        var button = Visuals<Button>(window).Single(b=>b.IsVisible && Equals(b.Content,label) &&
+            (context==null || b.DataContext==context));
+        button.BringIntoView();
+        Assert.True(button.IsTabStop);
+        Assert.True(button.IsEnabled);
+        var peer=new ButtonAutomationPeer(button);
+        Assert.Equal(label,peer.GetName());
+        ((IInvokeProvider)peer.GetPattern(PatternInterface.Invoke)!).Invoke();
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+    }
+
+    private static async Task CheckDictionary(AppModel app, Window window, string directory)
+    {
+        var chat=app.Chat;
+        var sid=chat.ScopeId!.Value;
+        var lex=app.Lexicon;
+        await ToggleGrant(app,"dictionary",sid);
+        app.Page=Page.Chat;
+        await Until(()=>!chat.Loading,"Chat definitions");
+        chat.ExtrasVisible=()=>app.Page==Page.Chat && window.IsVisible;
+        chat.UseMemory=true;
+        string code=directory.EndsWith("fresh",StringComparison.OrdinalIgnoreCase)?"KFD":"KFE";
+        string ask="Can you tune my "+code+"?";
+        chat.Edit(ask,0,0,ask.Length,'T');
+        chat.Send.Execute(null);
+        await Until(()=>lex.Asking,"Clarification");
+        await InvokeVisible(window,"Define term",lex);
+        await Until(()=>lex.Visible && lex.Written==code,"Term editor");
+        lex.Meaning="Kalman filter design";
+        lex.Heard="kay eff dee";
+        await InvokeVisible(window,"Preview term",lex);
+        await Until(()=>lex.Reviewing && !lex.Busy,"Preview in chat");
+        Assert.Contains("Kalman",lex.Review);
+        await InvokeVisible(window,"Confirm preview",lex);
+        await Until(()=>!lex.Visible,"Save in chat");
+        Assert.Contains(chat.Messages,item=>item.Mine && item.Text==ask);
+        app.Page=Page.Memory;
+        await Until(()=>!app.Memory.Loading,"Words in Memory");
+        app.Memory.Space=app.Memory.Spaces.Single(x=>x.Id==sid);
+        await Until(()=>!app.Memory.Loading,"Dictionary scope");
+        await InvokeVisible(window,"Words");
+        await Until(()=>lex.Visible,"Open dictionary");
+        var term=lex.Rows.Single(r=>r.Entry.Term==code && r.Entry.Manual);
+        Assert.True(term.Editable);
+        term.Selected=true;
+        lex.FileName=Path.Combine(directory,"fictional.tsv");
+        await InvokeVisible(window,"Preview export",lex);
+        await Until(()=>lex.Reviewing,"Readable export warning");
+        Assert.Contains("Readable",lex.Note);
+        Assert.False(File.Exists(lex.FileName));
+        await CaptureSizes(window,directory,"dictionary-export");
+        await InvokeVisible(window,"Confirm preview",lex);
+        await Until(()=>!lex.Busy && File.Exists(lex.FileName),"File exported");
+        Assert.Equal(term.Entry.Entry,Assert.Single(TermFile.Read(lex.FileName)));
+        lex.Edit.Execute(lex.Rows.Single(x=>x.Entry.Id==term.Entry.Id));
+        lex.Act.Execute("remove");
+        await Until(()=>lex.Reviewing && !lex.Busy,"Removal review");
+        lex.Act.Execute("confirm");
+        await Until(()=>!lex.Busy && !lex.Reviewing && !lex.Rows.Any(x=>x.Entry.Id==term.Entry.Id),"Removed");
+        lex.Act.Execute("import");
+        await Until(()=>!lex.Busy && lex.Reviewing,"Import review");
+        lex.Act.Execute("confirm");
+        await Until(()=>!lex.Busy && lex.Rows.Any(x=>x.Entry.Origin=="import" && x.Entry.Term==code),"Round trip");
+        var restored=lex.Rows.Single(r=>r.Entry.Term==code && r.Entry.Origin=="import");
+        Assert.Equal(term.Entry.Entry,restored.Entry.Entry);
+        await CaptureSizes(window,directory,"dictionary");
+        lex.Edit.Execute(restored);
+        lex.Act.Execute("remove");
+        await Until(()=>lex.Reviewing && !lex.Busy,"Removal after import");
+        lex.Act.Execute("confirm");
+        await Until(()=>!lex.Reviewing && !lex.Busy,"Confirmed removal");
+        await ToggleGrant(app,"dictionary",sid,false);
+        Assert.Empty(lex.Rows);
+        app.Page=Page.Chat;
+        await Until(()=>!chat.Loading,"Return to chat");
+        lex.Open.Execute(null);
+        Assert.False(lex.Visible);
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

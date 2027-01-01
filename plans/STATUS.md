@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W05 F31 · Words and dictionary review
+
+Project and personal definitions, scoped pronunciations, clarification and versioned file exchange are available through Windows with separate grants. No live activation. The wider phase suite is running.
+
 ## 2027-01-01 UTC · Windows W05 F14 · Review literal corrections
 
 Scoped correction review, preference preview, assisted redraft and reversible feedback are available behind owner choices. Isolated scripted extraction only. Configured provider quality is held.
