@@ -7,6 +7,8 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.repeatOnLifecycle
 import dev.ada.assistant.BuildConfig
+import dev.ada.assistant.audio.LAPTOP_BREEZE
+import dev.ada.assistant.audio.LaptopReport
 import dev.ada.assistant.audio.WakeTurn
 import dev.ada.assistant.audio.pauseForCall
 import android.content.Intent
@@ -260,7 +262,7 @@ import dev.ada.assistant.audio.WakeProfile
     }
     if (engineDetails) {
         Text("Recognition: ${if(state.longFormEnabled) "local continuous English" else "Android on-device service"} · ${speechAvailabilityLabel(state.availability)}", modifier = Modifier.testTag("voice-engine-status"))
-        Text(if(state.voiceId?.startsWith("neural/")==true) "Playback: a voice that runs on this phone, from verified files." else "Playback: installed offline Android voices. Android manages their model files; ADA does not verify their model digests.")
+        Text(if(state.voiceId==LAPTOP_BREEZE) "Playback: Breeze runs on your laptop and sends its sound here. A voice on this phone takes over when that fails." else if(state.voiceId?.startsWith("neural/")==true) "Playback: a voice that runs on this phone, from verified files." else "Playback: installed offline Android voices. Android manages their model files; ADA does not verify their model digests.")
         Text(if(state.localModelsInstalled) "Verified bundled speech files installed. Continuous recording: ${if(state.longFormEnabled) "on" else "off"}." else if(state.localModelsIncluded) "Bundled local speech files are available to install explicitly." else "Additional local speech files are not included in this build.")
         Text("Voice names describe playback only, not recognition accuracy. Optional native speech is available only in explicitly prepared evaluation builds. Text entry remains available.")
         Text("Style: normal. This adapter offers voice and rate selection; no separate style or generated shorter reply is applied.")
@@ -373,6 +375,7 @@ import dev.ada.assistant.audio.WakeProfile
                 state.voices.forEach { voice -> DropdownMenuItem(text = { Text(voice.label) }, onClick = { vm.voice.selectVoice(voice.id); menu = false }, modifier = Modifier.heightIn(min = AdaSpacing.touch).semantics { selected = state.voiceId == voice.id }) }
             }
         }
+        state.laptopVoice?.let { LaptopVoiceStatus(it, state.laptopReport) }
         FlowRow { listOf(.75f, 1f, 1.25f, 1.5f).forEach { speed -> AdaChoiceChip(speed == state.speed, "${speed}×", { vm.voice.speed(speed) }) } }
         if (state.voiceId == null) Text("The selected voice or language is unavailable. Choose a local alternative or continue with text.")
         AdaOutlinedButton(onClick = vm.voice::previewVoice, enabled = state.voiceId != null && !vm.voice.captureActive,
@@ -386,6 +389,15 @@ import dev.ada.assistant.audio.WakeProfile
     }
     if (discardDraft) AdaConfirmation("Discard this voice draft?", "This removes the saved transcript review from this device. It does not cancel a submitted message or delete server history.", "Discard draft", { discardDraft = false }, { discardDraft = false; vm.voice.discard() }, "voice-discard")
 
+}
+
+@Composable private fun LaptopVoiceStatus(voice: String, last: LaptopReport?) {
+    Text(when (voice) {
+        "ready" -> "Breeze is ready on your laptop. The words and the sound are not saved there."
+        "away" -> "Your laptop’s voice cannot be reached now. The voice on this phone speaks instead."
+        else -> "Breeze is getting ready on your laptop. That takes about a minute. Until then the voice on this phone speaks."
+    }, modifier = Modifier.testTag("voice-laptop-status"), style = MaterialTheme.typography.bodySmall)
+    last?.let { Text(it.words(), modifier = Modifier.testTag("voice-laptop-last"), style = MaterialTheme.typography.bodySmall) }
 }
 
 private fun speechAvailabilityLabel(value: SpeechAvailability) = when (value) {

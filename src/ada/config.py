@@ -59,6 +59,8 @@ class Settings(BaseSettings):
     life_enabled: bool = False
     hands_free_enabled: bool = False
     laptop_playback_enabled: bool = False
+    # The folder with Breeze, which lets the owner's phone use the laptop's voice. None turns it off.
+    breeze_folder: str | None = Field(default=None, max_length=1024)
     speech_pack: str | None = Field(default=None, repr=False)
     laptop_speech_enabled: bool = False
     speech_ingress_key: str | None = Field(default=None, repr=False, pattern="^[0-9a-f]{64}$")

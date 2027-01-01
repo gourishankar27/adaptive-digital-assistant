@@ -67,6 +67,7 @@ def harness(request, tmp_path, monkeypatch):
         coaching_enabled=False,
         journal_root=None,
         private_history_enabled=False,
+        breeze_folder=None,
     )
     provider = RecordingProvider()
     app = create_app(settings, provider, sessions)

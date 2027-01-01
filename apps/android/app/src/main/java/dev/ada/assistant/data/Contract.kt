@@ -72,6 +72,7 @@ val adaJson = Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefa
     val device_draft_sync:String="disabled",
     val identity_prompt_version: String? = null,
     val playback_protocol: String = "disabled",
+    val laptop_voice: String = "disabled",
     val observation_protocol:String="disabled",val automatic_observations:Boolean=false,
     val bedtime_protocol:String="disabled",
     val connected_protocol:String="disabled",
@@ -104,6 +105,18 @@ val adaJson = Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefa
     val goal_coaching: String = "disabled",
     val coaching_steps: String = "disabled",
 )
+
+const val LAPTOP_VOICE = "ada-laptop-voice-v1"
+@Serializable data class LaptopVoiceDto(val version: String, val state: String)
+@Serializable data class LaptopSpeechDto(val text: String) { override fun toString() = "LaptopSpeechDto(redacted)" }
+/** The laptop's voice speaking one text. */
+interface LaptopSound : java.io.Closeable {
+    /** Waits for the next 24 kHz sound and gives null at the end. */
+    fun read(): FloatArray?
+    /** Ends a read that waits, from any thread. */
+    fun hangUp()
+}
+class LaptopVoiceNotReady : java.io.IOException("The laptop's voice is not ready")
 
 fun CapabilitiesDto.offersIdentity(version: String): Boolean =
     identity_prompt_version == "ada-baseline-v6" && version in setOf(

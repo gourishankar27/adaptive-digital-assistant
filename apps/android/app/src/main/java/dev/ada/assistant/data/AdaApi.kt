@@ -85,6 +85,10 @@ interface AdaApi {
     suspend fun retained(c:ConnectionCredential):ApiResult<List<RetainedMemory>> = ApiResult.Failure(ApiFailure.IncompatibleContract)
     suspend fun library(connection:ConnectionCredential,action:LibraryAction,body:JsonObject):ApiResult<LibraryResult> =
         ApiResult.Failure(ApiFailure.IncompatibleContract)
+    /** Starts the laptop's voice if it is not running. It needs about a minute. */
+    suspend fun prepareLaptopVoice(connection: ConnectionCredential): ApiResult<LaptopVoiceDto> = ApiResult.Failure(ApiFailure.NotFound)
+    /** Nothing is sent before the first read. */
+    fun laptopSound(connection: ConnectionCredential, text: String): LaptopSound = throw LaptopVoiceNotReady()
     fun temporary(connection:ConnectionCredential, owner:UUID, body:JsonObject):Flow<ApiResult<LibraryResult>> =
         flowOf(ApiResult.Failure(ApiFailure.IncompatibleContract))
     suspend fun companion(connection: ConnectionCredential, request: UUID, change: CoachTurn): ApiResult<CoachCompanion> = ApiResult.Failure(ApiFailure.IncompatibleContract)
@@ -452,6 +456,33 @@ class HttpAdaApi(callTimeoutMillis: Long = 65_000) : AdaApi {
             finally { close() }
         }
         awaitClose { call.cancel(); reader.cancel() }
+    }
+    override suspend fun prepareLaptopVoice(connection: ConnectionCredential) =
+        call<LaptopVoiceDto>(connection, "laptop-voice/prepare", "{}")
+    override fun laptopSound(connection: ConnectionCredential, text: String): LaptopSound {
+        val url = connection.server.newBuilder().addPathSegments("v1/laptop-voice/speech").build()
+        // Speaking changes nothing on the laptop, so a dropped idle connection may be tried again.
+        val call = client.newBuilder().callTimeout(0, TimeUnit.MILLISECONDS).connectTimeout(3, TimeUnit.SECONDS)
+            .readTimeout(6, TimeUnit.SECONDS).retryOnConnectionFailure(true).build()
+            .newCall(Request.Builder().url(url).header("Authorization", "Bearer ${connection.token}")
+                .post(adaJson.encodeToString(LaptopSpeechDto(text)).toRequestBody("application/json".toMediaType())).build())
+        return object : LaptopSound {
+            private var response: Response? = null
+            override fun read(): FloatArray? {
+                val answer = response ?: call.execute().also { response = it }
+                if (answer.code == 503) throw LaptopVoiceNotReady()
+                val epoch = answer.header("X-ADA-Data-Epoch")?.toLongOrNull()
+                if (!answer.isSuccessful || connection.dataEpoch != null && epoch != connection.dataEpoch) throw IOException("No sound")
+                val source = answer.body?.source() ?: throw IOException("No sound")
+                val kind = source.readByte().toInt().toChar(); val size = source.readIntLe()
+                if (kind == 'E' && size == 0) return null
+                if (kind != 'A' || size !in 2..1_000_000 || size % 2 != 0) throw IOException("No sound")
+                source.require(size.toLong())
+                return FloatArray(size / 2) { source.readShortLe() / 32768f }
+            }
+            override fun hangUp() = call.cancel()
+            override fun close() { call.cancel(); response?.close() }
+        }
     }
     override suspend fun companion(connection: ConnectionCredential, request: UUID, change: CoachTurn) =
         call<CoachCompanion>(connection, "requests/$request/coaching", adaJson.encodeToString(change))

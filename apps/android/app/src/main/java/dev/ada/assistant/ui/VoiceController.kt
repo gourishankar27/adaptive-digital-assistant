@@ -15,7 +15,8 @@ private const val BUTTON_SILENCE_MS = 10_000L
 const val VOICE_PREVIEW_TEXT = "Hello, I’m ADA, your AI assistant. We can take this one step at a time."
 
 internal fun preferredVoice(voices: List<SpeechVoice>, language: String, selected: String?): String? {
-    if (selected != null) return voices.firstOrNull { it.id == selected }?.id
+    // The laptop's voice is there only while the laptop offers it. ADA keeps speaking without it.
+    if (selected != null && !(selected == LAPTOP_BREEZE && voices.none { it.id == selected })) return voices.firstOrNull { it.id == selected }?.id
     val matching = voices.filter { it.language.equals(language, true) }
     return listOf(BROOKLYN_VOICE, "neural/1").firstOrNull { id -> matching.any { it.id == id } } ?: matching.firstOrNull()?.id
 }
@@ -50,6 +51,8 @@ interface SpeechPlayback {
     val adapterInfo: SpeechAdapterInfo get() = SpeechAdapterInfo(PLATFORM_TTS_ADAPTER, SpeechTask.Tts)
     fun initialize(ready: (List<SpeechVoice>) -> Unit)
     fun play(text: String, voice: String, speed: Float, finished: (String?) -> Unit)
+    /** Lets this player speak with the laptop's voice, or no longer. False when it cannot. */
+    fun laptopVoice(open: ((String) -> LaptopSound)?, report: (LaptopReport) -> Unit): Boolean = false
     fun stop()
     fun close()
 }
@@ -63,6 +66,8 @@ data class VoiceState(val enabled: Boolean = false, val availability: SpeechAvai
     val savedDraftConversation: UUID? = null, val savedDraftTranscript: UUID? = null,
     val saving: Boolean = false, val draftLoading: Boolean = false, val permissionPermanent: Boolean = false,
     val voices: List<SpeechVoice> = emptyList(), val voiceId: String? = null, val speed: Float = 1f,
+    /** "ready", "starting", "off" or "away" while the laptop's voice is chosen. */
+    val laptopVoice: String? = null, val laptopReport: LaptopReport? = null,
     val playing: Boolean = false, val playbackLoading: Boolean = false, val playbackRequest: UUID? = null,
     val history: List<VoiceLineageDto> = emptyList(), val historyLoading: Boolean = false,
     val lineage: VoiceLineageDto? = null, val longLineage: LongVoiceLineageDto? = null, val lineageRequest: UUID? = null,
@@ -81,6 +86,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
     private val scope: CoroutineScope, private val unauthorized: () -> Unit,
     private val now: () -> Long = System::currentTimeMillis) {
     private val mutable = MutableStateFlow(VoiceState()); val state = mutable.asStateFlow()
+    private var features: CapabilitiesDto? = null
     private var connection: ConnectionCredential? = null; private var identity: SessionIdentity? = null
     private var conversation: UUID? = null; private var scopeId: UUID? = null
     private var visible = false; private var foreground = true; private var pending = false
@@ -149,10 +155,41 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
                     else -> "Local files verified. This server does not offer continuous recording."
                 }) }
             val key = audioKey
-            output?.initialize { voices -> if(epoch == e && key == audioKey) update { it.copy(voices=voices,voiceId=preferredVoice(voices, it.language, selectedVoice)) } }
+            output?.initialize { voices -> if(epoch == e && key == audioKey) { installedVoices = voices; showVoices() } }
         }
     }
     private var selectedVoice: String? = null
+    private var installedVoices: List<SpeechVoice> = emptyList()
+    private var laptopOffered = false
+    private var laptopJob: Job? = null
+    private var saveLaptop: (Boolean) -> Unit = {}
+    fun rememberLaptop(chosen: Boolean, save: (Boolean) -> Unit) { saveLaptop = save; if (chosen && selectedVoice == null) selectedVoice = LAPTOP_BREEZE }
+    private fun showVoices() {
+        val voices = installedVoices + if (laptopOffered) listOf(SpeechVoice(LAPTOP_BREEZE, "Breeze · from your laptop", "en-US")) else emptyList()
+        update { it.copy(voices = voices, voiceId = preferredVoice(voices, it.language, selectedVoice)) }
+    }
+    private fun offerLaptop(c: ConnectionCredential?, features: CapabilitiesDto?) {
+        val open: ((String) -> LaptopSound)? = if (c == null || features?.laptop_voice != LAPTOP_VOICE) null else { text -> api.laptopSound(c, text) }
+        laptopOffered = output?.laptopVoice(open) { report ->
+            if (identity != null) { update { it.copy(laptopReport = report) }; if (report.problem != null) readyLaptop() }
+        } == true && open != null
+        showVoices()
+        readyLaptop()
+    }
+    /** Breeze needs about a minute to start, so the laptop is asked before there is something to say. */
+    private fun readyLaptop() {
+        laptopJob?.cancel()
+        val c = connection
+        if (c == null || !laptopOffered || !foreground || state.value.voiceId != LAPTOP_BREEZE) { update { it.copy(laptopVoice = null) }; return }
+        laptopJob = scope.launch {
+            repeat(60) {
+                val found = (api.prepareLaptopVoice(c) as? ApiResult.Success)?.value?.state ?: "away"
+                update { it.copy(laptopVoice = found) }
+                if (found == "ready" || found == "away") return@launch
+                delay(3000)
+            }
+        }
+    }
     private fun update(f: (VoiceState) -> VoiceState) { mutable.value = f(state.value) }
     private fun current(e: Long, s: Long) = e == epoch && s == selection && identity != null
     fun attachAudio(recorder: SpeechCapture, player: SpeechPlayback) {
@@ -163,9 +200,10 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
             playbackAdapter = player.adapterInfo, longFormAvailable = recorder.longFormAvailable,
             longFormEnabled = recorder.longForm, enabled = serverVoiceInput && selected) }
         val key = audioKey
-        player.initialize { voices -> if (key == audioKey) update { it.copy(voices = voices, voiceId = preferredVoice(voices, it.language, selectedVoice)) } }
+        offerLaptop(connection, features)
+        player.initialize { voices -> if (key == audioKey) { installedVoices = voices; showVoices(); readyLaptop() } }
     }
-    fun detachAudio() { audioKey++; interruptCapture(); stopPlayback(); input?.close(); output?.close(); input = null; output = null; update { it.copy(voices = emptyList(), voiceId = null, captureAdapter = null, playbackAdapter = null, availability = SpeechAvailability.NoEngine) } }
+    fun detachAudio() { audioKey++; interruptCapture(); stopPlayback(); input?.close(); output?.close(); input = null; output = null; installedVoices = emptyList(); laptopOffered = false; laptopJob?.cancel(); update { it.copy(voices = emptyList(), voiceId = null, captureAdapter = null, playbackAdapter = null, availability = SpeechAvailability.NoEngine) } }
     fun reset(preserveWake:Boolean=false) {
         connected=false
         mail=false
@@ -183,12 +221,14 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
             localModelsIncluded=runtime?.available==true,localModelsInstalled=runtime?.installed==true,longFormAvailable=runtime?.installed==true,
             captureAdapter = input?.adapterInfo, playbackAdapter = output?.adapterInfo,
             voices = state.value.voices, voiceId = state.value.voiceId)
+        features = null; offerLaptop(null, null)
     }
     fun setVerifiedSession(c: ConnectionCredential, verified: SessionIdentity, features: CapabilitiesDto) {
         val keepShort = shortByChoice && (identity == verified || restoreRecordingMode?.first == verified)
         val previouslyContinuous = restoreRecordingMode?.takeIf {it.first==verified}?.second ?: (identity==verified && state.value.longFormEnabled)
         val selected = previouslyContinuous || (!keepShort && features.hasLongVoice() && runtime?.installed == true)
         reset(WakeAuthority.listener()?.let { it.identity==verified && it.dataEpoch==c.dataEpoch }==true); connection = c; identity = verified
+        this.features = features; offerLaptop(c, features)
         connected=features.connected_protocol==CONNECTED
         mail=features.gmail_read && features.mail_questions==MAIL_ASK
         serverVoiceInput=features.hasVoiceInput()
@@ -204,6 +244,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
             !foreground || !visible || !state.value.longFormEnabled || !features.hasLongVoice() || !features.hasVoiceInput()) return false
         connected=features.connected_protocol==CONNECTED
         mail=features.gmail_read && features.mail_questions==MAIL_ASK
+        this.features=features;offerLaptop(c,features)
         connection=c;sessionRenewing=false;serverVoiceInput=features.hasVoiceInput()
         update {it.copy(history=emptyList(),historyLoading=false,lineage=null,longLineage=null,lineageRequest=null)}
         return true
@@ -268,6 +309,7 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
             stopPlayback()
             if (state.value.saving) { recoveryNeeded = true; saver?.cancel(); update { it.copy(draft = null, saving = false, phase = VoicePhase.Interrupted, notice = "The voice draft was hidden while storage was finishing. Reopen this conversation to check the encrypted saved draft. Nothing was sent.") } }
         }
+        readyLaptop()
         if (active && recoveryNeeded && visible) restoreDraft()
         if (active) permissionDecision?.let { permissionResult(it.first,it.second) }
     }
@@ -534,14 +576,15 @@ class VoiceController(private val api: AdaApi, private val store: SessionStore,
         }
     }
     fun language(tag: String) { if (!captureActive && state.value.draft == null) update { it.copy(language = tag, fault = null) } }
-    fun selectVoice(id: String) { if (state.value.voices.any { it.id == id }) { stopPlayback(); selectedVoice = id; update { it.copy(voiceId = id) } } }
+    fun selectVoice(id: String) { if (state.value.voices.any { it.id == id }) { stopPlayback(); selectedVoice = id; saveLaptop(id == LAPTOP_BREEZE); update { it.copy(voiceId = id) }; readyLaptop() } }
     fun speed(value: Float) { if (value in setOf(0.75f,1f,1.25f,1.5f)) { stopPlayback(); update { it.copy(speed = value) } } }
     /** Public, fixed sample only: no HTTP request, microphone, draft or saved reply. */
     fun previewVoice() {
         val player = output ?: return; val selected = state.value.voiceId ?: return
         if (identity == null || !visible || !foreground || captureActive) return
         stopPlayback(); val key = playbackKey; val e = epoch; val s = selection
-        update { it.copy(playing = true, notice = "Previewing the selected installed voice with a public sample. Nothing is sent or saved.") }
+        update { it.copy(playing = true, notice = if (selected == LAPTOP_BREEZE) "Your laptop speaks a public sample. Nothing is saved."
+            else "Previewing the selected installed voice with a public sample. Nothing is sent or saved.") }
         player.play(VOICE_PREVIEW_TEXT, selected, state.value.speed) { error ->
             if (current(e,s) && key == playbackKey) update { it.copy(playing = false, notice = if (error == null) "Voice preview finished" else "Voice preview stopped. Text remains available; choose an installed voice or try again.") }
         }

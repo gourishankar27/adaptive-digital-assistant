@@ -104,6 +104,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null && intent?.action == dev.ada.assistant.ui.ReminderNotices.OPEN) remindersAsked.value = true
         val speech=dev.ada.assistant.audio.PrivateSpeechStack(this)
         viewModel.voice.attachRuntime(speech.runtime)
+        dev.ada.assistant.audio.WakePreference(applicationContext).let { saved -> viewModel.voice.rememberLaptop(saved.laptopVoice) { saved.laptopVoice = it } }
         viewModel.voice.attachAudio(speech.capture,speech.playback)
         setContent {
             val preferences = remember { AppearancePreferences(applicationContext) }

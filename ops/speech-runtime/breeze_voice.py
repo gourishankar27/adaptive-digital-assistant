@@ -1,6 +1,6 @@
-"""Speak for the ADA Windows app with Breeze TTS 2, inside a container without a network.
+"""Speak for ADA with Breeze TTS 2, inside a container without a network.
 
-The app starts this and talks to it only through the container's input and output:
+The Windows app or the server starts this and talks to it only through the container's input and output:
   in   one JSON line each: {"say": "words"} or {"stop": true}
   out  frames: one letter, a 4-byte little-endian length, then the data
        R ready, data is the sample rate as text
@@ -57,16 +57,19 @@ class Orders:
     """Reads the app's lines in the background, so that a stop is seen while speaking."""
 
     def __init__(self, lines, closed):
-        self.waiting, self.stop, self.closed = queue.Queue(), threading.Event(), closed
+        self.waiting, self.closed = queue.Queue(), closed
         threading.Thread(target=self._read, args=(lines,), daemon=True).start()
 
     def _read(self, lines):
+        stop = threading.Event()
         for line in lines:
             order = json.loads(line)
             if order.get("stop"):
-                self.stop.set()
+                # Only what came before. A late stop must not silence the next words.
+                stop.set()
+                stop = threading.Event()
             elif order.get("say"):
-                self.waiting.put(str(order["say"])[:20000])
+                self.waiting.put((str(order["say"])[:20000], stop))
         self.closed()
 
 
@@ -315,16 +318,15 @@ def main():
     print(f"ready after {time.monotonic() - START:.0f} s", flush=True)
     send(b"R", str(rate).encode())
     while True:
-        text = orders.waiting.get()
+        text, stop = orders.waiting.get()
         try:
-            speak(text, make, send, orders.stop, rate)
+            speak(text, make, send, stop, rate)
             send(b"E")
         except BrokenPipeError:
             return
         except Exception as error:
             print(f"not spoken: {type(error).__name__}", flush=True)
             send(b"X")
-        orders.stop.clear()
 
 
 if __name__ == "__main__":

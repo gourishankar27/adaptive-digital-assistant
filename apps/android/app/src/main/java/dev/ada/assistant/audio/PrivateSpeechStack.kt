@@ -7,6 +7,7 @@ import android.media.AudioTrack
 import android.media.PlaybackParams
 import android.os.Handler
 import android.os.Looper
+import dev.ada.assistant.data.LaptopSound
 import dev.ada.assistant.ui.*
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
@@ -52,10 +53,11 @@ class SelectablePlayback(private val platform: SpeechPlayback, private val neura
     }
     override fun play(text: String, voice: String, speed: Float, finished: (String?) -> Unit) {
         stop()
-        if(voice.startsWith("neural/")) neural.play(text,voice,speed,finished)
+        if(voice.startsWith("neural/") || voice==LAPTOP_BREEZE) neural.play(text,voice,speed,finished)
         else if(voice.startsWith("platform/")) platform.play(text,voice.removePrefix("platform/"),speed,finished)
         else finished("voice_unavailable")
     }
+    override fun laptopVoice(open: ((String) -> LaptopSound)?, report: (LaptopReport) -> Unit) = neural.laptopVoice(open, report)
     override fun stop() { platform.stop(); neural.stop() }
     override fun close() { platform.close(); neural.close() }
 }
@@ -76,6 +78,9 @@ class NeuralSpeechPlayback(context: Context, private val runtime: LocalSpeechRun
     private val audio=AudioSession(context) { fail("interrupted") }
     @Volatile private var track: AudioTrack?=null
     private var completion: ((String?) -> Unit)?=null
+    private var laptop: ((String) -> LaptopSound)?=null
+    private var report: (LaptopReport) -> Unit={}
+    override fun laptopVoice(open: ((String) -> LaptopSound)?, report: (LaptopReport) -> Unit): Boolean { laptop=open; this.report=report; return true }
     override val adapterInfo get() = SpeechAdapterInfo(if(runtime.brooklynInstalled) "phonon.brooklyn.q8" else "sherpa.kokoro.en.v019",SpeechTask.Tts,"On this phone; no network or voice cloning")
     override fun initialize(ready: (List<SpeechVoice>) -> Unit) = ready(if(runtime.brooklynInstalled) listOf(
         SpeechVoice(BROOKLYN_VOICE,"Brooklyn · ADA's voice","en-US")) else if(!runtime.installed) emptyList() else listOf(
@@ -85,13 +90,15 @@ class NeuralSpeechPlayback(context: Context, private val runtime: LocalSpeechRun
         SpeechVoice("neural/4","Sky · feminine English · local neural","en-US")))
     override fun play(text: String, voice: String, speed: Float, finished: (String?) -> Unit) {
         stop(); val key=generation.get(); completion=finished
-        val brooklyn=voice==BROOKLYN_VOICE
-        val sid=if(brooklyn) 0 else voice.removePrefix("neural/").toIntOrNull() ?: -1
-        if(!(if(brooklyn) runtime.brooklynInstalled else runtime.installed && sid in 1..4) || text.length>12000 || text.isBlank() || speed !in setOf(.75f,1f,1.25f,1.5f)) { fail("voice_unavailable"); return }
+        val fromLaptop=laptop?.takeIf { voice==LAPTOP_BREEZE }; val told=report
+        val brooklyn=voice==BROOKLYN_VOICE || fromLaptop!=null && runtime.brooklynInstalled
+        val sid=if(brooklyn) 0 else if(fromLaptop!=null) 1 else voice.removePrefix("neural/").toIntOrNull() ?: -1
+        if(!(if(fromLaptop!=null) true else if(brooklyn) runtime.brooklynInstalled else runtime.installed && sid in 1..4) || text.length>12000 || text.isBlank() || speed !in setOf(.75f,1f,1.25f,1.5f)) { fail("voice_unavailable"); return }
         if(!VoiceAudioCoordinator.acquire(this,VoiceAudioCoordinator.Use.Playback) { fail("interrupted") } || !audio.acquire()) { fail("interrupted"); return }
         executor.execute {
             try {
-                (if(brooklyn) runtime.brooklyn() else runtime.synthesizer()).use { engine ->
+                val own={ if(brooklyn) runtime.brooklyn() else runtime.synthesizer() }
+                (if(fromLaptop!=null) LaptopBreeze(fromLaptop,own) { handler.post { told(it) } } else own()).use { engine ->
                     val minimum=AudioTrack.getMinBufferSize(engine.sampleRate,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_FLOAT)
                     require(minimum>0)
                     val player=AudioTrack.Builder().setAudioAttributes(speechAudioAttributes())

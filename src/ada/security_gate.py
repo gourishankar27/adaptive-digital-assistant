@@ -345,6 +345,9 @@ class SecurityMiddleware:
                     "/v1/chat-library/preview",
                     "/v1/chat-library/changes",
                     "/v1/chat-library/status",
+                    # These speak words that the phone already has. Nothing is stored.
+                    "/v1/laptop-voice/prepare",
+                    "/v1/laptop-voice/speech",
                 }
             ):
                 # Reserve revision before dispatch, never after sending a committed result.

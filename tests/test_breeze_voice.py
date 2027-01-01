@@ -56,13 +56,13 @@ def test_a_stop_ends_the_sound_between_chunks(breeze):
     assert np.frombuffer(sent[0][1], "<i2").tolist() == [32767, -16383]
 
 
-def test_orders_are_read_while_speaking_and_a_closed_input_ends_it(breeze):
+def test_a_stop_ends_only_what_came_before_and_a_closed_input_ends_it(breeze):
     closed = threading.Event()
-    lines = [json.dumps({"say": "hello"}), json.dumps({"stop": True})]
-    orders = breeze.Orders(lines, closed.set)
+    lines = [{"stop": True}, {"say": "first"}, {"stop": True}, {"say": "next"}]
+    orders = breeze.Orders([json.dumps(line) for line in lines], closed.set)
     assert closed.wait(5)
-    assert orders.waiting.get(timeout=5) == "hello"
-    assert orders.stop.is_set()
+    heard = [orders.waiting.get(timeout=5) for _ in range(2)]
+    assert [(text, stop.is_set()) for text, stop in heard] == [("first", True), ("next", False)]
 
 
 def test_rounding_together_keeps_the_answers_better(small):

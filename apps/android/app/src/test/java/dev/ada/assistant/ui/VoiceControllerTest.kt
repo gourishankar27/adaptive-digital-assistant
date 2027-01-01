@@ -552,4 +552,43 @@ class VoiceControllerTest {
         c.context(voiceConversation, true, false); runCurrent(); assertFalse(c.requestRecording())
         assertNotNull(c.state.value.draft); assertNull(c.approvedDraft()); c.reset()
     }
+
+    private class LaptopPlayer : SpeechPlayback by Player() {
+        var open: ((String) -> LaptopSound)? = null; var report: (LaptopReport) -> Unit = {}
+        override fun laptopVoice(open: ((String) -> LaptopSound)?, report: (LaptopReport) -> Unit): Boolean { this.open = open; this.report = report; return true }
+    }
+    private class LaptopApi(private val states: ArrayDeque<String>) : AdaApi by VoiceReviewApi() {
+        var asked = 0
+        override suspend fun prepareLaptopVoice(connection: ConnectionCredential): ApiResult<LaptopVoiceDto> {
+            asked++; return states.removeFirstOrNull()?.let { ApiResult.Success(LaptopVoiceDto(LAPTOP_VOICE, it)) } ?: ApiResult.Failure(ApiFailure.Unreachable)
+        }
+    }
+    @Test fun theLaptopsVoiceIsOfferedKeptReadyAndReplacedWhenItIsGone() = runTest {
+        val api = LaptopApi(ArrayDeque(listOf("starting", "starting", "ready", "ready"))); val player = LaptopPlayer(); var saved: Boolean? = null
+        val c = VoiceController(api, VoiceReviewStore(), this, {}, { testScheduler.currentTime })
+        c.attachAudio(Recorder(), player); c.rememberLaptop(false) { saved = it }
+        c.setVerifiedSession(voiceConnection, voiceOwner, voiceFeatures); runCurrent()
+        assertEquals(listOf("offline-en"), c.state.value.voices.map { it.id }); assertNull(player.open)
+        val offered = voiceFeatures.copy(laptop_voice = LAPTOP_VOICE)
+        c.setVerifiedSession(voiceConnection, voiceOwner, offered); runCurrent()
+        assertEquals("offline-en", c.state.value.voiceId); assertNotNull(player.open); assertEquals("not chosen, so not started", 0, api.asked)
+        c.selectVoice(LAPTOP_BREEZE); runCurrent()
+        assertEquals(true, saved); assertEquals("starting", c.state.value.laptopVoice)
+        advanceTimeBy(6_100); assertEquals("ready", c.state.value.laptopVoice); assertEquals(3, api.asked)
+        advanceTimeBy(60_000); assertEquals("no asking once it is ready", 3, api.asked)
+        c.observeForeground(false); c.observeForeground(true); runCurrent(); assertEquals(4, api.asked)
+        player.report(LaptopReport(null, LaptopReport.Problem.NoSound)); runCurrent()
+        assertEquals("away", c.state.value.laptopVoice); assertEquals(5, api.asked)
+        c.setVerifiedSession(voiceConnection, voiceOwner, voiceFeatures); runCurrent()
+        assertEquals("ADA still has a voice", "offline-en", c.state.value.voiceId); assertNull(c.state.value.laptopVoice)
+        c.setVerifiedSession(voiceConnection, voiceOwner, offered); runCurrent()
+        assertEquals(LAPTOP_BREEZE, c.state.value.voiceId)
+        c.reset(); assertNull(player.open); assertNull(c.state.value.laptopVoice); assertEquals("offline-en", c.state.value.voiceId)
+    }
+    @Test fun theChoiceOfTheLaptopsVoiceIsRemembered() = runTest {
+        val c = VoiceController(LaptopApi(ArrayDeque(listOf("ready"))), VoiceReviewStore(), this, {}, { testScheduler.currentTime })
+        c.rememberLaptop(true) {}; c.attachAudio(Recorder(), LaptopPlayer()); assertEquals("offline-en", c.state.value.voiceId)
+        c.setVerifiedSession(voiceConnection, voiceOwner, voiceFeatures.copy(laptop_voice = LAPTOP_VOICE)); runCurrent()
+        assertEquals(LAPTOP_BREEZE, c.state.value.voiceId); assertEquals("ready", c.state.value.laptopVoice); c.reset()
+    }
 }

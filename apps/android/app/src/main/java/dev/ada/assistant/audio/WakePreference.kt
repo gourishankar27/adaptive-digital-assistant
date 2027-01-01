@@ -50,6 +50,11 @@ class WakePreference(context: Context) {
         synchronized(Companion) { sharedAloud.value = on; aloudLoaded = true }
     }
 
+    /** The owner chose the laptop's Breeze as ADA's voice on this phone. */
+    var laptopVoice: Boolean
+        get() = prefs.getBoolean("laptop_voice", false)
+        set(value) { prefs.edit { putBoolean("laptop_voice", value) } }
+
     var joined: Boolean
         get() = prefs.getBoolean("joined_pronunciation", false)
         set(value) { prefs.edit { putBoolean("joined_pronunciation", value) } }

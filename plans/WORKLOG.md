@@ -6434,3 +6434,35 @@ documentation. No live configuration was changed.
   container. No sound was played.
 - Not checked: the owner's own window, a real sleep of the laptop, and a start before Docker is running. The server
   and Android code did not change, so their tests were not run.
+
+## 2027-01-01 UTC · The laptop's voice on the phone
+
+- The owner wants to try ADA's voice from the laptop on the phone, with Breeze instead of Brooklyn.
+- Server: `src/ada/laptop_voice.py`, off unless `ADA_BREEZE_FOLDER` is set. `POST /v1/laptop-voice/prepare` starts
+  Breeze in a container without a network and says whether it is ready. `POST /v1/laptop-voice/speech` takes up to
+  12,000 characters from the signed-in owner and returns frames of sound while they are made. An end frame
+  marks a complete answer. Nothing is stored or logged. New words replace the same owner's earlier words,
+  another owner gets a busy answer, and hanging up or a lost sign-in stops the voice. Breeze ends after an hour
+  without use, after 15 silent seconds while it should speak, and with the server.
+- Phone: the sound is fetched ahead of playing. Answers go out in requests of up to 600 characters, so that
+  Brooklyn can continue from the sentence that broke off. After two gaps Brooklyn takes over. Voice controls show
+  whether Breeze is ready and how the last answer went. The choice is remembered on the phone.
+- Found and fixed: a stop that reached the container script just after the end of an answer could silence the next one.
+- Real Breeze through the server's class: ready after 53 s, first sound 0.16 to 0.26 s, 9.6 s of speech in 3.9 s.
+- Simulator with the real server code, real Breeze and no loudspeaker, for a sentence of 5.5 s:
+
+| Connection | First sound | Result |
+|---|---|---|
+| Direct | 0.5 to 0.6 s | Breeze, no gaps |
+| 1000 kbit/s, 150 ms | 0.6 s | Breeze, no gaps |
+| 430 kbit/s, 250 ms | 1.0 s | Breeze, one gap |
+| 200 kbit/s, 250 ms | 1.4 s | Brooklyn finished after two gaps |
+| Broke off in the middle | 0.6 s | Brooklyn finished |
+| Went silent in the middle | 0.5 s | Brooklyn finished after 3 s |
+
+- Checks: 17 new server tests, of which 4 need PostgreSQL and were skipped, 10 new phone tests, all 564 phone tests and
+  lint, 6 container script tests, the admin page's types and contract, and ruff. The server suite was run in parts on SQLite. Only the
+  three tests that fail in this folder because of its private `.env` failed: consolidation provider, last seen and
+  frame. PostgreSQL cases were skipped; nothing in the database changed.
+- Not checked: the owner's phone, Tailscale and mobile data, battery use, and how it sounds. While the Windows app is
+  open as well, two copies of Breeze run and use 4.4 GB of graphics memory and about 6 GB of ordinary memory.

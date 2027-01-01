@@ -137,6 +137,20 @@ next sound the same chances as the full model by 96.6%, and the finer sound code
 
 `models/breeze/model*.safetensors` is only needed to make the small version again.
 
+### Breeze on the phone
+
+The phone can use the laptop's Breeze instead of its own voice. This is a trial and off at first. Set
+`ADA_BREEZE_FOLDER` to the folder above and start the server again. ADA on the phone then offers
+**Breeze · from your laptop** in Voice controls.
+
+- The server runs a second Breeze in its own container, so it needs 2.2 GB of graphics memory and 3.4 GB of
+  ordinary memory of its own. It starts when a phone that uses the voice opens ADA, and ends after an hour
+  without use.
+- The phone sends the words over the same signed-in connection as the chat. The server keeps and logs neither the
+  words nor the sound. The sound is not compressed: 384 kbit/s while it plays.
+- The phone fetches the sound faster than it plays it. When nothing comes for three seconds, when the
+  connection breaks or while Breeze starts, the phone's own voice says the rest.
+
 Primary sources:
 
 - [Pinned sherpa release](https://github.com/k2-fsa/sherpa-onnx/releases/tag/v1.13.8)

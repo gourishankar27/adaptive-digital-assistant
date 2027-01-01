@@ -32,6 +32,7 @@ class CapabilitiesOutput(BaseModel):
     pdf_ingestion: str = "disabled"
     work_protocol: str = "unsupported"
     playback_protocol: str = "disabled"
+    laptop_voice: str = "disabled"
     observation_protocol: str = "disabled"
     automatic_observations: bool = False
     bedtime_protocol: str = "disabled"

@@ -1,5 +1,13 @@
 # Phase status
 
+## 2027-01-01 UTC · The phone can speak with the laptop's Breeze
+
+A trial that the owner asked for. In Voice controls the phone offers "Breeze · from your laptop". The server
+runs Breeze and sends the sound while it is being made, and the phone's Brooklyn takes over when the laptop
+does not answer, the connection is too slow or it breaks off. Brooklyn stays the normal voice of the phone.
+Checked in the simulator, not yet on the owner's phone or over mobile data. See the
+[work log](WORKLOG.md#2027-01-01-utc--the-laptops-voice-on-the-phone).
+
 ## 2027-01-01 UTC · The small Breeze is ADA's voice on the laptop
 
 The owner chose the version with 2.2 GB of graphics memory for the laptop and keeps Brooklyn on the phone. The

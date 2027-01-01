@@ -244,6 +244,7 @@ def create_app(settings=None, provider=None, sessions=None):
         finally:
             app.state.reflection.stop()
             app.state.speech.close()
+            app.state.laptop_voice.close()
             app.state.streaming.stop()
             app.state.consolidation.stop()
             app.state.scheduling.stop()
@@ -448,6 +449,11 @@ def create_app(settings=None, provider=None, sessions=None):
 
     app.state.speech = Speech(app.state.private_history)
     app.include_router(speech_router(app.state.speech, current_user, error_responses))
+    from ada.laptop_voice import PROTOCOL as LAPTOP_VOICE
+    from ada.laptop_voice import LaptopVoice, laptop_voice_router
+
+    app.state.laptop_voice = LaptopVoice(settings.breeze_folder)
+    app.include_router(laptop_voice_router(app.state.laptop_voice, current_user, error_responses))
     from ada.coaching import Coach, coaching_router
 
     app.state.coaching = Coach(app.state.work, settings)
@@ -637,6 +643,7 @@ def create_app(settings=None, provider=None, sessions=None):
             "playback_protocol": "ada-speech-v1"
             if app.state.speech.available("laptop_playback")
             else "disabled",
+            "laptop_voice": LAPTOP_VOICE if app.state.laptop_voice.available() else "disabled",
             "speech_protocol": "ada-speech-v1"
             if app.state.speech.available("laptop_speech")
             else "disabled",

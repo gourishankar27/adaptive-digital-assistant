@@ -1,4 +1,4 @@
-"""Test-only loopback ADA server for checking the Windows app by hand or in UI tests.
+"""Test-only loopback ADA server for checking the Windows and phone apps by hand or in UI tests.
 
 It uses a new SQLite file, invented content and a scripted model. It never reads .env, the
 configured database, a model provider or a real account. The caller supplies a throwaway
@@ -46,6 +46,7 @@ def main():
     parser.add_argument("--port", type=int, default=18770)
     parser.add_argument("--data", type=Path, help="keep the throwaway data here between runs")
     parser.add_argument("--reminders", action="store_true", help="also switch on the scheduler")
+    parser.add_argument("--breeze", type=Path, help="Breeze's folder, to offer the laptop's voice")
     args = parser.parse_args()
     password = os.environ.get("ADA_WINDOWS_TEST_PASSWORD", "")
     if not 1024 <= args.port <= 65535 or args.port in (5432, 5433, 8000, 11434, 18764):
@@ -55,14 +56,15 @@ def main():
     for name in list(os.environ):
         if name.startswith("ADA_") or name == "AI_MODEL_API_KEY":
             del os.environ[name]
+    breeze = str(args.breeze.resolve()) if args.breeze else None
     with tempfile.TemporaryDirectory(prefix="ada-windows-test-") as temporary:
         folder = (args.data or Path(temporary)).resolve()
         folder.mkdir(parents=True, exist_ok=True)
         os.chdir(folder)  # Settings reads .env from here, so a real one is never found.
-        serve(folder, args.port, password, args.reminders)
+        serve(folder, args.port, password, args.reminders, breeze)
 
 
-def serve(folder, port, password, reminders):
+def serve(folder, port, password, reminders, breeze=None):
     import uvicorn
     from alembic import command
     from alembic.config import Config
@@ -138,6 +140,7 @@ def serve(folder, port, password, reminders):
         outreach_context=True,
         outreach_focus=True,
         scheduler_enabled=reminders,
+        breeze_folder=breeze,
         consolidation_worker_enabled=False,
     )
     app = create_app(settings, ScriptedProvider(), sessions)
