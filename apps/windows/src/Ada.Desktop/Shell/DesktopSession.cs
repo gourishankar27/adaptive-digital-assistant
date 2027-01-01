@@ -18,6 +18,7 @@ internal sealed class DesktopSession : IDisposable
     {
         app = model;
         app.Chat.IsWatched = () => main is { IsVisible: true, IsActive: true } || quick is { IsVisible: true };
+        app.Chat.ExtrasVisible = () => main is { IsVisible: true, IsActive: true } && quick is not { IsVisible: true };
         SystemEvents.SessionSwitch += OnSessionSwitch;
     }
 

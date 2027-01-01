@@ -112,6 +112,8 @@ internal static class FixtureJourney
                         await CheckOrigin(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "time_sense"))
                         await CheckZone(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "goal_coaching_v1"))
+                        await CheckCoach(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -129,12 +131,103 @@ internal static class FixtureJourney
                 Assert.Empty(app.Mind.Decisions);
                 Assert.Empty(app.Memory.Origin);
                 Assert.Empty(app.Mind.EditZone);
+                Assert.False(app.Coach.Offered || app.Coach.IsOpen);
+                Assert.Empty(app.Coach.Goal);
                 await app.LockAsync(false);
                 await app.SignOutAsync();
                 Assert.True(app.NeedsSignIn);
             }
         }
         finally { window.Hide(); }
+    }
+
+    private static async Task CheckCoach(AppModel app, Window window, string directory)
+    {
+        var api = app.Api!;
+        var mind = app.Mind;
+        var today = app.Today;
+        var coach = app.Coach;
+        var chat = app.Chat;
+        var scope = chat.ScopeId!.Value;
+        var restart = mind.Options.Single(o => o.Option.Feature == "goal_coaching_v1").Option.Enabled;
+        if (!restart)
+        {
+            app.Page = Page.Mind;
+            await Until(() => mind.CanChange, "Consent loaded");
+            var row = mind.Options.Single(o => o.Option.Feature == "goal_coaching_v1");
+            mind.Toggle.Execute(row);
+            await Until(() => mind.CanChange && mind.Enabled("goal_coaching_v1", scope), "Goal permission");
+        }
+        const string goal = "Read the synthetic geometry lesson";
+        app.Page = Page.Today;
+        await Until(() => !today.Loading && today.Targets.Any(t => t.Id == scope), "Today ready");
+        today.Target = today.Targets.First(t => t.Id == scope);
+        if (!restart)
+        {
+            today.NewTask = goal;
+            today.NewIsGoal = true;
+            today.Add.Execute(null);
+        }
+        await Until(() => !today.Loading && today.Groups.SelectMany(group => group.Rows).Any(r => r.Text == goal), "Goal saved");
+        var choice = today.Groups.SelectMany(group => group.Rows).Single(r => r.Text == goal);
+        Assert.True(choice.CanCoach);
+        coach.Open.Execute(choice);
+        await Until(() => coach.HasPolicy && coach.Idle, "Goal agreement read");
+        if (restart)
+        {
+            Assert.StartsWith("Held until", coach.Status);
+            Assert.True(coach.FeedbackText.Contains("bad timing", StringComparison.Ordinal));
+            Assert.Contains(today.Groups.SelectMany(group => group.Rows), r => r.Item.Fields.GoalId == choice.Item.Id);
+            await Capture(window, directory, "hold");
+            app.Page = Page.Chat;
+            return;
+        }
+        coach.Zone = DateTimeOffset.UtcNow.Hour == 23 ? "Asia/Tokyo" : "UTC";
+        coach.Start = "00:00";
+        coach.End = "23:59";
+        Assert.False(coach.Apply.CanExecute("save"));
+        coach.Confirmed = true;
+        await Capture(window, directory, "enroll");
+        Assert.True(coach.Apply.CanExecute("save"));
+        coach.Apply.Execute("save");
+        await Until(() => coach.Idle && coach.Enrolled && coach.Apply.CanExecute("ask"), "Enrolled goal");
+        app.Page = Page.Chat;
+        await Until(() => !chat.Loading, "Chat ready after enrollment");
+        chat.ExtrasVisible = () => app.Page == Page.Chat && window.IsVisible;
+        const string opening = "I have ten minutes free.";
+        chat.Edit(opening, 0, 0, opening.Length, 'T');
+        chat.Send.Execute(null);
+        await Until(() => coach.Offered, "One optional line");
+        var answer = chat.Messages.Last(m => !m.Mine).Text;
+        Assert.DoesNotContain("geometry", answer);
+        Assert.Contains("geometry", coach.Line);
+        await Capture(window, directory, "coaching");
+        var (width, height) = (window.Width, window.Height);
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        await Capture(window, directory, "coaching-minimum");
+        await Capture(window, directory, "coaching-double", 2);
+        window.Width = width;
+        window.Height = height;
+        await Until(() => coach.Apply.CanExecute("unhelpful"), "Ready for feedback");
+        coach.Apply.Execute("unhelpful");
+        await Until(() => coach.FeedbackText.Contains("unhelpful") && coach.Apply.CanExecute("bad_timing"), "Report");
+        coach.Apply.Execute("bad_timing");
+        await Until(() => coach.FeedbackText.Contains("bad timing") && coach.Apply.CanExecute("ask"), "Correct report");
+        coach.Apply.Execute("ask");
+        await Until(() => coach.Idle && coach.Steps.Length > 0, "First steps");
+        coach.Pick.Execute(coach.Steps.First());
+        await Until(() => coach.Apply.CanExecute("create"), "Preview step");
+        Assert.DoesNotContain(await api.WorkAsync(scope), work => work.Fields.GoalId == choice.Item.Id);
+        coach.Apply.Execute("create");
+        await Until(() => coach.Idle && coach.Message.StartsWith("Task added"), "Step confirmed");
+        Assert.Single(await api.WorkAsync(scope), work => work.Fields.GoalId == choice.Item.Id);
+        await Until(() => coach.Apply.CanExecute("not_today"), "Hold available");
+        coach.Apply.Execute("not_today");
+        await Until(() => !coach.Offered && !coach.HasPending, "Local hold reconciled");
+        Assert.Equal("held", (await api.GoalAsync(choice.Item.Id, scope, default)).State);
+        Assert.Equal(answer, chat.Messages.Last(m => !m.Mine).Text);
+        Assert.Contains((await api.DecisionsAsync(scope, null, default)).Items, e => e.Producer == "goal" && e.Outcome == "rendered");
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)
@@ -261,6 +354,7 @@ internal static class FixtureJourney
             settings["enabled"] = true;
             settings["chat_enabled"] = true;
             settings["frequency"] = "every_reply";
+            settings["topics"]!["work"] = "enabled";
             await session.SendAsync<JsonObject>(HttpMethod.Post, policy,
                 new { OperationId = Guid.NewGuid(), ExpectedRevision = setup["revision"]!.GetValue<int>(), Settings = settings }, default);
             var active = await session.SendAsync<JsonObject>(HttpMethod.Get, policy, null, default);

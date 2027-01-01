@@ -18,6 +18,8 @@ public sealed record Capabilities
     public string Provider { get; init; } = "";
     public string Model { get; init; } = "";
     public string WorkProtocol { get; init; } = "disabled";
+    public string GoalCoaching { get; init; } = "disabled";
+    public string CoachingSteps { get; init; } = "disabled";
     public string JournalProtocol { get; init; } = "disabled";
     public string OutreachProtocol { get; init; } = "disabled";
     public bool OutreachFocus { get; init; }
@@ -67,7 +69,10 @@ public sealed record WorkFields(string Kind, string Description, string Status =
     public string Fold { get; init; } = "reject";
     public IReadOnlyList<SourcePin> Pins { get; init; } = [];
 }
-public sealed record WorkItem(Guid Id, Guid ScopeId, int Revision, WorkFields Fields, long? DueAt, bool Overdue, long CreatedAt, long UpdatedAt);
+public sealed record WorkItem(Guid Id, Guid ScopeId, int Revision, WorkFields Fields, long? DueAt, bool Overdue, long CreatedAt, long UpdatedAt)
+{
+    public string Provenance { get; init; } = "";
+}
 public sealed record WorkWrite(Guid OperationId, int ExpectedRevision, WorkFields Fields)
 {
     public string Review { get; } = "confirm";

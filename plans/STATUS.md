@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W01 F26 · Goal coaching in the Windows client
+
+Implemented owner enrollment, offer presentation, feedback, corrections, step confirmation and durable holds on the optional branch. The SQLite/PostgreSQL coaching selection passed 106 cases. All 120 Windows tests passed. The isolated WPF journey passed fresh and after restart. The broader W01 suite is in progress. Provider quality is unverified.
+
 ## 2027-01-01 UTC · Windows W01 F12 · Time in optional chat context
 
 An explicitly saved owner zone can supply a bounded time note to upgraded

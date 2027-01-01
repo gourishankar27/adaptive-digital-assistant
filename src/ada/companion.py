@@ -173,6 +173,20 @@ def companion(coach, owner, rid, body, principal):
         if guard and guard.paused(db, user, conv.scope_id):
             return quiet
         shared = guard and guard.enabled(db, user, conv.scope_id)
+        if (
+            guard
+            and guard.features.names
+            and guard.features.managed(db, user, conv.scope_id, "goal_coaching_v1")
+        ):
+            from ada.said_by import typed_turn
+
+            config = guard.features.snapshot(db, user, conv.scope_id)
+            if not shared or not any(
+                f.feature == "goal_coaching_v1" and f.effective for f in config.features
+            ):
+                return quiet
+            if not typed_turn(guard.features, db, user, request):
+                return quiet
         raw = db.scalar(
             select(Event.content).where(
                 Event.owner_id == owner,

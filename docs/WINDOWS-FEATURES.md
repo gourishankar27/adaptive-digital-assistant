@@ -91,3 +91,22 @@ Silence carries no feedback. Decision records have a 30-day ceiling. The server 
 topic exclusions independently of that history. Excluded conversations never generate
 personal observer entries. The authenticated history endpoints return no source text,
 topic digest, rejected draft or provider diagnostics.
+
+## Who said it, local time and goals
+
+* **Said by** records source spans separately from the reply. A Windows edit keeps the origin
+  of surviving characters, with Unicode scalar offsets. Older messages without a map have
+  unknown origin. Only an original, individually attributed typed turn can earn a new
+  coaching offer in an enrolled space.
+* **Time** in Mind lets the owner confirm the laptop's suggested zone or enter another
+  one. Existing conversations keep their prompt version. Upgraded prompts can include
+  a bounded clock and eligible past activity. Unsaved zones and inaccessible history
+  have no inferred fallback.
+* **Today** lets the owner enroll a planned goal, review boundaries and pause or erase
+  coaching independently of the goal. Chat can present one optional suggestion after
+  an eligible reply. Feedback can be corrected. A small step needs a separate task
+  preview and confirmation. A pending hold survives restart as opaque identifiers.
+  Mobile clients with no new Windows enrollment retain their previous path.
+
+The integration fixture uses an injected writer and disposable accounts. A successful
+journey measures presentation and state transitions. Provider quality requires a separate run.

@@ -15,6 +15,7 @@ public sealed record Preferences
     public bool AnswerSpoken { get; init; } = true;
     public bool UseMemory { get; init; } = true;
     public Guid? Conversation { get; init; }
+    public Guid? PendingCoachHold { get; init; }
     public double Width { get; init; } = 1180;
     public double Height { get; init; } = 780;
 }
@@ -40,16 +41,19 @@ public sealed class PreferenceFile(string profile, bool transient = false)
         }
     }
 
-    public void Save(Preferences value)
+    public void Save(Preferences value) => TrySave(value);
+
+    public bool TrySave(Preferences value)
     {
-        if (transient) return;
+        if (transient) return true;
         try
         {
             Directory.CreateDirectory(Folder);
             var draft = File + ".new";
             System.IO.File.WriteAllText(draft, JsonSerializer.Serialize(value, Format));
             System.IO.File.Move(draft, File, overwrite: true);
+            return true;
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { /* Settings are a convenience. */ }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return false; }
     }
 }

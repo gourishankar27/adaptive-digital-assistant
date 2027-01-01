@@ -8,6 +8,7 @@ public sealed partial class MindModel
     private string? machineZone;
     private string editZone = "";
     public bool HasClock => localClock != null;
+    internal string SuggestedZone => localClock?.Zone ?? machineZone ?? "";
     public bool ClockChanged => HasClock && localClock!.Zone != null && machineZone != null && machineZone != localClock.Zone;
     public string CurrentTimeZone => localClock?.Zone == null ? "No time zone selected." :
         $"Using {localClock.Zone} for all spaces where time is allowed.";

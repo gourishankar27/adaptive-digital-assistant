@@ -127,7 +127,18 @@ class FeatureService:
 
     @property
     def names(self):
-        return self.settings.feature_names
+        names = self.settings.feature_names
+        if not self.settings.coaching_enabled:
+            names = names - {"goal_coaching_v1"}
+        return names
+
+    def managed(self, db, user, scope, key):
+        row = lookup(db, user, "feature_grants", scope)
+        if not row:
+            return False
+        if row.quarantined:
+            return True
+        return key in self._contents(db, user, scope, row).get("managed", [])
 
     @contextmanager
     def locked(self, principal, scope=None, *, owner=None):
@@ -352,12 +363,14 @@ class FeatureService:
                 data[key] = body.enabled
             else:
                 row = lookup(db, user, "feature_grants", scope)
-                grants = set(self._contents(db, user, scope, row).get("enabled", []))
+                saved = self._contents(db, user, scope, row)
+                grants = set(saved.get("enabled", []))
+                managed = set(saved.get("managed", [])) | {key}
                 if body.enabled:
                     grants.add(key)
                 else:
                     grants.discard(key)
-                grant = dict(version=1, enabled=sorted(grants))
+                grant = dict(version=1, enabled=sorted(grants), managed=sorted(managed))
                 if row:
                     self.history.replace(db, user, scope, row, grant, reconfirm=True)
                 else:

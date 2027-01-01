@@ -7,7 +7,7 @@
             <ColumnDefinition />
             <ColumnDefinition Width="320" />
         </Grid.ColumnDefinitions>
-        <DockPanel Margin="0,0,16,0">
+        <DockPanel Margin="0,0,16,0" Visibility="{Binding Coach.IsOpen, Converter={StaticResource Shown}, ConverterParameter=not}">
             <DockPanel DockPanel.Dock="Top" Margin="6,0,0,16">
                 <ComboBox DockPanel.Dock="Right" MinWidth="170" MaxWidth="230" VerticalAlignment="Bottom" ItemsSource="{Binding Spaces}" SelectedItem="{Binding Space}" AutomationProperties.Name="Show tasks from" />
                 <StackPanel>
@@ -44,6 +44,10 @@
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
                                                     <DockPanel Margin="0,3,0,3" MinHeight="42">
+                                                        <Button DockPanel.Dock="Right" Content="Help me with this" Style="{StaticResource Subtle}"
+                                                                Visibility="{Binding CanCoach, Converter={StaticResource Shown}}" VerticalAlignment="Center"
+                                                                Command="{Binding DataContext.Coach.Open, RelativeSource={RelativeSource AncestorType=v:TodayView}}"
+                                                                CommandParameter="{Binding}" AutomationProperties.HelpText="{Binding Text}" />
                                                         <Button Style="{StaticResource IconButton}" Margin="-6,0,6,0" Command="{Binding DataContext.Finish, RelativeSource={RelativeSource AncestorType=v:TodayView}}" CommandParameter="{Binding}"
                                                                 ToolTip="Mark done or open again" AutomationProperties.Name="{Binding Text, StringFormat=Done: {0}}">
                                                             <Grid>
@@ -95,7 +99,8 @@
                 </Grid>
             </Border>
         </DockPanel>
-        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Focusable="False">
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Focusable="False"
+                      Visibility="{Binding Coach.IsOpen, Converter={StaticResource Shown}, ConverterParameter=not}">
             <StackPanel>
                 <Border Style="{StaticResource Card}" Margin="0,0,0,14">
                     <StackPanel>
@@ -131,5 +136,7 @@
                 </Border>
             </StackPanel>
         </ScrollViewer>
+        <v:CoachView Grid.ColumnSpan="2" DataContext="{Binding Coach}" Background="{DynamicResource Night}"
+                     Visibility="{Binding IsOpen, Converter={StaticResource Shown}}" />
     </Grid>
 </UserControl>

@@ -6624,3 +6624,7 @@ fix on SQLite and PostgreSQL, including replay after travel, invalid and
 stale observations, cancellation, leap day, daylight changes and midnight.
 No location is inferred. All-day labels use civil dates. No external calendar
 was connected or imported. Later contact and invitation checks remain open.
+
+## 2027-01-01 UTC · Windows W01 F26 · Goal coaching in the Windows client
+
+Reused the coaching service and added receipt lookup for a visible, authorized offer. Require a typed origin for managed spaces. Verified a synthetic offer, feedback correction, explicit task creation and Not today after restart. Reviewed the narrow window rendering. The detached baseline PostgreSQL rerun passed 804 cases with 44 skips. No changes to the daily installation.

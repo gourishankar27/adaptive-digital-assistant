@@ -195,6 +195,8 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
         outreach_enabled=True,
         outreach_context=True,
         outreach_focus=True,
+        coaching_enabled=instance is not None
+        and (features == "all" or "goal_coaching_v1" in features.split(",")),
         scheduler_enabled=reminders,
         conversation_controls_enabled=instance is not None,
         breeze_folder=breeze,
@@ -212,6 +214,35 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
                 return AESGCM(bytes.fromhex(wrap)).decrypt(value[:12], value[12:], purpose)
 
         app.state.private_history.history.vault = FixtureVault()
+        app.state.coaching.history = app.state.private_history.history
+        if settings.coaching_enabled:
+
+            class ScriptedCoach:
+                def complete(self, messages, tools):
+                    return {
+                        "role": "assistant",
+                        "content": "",
+                        "tool_calls": [
+                            {
+                                "id": "step",
+                                "function": {
+                                    "name": "suggest_steps",
+                                    "arguments": {
+                                        "suitable": True,
+                                        "steps": [
+                                            {
+                                                "text": "Open the geometry lesson and read the first page.",
+                                                "minutes": 5,
+                                            }
+                                        ],
+                                    },
+                                },
+                            }
+                        ],
+                    }
+
+            app.state.coaching.writer = ScriptedCoach()
+            app.state.coaching.capacity = app.state.chat.capacity
 
         @app.get("/__test__/identity", include_in_schema=False)
         def fixture_identity():

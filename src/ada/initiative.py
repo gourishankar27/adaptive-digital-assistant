@@ -208,6 +208,9 @@ class Initiative:
                 sources=sources,
                 explanation=explanation,
             ),
+            anchor=next((s.id for s in sources if s.kind == "request"), None)
+            if outcome == "authorized"
+            else None,
         )
 
     def reserve(self, db, user, request, scope, producer, topic, operation, **flags):
@@ -426,6 +429,31 @@ class Initiative:
 
 def routes(api, service, auth):
     from ada.features import FeatureReceipt
+
+    @api.get("/v1/requests/{request_id}/delivery", response_model=UUID)
+    def visible_decision(request_id: UUID, scope_id: UUID, issued: UUID, principal=auth):
+        scope = str(scope_id)
+        with service.locked(principal, scope) as (db, user):
+            guard = service.initiative
+            now = guard.clock()
+            service.require(db, user, scope, "mind")
+            store = Records(service.history, db, user, scope, instant=now)
+            request = db.get(Request, (user.id, str(request_id)))
+            require(guard._eligible(db, user, request, scope, now), 404, "decision_unavailable")
+            slot = store.find("turn_extra", str(request_id))
+            decision = store.find("decision", str(request_id))
+            require(slot and decision, 404, "decision_unavailable")
+            value = store.open(slot)
+            require(
+                value.issued == str(issued)
+                and value.state == "authorized"
+                and value.policy_revision == service.snapshot(db, user, scope).revision
+                and value.lease_end > now
+                and store.open(decision).outcome == "authorized",
+                404,
+                "decision_unavailable",
+            )
+            return decision.id
 
     @api.get("/v1/scopes/{scope_id}/decisions", response_model=DecisionPage)
     def read_decisions(

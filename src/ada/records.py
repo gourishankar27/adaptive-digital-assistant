@@ -82,6 +82,7 @@ class Controls(Schema):
 
 class Grants(Schema):
     enabled: list[str] = Field(max_length=128)
+    managed: list[str] = Field(default_factory=list, max_length=128)
 
 
 class ReceiptData(Schema):

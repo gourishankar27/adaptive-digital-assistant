@@ -717,7 +717,7 @@ def create_app(settings=None, provider=None, sessions=None):
             if notices and settings.study_enabled
             else "disabled",
             "coaching_steps": "ada-coach-steps-v1"
-            if notices and settings.coaching_enabled
+            if app.state.coaching.writer is not None and settings.coaching_enabled
             else "disabled",
             "study_protocol": "ada-study-v1" if settings.study_enabled else "disabled",
             "selection_protocol": "ada-selection-v1" if settings.debug_selection else "disabled",

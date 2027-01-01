@@ -41,6 +41,7 @@ public sealed class AppModel : Observable
         Memory = new MemoryModel(this);
         Journal = new JournalModel(this);
         Mind = new MindModel(this);
+        Coach = new CoachModel(this);
         Settings = new SettingsModel(this, startup);
         beat = new DispatcherTimer(TimeSpan.FromSeconds(30), DispatcherPriority.Background, async (_, _) =>
         {
@@ -62,6 +63,7 @@ public sealed class AppModel : Observable
     public MemoryModel Memory { get; }
     public JournalModel Journal { get; }
     public MindModel Mind { get; }
+    public CoachModel Coach { get; }
     public SettingsModel Settings { get; }
     public Command Go { get; }
     public Command DismissNotice { get; }
@@ -81,6 +83,7 @@ public sealed class AppModel : Observable
         {
             if (!Set(ref link, value, also: [nameof(LinkText), nameof(IsSignedIn), nameof(NeedsSignIn), nameof(IsOffline)])) return;
             if (value == Link.Online) return;
+            Coach.Clear();
             Memory.ClearOrigin();
             Mind.Clear();
             if (!CanOpen(Page)) Page = Page.Chat;
@@ -110,6 +113,7 @@ public sealed class AppModel : Observable
         {
             if (!CanOpen(value)) return;
             if (!Set(ref page, value)) return;
+            Coach.Clear();
             Memory.ClearOrigin();
             Notice = ""; // It belonged to the page being left.
             _ = LoadPageAsync();
@@ -124,6 +128,14 @@ public sealed class AppModel : Observable
         Page.Workshop => Mind.WorkshopAvailable,
         _ => true
     };
+
+    internal bool RecordCoachHold(Guid? operation)
+    {
+        var next = Preferences with { PendingCoachHold = operation };
+        var persisted = file.TrySave(next);
+        if (persisted || operation != null) Preferences = next;
+        return persisted;
+    }
 
     public void Update(Func<Preferences, Preferences> change)
     {
@@ -236,6 +248,7 @@ public sealed class AppModel : Observable
             {
                 await Chat.SyncRemovedAsync(api);
                 Mind.ObserveZone();
+                await Coach.RecheckAsync(api);
                 if (Mind.Available && !Mind.Working && Page is Page.Mind or Page.Laptop or Page.Workshop or Page.Documents)
                     await Mind.LoadAsync();
             }
@@ -312,6 +325,7 @@ public sealed class AppModel : Observable
         remindersPrimed = false;
         Notice = "";
         Chat.Clear();
+        Coach.Clear();
         Today.Clear();
         Memory.Clear();
         Journal.Clear();

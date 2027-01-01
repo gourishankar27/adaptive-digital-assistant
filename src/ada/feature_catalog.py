@@ -16,6 +16,9 @@ CATALOG = {
     "mind": Feature("Keep a private record of optional decisions"),
     "time_sense": Feature("Use local time and dates in replies", discretionary=False),
     "said_by": Feature("Distinguish my words from pasted text", discretionary=False),
+    "goal_coaching_v1": Feature(
+        "Offer help with an agreed goal during chat", requires=("mind", "said_by")
+    ),
 }
 
 

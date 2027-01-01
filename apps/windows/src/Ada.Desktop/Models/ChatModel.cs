@@ -58,6 +58,8 @@ public sealed class ChatModel : Observable
     private readonly AppModel app;
     internal AppModel Host => app;
     public ReaderModel Reader => app.Reader;
+    public CoachModel Coach => app.Coach;
+    internal Func<bool> ExtrasVisible { get; set; } = () => false;
     public ListenerModel Listener => app.Listener;
     private readonly Dictionary<Guid,DraftOrigins> drafts = [];
     private readonly DraftHistory edits = new();
@@ -71,6 +73,7 @@ public sealed class ChatModel : Observable
     private long removalRevision;
     private void SwitchDraft(Guid? destination)
     {
+        Coach.Clear();
         app.Listener.Drop();
         var source = selected?.Id ?? Guid.Empty;
         if (Draft.Length > 0) drafts[source] = origins;
@@ -107,6 +110,7 @@ public sealed class ChatModel : Observable
                 if (change.Sequence != last + 1) throw new AdaException(Failure.Changed);
                 removalRevision++;
                 app.Memory.ClearOrigin();
+                Coach.Clear();
                 var ids = change.Ids.ToHashSet();
                 var requests = change.Requests.ToHashSet();
                 if (api.Session.Pending is { } pending && (ids.Contains(pending.ConversationId) || requests.Contains(pending.RequestId)))
@@ -378,6 +382,7 @@ public sealed class ChatModel : Observable
     {
         var text = draft.Trim();
         if (!CanSend || text.Length is 0 or > AdaApi.MaxMessage) return;
+        Coach.Clear();
         var aloud = spoken;
         var ranges = origins.Ranges();
         if (selected is null && !await CreateAsync(text)) return;
@@ -503,6 +508,10 @@ public sealed class ChatModel : Observable
             if (!Current() || !consent.Features.Any(x => x.Feature == "said_by" && x.Effective)) return;
             await api.AnnotateAsync(mine.OriginOperation, mine.Request, mine.Conversation, complete.Attempt,
                 mine.Question, mine.Ranges, consent, mine.Stop.Token);
+            bool Visible() => Current() && app.Page == Page.Chat && ExtrasVisible() && !app.Listener.On &&
+                Draft.Length == 0 && mine.First && complete.Attempt == 1 && mine.Memory && !mine.Spoken &&
+                mine.Ranges.All(s => s.Origin == "typed");
+            if (Visible()) _ = Coach.AfterAsync(api, consent, mine.Conversation, mine.Request, Visible, mine.Stop.Token);
         }
         catch (AdaException error)
         {

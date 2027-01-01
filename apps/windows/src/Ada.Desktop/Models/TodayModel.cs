@@ -7,6 +7,9 @@ namespace Ada.Desktop.Models;
 public sealed record WorkRow(WorkItem Item, string Text, string Detail, bool Late, bool Done)
 {
     public bool IsGoal => Item.Fields.Kind == "goal";
+    public bool SupportsCoach { get; init; }
+    public bool CanCoach => SupportsCoach && IsGoal && Item.Fields.Status == "planned" && Item.Provenance == "owner_created"
+        && Item.Fields.OriginRequestId == null && Item.Fields.Pins is { Count: 0 };
 }
 public sealed record WorkGroup(string Name, IReadOnlyList<WorkRow> Rows);
 public sealed record ReminderRow(Guid Id, string Text, string When);
@@ -29,6 +32,7 @@ public sealed class TodayModel : SpacePage
     }
 
     public Command Add { get; }
+    public CoachModel Coach => App.Coach;
     public Command Finish { get; }
     public Command CloseReminder { get; }
     public Command Focus { get; }
@@ -130,7 +134,11 @@ public sealed class TodayModel : SpacePage
                 w.Fields.Status == "deferred" ? "Put off" : "",
                 ShowsNames ? NameOf(w.ScopeId) : "",
             };
-            return new WorkRow(w, w.Fields.Description, string.Join("  ·  ", parts.Where(p => p.Length > 0)), w.Overdue, w.Fields.Status == "done");
+            return new WorkRow(w, w.Fields.Description, string.Join("  ·  ", parts.Where(p => p.Length > 0)), w.Overdue, w.Fields.Status == "done")
+            {
+                SupportsCoach = App.Api?.Session.Capabilities.GoalCoaching == "goal_coaching_v1" &&
+                    App.Mind.State?.Features.Any(f => f.Feature == "goal_coaching_v1") == true
+            };
         }).ToList();
         if (rows.Count > 0) Groups.Add(new WorkGroup(name, rows));
     }

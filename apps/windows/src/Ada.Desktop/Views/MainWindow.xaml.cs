@@ -16,6 +16,7 @@ public partial class MainWindow : Window
         Height = Math.Clamp(app.Preferences.Height, 600, Math.Max(600, SystemParameters.WorkArea.Height));
         InitializeComponent();
         if (app.Fixture is not null) Title = "ADA · Isolated test profile";
+        Deactivated += (_, _) => { if (app.Coach.Offered) app.Coach.Clear(); };
         StateChanged += (_, _) =>
         {
             if (WindowState == WindowState.Minimized) app.Listener.Finish(); // No microphone behind a hidden window.
