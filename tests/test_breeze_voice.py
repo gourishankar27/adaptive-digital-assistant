@@ -105,13 +105,3 @@ def test_half_kept_weights_calculate_in_full(breeze):
     assert {part.dtype for part in layer.parameters()} == {torch.float32}
     assert layer(x).dtype == torch.float32
     assert torch.allclose(layer(x), before, atol=1e-3)
-
-
-def test_lighter_layers_keep_their_answers(breeze):
-    torch.manual_seed(1)
-    full = torch.nn.Sequential(torch.nn.Linear(64, 32), torch.nn.Sequential(torch.nn.Linear(32, 8)))
-    x = torch.randn(16, 64)
-    before = full(x)
-    breeze.lighten(full, "cpu")
-    assert {part.weight.dtype for part in (full[0], full[1][0])} == {torch.int8}
-    assert torch.allclose(full(x), before, atol=0.02)

@@ -6,7 +6,6 @@ ops/speech-runtime/README.md says where each file comes from. Close ADA first.
 """
 
 import argparse
-import os
 import re
 import shutil
 from pathlib import Path
@@ -37,5 +36,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     args = parser.parse_args()
-    install(args.folder, Path(os.environ["LOCALAPPDATA"]) / "ADA Desktop/listening")
-    print("Listening model installed and verified on this PC.")
+    install(args.folder, ROOT.parent / "Parakeet")
+    print("Listening model installed beside the repository and verified.")

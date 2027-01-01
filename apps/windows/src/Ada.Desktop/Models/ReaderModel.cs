@@ -69,10 +69,10 @@ public sealed class ReaderModel : Observable
         var breeze = app.Breeze.Voice;
         try { await Task.Run(() => (breeze ?? voice).Speak(text, mine.Token)); }
         catch (Exception) when (mine.IsCancellationRequested) { /* It was stopped. */ }
-        catch (Exception error) when (error is not OutOfMemoryException) 
+        catch (Exception error) when (error is not OutOfMemoryException)
         {
-            if (breeze is not null) app.Breeze.End();
-            app.Notice = breeze is null ? "ADA's voice stopped. The answer is still on screen." : "Breeze stopped, so ADA is back to Brooklyn. The answer is still on screen.";
+            if (breeze is not null) app.Breeze.Failed();
+            app.Notice = breeze is null ? "ADA's voice stopped. The answer is still on screen." : "Breeze stopped, so Brooklyn speaks until it is back. The answer is still on screen.";
         }
         if (turn == mine) Stop();
     }

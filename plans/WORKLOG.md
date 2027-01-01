@@ -6413,3 +6413,24 @@ documentation. No live configuration was changed.
   were restarted and the database recovered without loss. Later tests had limits on memory and time.
 - Checks: 93 Windows tests, 7 container script tests, ruff, and the app's own Breeze code against the real
   folder. Not checked: the two buttons in the owner's window, and the server and Android tests, whose code did not change.
+
+## 2027-01-01 UTC · The small Breeze is ADA's voice on the laptop
+
+- The owner listened to the light and the small Breeze and chose the small one. The phone keeps Brooklyn. The light
+  version is out of the app and the container script.
+- The app starts Breeze when it opens and keeps it loaded. A switch in Settings turns it off and is remembered.
+  After a failure the app tries again, first after about half a minute and then less often, up to every ten
+  minutes, because Docker can start later than ADA. Brooklyn speaks meanwhile.
+- If Breeze sends nothing for 15 seconds while it is speaking, the app ends it and starts it again. A paused
+  container was ended after 26 seconds.
+- Found and fixed: the script let go of cached files in the whole Breeze folder. The recorder's Python, 44,472
+  files, was moved there after the last measurement, so a start took more than two minutes. It now looks only at the
+  model's folders. A start took 53 seconds, the first sound 0.20 s, 4.3 seconds of speech 1.8 s, and a stop
+  0.6 s.
+- Brooklyn and Parakeet moved beside the repository as well, as `Brooklyn` and `Parakeet`. The copies match by
+  SHA-256, and both install scripts now write there. The app still accepts the old folders.
+- Checks: 94 Windows tests, 6 container script tests, 4 installer tests, ruff. With a throwaway server and invented
+  chats, the real window started Breeze by itself in 49 seconds, showed each state, and the switch ended the
+  container. No sound was played.
+- Not checked: the owner's own window, a real sleep of the laptop, and a start before Docker is running. The server
+  and Android code did not change, so their tests were not run.

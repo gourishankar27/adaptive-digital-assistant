@@ -6,7 +6,6 @@ where each file comes from. The phone needs a debug build, because this uses And
 """
 
 import argparse
-import os
 import re
 import shutil
 from pathlib import Path
@@ -46,8 +45,8 @@ if __name__ == "__main__":
     if not (args.serial or args.laptop):
         parser.error("choose --serial, --laptop or both")
     if args.laptop:
-        install_laptop(args.folder, Path(os.environ["LOCALAPPDATA"]) / "ADA Desktop/voice")
-        print("Brooklyn installed and verified on this PC.")
+        install_laptop(args.folder, ROOT.parent / "Brooklyn")
+        print("Brooklyn installed beside the repository and verified.")
     if args.serial:
         install(args.folder, args.serial, args.package, args.adb, pinned(), FOLDER)
         print("Brooklyn installed and verified on the phone.")

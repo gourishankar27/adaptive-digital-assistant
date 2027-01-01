@@ -1,5 +1,12 @@
 # Phase status
 
+## 2027-01-01 UTC · The small Breeze is ADA's voice on the laptop
+
+The owner chose the version with 2.2 GB of graphics memory for the laptop and keeps Brooklyn on the phone. The
+Windows app loads Breeze by itself, and Brooklyn speaks while it is not ready. The light version is removed.
+The laptop's voice and listening files are in folders beside the repository. See the
+[work log](WORKLOG.md#2027-01-01-utc--the-small-breeze-is-adas-voice-on-the-laptop).
+
 ## 2027-01-01 UTC · Breeze can be tried in the Windows app
 
 The owner asked whether the laptop can run Breeze. It can: it makes speech twice as fast as it plays. A

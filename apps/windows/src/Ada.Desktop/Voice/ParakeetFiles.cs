@@ -19,5 +19,5 @@ public static class ParakeetFiles
         new("tokens.txt", 9_384, "ec182b70dd42113aff6c5372c75cac58c952443eb22322f57bbd7f53977d497d"),
     ];
 
-    public static PinnedFiles Default { get; } = new(PinnedFiles.Beside("listening"), Pinned);
+    public static PinnedFiles Default { get; } = PinnedFiles.At("Parakeet", "listening", Pinned);
 }

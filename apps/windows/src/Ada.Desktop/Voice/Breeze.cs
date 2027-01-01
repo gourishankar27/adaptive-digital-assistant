@@ -8,10 +8,8 @@ namespace Ada.Desktop.Voice;
 
 public interface IBreeze : IVoice
 {
-    /// <summary>The small version needs half the graphics memory of the light one and loses a little quality.</summary>
-    bool SmallInstalled { get; }
     /// <summary>Loads the voice and returns when it can speak. Throws when it cannot.</summary>
-    Task StartAsync(bool small);
+    Task StartAsync();
     /// <summary>Ends it and gives the graphics memory back.</summary>
     void End();
 }
@@ -71,32 +69,25 @@ internal sealed class BreezeLink(Stream orders, Stream frames)
 }
 
 /// <summary>
-/// Breeze TTS 2 on this PC's graphics card. It runs in a Docker container that has no network and no log, and
+/// Breeze TTS 2, made small enough for 2.2 GB of this PC's graphics memory. It runs in a Docker container that has no network and no log, and
 /// that ends together with this app. ops/speech-runtime/README.md says how to prepare it. Personal use only.
 /// </summary>
 public sealed class Breeze(string folder) : IBreeze, IDisposable
 {
-    private static readonly string[] Needed = [@"voice\breeze_voice.py", @"voice\voice.wav", @"voice\voice.txt", @"models\breeze\config.json"];
+    private static readonly string[] Needed =
+        [@"voice\breeze_voice.py", @"voice\voice.wav", @"voice\voice.txt", @"models\breeze\config.json", @"small\voice.pt", @"small\reader.pt"];
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(15);
     private readonly Lock one = new();
     private Process? process;
     private BreezeLink? link;
 
-    public static string DefaultFolder => Find(AppContext.BaseDirectory) ?? PinnedFiles.Beside("breeze");
+    public static string DefaultFolder => PinnedFiles.Find(AppContext.BaseDirectory, "Breeze", Prepared) ?? PinnedFiles.Own("breeze");
     private static string Docker => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"Docker\Docker\resources\bin\docker.exe");
     public bool Installed => Prepared(folder) && File.Exists(Docker);
-    public bool SmallInstalled => Installed && File.Exists(Path.Combine(folder, @"small\voice.pt")) && File.Exists(Path.Combine(folder, @"small\reader.pt"));
 
-    private static bool Prepared(string folder) => Needed.All(name => File.Exists(Path.Combine(folder, name)));
+    internal static bool Prepared(string folder) => Needed.All(name => File.Exists(Path.Combine(folder, name)));
 
-    /// <summary>Looks for a prepared folder named Breeze beside the app's folder or beside one that holds it.</summary>
-    internal static string? Find(string from)
-    {
-        for (var place = new DirectoryInfo(from); place is not null; place = place.Parent)
-            if (Path.Combine(place.FullName, "Breeze") is var found && Prepared(found)) return found;
-        return null;
-    }
-
-    public async Task StartAsync(bool small)
+    public async Task StartAsync()
     {
         End();
         var start = new ProcessStartInfo(Docker)
@@ -109,7 +100,7 @@ public sealed class Breeze(string folder) : IBreeze, IDisposable
             "run", "-i", "--rm", "--pull", "never", "--name", $"ada-breeze-{Environment.ProcessId}-{Environment.TickCount64}", "--gpus", "all", "--network", "none",
             "--log-driver", "none", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--shm-size", "2g",
             "-e", "HF_HUB_OFFLINE=1", "-e", "TORCHINDUCTOR_CACHE_DIR=/cache/inductor", "-v", Path.Combine(folder, "cache") + ":/cache",
-            "-v", folder + ":/breeze:ro", "ada-breeze", "python", "/breeze/voice/breeze_voice.py", small ? "small" : "light",
+            "-v", folder + ":/breeze:ro", "ada-breeze", "python", "/breeze/voice/breeze_voice.py",
         ]) start.ArgumentList.Add(word);
         var mine = process = Process.Start(start) ?? throw new InvalidOperationException("Docker did not start.");
         mine.ErrorDataReceived += (_, _) => { }; // Its notes are read so that it never waits, and dropped.
@@ -136,14 +127,23 @@ public sealed class Breeze(string folder) : IBreeze, IDisposable
     }
 
     /// <summary>Hands over 24 kHz sound as it is made.</summary>
-    internal void Make(string text, Action<ReadOnlySpan<float>> hear, CancellationToken stop) =>
-        (link ?? throw new InvalidOperationException("Breeze is not running.")).Speak(text, hear, stop);
+    internal void Make(string text, Action<ReadOnlySpan<float>> hear, CancellationToken stop)
+    {
+        var now = link ?? throw new InvalidOperationException("Breeze is not running.");
+        // A graphics card can stop answering, for example after sleep. Ending Breeze then ends this wait as well.
+        using var late = new Timer(_ => End(), null, Patience, Timeout.InfiniteTimeSpan);
+        now.Speak(text, sound =>
+        {
+            late.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+            hear(sound);
+            late.Change(Patience, Timeout.InfiniteTimeSpan);
+        }, stop);
+    }
 
     public void End()
     {
         link = null;
-        if (process is not { } old) return;
-        process = null;
+        if (Interlocked.Exchange(ref process, null) is not { } old) return;
         // The container ends as soon as its input closes.
         try { old.StandardInput.Close(); } catch (IOException) { /* It has already ended. */ }
         _ = Task.Run(() =>
@@ -159,8 +159,7 @@ public sealed class Breeze(string folder) : IBreeze, IDisposable
 public sealed class NoBreeze : IBreeze
 {
     public bool Installed => false;
-    public bool SmallInstalled => false;
-    public Task StartAsync(bool small) => throw new InvalidOperationException();
+    public Task StartAsync() => throw new InvalidOperationException();
     public void Speak(string text, CancellationToken stop) { }
     public void End() { }
 }

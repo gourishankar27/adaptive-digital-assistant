@@ -2,58 +2,71 @@ using Ada.Desktop.Voice;
 
 namespace Ada.Desktop.Models;
 
-/// <summary>Lets the owner try Breeze in place of Brooklyn until they change back or ADA closes.</summary>
-public sealed class BreezeModel : Observable
+/// <summary>Keeps Breeze, ADA's voice on this PC, ready while the app is open. Brooklyn speaks whenever it is not.</summary>
+public sealed class BreezeModel(AppModel app, IBreeze breeze) : Observable
 {
     private enum Stage { Off, Starting, On }
-    private readonly AppModel app;
-    private readonly IBreeze breeze;
+    private const string Cost = "Breeze uses 2.2 GB of this PC's graphics memory while ADA is open.";
     private Stage stage;
-    private bool small;
-    private int attempt;
+    private int attempt, failures;
+    private DateTime next;
 
-    public BreezeModel(AppModel app, IBreeze breeze)
-    {
-        this.app = app;
-        this.breeze = breeze;
-        Switch = new Command(() => { if (stage == Stage.Off) _ = StartAsync(false); else End(); });
-        TrySmall = new Command(() => _ = StartAsync(true));
-    }
-
-    public Command Switch { get; }
-    public Command TrySmall { get; }
     public bool Installed => breeze.Installed;
-    public bool CanTrySmall => stage == Stage.Off && breeze.SmallInstalled;
-    /// <summary>Breeze when it is ready. Brooklyn speaks while it loads and when it is off.</summary>
     public IVoice? Voice => stage == Stage.On ? breeze : null;
-    public string SwitchText => stage switch { Stage.On => "Go back to Brooklyn", Stage.Starting => "Cancel", _ => "Try light Breeze" };
+    public bool Use
+    {
+        get => app.Preferences.Breeze;
+        set
+        {
+            if (value == Use) return;
+            app.Update(p => p with { Breeze = value });
+            failures = 0;
+            next = default;
+            if (value) _ = KeepReadyAsync();
+            else End();
+            Raise();
+        }
+    }
     public string Status => stage switch
     {
-        Stage.On => $"The {(small ? "small" : "light")} Breeze is ADA's voice until you go back or quit ADA.",
-        Stage.Starting => $"Breeze is starting. This takes {(small ? "about a minute" : "up to two minutes")}. Brooklyn speaks until then.",
-        _ => "Breeze is a larger voice that needs Docker. Light needs about 4.5 GB of this PC's graphics memory" + (breeze.SmallInstalled ? ", and small about 2.2 GB." : "."),
+        Stage.On => Cost + " Turn it off when a game needs that, and Brooklyn speaks, as on your phone.",
+        Stage.Starting => "Breeze is starting, which takes about a minute. Brooklyn speaks until then.",
+        _ when !Use => "Brooklyn speaks, as on your phone. " + Cost,
+        _ when failures > 0 => "Breeze did not start, so Brooklyn speaks. ADA tries again by itself. Check that Docker Desktop is open and that no game is using the graphics card.",
+        _ => "Breeze is not running, so Brooklyn speaks.",
     };
 
-    public async Task StartAsync(bool small)
+    /// <summary>Starts Breeze unless it runs, is off or failed a moment ago. Docker often starts later than ADA.</summary>
+    public async Task KeepReadyAsync()
     {
-        if (stage != Stage.Off || !(small ? breeze.SmallInstalled : Installed)) return;
-        this.small = small;
+        if (stage != Stage.Off || !Use || !Installed || DateTime.UtcNow < next) return;
         var mine = ++attempt;
         To(Stage.Starting);
         try
         {
-            await breeze.StartAsync(small);
-            if (mine == attempt) To(Stage.On);
+            await breeze.StartAsync();
+            if (mine != attempt) return; // It was turned off meanwhile.
+            failures = 0;
+            To(Stage.On);
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
-            if (mine != attempt) return; // It was cancelled.
+            if (mine != attempt) return;
+            next = DateTime.UtcNow + Wait(++failures);
             To(Stage.Off);
-            app.Notice = "Breeze did not start. Check that Docker Desktop is open and that no game or other AI program is using the graphics card.";
         }
     }
 
-    public void End()
+    internal static TimeSpan Wait(int failures) => TimeSpan.FromSeconds(Math.Min(600, 25 * Math.Pow(2, failures - 1)));
+
+    /// <summary>It stopped while it was speaking, so it is loaded again.</summary>
+    public void Failed()
+    {
+        End();
+        _ = KeepReadyAsync();
+    }
+
+    private void End()
     {
         attempt++;
         app.Reader.Stop();
@@ -64,15 +77,12 @@ public sealed class BreezeModel : Observable
     public void Refresh()
     {
         Raise(nameof(Installed));
-        Raise(nameof(CanTrySmall));
         Raise(nameof(Status));
     }
 
-    private void To(Stage next)
+    private void To(Stage now)
     {
-        stage = next;
-        Raise(nameof(SwitchText));
-        Raise(nameof(CanTrySmall));
+        stage = now;
         Raise(nameof(Status));
         app.Reader.Refresh();
     }

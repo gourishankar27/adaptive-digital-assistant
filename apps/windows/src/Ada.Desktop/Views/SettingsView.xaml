@@ -24,17 +24,14 @@
                         <CheckBox Style="{StaticResource Switch}" Content="Answer aloud when I speak" IsChecked="{Binding AnswerSpoken}" IsEnabled="{Binding Reader.Installed}" />
                         <TextBlock Text="Press the microphone in a chat, say your message, check the words and send them. ADA then answers in her own voice." Style="{StaticResource Small}" TextWrapping="Wrap" Margin="54,2,0,14" />
                         <CheckBox Style="{StaticResource Switch}" Content="Read answers aloud" IsChecked="{Binding ReadAloud}" IsEnabled="{Binding Reader.Installed}" />
-                        <TextBlock Text="Brooklyn, the same voice as on your phone, reads each new answer while ADA is open in front of you. The speaker button under an answer reads just that one." Style="{StaticResource Small}" TextWrapping="Wrap" Margin="54,2,0,14" />
+                        <TextBlock Text="ADA reads each new answer while it is open in front of you. The speaker button under an answer reads just that one." Style="{StaticResource Small}" TextWrapping="Wrap" Margin="54,2,0,14" />
+                        <StackPanel Margin="0,0,0,14" Visibility="{Binding Breeze.Installed, Converter={StaticResource Shown}}">
+                            <CheckBox Style="{StaticResource Switch}" Content="Speak with Breeze" IsChecked="{Binding Breeze.Use}" />
+                            <TextBlock Text="{Binding Breeze.Status}" Style="{StaticResource Small}" TextWrapping="Wrap" Margin="54,2,0,0" />
+                        </StackPanel>
                         <Button Content="{Binding Reader.TryText}" HorizontalAlignment="Left" Command="{Binding Reader.Try}" Visibility="{Binding Reader.Installed, Converter={StaticResource Shown}}" />
                         <TextBlock Text="Brooklyn is not on this PC yet." Style="{StaticResource Small}" Foreground="{StaticResource Rose}" Visibility="{Binding Reader.Missing, Converter={StaticResource Shown}}" />
                         <TextBlock Text="The listening model is not on this PC yet, so there is no microphone button." Style="{StaticResource Small}" Foreground="{StaticResource Rose}" TextWrapping="Wrap" Visibility="{Binding Listener.Missing, Converter={StaticResource Shown}}" />
-                        <StackPanel Margin="0,16,0,0" Visibility="{Binding Breeze.Installed, Converter={StaticResource Shown}}">
-                            <StackPanel Orientation="Horizontal">
-                                <Button Content="{Binding Breeze.SwitchText}" Command="{Binding Breeze.Switch}" />
-                                <Button Content="Try small Breeze" Margin="8,0,0,0" Command="{Binding Breeze.TrySmall}" Visibility="{Binding Breeze.CanTrySmall, Converter={StaticResource Shown}}" />
-                            </StackPanel>
-                            <TextBlock Text="{Binding Breeze.Status}" Style="{StaticResource Small}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                        </StackPanel>
                         <TextBlock Text="Speaking and listening run on this PC. Your recording is never sent or saved, and the microphone is on only after you press it." TextWrapping="Wrap" Style="{StaticResource Quiet}" Margin="0,14,0,0" />
                     </StackPanel>
                 </Border>

@@ -34,15 +34,15 @@ entry for your Windows account and removes it again when you turn it off.
 - **Today** lists tasks and goals, sets Home, Work or Public, and starts a focus period.
 - **Memory** shows what ADA remembers and asks before anything new is remembered.
 - **Journal** shows the exact file before it is saved on the ADA laptop.
-- **Read aloud** speaks an answer in Brooklyn's voice, the same one as on the phone. Use the speaker button
+- **Read aloud** speaks an answer in ADA's voice. Use the speaker button
   under an answer, or turn on **Read answers aloud** in Settings to hear each new answer while the window is
   open. It is off at first. Reading stops when Windows locks, when you move to another chat and when you
-  ask something new. The voice runs on this PC. [Install her files](../../ops/speech-runtime/README.md#brooklyn-adas-voice)
-  once; without them the button is hidden.
-- **Try light Breeze** and **Try small Breeze** in Settings swap Brooklyn for a larger voice until you go back or
-  quit ADA. They need Docker. Light takes about 4.5 GB of graphics memory and up to two minutes to start, small
-  takes 2.2 GB and a minute. Brooklyn speaks meanwhile, and again if Breeze fails. The app loads them from a
-  folder named `Breeze` beside this repository. The buttons appear once [Breeze is prepared](../../ops/speech-runtime/README.md#breeze-on-the-laptop).
+  ask something new. The voice runs on this PC. [Install Brooklyn](../../ops/speech-runtime/README.md#brooklyn-adas-voice), the
+  voice of the phone, once; without them the button is hidden.
+- **Speak with Breeze** in Settings is on at first. Breeze is ADA's voice on this PC and needs Docker Desktop, an
+  NVIDIA card and 2.2 GB of its memory. It loads when ADA opens, which takes about a minute. Brooklyn speaks until
+  then, whenever Breeze cannot run, and after you turn it off, for example to play a game. ADA starts Breeze
+  again by itself. The switch appears once [Breeze is prepared](../../ops/speech-runtime/README.md#breeze-on-the-laptop).
 - **Speak your message** is the microphone in the message box. Press it, talk, and the words appear while you
   speak. Press it again, press Enter, or stay quiet for five seconds to end. Nothing is sent until you
   press Send, so you can correct the words first. ADA then answers aloud; **Answer aloud when I speak** in
@@ -68,8 +68,11 @@ with an older one, reminder rules and connected accounts are still done in the p
 - Notices use the Windows notification center. While Do not disturb is on, Windows keeps ordinary notices
   there without a banner. Reminders still appear if Windows allows them under **Set priority notifications**.
   To name itself there, ADA adds one entry for your Windows account and a small picture in its settings folder.
-- `%LOCALAPPDATA%\ADA Desktop` holds only settings and the voice and listening files: the address, window size and choices, its picture, and the
+- `%LOCALAPPDATA%\ADA Desktop` holds only settings: the address, window size and choices, its picture, and the
   identifier of the last open chat.
+- The voice and listening files are in the folders `Breeze`, `Brooklyn` and `Parakeet` beside this repository.
+  The app looks beside its own folder and beside every folder above that. Without one of them it looks in
+  `breeze`, `voice` or `listening` in the app's data folder.
 - Addresses must use HTTPS. Plain HTTP works only for this same PC. Database and model ports are
   refused.
 

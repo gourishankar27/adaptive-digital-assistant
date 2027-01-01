@@ -47,13 +47,12 @@ public class BreezeTests
 
     private sealed class Voice(List<string> said, string name) : IBreeze
     {
-        public TaskCompletionSource Loaded { get; } = new();
+        public TaskCompletionSource Loaded { get; set; } = new();
         public bool Broken { get; set; }
+        public int Started { get; private set; }
         public int Ended { get; private set; }
         public bool Installed => true;
-        public bool SmallInstalled => true;
-        public bool? Small { get; private set; }
-        public Task StartAsync(bool small) { Small = small; return Loaded.Task; }
+        public Task StartAsync() { Started++; return Loaded.Task; }
         public void End() => Ended++;
         public void Speak(string text, CancellationToken stop)
         {
@@ -69,65 +68,89 @@ public class BreezeTests
         public void Remove(string name) { }
     }
 
-    private static AppModel App(IVoice voice, IBreeze breeze) =>
-        new(new PreferenceFile("breezetest" + Guid.NewGuid().ToString("N")), "breezetest", new Startup(new Nothing(), "ADA.exe"), voice, null, breeze);
+    private static async Task WithAsync(Func<PreferenceFile, Task> use)
+    {
+        var file = new PreferenceFile("breezetest" + Guid.NewGuid().ToString("N"));
+        try { await use(file); }
+        finally { if (Directory.Exists(file.Folder)) Directory.Delete(file.Folder, true); }
+    }
+
+    private static AppModel App(PreferenceFile file, IVoice voice, IBreeze breeze) =>
+        new(file, "breezetest", new Startup(new Nothing(), "ADA.exe"), voice, null, breeze);
 
     [Fact]
-    public async Task Brooklyn_speaks_until_Breeze_is_ready_and_again_when_it_fails()
+    public Task Brooklyn_speaks_until_Breeze_is_ready_and_while_it_recovers() => WithAsync(async file =>
     {
         var said = new List<string>();
         var breeze = new Voice(said, "Breeze");
-        var app = App(new Voice(said, "Brooklyn"), breeze);
+        var app = App(file, new Voice(said, "Brooklyn"), breeze);
         var row = new MessageRow { Mine = false, Text = "One" };
-        var starting = app.Breeze.StartAsync(true);
-        Assert.True(breeze.Small);
-        Assert.False(app.Breeze.CanTrySmall);
+        var starting = app.Breeze.KeepReadyAsync();
+        await app.Breeze.KeepReadyAsync(); // The regular check does not start a second one.
+        Assert.Equal(1, breeze.Started);
         await app.Reader.ReadAsync(row);
         breeze.Loaded.SetResult();
         await starting;
         await app.Reader.ReadAsync(row);
         Assert.Equal("Hear Breeze", app.Reader.TryText);
-        Assert.Contains("small", app.Breeze.Status);
-        breeze.Broken = true;
+        (breeze.Broken, breeze.Loaded) = (true, new());
         await app.Reader.ReadAsync(row);
-        Assert.Equal(1, breeze.Ended);
+        Assert.Equal((2, 1), (breeze.Started, breeze.Ended));
         Assert.Contains("Brooklyn", app.Notice);
         await app.Reader.ReadAsync(row);
         Assert.Equal(["Brooklyn", "Breeze", "Brooklyn"], said);
-    }
+    });
 
     [Fact]
-    public async Task A_cancelled_start_says_nothing_and_a_failed_one_explains()
+    public Task A_failed_start_waits_before_the_next_and_does_not_interrupt() => WithAsync(async file =>
     {
         var breeze = new Voice([], "Breeze");
-        var app = App(new NoVoice(), breeze);
-        var starting = app.Breeze.StartAsync(false);
-        Assert.False(breeze.Small);
-        app.Breeze.End();
         breeze.Loaded.SetException(new EndOfStreamException());
-        await starting;
+        var app = App(file, new NoVoice(), breeze);
+        await app.Breeze.KeepReadyAsync();
+        await app.Breeze.KeepReadyAsync();
+        Assert.Equal(1, breeze.Started);
         Assert.Equal("", app.Notice);
-        await app.Breeze.StartAsync(false);
-        Assert.Contains("Docker", app.Notice);
+        Assert.Contains("Docker", app.Breeze.Status);
         Assert.Null(app.Breeze.Voice);
-    }
+        Assert.Equal([25d, 50d, 600d], ((int[])[1, 2, 9]).Select(n => BreezeModel.Wait(n).TotalSeconds));
+    });
 
     [Fact]
-    public void Breeze_is_found_beside_the_folder_that_holds_the_app()
+    public Task Turning_it_off_ends_a_start_and_is_remembered() => WithAsync(async file =>
+    {
+        var breeze = new Voice([], "Breeze");
+        var app = App(file, new NoVoice(), breeze);
+        var starting = app.Breeze.KeepReadyAsync();
+        app.Breeze.Use = false;
+        breeze.Loaded.SetResult();
+        await starting;
+        Assert.Null(app.Breeze.Voice);
+        Assert.Equal(1, breeze.Ended);
+        app = App(file, new NoVoice(), breeze);
+        await app.Breeze.KeepReadyAsync();
+        Assert.Equal(1, breeze.Started);
+        app.Breeze.Use = true;
+        Assert.Equal(2, breeze.Started);
+        Assert.NotNull(app.Breeze.Voice);
+    });
+
+    [Fact]
+    public void Voice_files_are_found_beside_the_folder_that_holds_the_app()
     {
         var top = Directory.CreateTempSubdirectory("ada-breeze");
         try
         {
             var app = top.CreateSubdirectory(@"project\dist\windows").FullName;
-            var files = top.CreateSubdirectory("Breeze");
-            Assert.NotEqual(files.FullName, Breeze.Find(app)); // An empty folder of that name is not it.
-            foreach (var name in (string[])[@"voice\breeze_voice.py", @"voice\voice.wav", @"voice\voice.txt", @"models\breeze\config.json"])
+            var files = top.CreateSubdirectory("Breeze").FullName;
+            string? found() => PinnedFiles.Find(app, "Breeze", Breeze.Prepared);
+            foreach (var name in (string[])[@"voice\breeze_voice.py", @"voice\voice.wav", @"voice\voice.txt", @"models\breeze\config.json", @"small\voice.pt", @"small\reader.pt"])
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(files.FullName, name))!);
-                File.WriteAllText(Path.Combine(files.FullName, name), "");
+                Assert.NotEqual(files, found()); // An unfinished folder of that name is not it.
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(files, name))!);
+                File.WriteAllText(Path.Combine(files, name), "");
             }
-            Assert.Equal(files.FullName, Breeze.Find(app));
-            Assert.False(new Breeze(files.FullName).SmallInstalled);
+            Assert.Equal(files, found());
         }
         finally { top.Delete(true); }
     }

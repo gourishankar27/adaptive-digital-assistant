@@ -16,5 +16,5 @@ public static class BrooklynFiles
         new(Speaker, 256_136, "b7bf782fc1bc8b4f6200becee34d2b40f97a11bdcea0d0385e0880a3d70fda8f"),
     ];
 
-    public static PinnedFiles Default { get; } = new(PinnedFiles.Beside("voice"), Pinned);
+    public static PinnedFiles Default { get; } = PinnedFiles.At("Brooklyn", "voice", Pinned);
 }

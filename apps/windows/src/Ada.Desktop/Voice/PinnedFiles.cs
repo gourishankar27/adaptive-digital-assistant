@@ -31,6 +31,18 @@ public sealed class PinnedFiles(string folder, IReadOnlyList<PinnedFile> files)
         if (stamp.Length > 0 && !known) File.WriteAllText(marker, stamp);
     }
 
-    internal static string Beside(string name) => Path.Combine(
+    /// <summary>The folder with this name beside the repository, or the one in the app's own data when there is none.</summary>
+    internal static PinnedFiles At(string name, string own, IReadOnlyList<PinnedFile> files) =>
+        new(Find(AppContext.BaseDirectory, name, found => new PinnedFiles(found, files).Installed) ?? Own(own), files);
+
+    /// <summary>Looks for a complete folder with this name beside the app's folder or beside one that holds it.</summary>
+    internal static string? Find(string from, string name, Func<string, bool> complete)
+    {
+        for (var place = new DirectoryInfo(from); place is not null; place = place.Parent)
+            if (Path.Combine(place.FullName, name) is var found && complete(found)) return found;
+        return null;
+    }
+
+    internal static string Own(string name) => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ADA Desktop", name);
 }

@@ -38,7 +38,11 @@ public sealed class AppModel : Observable
         Memory = new MemoryModel(this);
         Journal = new JournalModel(this);
         Settings = new SettingsModel(this, startup);
-        beat = new DispatcherTimer(TimeSpan.FromSeconds(30), DispatcherPriority.Background, async (_, _) => await BeatAsync(), ui);
+        beat = new DispatcherTimer(TimeSpan.FromSeconds(30), DispatcherPriority.Background, async (_, _) =>
+        {
+            _ = Breeze.KeepReadyAsync();
+            await BeatAsync();
+        }, ui);
         beat.Stop();
         Go = new Command(p => { if (p is Page next) Page = next; return Task.CompletedTask; });
         DismissNotice = new Command(() => Notice = "");
@@ -108,6 +112,7 @@ public sealed class AppModel : Observable
     public async Task StartAsync()
     {
         beat.Start();
+        _ = Breeze.KeepReadyAsync();
         if (!ServerAddress.TryParse(Preferences.Server, out var address, out _))
         {
             await SignIn.FindAsync();

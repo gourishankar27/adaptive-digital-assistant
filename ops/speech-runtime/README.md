@@ -50,15 +50,15 @@ The Windows app uses the same Parakeet files with the Windows build of the same 
    `sherpa-onnx-c-api.dll` out of `sherpa_onnx/lib`. `apps/desktop-voice/requirements.lock` pins that wheel.
 3. Put all seven files in one folder, close ADA and run
    `python scripts/install_laptop_listening.py <folder>`. The copy goes to
-   `%LOCALAPPDATA%\ADA Desktop\listening`. Then open ADA.
+   the folder `Parakeet` beside this repository. Then open ADA.
 
 The accepted SHA256 values are in `ParakeetFiles.cs`. The app checks the libraries every time it loads
 them. It checks the 610 MB weights again only after that file changes.
 
 ## Brooklyn, ADA's voice
 
-The owner chose this voice by ear on 2026-12-31. It speaks on the phone and in the Windows app from the
-same model and voice file, on the device's own processor. It replaces the Kokoro voices once its files
+The owner chose this voice by ear on 2026-12-31. It speaks on the phone, and in the Windows app
+whenever Breeze does not, from the same model and voice file, on the device's own processor. It replaces the Kokoro voices once its files
 are there. The Kokoro voices stay as the fallback in the packaged set. The optional laptop-made
 playback in `src/ada/speech_play.py` is off by default and still uses Kokoro.
 
@@ -94,11 +94,11 @@ library build can differ byte for byte. Test it, then change its value in the sa
 
 Put the four model files and `ptts_ffi.dll` in one folder and run
 `python scripts/install_brooklyn.py <folder> --laptop --serial <phone>`. It checks every file before and
-after copying. The PC copy goes to `%LOCALAPPDATA%\ADA Desktop\voice`. Then close ADA and open it again.
+after copying. The PC copy goes to the folder `Brooklyn` beside this repository. Then close ADA and open it again.
 
 ## Breeze on the laptop
 
-A trial voice for the Windows app only. The license of Breeze TTS 2 allows research and personal,
+ADA's voice in the Windows app, chosen by the owner by ear on 2027-01-01. The license of Breeze TTS 2 allows research and personal,
 non-commercial use. It needs an NVIDIA card and Docker Desktop.
 
 The app starts a container without a network, without a log and with its files read-only. It sends the words
@@ -121,27 +121,21 @@ Breeze/
 2. Get the model and the code, and copy `breeze_voice.py` to `voice`.
 3. `voice.wav` is a short sample of the wanted voice and `voice.txt` says its exact words. Use a voice that
    Breeze designed itself, never a real person's.
-4. For the small version, run `breeze_small.py` as its first lines say.
+4. Run `breeze_small.py` as its first lines say. It makes the small version that ADA speaks with.
 
-`breeze_voice.py light` and `breeze_voice.py small` load only what one saved voice needs:
+The small version needs 2.2 GB of graphics memory, also while it starts, and the full model 9.8 GB with the same
+preparation for one saved voice. It makes a second of speech in 0.40 s instead of 0.50 s and is ready after about a
+minute, mostly for reading the files, because Docker reads a Windows folder at about 170 MB/s. It gives the
+next sound the same chances as the full model by 96.6%, and the finer sound codes by 94.6%.
 
-| | Graphics memory | Start | A second of speech takes | Same next sound as the full model |
-| --- | --- | --- | --- | --- |
-| Full | 9.8 GB | | 0.50 s | |
-| Light | 4.5 GB, for a moment more at the start | 1.5 to 2 minutes | 0.66 s | 99.5% |
-| Small | 2.2 GB, also at the start | 1 minute | 0.40 s | 96.6%, and 94.6% for the finer sound codes |
+- It reads the text on the processor and leaves out a word table that Breeze never reads and the codec parts that
+  only read voices.
+- The layers that choose the sound are in 4 bits, rounded with the GPTQ method on speech that the full model made.
+  The layers that shape the sound are more sensitive, so they have a second 4-bit part for what the first one
+  misses. The tables are in 8 bits.
+- The codec's weights are kept in 16 bits and used in 32.
 
-Most of the start is reading the files, because Docker reads a Windows folder at about 170 MB/s. The same files
-in a Docker volume start the light version in 25 seconds.
-
-Both leave out a word table that Breeze never reads and the codec parts that only read voices.
-
-- **Light** keeps the other word table in ordinary memory, and the layers that read the text and choose the
-  sound in 8 bits.
-- **Small** reads the text on the processor. The layers that choose the sound are in 4 bits, rounded with
-  the GPTQ method on speech that the full model made. The layers that shape the sound are more sensitive,
-  so they have a second 4-bit part for what the first one misses. The tables are in 8 bits. The codec's weights
-  are kept in 16 bits and used in 32.
+`models/breeze/model*.safetensors` is only needed to make the small version again.
 
 Primary sources:
 
