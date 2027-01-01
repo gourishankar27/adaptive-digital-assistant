@@ -6,17 +6,17 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, bindparam, or_, select
 
 from ada.chat_models import ChatGroup
 from ada.errors import ServiceError
 from ada.feature_catalog import CATALOG, PREREQUISITES
 from ada.history import canonical
-from ada.history_models import HistoryKey, HistoryRecord
+from ada.history_models import HistoryRecord
 from ada.memory import owned_scope
 from ada.models import Conversation, Scope, User
 from ada.personality import FEATURE_PROMPT_VERSION
-from ada.records import PromptReceipt, Records, Ref, protected_value
+from ada.records import PromptReceipt, Records, Ref, parse_envelope, protected_value
 
 PAUSES = {"pause_choices", "pause_background"}
 
@@ -96,6 +96,29 @@ def _homes(owner):
         .where(Scope.owner_id == owner, Scope.kind == "personal", Scope.id.not_in(shared))
         .correlate(None)
     )
+
+
+def _consent_query():
+    owner = bindparam("subject")
+    homes = _homes(owner)
+    requested = or_(
+        and_(HistoryRecord.kind == "feature_control", HistoryRecord.anchor == owner),
+        and_(HistoryRecord.kind == "feature_grants", HistoryRecord.anchor == Scope.id),
+    )
+    return (
+        select(
+            Scope.id.in_(homes),
+            HistoryRecord.scope_id.in_(homes),
+            HistoryRecord,
+        )
+        .select_from(Scope)
+        .outerjoin(HistoryRecord, and_(HistoryRecord.owner_id == Scope.owner_id, requested))
+        .where(Scope.owner_id == owner, Scope.id == bindparam("selected_scope"))
+    )
+
+
+# Only the shape is shared. Owners, scope IDs and all permissions are read anew.
+_SCOPED_CONSENT = _consent_query()
 
 
 def home_for(db, owner, preferred=None):
@@ -213,50 +236,27 @@ class FeatureService:
         row = None
         eligible = False
         if scope:
-            # Fetch both envelopes with their wrapped key in one owner-scoped read.
-            # Keep the ORM instances only through this snapshot. _contents still
-            # checks scope, epoch, tombstones, seals and schema for each record.
-            requested = or_(
-                and_(HistoryRecord.kind == "feature_control", HistoryRecord.anchor == user.id),
-                and_(HistoryRecord.kind == "feature_grants", HistoryRecord.anchor == Scope.id),
-            )
-            homes = _homes(user.id)
-            entries = db.execute(
-                select(
-                    Scope.id.in_(homes),
-                    HistoryRecord.scope_id.in_(homes),
-                    HistoryRecord,
-                    HistoryKey,
+            eligible, data = self.history.read_controls(db, user, scope, _SCOPED_CONSENT)
+            by_kind = {}
+            for envelope, raw in data.items():
+                parsed = parse_envelope(envelope, raw)
+                by_kind[envelope.kind] = (
+                    envelope,
+                    {} if envelope.quarantined else parsed.model_dump(),
                 )
-                .select_from(Scope)
-                .outerjoin(HistoryRecord, and_(HistoryRecord.owner_id == Scope.owner_id, requested))
-                .outerjoin(HistoryKey, HistoryKey.owner_id == HistoryRecord.owner_id)
-                .where(Scope.owner_id == user.id, Scope.id == scope)
-            ).all()
-            require(entries, 404, "scope_not_found")
-            eligible = entries[0][0]
-            envelopes = {r.kind: r for _, _, r, _ in entries if r is not None}
-            control = envelopes.get("feature_control")
-            row = envelopes.get("feature_grants")
-            if control:
-                # The owner's consent envelope and the requested space can differ.
-                # Validate both against the same group membership snapshot.
-                home = (
-                    control.scope_id
-                    if any(ok and r is control for _, ok, r, _ in entries)
-                    else None
-                )
-            else:
-                home = home_for(db, user.id)
+            control, values = by_kind.get("feature_control", (None, {}))
+            row, allowed = by_kind.get("feature_grants", (None, {}))
+            home = control.scope_id if control else home_for(db, user.id)
         else:
             control = lookup(db, user, "feature_control", user.id)
             home = home_for(db, user.id, control.scope_id if control else None)
-        require(not control or home, 409, "feature_home_changed")
-        values = self._contents(db, user, home, control)
+            require(not control or home, 409, "feature_home_changed")
+            values = self._contents(db, user, home, control)
+            allowed = {}
         quarantine = bool(control and control.quarantined)
         choices = values.get("pause_choices", quarantine)
         background = values.get("pause_background", quarantine)
-        grants = self._contents(db, user, scope, row).get("enabled", [])
+        grants = allowed.get("enabled", [])
         names = self.names
         active = set(grants).intersection(names) if control and not quarantine else set()
         features = []

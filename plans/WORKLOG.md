@@ -6948,3 +6948,7 @@ The full synthetic WPF run passed both lifetimes in 5m50s and 7m54s. Inspection 
 ## 2027-01-01 UTC · Windows I03 · Validate the settings space within the consent read
 
 A 60-pair synthetic PostgreSQL run showed +11.86% acceptance and +11.16% first simulated audio at p95. The check for three or fewer scoped reads initially measured four. Including both personal-space checks in the permission query retains owner, group, quarantine, epoch, key and erasure checks. A second 60-pair run measured +4.85% acceptance, +8.50% first committed text and +5.24% simulated audio. These are scripted in-process measurements with fake audio. Final paired runs and real devices are tracked separately.
+
+## 2027-01-01 UTC · Windows I03 · Read both consent records with the deletion ledger
+
+The previous snapshot made three database round trips, and rebuilding the query alone did not reliably keep scripted warm p95 within budget. A read now joins owner and record identifiers against the current ledger, checks identity, epochs, quarantine, schema and scope eligibility, then unwraps once inside that read. Only the parameterized SQL statement is reusable. No permission result, decrypted content or owner ID is cached. The query-count check first failed on both dialects. The two-ledger cases and subsequent 90-test history, time, flow, trace and permissions run passed. Timing verification remains separate.

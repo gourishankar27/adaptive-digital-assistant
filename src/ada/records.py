@@ -939,7 +939,11 @@ def policy(kind):
 
 
 def protected_value(history, db, user, row):
-    data = history.read(db, user, row.scope_id, row)
+    return parse_envelope(row, history.read(db, user, row.scope_id, row))
+
+
+def parse_envelope(row, data):
+    """Validate a decrypted envelope, including batched reads."""
     rule = policy(row.kind)
     verify(row.anchor is not None and data.get("version") == rule.version, "invalid_record", 503)
     return rule.parse(data)

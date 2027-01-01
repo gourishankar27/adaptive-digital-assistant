@@ -189,11 +189,26 @@ def test_scoped_state_reuses_envelopes_but_never_keeps_consent(harness):
         finally:
             event.remove(connection, "before_cursor_execute", counted)
         assert first.features[0].effective
-        assert len(reads) <= 3
+        assert len(reads) == 1
         assert str(first.home_id) == sid and not first.can_be_home
     put(h, change(h, sid, value=False))
     assert not read(h, sid)["features"][0]["effective"]
     read(h, sid, who="b", status=404)
+
+
+@pytest.mark.parametrize("kind", ["feature_control", "feature_grants"])
+def test_erased_consent_is_never_enabled_by_an_old_envelope(harness, kind):
+    from ada.history_models import HistoryErasure
+
+    h = harness
+    sid = setup(h)
+    put(h, change(h, sid))
+    assert read(h, sid)["features"][0]["effective"]
+    with h["sessions"].begin() as db:
+        row = db.scalar(select(HistoryRecord).filter_by(owner_id=h["a_id"], kind=kind))
+        db.add(HistoryErasure(owner_id=row.owner_id, id=row.id, sequence=1, deleted_at=1))
+    # Simulate an interrupted restore that left the old envelope next to a newer ledger.
+    read(h, sid, status=410)
 
 
 def test_home_eligibility_and_grants_share_the_current_membership_snapshot(harness):

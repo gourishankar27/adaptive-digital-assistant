@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows I03 · Read both consent records with the deletion ledger
+
+SQLite and PostgreSQL now fetch the owner controls, scoped grants, settings eligibility and matching deletion markers in one query on an enrolled space. Both reject an old envelope beside a newer erasure. All 90 focused tests passed, as did Ruff across 589 files.
+
 ## 2027-01-01 UTC · Windows I03 · Validate the settings space within the consent read
 
 The scoped read now checks both the settings space and the requested space in one membership snapshot. No consent crosses a transaction. The focused suite passed 57 on SQLite and disposable PostgreSQL, including a switch to group ownership. Ruff passed.

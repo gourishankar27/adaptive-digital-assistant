@@ -4,6 +4,7 @@ import base64
 import json
 import os
 from collections import defaultdict
+from functools import lru_cache
 from uuid import UUID
 
 from cryptography.exceptions import InvalidTag
@@ -162,10 +163,16 @@ class History:
             raise ServiceError(503, "history_unavailable") from None
 
     @staticmethod
-    def _check(db, user, scope, row):
+    def _identity(user, scope, row):
         if user is None or user.deletion_job_id or row.owner_id != user.id or row.scope_id != scope:
             raise ServiceError(404, "history_not_found")
-        if row.epoch != user.data_epoch or db.get(HistoryErasure, (user.id, row.id)):
+        if row.epoch != user.data_epoch:
+            raise ServiceError(410, "history_erased")
+
+    @staticmethod
+    def _check(db, user, scope, row):
+        History._identity(user, scope, row)
+        if db.get(HistoryErasure, (user.id, row.id)):
             raise ServiceError(410, "history_erased")
 
     def add(
@@ -208,17 +215,63 @@ class History:
         except (ValueError, InvalidTag, TypeError):
             raise ServiceError(503, "history_unavailable") from None
 
-    def read_many(self, db, user, scope, rows):
-        """Unwrap once per locked scan. Preserve each envelope's identity checks."""
+    @staticmethod
+    @lru_cache(maxsize=1)
+    def _control_query(selection):
+        # Reuse the parameterized statement, never its results or bound IDs.
+        return (
+            selection.add_columns(HistoryKey, HistoryErasure.id)
+            .outerjoin(HistoryKey, HistoryKey.owner_id == HistoryRecord.owner_id)
+            .outerjoin(
+                HistoryErasure,
+                (HistoryErasure.owner_id == HistoryRecord.owner_id)
+                & (HistoryErasure.id == HistoryRecord.id),
+            )
+        )
+
+    def read_controls(self, db, user, scope, selection):
+        """Read the two consent envelopes and their deletion markers at one instant."""
+        entries = db.execute(
+            self._control_query(selection), {"subject": user.id, "selected_scope": scope}
+        ).all()
+        if not entries:
+            raise ServiceError(404, "scope_not_found")
+        controls = {}
+        for _, is_home, row, _, erased in entries:
+            if row is None:
+                continue
+            if row.kind == "feature_control" and row.anchor == user.id:
+                if not is_home:
+                    raise ServiceError(409, "feature_home_changed")
+                self._identity(user, row.scope_id, row)
+            elif row.kind == "feature_grants" and row.anchor == scope:
+                self._identity(user, scope, row)
+            else:
+                raise ServiceError(503, "feature_storage_unavailable")
+            if erased is not None:
+                raise ServiceError(410, "history_erased")
+            controls[row.kind] = row
+        return entries[0][0], dict(self._decode_rows(db, user, controls.values()))
+
+    def _decode_rows(self, db, user, rows):
         key = None
         for row in rows:
-            self._check(db, user, scope, row)
             if key is None:
                 key = self._key(db, user)
             try:
                 yield row, decode(key, row)
             except (ValueError, InvalidTag, TypeError):
                 raise ServiceError(503, "history_unavailable") from None
+
+    def read_many(self, db, user, scope, rows):
+        """Unwrap once per locked scan. Preserve each envelope's identity checks."""
+
+        def checked():
+            for row in rows:
+                self._check(db, user, scope, row)
+                yield row
+
+        yield from self._decode_rows(db, user, checked())
 
     def replace(self, db, user, scope, row, data, *, reconfirm=False):
         self.read(db, user, scope, row)
