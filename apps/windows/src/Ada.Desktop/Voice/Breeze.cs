@@ -8,8 +8,10 @@ namespace Ada.Desktop.Voice;
 
 public interface IBreeze : IVoice
 {
+    /// <summary>The small version needs half the graphics memory of the light one and loses a little quality.</summary>
+    bool SmallInstalled { get; }
     /// <summary>Loads the voice and returns when it can speak. Throws when it cannot.</summary>
-    Task StartAsync();
+    Task StartAsync(bool small);
     /// <summary>Ends it and gives the graphics memory back.</summary>
     void End();
 }
@@ -74,16 +76,27 @@ internal sealed class BreezeLink(Stream orders, Stream frames)
 /// </summary>
 public sealed class Breeze(string folder) : IBreeze, IDisposable
 {
-    private static readonly string[] Needed = ["breeze_voice.py", "voice.wav", "voice.txt"];
+    private static readonly string[] Needed = [@"voice\breeze_voice.py", @"voice\voice.wav", @"voice\voice.txt", @"models\breeze\config.json"];
     private readonly Lock one = new();
     private Process? process;
     private BreezeLink? link;
 
-    public static string DefaultFolder => PinnedFiles.Beside("breeze");
+    public static string DefaultFolder => Find(AppContext.BaseDirectory) ?? PinnedFiles.Beside("breeze");
     private static string Docker => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"Docker\Docker\resources\bin\docker.exe");
-    public bool Installed => Needed.All(name => File.Exists(Path.Combine(folder, name))) && File.Exists(Docker);
+    public bool Installed => Prepared(folder) && File.Exists(Docker);
+    public bool SmallInstalled => Installed && File.Exists(Path.Combine(folder, @"small\voice.pt")) && File.Exists(Path.Combine(folder, @"small\reader.pt"));
 
-    public async Task StartAsync()
+    private static bool Prepared(string folder) => Needed.All(name => File.Exists(Path.Combine(folder, name)));
+
+    /// <summary>Looks for a prepared folder named Breeze beside the app's folder or beside one that holds it.</summary>
+    internal static string? Find(string from)
+    {
+        for (var place = new DirectoryInfo(from); place is not null; place = place.Parent)
+            if (Path.Combine(place.FullName, "Breeze") is var found && Prepared(found)) return found;
+        return null;
+    }
+
+    public async Task StartAsync(bool small)
     {
         End();
         var start = new ProcessStartInfo(Docker)
@@ -95,8 +108,8 @@ public sealed class Breeze(string folder) : IBreeze, IDisposable
         [
             "run", "-i", "--rm", "--pull", "never", "--name", $"ada-breeze-{Environment.ProcessId}-{Environment.TickCount64}", "--gpus", "all", "--network", "none",
             "--log-driver", "none", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--shm-size", "2g",
-            "-e", "HF_HUB_OFFLINE=1", "-e", "TORCHINDUCTOR_CACHE_DIR=/cache/inductor", "-v", "ada-breeze-cache:/cache",
-            "-v", "ada-breeze-model:/breeze:ro", "-v", folder + ":/voice:ro", "ada-breeze", "python", "/voice/breeze_voice.py",
+            "-e", "HF_HUB_OFFLINE=1", "-e", "TORCHINDUCTOR_CACHE_DIR=/cache/inductor", "-v", Path.Combine(folder, "cache") + ":/cache",
+            "-v", folder + ":/breeze:ro", "ada-breeze", "python", "/breeze/voice/breeze_voice.py", small ? "small" : "light",
         ]) start.ArgumentList.Add(word);
         var mine = process = Process.Start(start) ?? throw new InvalidOperationException("Docker did not start.");
         mine.ErrorDataReceived += (_, _) => { }; // Its notes are read so that it never waits, and dropped.
@@ -146,7 +159,8 @@ public sealed class Breeze(string folder) : IBreeze, IDisposable
 public sealed class NoBreeze : IBreeze
 {
     public bool Installed => false;
-    public Task StartAsync() => throw new InvalidOperationException();
+    public bool SmallInstalled => false;
+    public Task StartAsync(bool small) => throw new InvalidOperationException();
     public void Speak(string text, CancellationToken stop) { }
     public void End() { }
 }

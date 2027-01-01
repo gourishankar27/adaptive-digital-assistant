@@ -51,7 +51,9 @@ public class BreezeTests
         public bool Broken { get; set; }
         public int Ended { get; private set; }
         public bool Installed => true;
-        public Task StartAsync() => Loaded.Task;
+        public bool SmallInstalled => true;
+        public bool? Small { get; private set; }
+        public Task StartAsync(bool small) { Small = small; return Loaded.Task; }
         public void End() => Ended++;
         public void Speak(string text, CancellationToken stop)
         {
@@ -77,12 +79,15 @@ public class BreezeTests
         var breeze = new Voice(said, "Breeze");
         var app = App(new Voice(said, "Brooklyn"), breeze);
         var row = new MessageRow { Mine = false, Text = "One" };
-        var starting = app.Breeze.StartAsync();
+        var starting = app.Breeze.StartAsync(true);
+        Assert.True(breeze.Small);
+        Assert.False(app.Breeze.CanTrySmall);
         await app.Reader.ReadAsync(row);
         breeze.Loaded.SetResult();
         await starting;
         await app.Reader.ReadAsync(row);
         Assert.Equal("Hear Breeze", app.Reader.TryText);
+        Assert.Contains("small", app.Breeze.Status);
         breeze.Broken = true;
         await app.Reader.ReadAsync(row);
         Assert.Equal(1, breeze.Ended);
@@ -96,13 +101,34 @@ public class BreezeTests
     {
         var breeze = new Voice([], "Breeze");
         var app = App(new NoVoice(), breeze);
-        var starting = app.Breeze.StartAsync();
+        var starting = app.Breeze.StartAsync(false);
+        Assert.False(breeze.Small);
         app.Breeze.End();
         breeze.Loaded.SetException(new EndOfStreamException());
         await starting;
         Assert.Equal("", app.Notice);
-        await app.Breeze.StartAsync();
+        await app.Breeze.StartAsync(false);
         Assert.Contains("Docker", app.Notice);
         Assert.Null(app.Breeze.Voice);
+    }
+
+    [Fact]
+    public void Breeze_is_found_beside_the_folder_that_holds_the_app()
+    {
+        var top = Directory.CreateTempSubdirectory("ada-breeze");
+        try
+        {
+            var app = top.CreateSubdirectory(@"project\dist\windows").FullName;
+            var files = top.CreateSubdirectory("Breeze");
+            Assert.NotEqual(files.FullName, Breeze.Find(app)); // An empty folder of that name is not it.
+            foreach (var name in (string[])[@"voice\breeze_voice.py", @"voice\voice.wav", @"voice\voice.txt", @"models\breeze\config.json"])
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(files.FullName, name))!);
+                File.WriteAllText(Path.Combine(files.FullName, name), "");
+            }
+            Assert.Equal(files.FullName, Breeze.Find(app));
+            Assert.False(new Breeze(files.FullName).SmallInstalled);
+        }
+        finally { top.Delete(true); }
     }
 }

@@ -6393,3 +6393,23 @@ documentation. No live configuration was changed.
 
 - The container script's 4 tests passed inside the container, and the Windows tests passed. Ruff passed.
 - Overlap says that the choices stay the same. It does not replace listening, which is for the owner.
+
+## 2027-01-01 UTC · A small Breeze, and a folder of its own
+
+- The owner liked the lighter Breeze and asked how it sounds with about 2 GB. `breeze_small.py` makes a small
+  version once, and `breeze_voice.py small` speaks with it. The light version stays, and Settings has a button for each.
+- Overlap with the exact model, on 750 pieces of sound from ten sentences that were not used to make it: 96.6% for
+  the first sound code and 94.6% for the other fifteen. With the exact model's own state as input, plain 4 bits
+  gave 97.4% and 91.3%, GPTQ 98.1% and 94.5%, and GPTQ with a second 4-bit part 98.3% for the finer codes.
+- Spoken through the real script from the new folder, ten sentences and one long answer: 2.2 GB including
+  the start, 0.40 s for a second of speech, first sound after 0.2 to 0.3 s, no gaps, 59 to 66 s to start, 3.4 GB of
+  ordinary memory. Light: 4.1 GB on this run, 0.66 s, 100 to 121 s to start. Parakeet heard the small version's
+  words correctly. Nobody has judged the sound yet.
+- PyTorch's search for the fastest sound decoder took 6.6 GB for a moment. A limit of 2.5 GB prevents that
+  and did not slow the speech.
+- The owner asked for Breeze's files outside drive C. They are in a folder named `Breeze` beside the
+  repository. The app finds it by walking up from its own folder. The Docker image is still in Docker's storage.
+- An earlier large test on the graphics card was followed by a crash of Docker and the ADA database container. Both
+  were restarted and the database recovered without loss. Later tests had limits on memory and time.
+- Checks: 93 Windows tests, 7 container script tests, ruff, and the app's own Breeze code against the real
+  folder. Not checked: the two buttons in the owner's window, and the server and Android tests, whose code did not change.

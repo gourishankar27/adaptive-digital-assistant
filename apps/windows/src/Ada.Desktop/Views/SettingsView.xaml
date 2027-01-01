@@ -29,7 +29,10 @@
                         <TextBlock Text="Brooklyn is not on this PC yet." Style="{StaticResource Small}" Foreground="{StaticResource Rose}" Visibility="{Binding Reader.Missing, Converter={StaticResource Shown}}" />
                         <TextBlock Text="The listening model is not on this PC yet, so there is no microphone button." Style="{StaticResource Small}" Foreground="{StaticResource Rose}" TextWrapping="Wrap" Visibility="{Binding Listener.Missing, Converter={StaticResource Shown}}" />
                         <StackPanel Margin="0,16,0,0" Visibility="{Binding Breeze.Installed, Converter={StaticResource Shown}}">
-                            <Button Content="{Binding Breeze.SwitchText}" HorizontalAlignment="Left" Command="{Binding Breeze.Switch}" />
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="{Binding Breeze.SwitchText}" Command="{Binding Breeze.Switch}" />
+                                <Button Content="Try small Breeze" Margin="8,0,0,0" Command="{Binding Breeze.TrySmall}" Visibility="{Binding Breeze.CanTrySmall, Converter={StaticResource Shown}}" />
+                            </StackPanel>
                             <TextBlock Text="{Binding Breeze.Status}" Style="{StaticResource Small}" TextWrapping="Wrap" Margin="0,6,0,0" />
                         </StackPanel>
                         <TextBlock Text="Speaking and listening run on this PC. Your recording is never sent or saved, and the microphone is on only after you press it." TextWrapping="Wrap" Style="{StaticResource Quiet}" Margin="0,14,0,0" />

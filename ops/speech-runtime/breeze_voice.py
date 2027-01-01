@@ -22,8 +22,13 @@ import time
 from dataclasses import replace
 from pathlib import Path
 
+import torch
+from torch.nn import functional
+from torch.nn.utils import parametrize
+
 CODE, MODEL = Path("/breeze/code/breeze-tts"), Path("/breeze/models/breeze")
-VOICE = Path("/voice/voice.wav")
+SMALL = Path("/breeze/small")
+VOICE = Path("/breeze/voice/voice.wav")
 
 
 def pieces(text, limit=250):
@@ -81,7 +86,6 @@ def speak(text, make, send, stop, rate):
 
 def lighten(layers, device):
     """Keep the weights of every linear layer in 8 bits, with one scale for each output."""
-    import torch
 
     class Light(torch.nn.Module):
         def __init__(self, full):
@@ -94,7 +98,7 @@ def lighten(layers, device):
 
         def forward(self, x):
             weight = self.weight.to(x.dtype) * self.scale.to(x.dtype)
-            return torch.nn.functional.linear(x, weight, self.bias)
+            return functional.linear(x, weight, self.bias)
 
     for name, part in list(layers.named_children()):
         if isinstance(part, torch.nn.Linear):
@@ -109,7 +113,6 @@ def load_light_model(device):
     The full model takes 9.8 GB there and this one 4.5. Scored on the same speech, the chances that it
     gives to the next sound overlap with the full model's by 99.5 percent.
     """
-    import torch
     from breeze_infer import runtime, templates
     from models.breeze import BreezeForConditionalGeneration
     from qwen_tts import Qwen3TTSTokenizer
@@ -148,25 +151,170 @@ def load_light_model(device):
     return tokenizer, model, audio
 
 
-def load():
-    sys.path.insert(0, str(CODE))
+class Small(torch.nn.Module):
+    """A linear layer in 4 bits. A second part, where there is one, holds what the first one misses."""
+
+    def __init__(self, parts):
+        super().__init__()
+        self.groups = [group for group, _, _ in parts]
+        for number, (_, weight, scales) in enumerate(parts):
+            self.register_buffer(f"weight{number}", weight)
+            self.register_buffer(f"scales{number}", scales)
+        self.width = self.groups[0] * self.scales0.shape[0]
+
+    def forward(self, x):
+        rows = x.reshape(-1, self.width)
+        result = torch._weight_int4pack_mm(rows, self.weight0, self.groups[0], self.scales0)
+        if len(self.groups) > 1:
+            result = result + torch._weight_int4pack_mm(
+                rows, self.weight1, self.groups[1], self.scales1
+            )
+        return result.reshape(*x.shape[:-1], -1)
+
+
+class SoundTable(torch.nn.Module):
+    """What each sound means to the model, in 8 bits."""
+
+    def __init__(self, weight, scale):
+        super().__init__()
+        self.register_buffer("weight", weight)
+        self.register_buffer("scale", scale)
+
+    def forward(self, ids):
+        return functional.embedding(ids, self.weight).to(self.scale.dtype) * self.scale[ids]
+
+
+class SoundChoice(torch.nn.Module):
+    """One output layer for each of the finer sound codes, in 8 bits."""
+
+    def __init__(self, weight, scale):
+        super().__init__()
+        # Breeze turns "weight" into 32 bits, so the real one has another name.
+        self.weight = torch.nn.Parameter(torch.zeros(1), requires_grad=False)
+        self.register_buffer("small", weight)
+        self.register_buffer("scale", scale)
+
+    def forward(self, hidden, cache_position):
+        place = cache_position - 1
+        weight = self.small[place][0].to(self.scale.dtype) * self.scale[place][0]
+        return functional.linear(hidden[:, 0].to(weight.dtype), weight).float().unsqueeze(1)
+
+
+class Full(torch.nn.Module):
+    """Gives a weight that is kept in 16 bits back in 32."""
+
+    def forward(self, weight):
+        return weight.float()
+
+
+def keep_in_half(model):
+    """Keep the large weights in 16 bits but calculate in 32, because the sound suffers in 16."""
+    for part in list(model.modules()):
+        weight = part._parameters.get("weight")
+        if weight is not None and weight.numel() > 100_000 and weight.dtype == torch.float32:
+            # A buffer, because Breeze looks at the parameters to choose what it calculates in.
+            del part.weight
+            part.register_buffer("weight", weight.data.half())
+            parametrize.register_parametrization(part, "weight", Full(), unsafe=True)
+
+
+def forget(folder):
+    """Let go of the copies of files that Linux keeps in memory after reading them."""
+    for path in folder.rglob("*"):
+        if path.is_file():
+            file = os.open(path, os.O_RDONLY)
+            os.posix_fadvise(file, 0, 0, os.POSIX_FADV_DONTNEED)
+            os.close(file)
+
+
+def read_on_processor(model):
+    """Turn text into what the voice needs on the processor. It is quick there and saves 0.4 GB."""
+    reader = torch.load(SMALL / "reader.pt", mmap=True, weights_only=False)
+    torch.set_num_threads(8)
+    known = {}
+
+    def read(segments, output_hidden_states=False):
+        results = []
+        for segment in segments:
+            words = tuple(segment.tolist())
+            state = known.get(words)
+            if state is None:
+                ids = segment.cpu()[None]
+                state = reader(
+                    inputs_embeds=reader.embed_tokens(ids).float(),
+                    attention_mask=torch.ones_like(ids),
+                ).last_hidden_state[0]
+                state = state.to(segment.device, torch.bfloat16)
+            if len(segments) > 1 and not results:  # The sample's words, the same every time.
+                known.clear()
+                known[words] = state
+            results.append(state)
+        return results, None
+
+    model._batched_text_encoder_forward = read
+
+
+def load_small_model(device):
+    """Load what breeze_small.py made: about 2.2 GB of graphics memory, where the full model needs 9.8."""
+    from breeze_infer import runtime, templates
+    from models.breeze import BreezeForConditionalGeneration
+    from qwen_tts import Qwen3TTSTokenizer
+    from transformers import AutoTokenizer
+
+    config = BreezeForConditionalGeneration.config_class.from_pretrained(MODEL)
+    config._attn_implementation = "eager"
+    with torch.device("meta"):
+        model = BreezeForConditionalGeneration(config).to(torch.bfloat16)
+    model.embed_text_tokens = torch.nn.Embedding(1, 1, dtype=torch.bfloat16)
+    model.codec_model = torch.nn.Identity()
+    model.text_encoder = torch.nn.Identity()
+
+    saved = torch.load(SMALL / "voice.pt", map_location=device, weights_only=True)
+    for name, parts in saved["layers"].items():
+        model.set_submodule(name, Small(parts))
+    table = SoundTable(*saved["table"])
+    model.backbone_model.embed_tokens.embed_audio_tokens = table
+    model.depth_decoder.model.embed_tokens = table
+    model.depth_decoder.codebooks_head = SoundChoice(*saved["choice"])
+    for name, value in saved["rest"].items():
+        owner, _, own = name.rpartition(".")
+        owner = model.get_submodule(owner)
+        setattr(owner, own, torch.nn.Parameter(value, requires_grad=False))
+    # These are calculated, not learned, so they are not in the file.
+    sounds = model.backbone_model.embed_tokens
+    sounds.audio_tokens_offsets = saved["offsets"]
+    for part in (model.backbone_model, model.depth_decoder.model):
+        part.rotary_emb = type(part.rotary_emb)(config=part.config)
+    model.to(device).eval()
+    runtime.update_generation_config_for_breeze(model)
+    read_on_processor(model)
+
+    # The voice is always the same, so it is read once and the part that reads voices is not kept.
+    audio = Qwen3TTSTokenizer.from_pretrained(str(MODEL / "audio_tokenizer"), device_map="cpu")
+    voice = templates.encode_prompt_audio(audio, str(VOICE))
+    templates._encode_prompt_audio = lambda *_: voice
+    audio.model.encoder = None
+    keep_in_half(audio.model)
+    audio.model.to(device)
+    return AutoTokenizer.from_pretrained(MODEL, fix_mistral_regex=False), model, audio
+
+
+def prepare(tokenizer, model, audio):
+    """Get Breeze's fast mode ready and return it with a function that speaks one piece."""
     import numpy as np
-    import torch
     from breeze_infer import runtime, templates
     from models.fast_streaming import FastBreezeStreamingRuntime, FastStreamingConfig
     from models.warmup_profile import load_warmup_profile
 
-    tokenizer, model, audio = load_light_model(runtime.resolve_device())
     config = FastStreamingConfig(
-        max_new_tokens=600,
-        max_seq_len=1024,
+        max_new_tokens=400,  # 32 seconds. A piece of 250 letters takes about 18.
+        max_seq_len=640,
         repetition_penalty=1.1,
         fast_backbone_decode=True,
         fast_depth_decoder=True,
         fast_codec=True,
     )
     fast = FastBreezeStreamingRuntime(model, audio, config, tokenizer=tokenizer)
-    print(f"model loaded after {time.monotonic() - START:.0f} s", flush=True)
     # A saved voice needs no guidance, so half of the usual preparation is not needed.
     profile = load_warmup_profile(CODE / "configs/fast.json")
     fast.warmup_from_profile(
@@ -202,7 +350,22 @@ def load():
 
     for _ in make("Hello, I'm ready."):
         pass
+    return fast, make
+
+
+def load():
+    sys.path.insert(0, str(CODE))
+    small = "small" in sys.argv[1:]
+    if small:
+        # Without a limit, the search for the fastest way to make sound takes 6 GB for a moment.
+        card = torch.cuda.get_device_properties(0).total_memory
+        torch.cuda.set_per_process_memory_fraction(min(1.0, 2.5 * 2**30 / card))
+    parts = (load_small_model if small else load_light_model)("cuda")
     torch.cuda.empty_cache()
+    print(f"model loaded after {time.monotonic() - START:.0f} s", flush=True)
+    fast, make = prepare(*parts)
+    torch.cuda.empty_cache()
+    forget(Path("/breeze"))
     return make, fast.sample_rate
 
 

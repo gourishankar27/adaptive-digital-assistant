@@ -39,9 +39,10 @@ entry for your Windows account and removes it again when you turn it off.
   open. It is off at first. Reading stops when Windows locks, when you move to another chat and when you
   ask something new. The voice runs on this PC. [Install her files](../../ops/speech-runtime/README.md#brooklyn-adas-voice)
   once; without them the button is hidden.
-- **Try Breeze** in Settings swaps Brooklyn for a larger voice until you go back or quit ADA. It needs Docker
-  and about 5 GB of graphics memory, and is ready after about half a minute. Brooklyn speaks meanwhile,
-  and again if Breeze fails. The button appears once [Breeze is prepared](../../ops/speech-runtime/README.md#breeze-on-the-laptop).
+- **Try light Breeze** and **Try small Breeze** in Settings swap Brooklyn for a larger voice until you go back or
+  quit ADA. They need Docker. Light takes about 4.5 GB of graphics memory and up to two minutes to start, small
+  takes 2.2 GB and a minute. Brooklyn speaks meanwhile, and again if Breeze fails. The app loads them from a
+  folder named `Breeze` beside this repository. The buttons appear once [Breeze is prepared](../../ops/speech-runtime/README.md#breeze-on-the-laptop).
 - **Speak your message** is the microphone in the message box. Press it, talk, and the words appear while you
   speak. Press it again, press Enter, or stay quiet for five seconds to end. Nothing is sent until you
   press Send, so you can correct the words first. ADA then answers aloud; **Answer aloud when I speak** in

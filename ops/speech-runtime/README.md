@@ -99,28 +99,49 @@ after copying. The PC copy goes to `%LOCALAPPDATA%\ADA Desktop\voice`. Then clos
 ## Breeze on the laptop
 
 A trial voice for the Windows app only. The license of Breeze TTS 2 allows research and personal,
-non-commercial use. It needs an NVIDIA card with about 5 GB of free memory and Docker Desktop.
+non-commercial use. It needs an NVIDIA card and Docker Desktop.
 
 The app starts a container without a network, without a log and with its files read-only. It sends the words
 through the container's input and plays the sound from its output. The container ends with the app.
 
-1. Get `BreezeBlue/Breeze-TTS-2` from Hugging Face at revision `3e28c5151381a722f1d8661b4118c298caa77aa4` and
-   `https://github.com/breezeblue-ai/breeze-tts` at commit `a43d19e718b322e1cb3b2aa66f6d37d7945f4b21`.
-2. In this folder, build the image: `docker build -f breeze.Dockerfile -t ada-breeze .`
-3. Copy the model to `/models/breeze` and the code to `/code/breeze-tts` in the Docker volume
-   `ada-breeze-model`. Reading the model from a shared Windows folder instead takes 90 seconds rather than 8.
-4. Put `breeze_voice.py`, `voice.wav` and `voice.txt` in `%LOCALAPPDATA%\ADA Desktop\breeze`. The WAV is a short
-   sample of the wanted voice and the text says its exact words. Use a voice that Breeze designed
-   itself, never a real person's.
+All of its files are in one folder named `Breeze`, outside this repository. The app looks for it beside
+its own folder and beside every folder above that, so next to the repository is a good place. Without one it
+looks in `%LOCALAPPDATA%\ADA Desktop\breeze`. Only the Docker image is elsewhere, in Docker's own storage.
 
-`breeze_voice.py` loads only what one saved voice needs. Breeze's own fast mode takes 15 GB and about 3
-minutes to start. This takes 4.5 GB and about 25 seconds:
+```
+Breeze/
+  models/breeze     BreezeBlue/Breeze-TTS-2 from Hugging Face, revision 3e28c5151381a722f1d8661b4118c298caa77aa4
+  code/breeze-tts   https://github.com/breezeblue-ai/breeze-tts, commit a43d19e718b322e1cb3b2aa66f6d37d7945f4b21
+  voice/            breeze_voice.py, voice.wav, voice.txt
+  cache/            made by the first start, and makes the next ones faster
+  small/            made by breeze_small.py
+```
 
-- A word table that Breeze never reads, and the codec parts that only read voices, are left out.
-- The other word table stays in ordinary memory.
-- The layers that read the text and choose the sound keep their weights in 8 bits. Scored on the same speech,
-  their choices overlap with the full model's by 99.5 percent. With 4 bits it was 97.6 percent, to save
-  only another 0.7 GB, so that was not used.
+1. In this folder, build the image: `docker build -f breeze.Dockerfile -t ada-breeze .`
+2. Get the model and the code, and copy `breeze_voice.py` to `voice`.
+3. `voice.wav` is a short sample of the wanted voice and `voice.txt` says its exact words. Use a voice that
+   Breeze designed itself, never a real person's.
+4. For the small version, run `breeze_small.py` as its first lines say.
+
+`breeze_voice.py light` and `breeze_voice.py small` load only what one saved voice needs:
+
+| | Graphics memory | Start | A second of speech takes | Same next sound as the full model |
+| --- | --- | --- | --- | --- |
+| Full | 9.8 GB | | 0.50 s | |
+| Light | 4.5 GB, for a moment more at the start | 1.5 to 2 minutes | 0.66 s | 99.5% |
+| Small | 2.2 GB, also at the start | 1 minute | 0.40 s | 96.6%, and 94.6% for the finer sound codes |
+
+Most of the start is reading the files, because Docker reads a Windows folder at about 170 MB/s. The same files
+in a Docker volume start the light version in 25 seconds.
+
+Both leave out a word table that Breeze never reads and the codec parts that only read voices.
+
+- **Light** keeps the other word table in ordinary memory, and the layers that read the text and choose the
+  sound in 8 bits.
+- **Small** reads the text on the processor. The layers that choose the sound are in 4 bits, rounded with
+  the GPTQ method on speech that the full model made. The layers that shape the sound are more sensitive,
+  so they have a second 4-bit part for what the first one misses. The tables are in 8 bits. The codec's weights
+  are kept in 16 bits and used in 32.
 
 Primary sources:
 
