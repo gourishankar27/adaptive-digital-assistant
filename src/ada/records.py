@@ -202,6 +202,17 @@ class Definition(Data):
     origin: Literal["editor", "import", "chat"]
 
 
+class MemoryHold(Data):
+    until: int
+    agreed: int = 1
+    fingerprint: str
+    at_hide: str
+
+
+class Exclusion(Data):
+    original: str
+
+
 class TermAsked(Data):
     pass
 
@@ -314,6 +325,11 @@ class KeptIdea(Data):
 
 
 POLICIES = {
+    "memory_hidden": Policy(MemoryHold, "Thirty day recovery window", backup="guard"),
+    **{
+        name: Policy(Exclusion, "Prevent reuse of a forgotten fact", backup="guard")
+        for name in ("memory_source", "memory_turn", "memory_block", "memory_proposal")
+    },
     "meaning_rule": Policy(
         MeaningRule, "Owner corrections and reversible outcome feedback", limit=16384
     ),
@@ -464,6 +480,15 @@ class Records:
         )[source.kind]
         q = select(model).where(model.owner_id == user.id, model.id == source.id)
         if model in (Event, Request):
+            from ada.memory_visibility import visible
+
+            q = q.where(
+                visible(
+                    model.owner_id,
+                    Request.id if model is Request else Event.request_id,
+                    "memory_turn",
+                )
+            )
             q = q.join(Conversation, model.conversation_id == Conversation.id).where(
                 Conversation.scope_id == sid, Conversation.owner_id == user.id
             )

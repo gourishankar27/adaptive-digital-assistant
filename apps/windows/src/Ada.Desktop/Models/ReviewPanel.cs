@@ -1,0 +1,157 @@
+using Ada.Client;
+
+namespace Ada.Desktop.Models;
+
+public sealed record PanelButton(string Label,Command Run);
+public sealed record PanelItem(string Title,string Detail,params PanelButton[] Actions);
+internal sealed record ReviewSession(AdaApi Api, FeatureState State, Guid Scope, CancellationToken Stop);
+
+/// <summary>One temporary review surface. Buttons and handlers are defined in the client.</summary>
+public sealed partial class ReviewPanel : Observable
+{
+    private readonly AppModel app;
+    private CancellationTokenSource life=new();
+    private ReviewSession? session;
+    private string feature="",input="";
+    private Page opened;
+    private bool busy;
+    public bool Busy { get=>busy;private set=>Set(ref busy,value); }
+    public bool Visible {get;private set;}
+    public string Title {get;private set;}="";
+    public string Note {get;private set;}="";
+    public string Prompt {get;private set;}="";
+    public string Input {get=>input;set=>Set(ref input,value);}
+    public bool HasInput=>Prompt!="";
+    public PanelItem[] Items {get;private set;}=[];
+    public Command Close {get;}
+    public Command Open {get;}
+    public Command Forget {get;}
+    public bool CanForget=>Available("forget");
+
+    public ReviewPanel(AppModel app)
+    {
+        this.app=app;
+        Close=new Command(Clear);
+        Open=new Command(p=>OpenAsync((string)p!),p=>p is string && !Busy);
+        Forget=new Command(p=>p is MemoryRow {Id:Guid id,ScopeId:Guid sid} row && app.Memory.Facts.Contains(row)
+            ? Start("forget",sid,c=>ReviewFact(c,id,"forget")):Task.CompletedTask,_=>!Busy);
+        app.Mind.PropertyChanged+=(_,e)=>
+        {
+            if(e.PropertyName!=nameof(MindModel.Options))return;
+            Raise(nameof(CanForget));
+            if(session!=null && !Live(session))Clear();
+        };
+    }
+    private bool Available(string key)=>app.Mind.Options.Any(x=>x.Option.Feature==key);
+    private bool Live(ReviewSession c)=>!c.Stop.IsCancellationRequested && c==session && app.Api==c.Api &&
+        !app.Locked && app.Page==opened && app.Link==Link.Online && app.Mind.Enabled(feature,c.Scope) &&
+        app.Mind.State?.Revision==c.State.Revision;
+    private void Refresh()
+    {
+        foreach(var name in new[]{nameof(Title),nameof(Note),nameof(Items),nameof(Prompt),nameof(HasInput),nameof(Visible)}) Raise(name);
+    }
+    public void Clear()
+    {
+        var old=life;
+        life=new();
+        old.Cancel();
+        old.Dispose();
+        session=null;
+        Visible=Busy=false;
+        feature=Title=Note=Prompt=Input="";
+        Items=[];
+        Refresh();
+    }
+    private Task OpenAsync(string key)
+    {
+        Guid? scope=app.Page switch
+        {
+            Page.Memory=>app.Memory.Space?.Id, Page.Chat=>app.Chat.ScopeId,_=>app.Mind.State?.ScopeId
+        };
+        return key switch
+        {
+            "forget"=>Start(key,scope,ShowForgotten),
+            _=>Task.CompletedTask
+        };
+    }
+    private async Task Start(string key,Guid? scope,Func<ReviewSession,Task> run)
+    {
+        Clear();
+        if(scope is not Guid sid || !app.Mind.Enabled(key,sid))
+        {
+            app.Notice="Select one space and enable this feature there in Mind.";
+            return;
+        }
+        if(app.Page==Page.Memory)
+        {
+            app.Memory.ClearOrigin();
+            app.Lexicon.Clear();
+            app.Vocabulary.Clear();
+            app.Meanings.Clear();
+        }
+        var ct=life.Token;
+        opened=app.Page;
+        feature=key;
+        Visible=Busy=true;
+        Title="Checking access…";
+        Refresh();
+        try
+        {
+            await app.TryAsync(async api=>
+            {
+                var state=await api.FeaturesAsync(sid,ct);
+                if(ct.IsCancellationRequested)return;
+                var c=session=new ReviewSession(api,state,sid,ct);
+                if(!Live(c)||!state.Features.Any(f=>f.Feature==key && f.Effective)) throw new AdaException(Failure.Changed);
+                await run(c);
+            },error=>Failed(ct,error));
+        }
+        finally {if(!ct.IsCancellationRequested)Busy=false;}
+    }
+    private void Failed(CancellationToken ct,AdaException error)
+    {
+        if(ct.IsCancellationRequested)return;
+        Clear();
+        app.Notice=error.Code switch
+        {
+            "deletion_disabled"=>"Recovery records are unavailable. Deletion stays off.",
+            "review_expired" or "forget_expired"=>"This review or recovery window expired. Refresh Memory.",
+            "memory_changed" or "feature_changed" or "review_conflicts"=>"The records changed. Reopen the review.",
+            _=>error.Friendly
+        };
+    }
+    private void Show(ReviewSession c,string title,string note,IEnumerable<PanelItem> items,string prompt="",string seed="")
+    {
+        if(!Live(c))return;
+        Title=title;
+        Note=note;
+        Input=seed;
+        Prompt=prompt;
+        Items=items.ToArray();
+        Refresh();
+    }
+    private PanelButton Button(ReviewSession c,string label,Func<Task> run)
+    {
+        PanelButton? button=null;
+        button=new(label,new Command(async ()=>
+        {
+            if(!Live(c) || Busy || !Items.Any(i=>i.Actions.Any(b=>ReferenceEquals(b,button))))return;
+            Busy=true;
+            try { await app.TryAsync(_=>run(),error=>Failed(c.Stop,error)); }
+            finally { if(!c.Stop.IsCancellationRequested)Busy=false; }
+        },()=>!Busy && Live(c)));
+        return button;
+    }
+
+    internal async Task RecheckAsync(AdaApi api)
+    {
+        if(session is not {} c || Busy)return;
+        try
+        {
+            var next=await api.FeaturesAsync(c.Scope,c.Stop);
+            if(!c.Stop.IsCancellationRequested && (next.Revision!=c.State.Revision || !Live(c)))Clear();
+        }
+        catch(OperationCanceledException){}
+        catch(AdaException){ if(!c.Stop.IsCancellationRequested)Clear(); }
+    }
+}

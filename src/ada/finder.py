@@ -142,6 +142,8 @@ class Scan:
         return q.where(column == self.key) if self.key else q
 
     def chat(self):
+        from ada.memory_visibility import visible
+
         allowed = select(Conversation.id).where(
             Conversation.scope_id == self.scope,
             Conversation.owner_id == self.user.id,
@@ -180,6 +182,7 @@ class Scan:
         for cid, title, at in self.bounded(chats):
             self.add("chat", cid, title, at)
         events = select(Event.id, Event.conversation_id, Event.content, Event.created_at).where(
+            visible(Event.owner_id, Event.request_id, "memory_turn"),
             Event.owner_id == self.user.id,
             Event.conversation_id.in_(allowed),
             Event.created_at <= self.now,

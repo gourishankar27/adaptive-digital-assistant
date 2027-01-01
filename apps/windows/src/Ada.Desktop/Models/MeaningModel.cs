@@ -150,6 +150,7 @@ public sealed class MeaningModel : Observable
         Clear();
         app.Vocabulary.Clear();
         app.Lexicon.Clear();
+        app.Panel.Clear();
         if (app.Memory.Space?.Id is not Guid sid || !app.Mind.Enabled("corrections",sid))
         {
             app.Notice = "Choose one space and enable corrections there in Mind.";

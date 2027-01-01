@@ -150,6 +150,8 @@ internal static class FixtureJourney
                         await CheckMeanings(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "dictionary"))
                         await CheckDictionary(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "forget"))
+                        await CheckForget(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -174,6 +176,7 @@ internal static class FixtureJourney
                 Assert.Empty(app.Mind.EditZone);
                 Assert.False(app.Coach.Offered || app.Coach.IsOpen);
                 Assert.Empty(app.Coach.Goal);
+                Assert.Empty(app.Panel.Items);
                 Assert.Empty(app.Lexicon.Rows);
                 Assert.Empty(app.Meanings.Items);
                 Assert.Empty(app.Vocabulary.Marks);
@@ -1079,6 +1082,47 @@ internal static class FixtureJourney
         await Until(()=>!chat.Loading,"Return to chat");
         lex.Open.Execute(null);
         Assert.False(lex.Visible);
+    }
+
+    private static async Task SelectMemory(AppModel app, Guid sid)
+    {
+        app.Page=Page.Memory;
+        await Until(()=>!app.Memory.Loading,"Memory available");
+        app.Memory.Space=app.Memory.Spaces.Single(x=>x.Id==sid);
+        await Until(()=>!app.Memory.Loading && app.Memory.Space?.Id==sid,"Scoped facts");
+    }
+
+    private static async Task PanelReady(AppModel app,string title)
+    {
+        await Until(()=>app.Panel.Visible && !app.Panel.Busy && app.Panel.Title==title,"Review · "+title);
+    }
+
+    private static async Task CheckForget(AppModel app, Window window, string directory)
+    {
+        Guid sid=app.Chat.ScopeId!.Value;
+        await ToggleGrant(app,"forget",sid);
+        await SelectMemory(app,sid);
+        var fact=app.Memory.Facts.First(x=>x.ScopeId==sid);
+        await InvokeVisible(window,"Forget this",fact);
+        await PanelReady(app,"Forget this memory?");
+        await CaptureSizes(window,directory,"forget-preview");
+        await InvokeVisible(window,"Hide now and erase after 30 days");
+        await Until(()=>!app.Panel.Visible && !app.Memory.Loading && app.Memory.Facts.All(x=>x.Id!=fact.Id),"Fact hidden");
+        await Until(()=>app.Memory.Facts.Count>0 && !app.Memory.Loading,"Remaining memory");
+        Assert.DoesNotContain(await app.Api!.ClaimsAsync(sid),r=>r.Id==fact.Id);
+        await InvokeVisible(window,"Recently forgotten");
+        await PanelReady(app,"Recently forgotten");
+        Assert.Contains(app.Panel.Items,x=>x.Title.Contains(fact.Value));
+        await CaptureSizes(window,directory,"forgotten");
+        await InvokeVisible(window,"Restore");
+        await PanelReady(app,"Restore this memory?");
+        await InvokeVisible(window,"Confirm restore");
+        await Until(()=>!app.Panel.Visible && !app.Memory.Loading && app.Memory.Facts.Any(x=>x.Id==fact.Id),"Fact restored");
+        Assert.Empty((await app.Api.ForgottenAsync(sid, default)).Items);
+        await ToggleGrant(app,"forget",sid,false);
+        Assert.Empty(app.Panel.Items);
+        app.Page=Page.Chat;
+        await Until(()=>!app.Chat.Loading,"Chat ready");
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

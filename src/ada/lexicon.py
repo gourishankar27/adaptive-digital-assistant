@@ -432,6 +432,10 @@ def vocabulary(f, db, user, conv, text, state):
 
 def current_context(f, db, request, conv):
     """Reconfirm sources before retries and publication. Replays of completed answers are immutable."""
+    from ada.memory_visibility import current_turn
+
+    if not current_turn(db, request):
+        return False
     if not f or len(request.messages) < 2:
         return True
     content = request.messages[-2]

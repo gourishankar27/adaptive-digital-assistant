@@ -109,6 +109,7 @@ public sealed class LexiconModel : Observable
             return;
         }
         if(app.Page==Page.Memory){app.Meanings.Clear();app.Vocabulary.Clear();}
+        app.Panel.Clear();
         var ct=life.Token;
         await app.TryAsync(async api=>
         {

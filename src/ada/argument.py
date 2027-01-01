@@ -70,6 +70,8 @@ class Argument(WorkInput):
 
 def eligible(owner, scope, cid, now):
     v = SourceVersion
+    from ada.memory_visibility import visible
+
     return (
         select(v, Event)
         .join(Source, Source.id == v.source_id)
@@ -79,6 +81,7 @@ def eligible(owner, scope, cid, now):
             v.owner_id == owner,
             v.scope_id == scope,
             v.trust_class == "user_explicit",
+            visible(v.owner_id, v.id, "memory_source"),
             v.created_at <= now,
             Source.owner_id == owner,
             Source.scope_id == scope,

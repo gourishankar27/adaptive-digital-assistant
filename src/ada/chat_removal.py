@@ -137,6 +137,13 @@ def retained(db, user):
 
 
 def inspect_selection(db, user, choice, store):
+    from ada.memory_visibility import recovery
+
+    with recovery(db):
+        return _inspect_selection(db, user, choice, store)
+
+
+def _inspect_selection(db, user, choice, store):
     """Audit reference-bearing columns as well as FKs. An unknown link stops execution."""
     owner = user.id
     selected = set(choice["ids"])
@@ -167,7 +174,12 @@ def inspect_selection(db, user, choice, store):
     blockers = set()
     forget = set(choice["forget"])
     prior, excerpts = retained(db, user)
-    require(forget <= prior, 404, "chat_item_not_found")
+    # Only the server-side memory review can construct a claim-only choice.
+    individual = choice.get("claim_only", False)
+    if not individual:
+        require(forget <= prior, 404, "chat_item_not_found")
+    else:
+        require(not selected and len(forget) == 1 and not keep)
     claimed = [(r["id"], r["source_version_id"]) for r in rows["claims"]]
     claimed.extend((r["claim_id"], r["source_version_id"]) for r in rows["claim_support"])
     released = {v for k, v in claimed if k in forget and v in excerpts}
@@ -235,7 +247,14 @@ def inspect_selection(db, user, choice, store):
         links = [s for s in supports if s["claim_id"] == key] or [c]
         quotes = []
         for s in links:
-            v = versions[s["source_version_id"]]
+            v = versions.get(s["source_version_id"])
+            if v is None and individual:
+                # A separately authored note or chat survives removal of an assertion.
+                v = next(
+                    (row for row in rows["source_versions"] if row["id"] == s["source_version_id"]),
+                    None,
+                )
+            require(v, 409, "missing_evidence")
             a, b = s["span_start"], s["span_end"]
             if not (
                 v["scope_id"] == c["scope_id"]
@@ -663,7 +682,11 @@ def recover_conversations(conn, store, ledger):
                 if not user or db.get(ChatRemoval, (owner, op)):
                     continue
                 data = record["decisions"]
-                if data["epoch"] >= user.data_epoch:
+                if data["epoch"] >= user.data_epoch and "memory_guard" in data:
+                    from ada.forget import recover_guard
+
+                    recover_guard(db, user, store, record, ledger)
+                elif data["epoch"] >= user.data_epoch:
                     choices = {k: data[k] for k in ("ids", "keep", "affected", "forget")}
                     if "tool_runs" in data:
                         choices["tool_runs"] = data["tool_runs"]
@@ -720,6 +743,10 @@ def install(api, access, locked, settings, app):
         except Exception:
             # Never disclose the backup path, connection details or key errors.
             raise ServiceError(503, "recovery_record_unavailable") from None
+
+    if getattr(app.state, "features", None):
+        app.state.features.forget.publish = publishing
+        app.state.features.forget.write_floor = ledger
 
     @api.get("/retained", response_model=list[wire.RetainedMemory])
     def kept_memories(p=Depends(access)):

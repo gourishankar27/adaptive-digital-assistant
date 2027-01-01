@@ -4,10 +4,13 @@
              xmlns:v="clr-namespace:Ada.Desktop.Views">
     <DockPanel>
         <WrapPanel DockPanel.Dock="Top">
+            <Button Content="Recently forgotten" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="forget"
+                    Visibility="{Binding Panel.CanForget, Converter={StaticResource Shown}}"/>
             <Button Content="Words" Style="{StaticResource Subtle}" Command="{Binding Lexicon.Open}" Visibility="{Binding Lexicon.Available, Converter={StaticResource Shown}}"/>
             <Button Content="Review meanings" Style="{StaticResource Subtle}" Command="{Binding Meanings.Load}" Visibility="{Binding Meanings.Available, Converter={StaticResource Shown}}"/>
             <Button Content="Word repairs" Style="{StaticResource Subtle}" Command="{Binding Vocabulary.Load}" Visibility="{Binding Vocabulary.Available, Converter={StaticResource Shown}}"/>
         </WrapPanel>
+        <v:PanelView DockPanel.Dock="Top" DataContext="{Binding Panel}" Visibility="{Binding Visible, Converter={StaticResource Shown}}"/>
         <v:WordsView DockPanel.Dock="Top" DataContext="{Binding Lexicon}" Visibility="{Binding Visible, Converter={StaticResource Shown}}"/>
         <v:MeaningView DockPanel.Dock="Top" DataContext="{Binding Meanings}" Visibility="{Binding Visible, Converter={StaticResource Shown}}"/>
         <StackPanel DockPanel.Dock="Top" DataContext="{Binding Vocabulary}" Visibility="{Binding Available, Converter={StaticResource Shown}}" Margin="6,0,0,8">
@@ -87,9 +90,14 @@
                         <DataTemplate>
                             <Border Style="{StaticResource Card}" Margin="6" Padding="18,15">
                                 <DockPanel>
-                                    <Button DockPanel.Dock="Bottom" HorizontalAlignment="Left" Content="View source"
+                                    <WrapPanel DockPanel.Dock="Bottom">
+                                    <Button HorizontalAlignment="Left" Content="View source"
                                             Command="{Binding DataContext.Inspect, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                             CommandParameter="{Binding}" Style="{StaticResource Subtle}" AutomationProperties.HelpText="{Binding Subject}" />
+                                            <Button Content="Forget this" Command="{Binding DataContext.Panel.Forget, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            Visibility="{Binding DataContext.Panel.CanForget, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource Shown}}"
+                                            CommandParameter="{Binding}" Style="{StaticResource Subtle}" AutomationProperties.HelpText="{Binding Predicate}"/>
+                                    </WrapPanel>
                                     <TextBlock DockPanel.Dock="Bottom" Text="{Binding Detail}" Style="{StaticResource Small}" Margin="0,10,0,0" TextTrimming="CharacterEllipsis" />
                                     <StackPanel>
                                         <TextBlock Style="{StaticResource Small}" Foreground="{DynamicResource Accent}" TextTrimming="CharacterEllipsis">

@@ -235,6 +235,8 @@ class ChatService:
             else:
                 remaining -= needed
         # Complete pairs only. Failed/in-flight turns remain evidence, not model history.
+        from ada.memory_visibility import history_condition
+
         quality = conversation.prompt_version in QUALITY_PROMPT_VERSIONS
         # Speech nobody reviewed may only inform another such turn, whose answer can never
         # become evidence. It must not reach a typed or reviewed turn through its history.
@@ -254,6 +256,7 @@ class ChatService:
                 Request.conversation_id == conversation.id,
                 Request.status == "completed",
                 true() if spoken else ~unreviewed,
+                history_condition(),
                 ~select(RetrievalTrace.request_id)
                 .where(
                     RetrievalTrace.owner_id == Request.owner_id,

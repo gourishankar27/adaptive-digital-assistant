@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W06 F10 · Scoped hiding, recovery and reviewed erasure
+
+W05 phase suite finished with 220 passes and three SQLite-only native-lock skips. New recovery reviews hide claims, remove search and embedding rows and block stale inference. The deadline is checked on every restore. Expiry processing is a callable unit for W09. A changed graph or unresolved correction chain keeps the item hidden pending review.
+
 ## 2027-01-01 UTC · Windows W05 F31 · Words and dictionary review
 
 Project and personal definitions, scoped pronunciations, clarification and versioned file exchange are available through Windows with separate grants. No live activation. The wider phase suite is running.

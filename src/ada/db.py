@@ -11,4 +11,8 @@ def connect(url: str):
             dbapi_connection.execute("PRAGMA foreign_keys=ON")
             dbapi_connection.execute("PRAGMA busy_timeout=5000")
 
-    return engine, sessionmaker(engine, expire_on_commit=False)
+    from ada.memory_visibility import install
+
+    factory = sessionmaker(engine, expire_on_commit=False)
+    install(factory)
+    return engine, factory

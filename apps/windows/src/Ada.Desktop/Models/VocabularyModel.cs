@@ -80,6 +80,7 @@ public sealed partial class VocabularyModel : Observable
     {
         app.Meanings.Clear();
         app.Lexicon.Clear();
+        app.Panel.Clear();
         Clear();
         if (app.Memory.Space?.Id is not Guid sid || !Enabled(sid))
         {

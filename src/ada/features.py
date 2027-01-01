@@ -120,6 +120,12 @@ class FeatureService:
         self.history = private.history
         self.settings = private.settings
         self.sessions = private.sessions
+        self.sessions.configure(
+            info={**self.sessions.kw.get("info", {}), "private_store": self.history}
+        )
+        from ada.forget import Forget
+
+        self.forget = Forget(self)
         self.generation = Generation(self, chat)
         self.initiative = Initiative(self)
         self.idle = IdleWork(self)
@@ -418,6 +424,7 @@ def feature_router(service, current_user, errors):
     from ada.activity import activity_routes
     from ada.diagnostics import diagnostic_routes
     from ada.finder import finder_routes
+    from ada.forget import forget_routes
     from ada.ideas import idea_routes
     from ada.initiative import routes
     from ada.lexicon import lexicon_routes
@@ -440,6 +447,7 @@ def feature_router(service, current_user, errors):
     judgment_routes(api, service, auth)
     authorship_routes(api, service, auth)
     clock_routes(api, service, auth)
+    forget_routes(api, service, auth)
     lexicon_routes(api, service, auth)
     meaning_routes(api, service, auth)
     word_routes(api, service, auth)

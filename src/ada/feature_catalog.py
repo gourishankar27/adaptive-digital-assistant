@@ -13,6 +13,7 @@ class Feature:
 
 
 CATALOG = {
+    "forget": Feature("Forget and recover memories", discretionary=False),
     "dictionary": Feature(
         "Define technical terms in Words",
         requires=("mind", "said_by", "word_fixes", "corrections"),

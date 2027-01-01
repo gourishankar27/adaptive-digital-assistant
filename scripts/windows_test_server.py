@@ -200,6 +200,9 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
         scheduler_enabled=reminders
         or bool(instance and (features == "all" or "scheduling" in features.split(","))),
         conversation_controls_enabled=instance is not None,
+        conversation_deletion_enabled=bool(
+            instance and (features == "all" or "forget" in features.split(","))
+        ),
         breeze_folder=breeze,
         consolidation_worker_enabled=False,
     )

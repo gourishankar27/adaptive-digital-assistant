@@ -380,6 +380,8 @@ class MemoryService:
                     raise ServiceError(404, "claim_not_found")
                 owned_scope(db, owner, scope_id, lock=True)
                 old = db.scalar(select(Claim).where(Claim.owner_id == owner, Claim.id == old_id))
+                if old is None:
+                    raise ServiceError(404, "claim_not_found")
                 source, quote = self._evidence(db, owner, scope_id, body)
                 start = time_ms(body.effective_at) if body.effective_at else source.created_at
                 fields = self._fields(

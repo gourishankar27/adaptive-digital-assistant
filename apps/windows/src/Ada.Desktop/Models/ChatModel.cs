@@ -127,6 +127,9 @@ public sealed class ChatModel : Observable
                 if (change.Sequence != last + 1) throw new AdaException(Failure.Changed);
                 removalRevision++;
                 app.Memory.ClearOrigin();
+                app.Panel.Clear();
+                app.Memory.Facts.Clear();
+                app.Memory.Suggestions.Clear();
                 Coach.Clear();
                 Ideas.Clear();
                 Schedules.Clear();
@@ -165,6 +168,7 @@ public sealed class ChatModel : Observable
             if (!ack.TryGetProperty("sequence", out var sequence) || !sequence.TryGetInt64(out var n) || n < last)
                 throw new AdaException(Failure.Changed);
             removalSequence = last;
+            if (app.Page==Page.Memory) await app.Memory.LoadAsync();
             if (changes.Changes.Length < 100) return;
         }
     }
