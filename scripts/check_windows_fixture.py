@@ -98,6 +98,7 @@ def main():
         ADA_WINDOWS_TEST_WRAP=secrets.token_hex(32),
         ADA_WPF_FIXTURE_RUN="AdaTest" + uuid4().hex,
         ADA_WPF_FEATURES=args.features,
+        ADA_ROVER_ROOT=str(ROOT),
         DOTNET_PROCESSOR_COUNT="2",
     )
     with tempfile.TemporaryDirectory(prefix="ada-journey-") as folder:
@@ -118,7 +119,7 @@ def main():
                     cwd=ROOT / "apps" / "windows",
                     env=env,
                     check=True,
-                    timeout=180,
+                    timeout=540 if args.features == "all" else 180,
                 )
             for view in ("normal", "minimum", "double", "signed-out", "page-Chat", "page-Settings"):
                 if (output / f"{view}.png").stat().st_size < 1000:

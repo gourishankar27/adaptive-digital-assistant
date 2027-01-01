@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W17 F52 · Offline rover walkthrough
+
+All 60 feature implementations now have local commits. This is a feature-build milestone. Final integration and independent target checks are tracked separately. The fictional demo uses an opt-in WPF child window with a separate loopback identity, temp SQLite, fresh sign-in, strict route list, and a scripted provider.
+
 ## 2027-01-01 UTC · Windows W17 F51 · Rehearsal and fenced offline moves
 
 Added a reviewed Windows drill and a separate, explicit offline operator path. Source surrender, target acceptance and pre-acceptance rollback bind to encrypted receipts and single-owner PostgreSQL identity. No schema migration or live operation. See docs/MOVE-ADA.md.

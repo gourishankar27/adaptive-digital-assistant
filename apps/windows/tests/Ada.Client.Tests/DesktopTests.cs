@@ -5,6 +5,17 @@ namespace Ada.Client.Tests;
 
 public class DesktopTests
 {
+    [Fact]
+    public void Fictional_demo_checks_a_separate_server_kind_and_fresh_identity()
+    {
+        var id="Rover"+Guid.NewGuid().ToString("N");
+        Assert.True(RoverService.Matches(new(RoverService.Kind,id),id));
+        Assert.False(RoverService.Matches(new("ada-windows-test-v1",id),id));
+        Assert.False(RoverService.Matches(new(RoverService.Kind,id),id+"X"));
+        Assert.False(RoverService.Matches(new(RoverService.Kind,id),"Rover"+Guid.NewGuid().ToString("N")));
+        Assert.False(RoverService.Matches(new(RoverService.Kind,"owner"),"owner"));
+    }
+
     private sealed class List : IStartupList
     {
         public Dictionary<string, string> Items { get; } = [];

@@ -239,3 +239,7 @@ with no change to existing recap types.
 ### F51
 
 Windows only. The scoped recovery GET and POST require an authenticated owner and explicit recovery grant. A short-lived preview is bound to the scope, snapshot and feature revision. No archive paths, contents, credentials or transfer commands cross this route. Existing phone contracts are unchanged.
+
+### F52
+
+The Windows-only demo flag is additive to optional feature discovery. All demo identity checks and sample data exist in a separate loopback child. No phone route or schema changes.

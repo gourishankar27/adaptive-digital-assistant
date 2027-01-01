@@ -241,6 +241,8 @@ internal static class FixtureJourney
                         await CheckGrowth(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "recovery"))
                         await CheckRecovery(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "demo"))
+                        await CheckRover(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -3280,6 +3282,71 @@ internal static class FixtureJourney
         app.Page=Page.Settings;
         await InvokeVisible(window,"Practise recovery");
         Assert.False(app.Panel.Visible);
+    }
+
+    private static async Task CheckRover(AppModel app, Window window, string directory)
+    {
+        var sid=app.Chat.ScopeId!.Value;
+        await ToggleGrant(app,"demo",sid);
+        app.Page=Page.Settings;
+        var control=app.Api!.Session.Owner;
+        var store=Path.Combine(directory,"profile");
+        Directory.CreateDirectory(store);
+        File.WriteAllText(Path.Combine(store,"rover-control.txt"),Guid.NewGuid().ToString());
+        string[] Files()=>Directory.GetFiles(store,"*",SearchOption.AllDirectories)
+            .OrderBy(x=>x).Select(f=>f+Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(f)))).ToArray();
+        var initial=Files();
+        await InvokeVisible(window,"Demo");
+        await Until(()=>window.OwnedWindows.OfType<DemoWindow>().Any(),"Rover launch");
+        var demo=window.OwnedWindows.OfType<DemoWindow>().Single();
+        async Task Ready(int i)
+        {
+            for(int n=0;n<1600 && demo.SceneIndex!=i && demo.Problem=="" && demo.IsVisible;n++) await Task.Delay(30);
+            Assert.True(demo.SceneIndex==i && demo.IsVisible,"Scene "+i+" · "+demo.Problem);
+        }
+        await Ready(1);
+        var first=demo.Profile;
+        Assert.NotNull(first);
+        for(int i=1;i<=5;i++)
+        {
+            if(i!=1)await InvokeVisible(demo,"Next scene");
+            await Ready(i);
+            if(i==4)
+            {
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                demo.UpdateLayout();
+                await Capture(demo,directory,"demo-4-initial");
+                var knob=Visuals<Slider>(demo).Single(s=>s.IsVisible);
+                ((IRangeValueProvider)new SliderAutomationPeer(knob).GetPattern(PatternInterface.RangeValue)!).SetValue(290);
+                Assert.Equal(290,demo.Plot!.Level);
+            }
+            await CaptureSizes(demo,directory,"demo-"+i);
+        }
+        await InvokeVisible(demo,"2  Challenge");
+        await Ready(2);
+        var runtime=Required("ADA_ROVER_ROOT");
+        try
+        {
+            Environment.SetEnvironmentVariable("ADA_ROVER_ROOT",null);
+            await InvokeVisible(demo,"Reset demo");
+            await Until(()=>demo.Problem.Contains("runtime missing"),"Failed reset stops with a clear status");
+            Assert.Null(demo.Profile);
+        }
+        finally { Environment.SetEnvironmentVariable("ADA_ROVER_ROOT",runtime); }
+        await InvokeVisible(demo,"Reset demo");
+        await Ready(1);
+        Assert.NotEqual(first,demo.Profile);
+        await InvokeVisible(demo,"5  Silence");
+        await Ready(5);
+        await InvokeVisible(demo,"End demo");
+        await demo.Cleanup;
+        Assert.False(demo.IsVisible);
+        Assert.Equal(control,app.Api.Session.Owner);
+        Assert.Equal(initial,Files());
+        await ToggleGrant(app,"demo",sid,false);
+        app.Page=Page.Settings;
+        await InvokeVisible(window,"Demo");
+        Assert.Empty(window.OwnedWindows.OfType<DemoWindow>());
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

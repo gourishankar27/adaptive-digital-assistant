@@ -1,0 +1,38 @@
+<Window x:Class="Ada.Desktop.Views.DemoWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:v="clr-namespace:Ada.Desktop.Views"
+        Title="ADA · Fictional rover demo" Width="780" Height="645" MinWidth="490" MinHeight="460"
+        ShowInTaskbar="False" Background="{DynamicResource Night}" Foreground="{DynamicResource Text}"
+        FontFamily="{StaticResource TextFont}" FontSize="14" WindowStartupLocation="CenterOwner"
+        Closed="Dismiss" Loaded="Begin">
+    <Border Padding="22">
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Top">
+                <TextBlock Text="The glass rover" Style="{StaticResource Title}"/>
+                <TextBlock Text="Fictional pilot  /  scripted answers  /  offline" TextWrapping="Wrap" Style="{StaticResource Body}" Margin="0,6,0,14"/>
+                <WrapPanel x:Name="Steps">
+                    <Button Content="1  Idea" Tag="1" Style="{StaticResource Subtle}" Click="Step"/>
+                    <Button Content="2  Challenge" Tag="2" Style="{StaticResource Subtle}" Click="Step"/>
+                    <Button Content="3  Correction" Tag="3" Style="{StaticResource Subtle}" Click="Step"/>
+                    <Button Content="4  Delay" Tag="4" Style="{StaticResource Subtle}" Click="Step"/>
+                    <Button Content="5  Silence" Tag="5" Style="{StaticResource Subtle}" Click="Step"/>
+                </WrapPanel>
+            </StackPanel>
+            <WrapPanel DockPanel.Dock="Bottom" HorizontalAlignment="Right">
+                <Button Content="Reset demo" x:Name="Reset" Click="Restart" Style="{StaticResource Subtle}"/>
+                <Button Content="Next scene" x:Name="Next" Click="Continue" Style="{StaticResource Primary}"/>
+                <Button Content="End demo" Click="End" Style="{StaticResource Subtle}"/>
+            </WrapPanel>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel Margin="0,16,12,12">
+                    <TextBlock x:Name="Status" TextWrapping="Wrap" Style="{StaticResource Quiet}" AutomationProperties.LiveSetting="Polite"/>
+                    <Border Style="{StaticResource Card}" Padding="16" Margin="0,10,0,10">
+                        <TextBlock x:Name="Opening" TextWrapping="Wrap" Style="{StaticResource Body}"/>
+                    </Border>
+                    <TextBlock x:Name="Verdict" TextWrapping="Wrap" Style="{StaticResource Heading}" Margin="0,0,0,6"/>
+                    <TextBlock x:Name="Reason" TextWrapping="Wrap" Style="{StaticResource Body}"/>
+                    <v:DiagramView x:Name="Figure" Visibility="Collapsed"/>
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+</Window>

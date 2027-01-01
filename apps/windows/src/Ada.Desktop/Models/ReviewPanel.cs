@@ -32,6 +32,7 @@ public sealed partial class ReviewPanel : Observable
     public Command Open {get;}
     public Command Forget {get;}
     public bool CanForget=>Available("forget");
+    public bool CanDemo=>Available("demo");
     public bool CanRecover=>Available("recovery");
     public bool CanGrowth=>Available("growth");
     public bool CanRoutines=>Available("routines");
@@ -97,6 +98,7 @@ public sealed partial class ReviewPanel : Observable
         {
             if(e.PropertyName!=nameof(MindModel.Options))return;
             Raise(nameof(CanForget));
+            Raise(nameof(CanDemo));
             Raise(nameof(CanRecover));
             Raise(nameof(CanGrowth));
             Raise(nameof(CanRoutines));

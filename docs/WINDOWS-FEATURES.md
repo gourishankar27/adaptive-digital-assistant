@@ -731,3 +731,11 @@ grants can reduce past counts. This page neither exports nor adjusts any score.
 ### F51 · Recover and move
 
 Settings → Check-up previews a matching managed snapshot. A separate confirmation rehearses restoration in an isolated database. The Move ADA guide explains offline steps and defaults to a paused target. See [Move ADA](MOVE-ADA.md) for data coverage, failure handling and rollback.
+
+### F52 · The glass rover
+
+Use the existing locked server Python environment and desktop build. In the Windows process only, point ADA_ROVER_ROOT at the trusted local server checkout containing .venv/Scripts/python.exe and scripts/rover_demo.py. This is operator configuration, never a location selected by a chat. Enable the demo capability and grant it in Mind. Settings → Demo creates a fresh alphanumeric identity and a second window. Disabled, stale or unavailable installations never fall back to another server.
+
+Use Next scene or jump to a numbered scene. Start with a wheel problem. Compare the latency claim against a measurement, correct it to a simulation and move the delay slider. End with a completed task where the service records an abstention. A missing response, missing evidence or service error is shown as unavailable. Reset closes the old service and generates a separate profile. End demo closes only the fixture. A process break starts the next demo from scratch.
+
+The window uses the existing typed owner API, feature checks, origin ranges, idea and second-look decisions, drawing service and interactive WPF plot. Replies are scripted. The child starts with an empty environment apart from Windows and temp-directory essentials. Its only data is a fictional SQLite database, generated login and in-memory vault in a private child. A separate identity check precedes credentials. The pipe closes with the parent. The localhost service restricts available routes, disables inference, scheduler and tools, and denies outbound connections. No normal vault, startup registration, profile writes, device calls, video, audio, third-party models or data exports belong in this demo. Existing locked Python and Windows runtime dependencies are required. No new dependencies or redistribution permissions are implied. Review release inventory and licenses independently before publishing anything.

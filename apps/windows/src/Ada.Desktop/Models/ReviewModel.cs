@@ -83,6 +83,17 @@ public sealed partial class ReviewModel : Observable
         !app.Locked && app.Api == api && app.Page == Page.Chat && app.Chat.ExtrasVisible() &&
         app.Link == Link.Online && app.Chat.ScopeId == state?.ScopeId && app.Chat.Draft.Length == 0;
 
+    internal static string Heading(Assessment result)=>result.Verdict switch
+    {
+        "agree" => "The evidence supports this",
+        "challenge" => "I see a conflict",
+        "uncertain" => "I can't establish this yet",
+        "preference" => "Your preference",
+        _ => "A second look"
+    };
+    internal static string Details(Assessment result)=>string.Join(" ", new[] { result.Basis, result.Limitation, result.Recommendation, result.Change }
+        .Where(s => !string.IsNullOrWhiteSpace(s)));
+
     private async Task Run()
     {
         var token = lifetime.Token;
@@ -102,16 +113,8 @@ public sealed partial class ReviewModel : Observable
                 Clear();
                 return;
             }
-            Title = result.Verdict switch
-            {
-                "agree" => "The evidence supports this",
-                "challenge" => "I see a conflict",
-                "uncertain" => "I can't establish this yet",
-                "preference" => "Your preference",
-                _ => "A second look"
-            };
-            Message = string.Join(" ", new[] { result.Basis, result.Limitation, result.Recommendation, result.Change }
-                .Where(s => !string.IsNullOrWhiteSpace(s)));
+            Title = Heading(result);
+            Message = Details(result);
             Source = result.References.Length == 1 ? "Your message · " + result.References[0].Date + " UTC" : "";
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }

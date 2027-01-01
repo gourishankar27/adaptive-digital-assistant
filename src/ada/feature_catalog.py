@@ -13,6 +13,7 @@ class Feature:
 
 
 CATALOG = {
+    "demo": Feature("Open the fictional rover demo", discretionary=False),
     "recovery": Feature(
         "Rehearse encrypted recovery", requires=("backup_state",), discretionary=False
     ),

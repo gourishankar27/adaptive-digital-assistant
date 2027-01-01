@@ -4,6 +4,10 @@
              xmlns:v="clr-namespace:Ada.Desktop.Views">
     <DockPanel>
         <TextBlock DockPanel.Dock="Top" Text="Settings" Style="{StaticResource Title}" Margin="6,0,0,16" />
+        <WrapPanel DockPanel.Dock="Top" Visibility="{Binding Panel.CanDemo,Converter={StaticResource Shown}}" Margin="4,0,0,10">
+            <Button Content="Demo" Click="ShowDemo" Style="{StaticResource Subtle}"/>
+            <TextBlock Style="{StaticResource Quiet}" Margin="8,0" VerticalAlignment="Center" Text="Fictional rover · separate offline session"/>
+        </WrapPanel>
         <v:PanelView DockPanel.Dock="Top" DataContext="{Binding Panel}" Visibility="{Binding Visible, Converter={StaticResource Shown}}"/>
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <v:TileGrid MinTileWidth="400" Margin="-7,-7,-7,0">
