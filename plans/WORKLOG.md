@@ -6768,3 +6768,7 @@ Ran 10 focused SQLite and PostgreSQL cases, including an HTTP walk through 100 s
 ## 2027-01-01 UTC · Windows W08 F39 · Three months of scripted history
 
 Added an in-memory scenario with migrated fixture tests on both engines, real memory operations, job leases, interruption and rollback cases, two separate seasonal time checks and dated ground truth. The initial creative reservation starved other lanes at low budgets. Added a failing one-slot regression and changed selection to rotate through available kinds. The first screenshot showed a stale warning after a successful simulation. Confined validation to the seed form and rechecked the view. The aggregate counters measure scripted work. Neither the scenario nor the intentionally poor comparison controls demonstrate real provider quality.
+
+## 2027-01-01 UTC · Windows W09 F40a · Retained jobs and receipts
+
+Kept operation identities, accounting, source pins and review dependencies in their existing tables. Archive only the expensive payload of eligible terminal jobs older than 30 days, 32 at a time. Count both kinds against retained capacity. Preserve receipt replay with a rolling admission limit. The first rollover test also advanced the clock beyond the validity of the new note. A revised fixture ages only the completed jobs. Both corrected cases passed on both engines.

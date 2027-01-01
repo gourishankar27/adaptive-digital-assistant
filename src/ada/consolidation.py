@@ -18,6 +18,7 @@ from ada.consolidation_models import ConsolidationJob, ConsolidationSource, Epis
 from ada.errors import ServiceError
 from ada.evidence import content_hash
 from ada.extraction import EXTRACTOR_VERSION, extraction_messages, extraction_prompt
+from ada.idle_retention import compact_runs, retained
 from ada.memory import owned_scope
 from ada.models import (
     Claim,
@@ -297,16 +298,8 @@ class ConsolidationService:
                     return self.output(old), False
                 if body.kind != "lexical_rebuild" and not self.generation_available:
                     raise ServiceError(503, "consolidation_provider_unavailable")
-                if (
-                    db.scalar(
-                        select(func.count())
-                        .select_from(ConsolidationJob)
-                        .where(
-                            ConsolidationJob.owner_id == owner, ConsolidationJob.scope_id == scope
-                        )
-                    )
-                    >= MAX_JOBS
-                ):
+                compact_runs(db, owner, self.clock())
+                if retained(db, owner, scope, self.clock()) >= MAX_JOBS:
                     raise ServiceError(413, "consolidation_retained_limit")
                 timestamp = self.clock()
                 snapshot = self._snapshot(db, owner, scope, body.kind, body.sources, timestamp)
@@ -613,14 +606,8 @@ class ConsolidationService:
             if old.status != "completed" or old.scope_id != scope or old.snapshot != snapshot:
                 raise ServiceError(409, "consolidation_conflict")
             return old.receipt["episode_id"]
-        if (
-            db.scalar(
-                select(func.count())
-                .select_from(ConsolidationJob)
-                .where(ConsolidationJob.owner_id == owner, ConsolidationJob.scope_id == scope)
-            )
-            >= MAX_JOBS
-        ):
+        compact_runs(db, owner, self.clock())
+        if retained(db, owner, scope, self.clock()) >= MAX_JOBS:
             raise ServiceError(413, "consolidation_retained_limit")
         payload = {"job_id": key, "kind": "episode", "sources": pins}
         policy = self._policy("episode")

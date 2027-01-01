@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W09 F40a · Retained jobs and receipts
+
+New admission tests passed on both migrated SQLite and disposable PostgreSQL 17. A synthetic 101-job backlog admitted another real unit after a bounded compaction. A pending artifact remained readable. A completed consolidation response and source pins survived replay. The broader pass is recorded with the runner.
+
 ## 2027-01-01 UTC · Windows W08 F39 · Three months of scripted history
 
 Workshop can replay a 90-day life against a new synthetic identity. The API retains aggregate results. No target selector is accepted. A rotation defect found in the first run was corrected. Fixture-only results on an i9-14900HX for seeds 81, 81 and 99 took 6.66, 6.30 and 6.20 seconds. Both seed 81 digests matched. All completed 120 jobs, 24 per kind, with zero outstanding. Six injected divergences were identified on their first expected dates.

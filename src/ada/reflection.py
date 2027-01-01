@@ -14,11 +14,11 @@ from sqlalchemy import func, inspect, or_, select
 from sqlalchemy.orm import defer
 
 from ada.consolidation import MAX_INPUT_BYTES, MAX_JOBS
-from ada.consolidation_models import ConsolidationJob
 from ada.curiosity import CATALOG
 from ada.curiosity_contracts import CuriosityCreate, CuriosityOpen, CuriosityPinInput
 from ada.curiosity_models import CuriosityPolicy, CuriosityQuestion
 from ada.errors import ServiceError
+from ada.idle_retention import compact_runs, counted_runs, retained
 from ada.memory import owned_scope
 from ada.models import Claim, DocumentUpload, Event, Request, Source, SourceVersion, User, now_ms
 from ada.proposals import fingerprint
@@ -201,7 +201,10 @@ class ReflectionService:
         count = db.scalar(
             select(func.count())
             .select_from(ReflectionReceipt)
-            .where(ReflectionReceipt.owner_id == owner)
+            .where(
+                ReflectionReceipt.owner_id == owner,
+                ReflectionReceipt.created_at >= self.clock() - 30 * DAY,
+            )
         )
         if count >= MAX_RECEIPTS - (0 if off else 1):
             raise ServiceError(413, "reflection_receipt_limit")
@@ -505,19 +508,24 @@ class ReflectionService:
                     row.last_decision = reason
                     continue
                 day = datetime.fromtimestamp(self.clock() / 1000, timezone.utc).date().isoformat()
+                if db.scalar(
+                    select(ReflectionRun.id)
+                    .where(ReflectionRun.owner_id == owner, ReflectionRun.budget_day > day)
+                    .limit(1)
+                ):
+                    row.last_decision = "clock_moved_backwards"
+                    continue
+                compact_runs(db, owner, self.clock())
                 rows = db.scalars(
                     select(ReflectionRun)
                     .options(
                         defer(ReflectionRun.snapshot, raiseload=True),
                         defer(ReflectionRun.pins, raiseload=True),
                     )
-                    .where(ReflectionRun.owner_id == owner)
+                    .where(ReflectionRun.owner_id == owner, counted_runs())
                 ).all()
-                if any(r.budget_day > day for r in rows):
-                    row.last_decision = "clock_moved_backwards"
-                    continue
                 if len(rows) >= MAX_RUNS:
-                    row.last_decision = "retained_job_limit"
+                    row.last_decision = "retained_work_protected"
                     continue
                 if sum(r.budget_day == day for r in rows) >= settings.max_jobs:
                     row.last_decision = "nightly_job_limit"
@@ -530,19 +538,8 @@ class ReflectionService:
                     continue
                 semantic = self._policy_hash(settings)
                 for scope in map(str, settings.scope_ids):
-                    if (
-                        db.scalar(
-                            select(func.count())
-                            .select_from(ConsolidationJob)
-                            .where(
-                                ConsolidationJob.owner_id == owner,
-                                ConsolidationJob.scope_id == scope,
-                            )
-                        )
-                        + sum(r.scope_id == scope for r in rows)
-                        >= MAX_JOBS
-                    ):
-                        row.last_decision = "retained_job_limit"
+                    if retained(db, owner, scope, self.clock()) >= MAX_JOBS:
+                        row.last_decision = "retained_work_protected"
                         continue
                     pins, snapshot, omissions = self._sources(db, owner, scope, settings)
                     reason = self._room(settings, measured)
