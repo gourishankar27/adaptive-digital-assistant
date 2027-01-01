@@ -8,6 +8,7 @@ public sealed record WorkRow(WorkItem Item, string Text, string Detail, bool Lat
 {
     public bool IsGoal => Item.Fields.Kind == "goal";
     public bool SupportsCoach { get; init; }
+    public bool CanRemind { get; init; }
     public bool CanCoach => SupportsCoach && IsGoal && Item.Fields.Status == "planned" && Item.Provenance == "owner_created"
         && Item.Fields.OriginRequestId == null && Item.Fields.Pins is { Count: 0 };
 }
@@ -34,6 +35,7 @@ public sealed class TodayModel : SpacePage
     public Command Add { get; }
     public CoachModel Coach => App.Coach;
     public MoveModel Moves => App.Moves;
+    public ScheduleModel Schedules => App.Schedules;
     public Command Finish { get; }
     public Command CloseReminder { get; }
     public Command Focus { get; }
@@ -54,7 +56,7 @@ public sealed class TodayModel : SpacePage
     public string ReminderNote => policy switch
     {
         { GloballyEnabled: false } => "Reminders are switched off on your ADA server.",
-        { Enabled: false } => "Reminders are off for your account. You can turn them on from the phone app.",
+        { Enabled: false } => "Reminders are off for your account.",
         _ when Reminders.Count == 0 => "Nothing waiting.",
         _ => "",
     };
@@ -139,6 +141,7 @@ public sealed class TodayModel : SpacePage
             };
             return new WorkRow(w, w.Fields.Description, string.Join("  ·  ", parts.Where(p => p.Length > 0)), w.Overdue, w.Fields.Status == "done")
             {
+                CanRemind = Schedules.Available && w.Fields.Status == "planned",
                 SupportsCoach = App.Api?.Session.Capabilities.GoalCoaching == "goal_coaching_v1" &&
                     App.Mind.State?.Features.Any(f => f.Feature == "goal_coaching_v1") == true
             };

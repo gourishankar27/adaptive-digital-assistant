@@ -48,6 +48,7 @@ public sealed class AppModel : Observable
         Notices = new NoticeModel(this);
         Checkup = new CheckupModel(this);
         Moves = new MoveModel(this);
+        Schedules = new ScheduleModel(this);
         Finder = new FinderModel(this);
         Edge = new EdgeModel(this);
         Settings = new SettingsModel(this, startup);
@@ -79,6 +80,7 @@ public sealed class AppModel : Observable
     public NoticeModel Notices { get; }
     public CheckupModel Checkup { get; }
     public MoveModel Moves { get; }
+    public ScheduleModel Schedules { get; }
     public FinderModel Finder { get; }
     public EdgeModel Edge { get; }
     public SettingsModel Settings { get; }
@@ -106,6 +108,7 @@ public sealed class AppModel : Observable
             Review.Clear();
             Checkup.Clear();
             Moves.Clear();
+            Schedules.Clear();
             Finder.Close(restore: false);
             Memory.ClearOrigin();
             Mind.Clear();
@@ -141,6 +144,7 @@ public sealed class AppModel : Observable
             Review.Clear();
             Checkup.Clear();
             Moves.Clear(keepDot: true);
+            Schedules.Clear();
             Memory.ClearOrigin();
             Notice = ""; // It belonged to the page being left.
             _ = LoadPageAsync();
@@ -372,6 +376,7 @@ public sealed class AppModel : Observable
         Review.Clear();
         Checkup.Clear();
         Moves.Clear();
+        Schedules.Clear();
         Finder.Close(restore: false);
         Today.Clear();
         Memory.Clear();

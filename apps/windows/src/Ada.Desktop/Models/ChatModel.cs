@@ -60,6 +60,7 @@ public sealed class ChatModel : Observable
     public ReaderModel Reader => app.Reader;
     public CoachModel Coach => app.Coach;
     public IdeaModel Ideas => app.Ideas;
+    public ScheduleModel Schedules => app.Schedules;
     public CheckupModel Checkup => app.Checkup;
     public ReviewModel Review => app.Review;
     internal Func<bool> ExtrasVisible { get; set; } = () => false;
@@ -81,6 +82,7 @@ public sealed class ChatModel : Observable
     {
         Coach.Clear();
         Ideas.Clear();
+        Schedules.Clear();
         Review.Clear();
         Checkup.Clear();
         app.Listener.Drop();
@@ -121,6 +123,7 @@ public sealed class ChatModel : Observable
                 app.Memory.ClearOrigin();
                 Coach.Clear();
                 Ideas.Clear();
+                Schedules.Clear();
                 Review.Clear();
                 Checkup.Clear();
                 var ids = change.Ids.ToHashSet();
@@ -234,6 +237,7 @@ public sealed class ChatModel : Observable
         origins = value;
         Review.Draft(value.Text, value.Codes.All(c => c is 'T' or 'V' or 'D'));
         if (value.Text.Length > 0 && Ideas.Offered) Ideas.Clear();
+        if (value.Text.Length > 0 && Schedules.IsOpen && app.Page == Page.Chat) Schedules.Clear();
         Set(ref draft, value.Text, nameof(Draft), nameof(CanSend));
         Raise(nameof(CanReviewVoice));
         if (!edited) DraftReplaced?.Invoke();
@@ -399,6 +403,7 @@ public sealed class ChatModel : Observable
         if (!CanSend || text.Length is 0 or > AdaApi.MaxMessage) return;
         Coach.Clear();
         Ideas.Clear();
+        Schedules.Clear();
         var aloud = spoken;
         var ranges = origins.Ranges();
         Checkup.Clear();
@@ -532,9 +537,10 @@ public sealed class ChatModel : Observable
             bool Visible() => Current() && app.Page == Page.Chat && ExtrasVisible() && !app.Listener.On &&
                 Draft.Length == 0 && mine.First && complete.Attempt == 1 && mine.Memory && !mine.Spoken &&
                 mine.Ranges.All(s => s.Origin == "typed");
-                if (Visible() && mine.Question.Length <= 480) Review.Offer(consent, mine.Request);
+            if (Visible() && mine.Question.Length <= 480) Review.Offer(consent, mine.Request);
             async Task AdditionsAsync()
             {
+                if (await Schedules.AfterAsync(api, consent, mine.Request, mine.Question, Visible, mine.Stop.Token)) return;
                 if (await Coach.AfterAsync(api, consent, mine.Conversation, mine.Request, Visible, mine.Stop.Token)) return;
                 if (Visible()) await Ideas.AfterAsync(api, consent, mine.Request, Visible, mine.Stop.Token);
             }

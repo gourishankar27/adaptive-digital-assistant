@@ -583,9 +583,15 @@ class WorkService:
             )
 
     def reminder_preview(self, owner, key, body, principal):
-        payload = {"item": key, "action": "reminder_preview", **body.model_dump(mode="json")}
+        from ada.sentence_review import fence
+
+        payload = {
+            "item": key,
+            "action": "reminder_preview",
+            **body.model_dump(mode="json", exclude={"desktop"} if not body.desktop else set()),
+        }
         with self.sessions.begin() as db:
-            self.scheduler._owner(db, owner, principal)
+            user = self.scheduler._owner(db, owner, principal)
             old = self._old(db, owner, body.operation_id, payload)
             if old:
                 return old
@@ -597,6 +603,9 @@ class WorkService:
                 or body.definition.text != row.fields["description"]
             ):
                 raise ServiceError(409, "work_reminder_preview_changed")
+                fence(
+                    self.scheduler.features, db, user, row.scope_id, body.definition, body.desktop
+                )
             plan, question_revision, source = self.scheduler._validate(
                 db, owner, row.scope_id, body.definition, preview=True
             )
@@ -615,6 +624,7 @@ class WorkService:
                 _scope_id=row.scope_id,
                 _work_item_id=key,
                 _work_revision=row.revision,
+                _desktop=payload.get("desktop"),
             )
             return self._receipt(
                 db,

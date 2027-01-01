@@ -132,6 +132,8 @@ internal static class FixtureJourney
                         await CheckEdge(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "status"))
                         await CheckHelp(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "scheduling"))
+                        await CheckSchedules(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -156,6 +158,8 @@ internal static class FixtureJourney
                 Assert.Empty(app.Mind.EditZone);
                 Assert.False(app.Coach.Offered || app.Coach.IsOpen);
                 Assert.Empty(app.Coach.Goal);
+                Assert.False(app.Schedules.IsOpen);
+                Assert.Empty(app.Schedules.Rows);
                 Assert.Empty(app.Finder.Rows);
                 Assert.Empty(app.Finder.Query);
                 Assert.Empty(app.Moves.Rows);
@@ -697,6 +701,140 @@ internal static class FixtureJourney
         app.Help.Acknowledge.Execute(null);
         Assert.False(app.Help.Unread);
         Assert.Contains(app.Help.Topics(), topic => topic.Key == "release");
+    }
+
+    private static async Task CheckSchedules(AppModel app, Window window, string directory)
+    {
+        var chat = app.Chat;
+        var mind = app.Mind;
+        var api = app.Api!;
+        var sid = chat.ScopeId!.Value;
+        app.Page = Page.Mind;
+        await Until(() => mind.CanChange, "Scheduling grant");
+        if (!mind.Enabled("scheduling", sid))
+        {
+            mind.Toggle.Execute(mind.Options.Single(o => o.Option.Feature == "scheduling"));
+            await Until(() => mind.CanChange && mind.Enabled("scheduling", sid), "Scheduling ready");
+        }
+        app.Page = Page.Today;
+        var model = app.Schedules;
+        await Until(() => !app.Today.Loading, "Load reminders");
+        app.Today.Target = app.Today.Targets.Single(s => s.Id == sid);
+        model.Open.Execute(null);
+        await Until(() => model.IsOpen && !model.Busy, "Open review");
+        if (model.CanEnable)
+        {
+            model.Act.Execute("enable");
+            await Until(() => model.CanEdit && !model.Busy, "Explicit scheduling consent");
+        }
+        Assert.True(model.CanEdit, model.Note);
+        model.Close.Execute(null);
+        app.Page = Page.Chat;
+        await Until(() => !chat.Loading, "Direct reminder chat");
+        chat.ExtrasVisible = () => app.Page == Page.Chat && window.IsVisible;
+        chat.UseMemory = true;
+        const string ask = "Remind me to review the saffron diagram in 30 minutes.";
+        chat.Edit(ask, 0, 0, ask.Length, 'T');
+        chat.Send.Execute(null);
+        await Until(() => model.IsOpen && !model.Busy, "Sentence routed to review");
+        Assert.True(model.Awaiting, model.Note);
+        Assert.Contains("saffron", model.Note);
+        Assert.Empty(await api.ScheduledAsync(sid, default));
+        await CaptureSizes(window, directory, "sentence");
+        model.Act.Execute("back");
+        await Until(() => !model.Busy && model.CanEdit, "Edit reminder");
+        model.Act.Execute("preview");
+        await Until(() => !model.Busy && model.Awaiting, "Recheck");
+        model.Act.Execute("confirm");
+        await Until(() => !model.Busy, "Confirm and refresh");
+        Assert.Contains("Receipt", model.Note);
+        var schedule = Assert.Single(model.Rows);
+        Assert.Equal(schedule.Item.Id, Assert.Single(await api.ScheduledAsync(sid, default)).Id);
+        model.Close.Execute(null);
+        Assert.Empty(model.Source);
+        app.Page = Page.Today;
+        await Until(() => !app.Today.Loading, "Today refreshed");
+        model.Open.Execute(null);
+        await Until(() => model.IsOpen && !model.Busy && model.Rows.Length > 0, "Reopen active reminder");
+        await CaptureSizes(window, directory, "schedules");
+        model.Remove.Execute(model.Rows[0]);
+        Assert.True(model.Awaiting);
+        model.Act.Execute("confirm");
+        await Until(() => !model.Busy && model.Rows.Length == 0, "Cancelled once");
+        model.Close.Execute(null);
+        await CheckCommitment(app, window, directory, sid);
+        app.Page = Page.Today;
+        await Until(() => !app.Today.Loading, "Today after commitment");
+        if (!mind.Enabled("moves", sid) || !mind.Enabled("search", sid)) return;
+        var name = "Review the saffron diagram";
+        var due = await api.AddWorkAsync(sid, new WorkFields("task", name)
+            { DueLocal = DateTime.UtcNow.AddHours(-1).ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture), Timezone = "UTC" });
+        await app.Today.LoadAsync();
+        var moves = app.Moves;
+        var decision = moves.Rows.Single(x => x.Item.Target == due.ItemId);
+        decision.Open.Execute(null);
+        await Until(() => !moves.Busy && moves.Action.Length > 0, "Read overdue work");
+        window.InputBindings.OfType<KeyBinding>().Single(k => k.Key == Key.K).Command.Execute(null);
+        var search = app.Finder;
+        search.Query = "saffron";
+        await Until(() => !search.Busy && search.Rows.Any(x => x.Hit?.Kind == "chat"), "Find original sentence");
+        search.Selected = search.Rows.First(x => x.Hit?.Kind == "chat");
+        search.Open.Execute(null);
+        await Until(() => search.Reading && !search.Busy, "Read original sentence");
+        Assert.Contains(ask, Assert.Single(search.Passage, p => p.Chosen).Text);
+        search.Dismiss.Execute(null);
+        moves.Confirm.Execute(null);
+        await Until(() => !moves.Busy && !app.Today.Loading && moves.Rows.All(x => x.Item.Target != due.ItemId), "Resolve after searching");
+        Assert.DoesNotContain(app.Today.Groups.SelectMany(g => g.Rows), x => x.Item.Id == due.ItemId && !x.Done);
+        app.Page = Page.Chat;
+    }
+
+    private static async Task CheckCommitment(AppModel app, Window window, string directory, Guid sid)
+    {
+        var api = app.Api!;
+        var chat = app.Chat;
+        var model = app.Schedules;
+        var mode = await api.ModeAsync(sid);
+        await api.Session.SendAsync<ModePanel>(HttpMethod.Put, $"v1/scopes/{sid:D}/outreach/mode",
+            new ModeChange(Guid.NewGuid(), mode.Epoch, mode.Revision, "home", "UTC", 1320, 480, true, false, false, false), default);
+        app.Page = Page.Chat;
+        await Until(() => !chat.Loading, "Commitments chat");
+        const string promise = "I will call Lee tomorrow.";
+        chat.Edit(promise, 0, 0, promise.Length, 'T');
+        chat.Send.Execute(null);
+        await Until(() => model.IsOpen && !model.Busy, "Tentative promise");
+        Assert.True(model.CanSaveTask, model.Note);
+        Assert.Contains(promise, model.Source);
+        model.Act.Execute("task");
+        await Until(() => !model.Busy, "Promise preview");
+        Assert.True(model.Awaiting, model.Note);
+        await Capture(window, directory, "promise");
+        model.Act.Execute("confirm");
+        await Until(() => !model.Busy, "Save pinned task");
+        Assert.Contains("without a reminder", model.Note);
+        Assert.Empty(await api.ScheduledAsync(sid, default));
+        model.Close.Execute(null);
+        app.Page = Page.Today;
+        await Until(() => !app.Today.Loading, "Pinned task in Today");
+        var original = app.Today.Groups.SelectMany(g => g.Rows).First(x => x.Text == "call Lee tomorrow" && !x.Done);
+        Assert.Single(original.Item.Fields.Pins);
+        model.Open.Execute(original);
+        await Until(() => model.Bound && !model.Busy, "Linked reminder");
+        model.At = DateTime.UtcNow.AddDays(2).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        model.Act.Execute("preview");
+        await Until(() => !model.Busy, "Linked preview");
+        Assert.True(model.Awaiting, model.Note);
+        model.Act.Execute("confirm");
+        await Until(() => !model.Busy, "Linked reminder receipt");
+        Assert.Contains("confirmed", model.Note);
+        var reminder = Assert.Single(model.Rows);
+        Assert.Equal(original.Item.Id, reminder.Task?.Id);
+        model.Remove.Execute(reminder);
+        model.Act.Execute("confirm");
+        await Until(() => !model.Busy && model.Rows.Length == 0, "Cancel task reminder");
+        model.Close.Execute(null);
+        var fresh = await api.WorkDetailAsync(sid, original.Item.Id, default);
+        await api.SetWorkStatusAsync(fresh, "done");
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

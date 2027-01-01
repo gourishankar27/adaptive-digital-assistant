@@ -58,7 +58,17 @@ class ScheduleDefinition(ScheduleInput):
         return self
 
 
+class DesktopReview(ScheduleInput):
+    schedule_id: UUID
+    expected_generation: int = Field(ge=0, strict=True)
+    request_id: UUID | None = None
+    revision: int = Field(ge=0, strict=True)
+    epoch: int = Field(ge=0, strict=True)
+    clock_revision: int = Field(ge=1, strict=True)
+
+
 class SchedulePreview(ScheduleInput):
+    desktop: DesktopReview | None = None
     operation_id: UUID
     definition: ScheduleDefinition
 

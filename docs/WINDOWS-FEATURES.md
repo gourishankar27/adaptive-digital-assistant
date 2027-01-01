@@ -228,3 +228,11 @@ The fixture simulates screen and capture outcomes only.
 Press F1 on the active window, select ? on the title bar or find “Help for” with Ctrl+K. Help is packaged with the desktop. Choose a topic and Show me to open the relevant page. Escape returns to your previous control. Ask ADA about this makes an unsent draft from a fixed topic title when the message box is free. It cannot grant a permission.
 
 Settings shows overrides, their default values and the current client and protocol compatibility. Release notes can be reopened after acknowledgment. Only the acknowledged edition is stored for this purpose. If a server feature is unknown to this build, check for an update before using its controls. An unavailable server cannot confirm a feature change.
+
+## Reminders and promises
+
+After enabling word origins, time and reminder review for the intended space, set the clock in Mind. Type a reminder request in ordinary chat with Use my memories on, or open Today → Review reminders for the selected creation space. Interpret fills out a proposed reminder. Check the wording, destination, local clock, frequency, repeats, expiry and actual occurrences before confirming. Ambiguous or missing times need a choice. An unavailable model leaves the manual editor usable.
+
+A possible commitment appears only for a supported owner statement when outreach and optional choices permit it. No thanks closes that occurrence. Review as task keeps a link to the source when confirmed. To attach a time later, choose Remind on the task or goal. The existing work preview checks for a changed item. A task and a scheduled reminder have separate lifecycles.
+
+A confirmed change uses the shared scheduling service. A pending operation survives a desktop restart with IDs only in the existing protected session. Check status reads the server receipt. Only clear a missing receipt after checking the destination manually. No change is automatically resubmitted. Disabling review leaves existing schedules in place. Cancel a reminder from Today with a separate confirmation. As on the phone, a scheduler preview is a retained operation receipt and cancelling a schedule does not erase its audit history.

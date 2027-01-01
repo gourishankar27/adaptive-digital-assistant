@@ -13,6 +13,9 @@ class Feature:
 
 
 CATALOG = {
+    "scheduling": Feature(
+        "Review reminders and commitments", requires=("said_by", "time_sense"), discretionary=False
+    ),
     "edge_panel": Feature(
         "Dock the active chat on this laptop", requires=("status",), discretionary=False
     ),

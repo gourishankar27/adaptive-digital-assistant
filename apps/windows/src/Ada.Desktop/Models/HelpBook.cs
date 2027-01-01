@@ -31,6 +31,7 @@ public sealed class HelpBook : Observable
     };
     internal static readonly Dictionary<string,string> Grants = new()
     {
+        ["scheduling"] = "Today previews inbox reminders for this space. A promise needs outreach and Mind, then separate review. Cancel an active reminder from Today. Turning this feature off leaves existing schedules intact.",
         ["edge_panel"] = "Dock the active chat after enabling the local switch. Hide returns to the previous window. Turn off the local switch to remove the shortcut.",
         ["search"] = "Ctrl+K checks this space for saved items. Escape clears the search and returns to your draft. Commands remain local.",
         ["moves"] = "Your move lists active decisions. Tomorrow or Next week postpones the suggestion. The original item and due date remain unchanged.",

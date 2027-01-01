@@ -16,6 +16,7 @@ public sealed record PendingReply(Guid RequestId, Guid ConversationId);
 public sealed record SavedSession(string Refresh, Guid Owner, string Name, long Epoch, Guid SessionId, bool Renewing = false)
 {
     public PendingReply? Pending { get; init; }
+    public PendingSchedule? PendingSchedule { get; init; }
 }
 
 public enum SessionState { SignedOut, SignedIn }
@@ -40,6 +41,19 @@ public sealed class Session(AdaHttp http, ICredentialVault vault, TimeProvider? 
     public Me? Owner { get; private set; }
     public Capabilities Capabilities { get; private set; } = new();
     public PendingReply? Pending => saved?.Pending;
+    public PendingSchedule? PendingSchedule => saved?.PendingSchedule;
+
+    internal void TrackSchedule(PendingSchedule pending, bool resolved = false)
+    {
+        lock (writing)
+        {
+            if (saved == null || saved.Owner != pending.Owner || saved.Epoch != pending.Epoch)
+                throw new AdaException(Failure.SignedOut);
+            if (saved.PendingSchedule != null && saved.PendingSchedule != pending)
+                throw new AdaException(Failure.Changed);
+            Store(saved with { PendingSchedule = resolved ? null : pending });
+        }
+    }
     public bool HasSavedSignIn => Load() is { Renewing: false };
 
     public async Task SignInAsync(string username, string password, CancellationToken cancel = default)
@@ -235,7 +249,8 @@ public sealed class Session(AdaHttp http, ICredentialVault vault, TimeProvider? 
             throw new AdaException(Failure.SignedOut, "owner_changed");
         }
         lock (writing)
-            Store(new SavedSession(reply.RefreshToken, me.Id, me.Name, me.DataEpoch, reply.SessionId) { Pending = (saved ?? prior)?.Pending });
+            Store(new SavedSession(reply.RefreshToken, me.Id, me.Name, me.DataEpoch, reply.SessionId)
+                { Pending = (saved ?? prior)?.Pending, PendingSchedule = (saved ?? prior)?.PendingSchedule });
         access = reply.AccessToken;
         accessExpires = reply.AccessExpiresAt;
         Owner = me;

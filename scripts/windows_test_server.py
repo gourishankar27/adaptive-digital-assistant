@@ -197,7 +197,8 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
         outreach_focus=True,
         coaching_enabled=instance is not None
         and (features == "all" or "goal_coaching_v1" in features.split(",")),
-        scheduler_enabled=reminders,
+        scheduler_enabled=reminders
+        or bool(instance and (features == "all" or "scheduling" in features.split(","))),
         conversation_controls_enabled=instance is not None,
         breeze_folder=breeze,
         consolidation_worker_enabled=False,
@@ -239,6 +240,27 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
                 return AESGCM(bytes.fromhex(wrap)).decrypt(value[:12], value[12:], purpose)
 
         app.state.private_history.history.vault = FixtureVault()
+        app.state.outreach.history = app.state.private_history.history
+
+        class ScriptedReminder:
+            def complete(self, messages, tools):
+                return {
+                    "role": "assistant",
+                    "content": "",
+                    "tool_calls": [
+                        {
+                            "function": {
+                                "name": "suggest_reminder",
+                                "arguments": {
+                                    "text": "review the saffron diagram",
+                                    "in_minutes": 30,
+                                },
+                            }
+                        }
+                    ],
+                }
+
+        app.state.reminder_ask.provider = ScriptedReminder()
         app.state.coaching.history = app.state.private_history.history
         if settings.coaching_enabled:
 

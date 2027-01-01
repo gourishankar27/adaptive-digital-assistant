@@ -92,6 +92,9 @@
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
                                                     <DockPanel Margin="0,3,0,3" MinHeight="42">
+                                                        <Button DockPanel.Dock="Right" Content="Remind" Style="{StaticResource Subtle}" CommandParameter="{Binding}"
+                                                                Command="{Binding DataContext.Schedules.Open, RelativeSource={RelativeSource AncestorType=v:TodayView}}"
+                                                                Visibility="{Binding CanRemind, Converter={StaticResource Shown}}" AutomationProperties.HelpText="{Binding Text}" />
                                                         <Button DockPanel.Dock="Right" Content="Help me with this" Style="{StaticResource Subtle}"
                                                                 Visibility="{Binding CanCoach, Converter={StaticResource Shown}}" VerticalAlignment="Center"
                                                                 Command="{Binding DataContext.Coach.Open, RelativeSource={RelativeSource AncestorType=v:TodayView}}"
@@ -167,6 +170,8 @@
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <TextBlock Text="Reminders" Style="{StaticResource Heading}" Margin="0,0,0,8" />
+                        <Button Command="{Binding Schedules.Open}" Visibility="{Binding Schedules.Available, Converter={StaticResource Shown}}" Content="Review reminders" Margin="0,0,0,6" />
+                        <TextBlock Text="{Binding Target.Name, StringFormat=In {0}}" Style="{StaticResource Small}" Visibility="{Binding Schedules.Available, Converter={StaticResource Shown}}" />
                         <TextBlock Text="{Binding ReminderNote}" Style="{StaticResource Quiet}" Visibility="{Binding ReminderNote, Converter={StaticResource Shown}}" />
                         <ItemsControl ItemsSource="{Binding Reminders}" Focusable="False">
                             <ItemsControl.ItemTemplate>
@@ -187,5 +192,7 @@
         </ScrollViewer>
         <v:CoachView Grid.ColumnSpan="2" DataContext="{Binding Coach}" Background="{DynamicResource Night}"
                      Visibility="{Binding IsOpen, Converter={StaticResource Shown}}" />
+                     <v:ScheduleView Grid.ColumnSpan="2" DataContext="{Binding Schedules}" Background="{DynamicResource Night}"
+                        Visibility="{Binding IsOpen, Converter={StaticResource Shown}}" />
     </Grid>
 </UserControl>

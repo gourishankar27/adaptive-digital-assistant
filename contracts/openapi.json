@@ -10339,7 +10339,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Review-Output"
+                  "$ref": "#/components/schemas/ada__journal_contracts__Review"
                 }
               }
             }
@@ -15500,6 +15500,157 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ClockState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sanitized validation issues or error code; input is omitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorOutput"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/requests/{request_id}/reminder-review": {
+      "post": {
+        "tags": [
+          "Optional features"
+        ],
+        "summary": "Review",
+        "operationId": "review_v1_requests__request_id__reminder_review_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Ask"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ada__sentence_review__Review"
                 }
               }
             }
@@ -52759,6 +52910,39 @@
         ],
         "title": "Argument"
       },
+      "Ask": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Revision"
+          },
+          "epoch": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Epoch"
+          },
+          "scope_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Scope Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "expected_revision",
+          "epoch",
+          "scope_id"
+        ],
+        "title": "Ask"
+      },
       "AudioAck": {
         "properties": {
           "version": {
@@ -57789,6 +57973,57 @@
           "lease_id"
         ],
         "title": "Delivery"
+      },
+      "DesktopReview": {
+        "properties": {
+          "schedule_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Schedule Id"
+          },
+          "expected_generation": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Generation"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision"
+          },
+          "epoch": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Epoch"
+          },
+          "clock_revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Clock Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schedule_id",
+          "expected_generation",
+          "revision",
+          "epoch",
+          "clock_revision"
+        ],
+        "title": "DesktopReview"
       },
       "DetachedWork": {
         "properties": {
@@ -68968,70 +69203,6 @@
         ],
         "title": "RetrieveInput"
       },
-      "Review-Output": {
-        "properties": {
-          "operation_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Operation Id"
-          },
-          "destination": {
-            "type": "string",
-            "title": "Destination"
-          },
-          "content": {
-            "type": "string",
-            "title": "Content"
-          },
-          "files": {
-            "items": {
-              "$ref": "#/components/schemas/EntryHeader"
-            },
-            "type": "array",
-            "title": "Files"
-          },
-          "overwrite": {
-            "type": "boolean",
-            "title": "Overwrite"
-          },
-          "warning": {
-            "type": "string",
-            "title": "Warning"
-          },
-          "conflict": {
-            "type": "boolean",
-            "title": "Conflict"
-          },
-          "diff": {
-            "type": "string",
-            "title": "Diff"
-          },
-          "issued_at": {
-            "type": "integer",
-            "title": "Issued At"
-          },
-          "preview_hash": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{64}$",
-            "title": "Preview Hash"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "operation_id",
-          "destination",
-          "content",
-          "files",
-          "overwrite",
-          "warning",
-          "conflict",
-          "diff",
-          "issued_at",
-          "preview_hash"
-        ],
-        "title": "Review"
-      },
       "ReviewInput": {
         "properties": {
           "revision": {
@@ -70385,6 +70556,16 @@
       },
       "SchedulePreview": {
         "properties": {
+          "desktop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DesktopReview"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "operation_id": {
             "type": "string",
             "format": "uuid",
@@ -74871,6 +75052,16 @@
       },
       "WorkReminderPreview": {
         "properties": {
+          "desktop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DesktopReview"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "operation_id": {
             "type": "string",
             "format": "uuid",
@@ -76022,6 +76213,70 @@
           "filename"
         ],
         "title": "Receipt"
+      },
+      "ada__journal_contracts__Review": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          },
+          "destination": {
+            "type": "string",
+            "title": "Destination"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/EntryHeader"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "overwrite": {
+            "type": "boolean",
+            "title": "Overwrite"
+          },
+          "warning": {
+            "type": "string",
+            "title": "Warning"
+          },
+          "conflict": {
+            "type": "boolean",
+            "title": "Conflict"
+          },
+          "diff": {
+            "type": "string",
+            "title": "Diff"
+          },
+          "issued_at": {
+            "type": "integer",
+            "title": "Issued At"
+          },
+          "preview_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Preview Hash"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "destination",
+          "content",
+          "files",
+          "overwrite",
+          "warning",
+          "conflict",
+          "diff",
+          "issued_at",
+          "preview_hash"
+        ],
+        "title": "Review"
       },
       "ada__journal_contracts__Search": {
         "properties": {
@@ -77182,6 +77437,58 @@
           "epoch",
           "scope_id"
         ],
+        "title": "Review"
+      },
+      "ada__sentence_review__Review": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "none",
+              "direct",
+              "promise"
+            ],
+            "title": "Kind",
+            "default": "none"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "decision_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Id"
+          },
+          "schedule_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schedule Id"
+          }
+        },
+        "type": "object",
         "title": "Review"
       },
       "ada__speech_contracts__Binding": {

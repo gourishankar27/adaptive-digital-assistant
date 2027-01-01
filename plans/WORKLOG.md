@@ -6686,3 +6686,7 @@ registration or real foreground change was used in the test harness.
 ## 2027-01-01 UTC · Windows W04 F58 · Contextual help and recovery
 
 Compared the actual XAML and page and server registries to the catalog. Checked version mismatch, absent or malformed notes, F1 in main and Quick Ask, Escape, forged titles, draft preservation and no send. Changed outer help padding after inspecting a cropped capture. Repeated fresh and restart journeys including minimum and 192 DPI renders. No live settings changed.
+
+## 2027-01-01 UTC · Windows W04 F55 · Reviewed sentences, reminders and task links
+
+Started with attribution, concurrency and clock failures. Preserved legacy preview fingerprints when no desktop binding is sent. The disposable profile interpreted a request, edited and confirmed it, checked the shared list, cancelled it, made a separate pinned task and explicitly attached a reminder. Confirmed a second cancellation and resolved an overdue task after Ctrl+K found its original text. Simulated a lost response and restored only pending IDs. No real deliveries or production access. Broader W04 suite running separately.

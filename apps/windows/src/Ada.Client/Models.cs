@@ -72,6 +72,7 @@ public sealed record WorkFields(string Kind, string Description, string Status =
 public sealed record WorkItem(Guid Id, Guid ScopeId, int Revision, WorkFields Fields, long? DueAt, bool Overdue, long CreatedAt, long UpdatedAt)
 {
     public string Provenance { get; init; } = "";
+    public Guid? ScheduleId { get; init; }
 }
 public sealed record WorkWrite(Guid OperationId, int ExpectedRevision, WorkFields Fields)
 {

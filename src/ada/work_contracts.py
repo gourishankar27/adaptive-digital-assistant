@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from ada.evidence import validate_text
 from ada.memory import SupportingEvidence, Timestamp
 from ada.proposal_contracts import SourcePin
-from ada.schedule_contracts import ScheduleDefinition, ScheduleReceiptOutput
+from ada.schedule_contracts import DesktopReview, ScheduleDefinition, ScheduleReceiptOutput
 from ada.schedule_time import zone
 
 VERSION = "ada-work-v1"
@@ -170,6 +170,7 @@ class WorkFollowup(WorkInput):
 
 
 class WorkReminderPreview(WorkInput):
+    desktop: DesktopReview | None = None
     operation_id: UUID
     expected_revision: int = Field(ge=1, strict=True)
     definition: ScheduleDefinition

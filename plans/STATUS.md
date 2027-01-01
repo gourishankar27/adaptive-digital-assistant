@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W04 F55 · Reviewed sentences, reminders and task links
+
+Reuse the inbox scheduler, consent, work and promise APIs. Windows previews bind one target, origin, generation and current clock. 17 focused checks across SQLite and PostgreSQL and 150 Windows tests passed. Synthetic Windows sessions passed before and after restart. Configured model quality remains untested.
+
 ## 2027-01-01 UTC · Windows W04 F58 · Contextual help and recovery
 
 Packaged F1 help, Ctrl+K and Settings link to defaults, effects and release notes. Public topics can seed a question. One catalog check, 136 Windows tests and both WPF journeys passed with synthetic profiles.

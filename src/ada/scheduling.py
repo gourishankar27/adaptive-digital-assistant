@@ -139,6 +139,7 @@ class SchedulingService:
         )
         self.discretionary_allowed = lambda: True
         self.idle_dispatch = lambda: False
+        self.features = None
         self._stop, self._thread = threading.Event(), None
         self.process_error_count, self.last_error_code = 0, None
 
@@ -285,9 +286,15 @@ class SchedulingService:
         return plan, None, None
 
     def preview(self, owner, scope, body, principal=None):
-        payload = {"scope_id": scope, **body.model_dump(mode="json")}
+        from ada.sentence_review import fence
+
+        payload = {
+            "scope_id": scope,
+            **body.model_dump(mode="json", exclude={"desktop"} if not body.desktop else set()),
+        }
         with self.sessions.begin() as db:
-            self._owner(db, owner, principal)
+            user = self._owner(db, owner, principal)
+            fence(self.features, db, user, scope, body.definition, body.desktop)
             old = self._old(db, owner, body.operation_id, payload)
             if old:
                 return old.result
@@ -307,6 +314,7 @@ class SchedulingService:
                 timezone_data=TIMEZONE_DATA,
                 preview_expires_at=self.clock() + 15 * 60000,
                 _scope_id=scope,
+                _desktop=payload.get("desktop"),
             )
 
     @staticmethod
@@ -357,6 +365,17 @@ class SchedulingService:
         if intent["preview_expires_at"] <= self.clock() or intent["timezone_data"] != TIMEZONE_DATA:
             raise ServiceError(409, "schedule_preview_expired")
         definition = ScheduleDefinition(**intent["definition"])
+        if intent.get("_desktop"):
+            from ada.schedule_contracts import DesktopReview
+            from ada.sentence_review import fence
+
+            approval = DesktopReview(**intent["_desktop"])
+            if (
+                str(approval.schedule_id) != key
+                or approval.expected_generation != body.expected_generation
+            ):
+                raise ServiceError(409, "schedule_review_changed")
+            fence(self.features, db, user, intent["_scope_id"], definition, approval)
         plan, question_revision, source = self._validate(
             db, owner, intent["_scope_id"], definition, preview=True
         )

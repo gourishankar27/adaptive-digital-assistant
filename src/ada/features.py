@@ -415,6 +415,7 @@ def feature_router(service, current_user, errors):
     from ada.moves import move_routes
     from ada.said_by import authorship_routes
     from ada.second_look import judgment_routes
+    from ada.sentence_review import sentence_routes
     from ada.time_sense import clock_routes
 
     api = APIRouter(tags=["Optional features"], responses=errors(401, 404, 409, 410, 422, 503))
@@ -428,6 +429,7 @@ def feature_router(service, current_user, errors):
     judgment_routes(api, service, auth)
     authorship_routes(api, service, auth)
     clock_routes(api, service, auth)
+    sentence_routes(api, service, auth)
 
     @api.get("/v1/me/features", response_model=FeatureState)
     def get_features(scope_id: UUID | None = None, principal=auth):
