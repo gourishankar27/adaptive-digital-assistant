@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W09 F01 · Review before freeing memory
+
+Added laptop navigation and local window review, process and resource adapters, per-device protection and exact confirmation. All 176 Windows tests passed, including 18 simulated memory cases. Authenticated desktop fresh and restart passed, repeated after moving measurements off the UI thread. Real window closure and target counter accuracy remain unverified.
+
 ## 2027-01-01 UTC · Windows W09 F40b · Observed quiet windows and background controls
 
 One observer supplies resources for the foreground and supervised Windows API launchers. Authenticated status and pause controls now reach Today. Optional units share the existing consolidation worker. The runner supports approved night reading and patterns, recall trials, memory checks, retention, forgotten facts, teaching trials and evidenced opinions. Later study and creative producers plug into the same registry.

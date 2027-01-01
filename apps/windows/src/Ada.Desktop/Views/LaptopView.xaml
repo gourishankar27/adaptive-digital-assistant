@@ -1,0 +1,31 @@
+<UserControl x:Class="Ada.Desktop.Views.LaptopView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel Margin="8,0,10,0" xmlns:v="clr-namespace:Ada.Desktop.Views">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+            <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding Spaces}" SelectedItem="{Binding Space}"
+                      IsEnabled="{Binding Idle}" AutomationProperties.Name="Laptop space" MinWidth="120" MaxWidth="208" VerticalAlignment="Center"/>
+            <StackPanel>
+                <TextBlock Text="THIS DEVICE" Style="{StaticResource Overline}"/>
+                <TextBlock Text="Laptop" Style="{StaticResource Title}" AutomationProperties.HeadingLevel="Level1"/>
+            </StackPanel>
+        </DockPanel>
+        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <Button Content="Memory" Command="{Binding Panel.Open}" CommandParameter="free_memory" Style="{StaticResource Subtle}"
+                    Visibility="{Binding Panel.CanInspect, Converter={StaticResource Shown}}"/>
+            <Button Content="Refresh" Command="{Binding Reload}" Style="{StaticResource Subtle}"/>
+        </WrapPanel>
+        <v:PanelView DockPanel.Dock="Top" DataContext="{Binding Panel}" Visibility="{Binding Visible, Converter={StaticResource Shown}}"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Style="{StaticResource Quiet}" AutomationProperties.LiveSetting="Polite"/>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="On this laptop" Style="{StaticResource Heading}"/>
+                        <TextBlock Style="{StaticResource Quiet}" TextWrapping="Wrap" Margin="0,5"
+                              Text="Choose what to enable in Mind. Review the exact changes here. You can close a preview without applying it."/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

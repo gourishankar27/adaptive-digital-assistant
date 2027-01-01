@@ -183,6 +183,8 @@ internal static class FixtureJourney
                         await CheckMonths(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "background"))
                         await CheckBackground(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "free_memory"))
+                        await CheckFreeMemory(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -1732,6 +1734,38 @@ internal static class FixtureJourney
         await ToggleGrant(app,"background",sid,false);
         app.Page=Page.Chat;
         await Until(()=>!app.Chat.Loading,"After background work");
+    }
+
+    private static async Task CheckFreeMemory(AppModel app,Window window,string directory)
+    {
+        var sid=app.Chat.ScopeId!.Value;
+        await ToggleGrant(app,"free_memory",sid);
+        var os=new SampleApps();
+        Assert.NotNull(app.Fixture);
+        app.Panel.TestProcesses=()=>os;
+        app.Page=Page.Laptop;
+        await Until(()=>app.Mind.CanChange,"Laptop");
+        await InvokeVisible(window,"Memory");
+        await PanelReady(app,"Laptop memory");
+        await CaptureSizes(window,directory,"free-memory");
+        await InvokeVisible(window,"Select",app.Panel.Items.Single(i=>i.Title.StartsWith("firefox")).Actions[0]);
+        await Until(()=>!app.Panel.Busy && app.Panel.Items[0].Actions.Length==2,"Selection");
+        await InvokeVisible(window,"Free up");
+        await PanelReady(app,"Review windows");
+        Assert.Empty(os.Sent);
+        Assert.Contains("Browser",app.Panel.Note);
+        Assert.DoesNotContain("vlc",app.Panel.Items[0].Detail);
+        await CaptureSizes(window,directory,"review-windows");
+        await InvokeVisible(window,"Confirm close");
+        await PanelReady(app,"Window check");
+        Assert.Equal(35,Assert.Single(os.Sent).Pid);
+        Assert.Contains("-10",app.Panel.Note);
+        await CaptureSizes(window,directory,"windows-result");
+        app.Panel.Clear();
+        app.Panel.TestProcesses=null;
+        await ToggleGrant(app,"free_memory",sid,false);
+        app.Page=Page.Chat;
+        await Until(()=>!app.Chat.Loading,"After memory preview");
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

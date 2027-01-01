@@ -6776,3 +6776,7 @@ Kept operation identities, accounting, source pins and review dependencies in th
 ## 2027-01-01 UTC · Windows W09 F40b · Observed quiet windows and background controls
 
 The server classifies the matched route after authenticating. Thirty minutes of synthetic time with 240 authenticated polls permitted a scheduled read. A competing regular chat send interrupted leased recall within two seconds on both engines and the checkpoint resumed. The initial foreground test double exposed only streaming. Added normal synthetic completion to exercise the regular send. Revocation prevents publishing an overnight result. Covered clock rollback and stale sensors, pressure, cleanup, grant revision and durable pause. Fixture host listeners used generated databases, separate roots, simulated readings and the fake provider. No production process was contacted.
+
+## 2027-01-01 UTC · Windows W09 F01 · Review before freeing memory
+
+Compiled the Windows x64 interop without accessing real app lists or sending a real window message in tests. A lock exposed a second reading that could throw, now returned as unavailable. Fake-window exercises cover process replacement, foreground change, mixed windows, missing counters, prompts, timeouts, cascading closure and a decrease in available memory. Deliberately restrict targets to a recognized list and stop on ambiguity.

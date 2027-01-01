@@ -27,6 +27,7 @@ public sealed partial class ReviewPanel : Observable
     public Command Open {get;}
     public Command Forget {get;}
     public bool CanForget=>Available("forget");
+    public bool CanInspect=>Available("free_memory");
     public bool CanBackground=>Available("background");
     public bool CanWorkshop=>Available("workshop");
     public bool CanPositions=>Available("opinions");
@@ -63,6 +64,7 @@ public sealed partial class ReviewPanel : Observable
         {
             if(e.PropertyName!=nameof(MindModel.Options))return;
             Raise(nameof(CanForget));
+            Raise(nameof(CanInspect));
             Raise(nameof(CanBackground));
             Raise(nameof(CanWorkshop));
             Raise(nameof(CanPositions));
@@ -107,6 +109,7 @@ public sealed partial class ReviewPanel : Observable
         return key switch
         {
             "forget"=>Start(key,scope,ShowForgotten),
+            "free_memory"=>Start(key,scope,Processes),
             "background"=>Start(key,scope,WorkStatus),
             "workshop"=>Start(key,scope,c=>Cases(c)),
             "compare"=>Start("workshop",scope,c=>Compare(c)),

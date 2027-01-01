@@ -9,6 +9,7 @@ public sealed record Preferences
     public string? Server { get; init; }
     public bool Shortcut { get; init; } = true;
     public bool EdgeEnabled { get; init; }
+    public string[] ProtectedApps { get; init; } = [];
     public bool EdgeLeft { get; init; }
     public string EdgeKey { get; init; } = "E";
     public string? EdgeMonitor { get; init; }

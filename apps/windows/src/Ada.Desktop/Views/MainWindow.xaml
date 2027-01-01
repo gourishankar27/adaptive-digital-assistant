@@ -139,6 +139,7 @@
                             <v:JournalView DataContext="{Binding Journal}" Visibility="{Binding DataContext.Page, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Shown}, ConverterParameter=Journal}" />
                             <v:MindView DataContext="{Binding Mind}" Visibility="{Binding DataContext.Page, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Shown}, ConverterParameter=Mind}" />
                             <v:WorkshopView DataContext="{Binding Mind}" Visibility="{Binding DataContext.Page, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Shown}, ConverterParameter=Workshop}" />
+                            <v:LaptopView DataContext="{Binding Mind}" Visibility="{Binding DataContext.Page, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Shown}, ConverterParameter=Laptop}" />
                             <v:SettingsView DataContext="{Binding Settings}" Visibility="{Binding DataContext.Page, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Shown}, ConverterParameter=Settings}" />
                         </Grid>
                     </DockPanel>
