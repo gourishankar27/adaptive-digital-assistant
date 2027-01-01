@@ -13,6 +13,7 @@ class Feature:
 
 
 CATALOG = {
+    "trace": Feature("Inspect answers and run check-up", requires=("status",), discretionary=False),
     "quiet_notices": Feature(
         "Consolidate notifications and check before opening", discretionary=False
     ),

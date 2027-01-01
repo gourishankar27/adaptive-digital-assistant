@@ -6,6 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     features: str = ""
+    feature_backup_root: str | None = Field(default=None, max_length=1024)
 
     @field_validator("features")
     @classmethod

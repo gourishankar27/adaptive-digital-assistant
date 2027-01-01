@@ -209,6 +209,8 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
             def complete(self, messages, schema, *, cancel, timeout, temperature):
                 import json
 
+                if schema.get("title") == "Ready":
+                    return Completion('{"ready":true}', "scripted")
                 if schema.get("title") == "Suggestion":
                     packet = json.loads(messages[-1]["content"])["items"]
                     question = (
@@ -223,6 +225,9 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
                 raise AssertionError("Unexpected synthetic schema")
 
         app.state.features.generation.provider = SampleGenerator()
+        app.state.features.health.read = lambda: dict(
+            memory_available_percent=50, gpu_utilization=None, disk_free_bytes=2**32
+        )
     if instance is not None:
 
         class FixtureVault:

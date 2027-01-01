@@ -1,5 +1,16 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W04 F24 · Answer explanations and installation check-up
+
+Scoped Why and Settings checks run with explicit grants. Optional timing
+records contain source references and durations. A fresh permission check
+filters displayed labels. Reports use allowlisted categories. Model generation
+requires a separate action. Scripted responses are labeled synthetic.
+
+Targeted server tests passed 102 with two SQLite locking skips. Windows passed
+128. Both isolated WPF lifetimes passed again after the label change. No live
+model, personal report, backup directory or device test was used.
+
 ## 2027-01-01 UTC · Windows W04 F23 · Quiet Windows notices
 
 Added one scoped notice queue, duplicate windows, overflow count and signed-in target checks. The 126 Windows tests passed, including synthetic bursts and existing reminder behavior. Verified the notice UI on fresh start and restart with fake OS callbacks.

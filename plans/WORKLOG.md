@@ -6644,3 +6644,14 @@ W03 combined run passed 303 tests. Three SQLite skips required row locks and ran
 ## 2027-01-01 UTC · Windows W04 F23 · Quiet Windows notices
 
 Used a monotonic clock and an explicit Windows screen-state adapter. Optional cards require current authorization, mode and presence. A reminder is a separate requested path and stays in Today even after its card expires. Checked a duplicate answer, an absent reminder, a cancelled activation and the narrow view. No live shell notice was shown. Outreach tests are in progress.
+
+## 2027-01-01 UTC · Windows W04 F24 · Answer explanations and installation check-up
+
+Added retrieval and delivery evidence, legacy fallback and bounded concurrent
+diagnostics. Replaced invalid direct modification of a claim in a test with a
+real correction through the review path. The preceding notice and mode regression
+run passed 49. This run covered check-up, retrieval, operations, features,
+streaming, context and the contract on SQLite and disposable PostgreSQL.
+Ruff passed. Verified scripted generation, intercepted copy and a new answer
+in Settings and Chat across restart. The review cannot attest to real host
+or provider readiness.

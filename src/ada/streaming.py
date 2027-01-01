@@ -5,6 +5,7 @@ from uuid import uuid4
 
 from sqlalchemy import delete, func, select
 
+from ada.diagnostics import capture_answer, elapsed_ms, mark
 from ada.errors import ServiceError
 from ada.evidence import record_chat_event
 from ada.models import Conversation, Request, RetrievalTrace, User, now_ms
@@ -146,6 +147,8 @@ class StreamingService:
         completion = None
         error = None
         iterator = None
+        timer = mark()
+        first_ms = None
         try:
             iterator = iter(self.chat.provider.stream(messages, cancel))
             for chunk in iterator:
@@ -159,6 +162,8 @@ class StreamingService:
                 # Code-point split, never split UTF-8 bytes or accept unbounded chunks.
                 if len(chunk.encode("utf-8")) > MAX_TEXT_BYTES:
                     raise ProviderError("response_too_large")
+                if first_ms is None and chunk:
+                    first_ms = elapsed_ms(timer)
                 for start in range(0, len(chunk), 1024):
                     if not self._delta(key, chunk[start : start + 1024]):
                         cancel.set()
@@ -177,7 +182,7 @@ class StreamingService:
             try:
                 if self.closing:
                     error = "interrupted"
-                self._finish(key, cid, completion, error)
+                self._finish(key, cid, completion, error, elapsed_ms(timer), first_ms)
             except Exception:
                 # No fake terminal success: restart fences an uncommitted attempt.
                 pass
@@ -221,7 +226,7 @@ class StreamingService:
                 self._event(db, row, "delta", {"text": text})
             return True
 
-    def _finish(self, key, cid, completion=None, error=None):
+    def _finish(self, key, cid, completion=None, error=None, duration=0, first_ms=None):
         owner, rid, attempt = key
         with self.sessions.begin() as db:
             conversation = db.scalar(
@@ -282,6 +287,7 @@ class StreamingService:
                 )
                 conversation.revision += 1
                 record_chat_event(db, conversation, rid, "assistant", completion.text)
+                capture_answer(self.chat.features, db, request, duration, first_ms)
             else:
                 request.status, request.response, request.error_code = "failed", None, error
             self._event(

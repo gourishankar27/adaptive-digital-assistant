@@ -214,6 +214,15 @@ class IdleRun(Data):
         return str(UUID(value))
 
 
+class AnswerTrace(Data):
+    attempt: int
+    capture_ms: int = Field(ge=0)
+    selection_ms: int = Field(ge=0)
+    provider_ms: int = Field(ge=0)
+    first_ms: int | None = Field(ge=0)
+    shortened: bool
+
+
 class DecisionReceipt(Data):
     binding: str
     revision: int
@@ -254,6 +263,7 @@ class KeptIdea(Data):
 
 
 POLICIES = {
+    "answer_trace": Policy(AnswerTrace, "Answer stage timings", days=30, limit=1024),
     "idea_offer": Policy(IdeaOffer, "Temporary proposed method", days=1, limit=4096),
     "idea_outcome": Policy(IdeaOutcome, "Selected feedback, no drafts", days=30, limit=2048),
     "kept_idea": Policy(KeptIdea, "Owner selected shelf material", limit=2048),

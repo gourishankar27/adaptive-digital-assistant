@@ -7,6 +7,7 @@ from sqlalchemy import select, true, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import object_session
 
+from ada.diagnostics import capture_answer, elapsed_ms, mark, trace_grant
 from ada.errors import ServiceError as ServiceError
 from ada.evidence import record_chat_event
 from ada.expression import ExpressionService, prompt_expression
@@ -271,12 +272,15 @@ class ChatService:
 
             rows = rank_history(rows, content)
         pairs = []
+        shortened = False
         for row in rows:
             pair = [row.messages[-1], {"role": "assistant", "content": row.response}]
             needed = sum(message_cost(m) for m in pair)
             if needed > remaining and row is rows[0]:
                 # A follow-up is usually about the last answer, so keep both ends of it.
+                before_pair = pair
                 pair = shorten_pair(pair, remaining) or pair
+                shortened = pair != before_pair
                 needed = sum(message_cost(m) for m in pair)
             if needed > remaining:
                 continue
@@ -316,6 +320,8 @@ class ChatService:
             history_pairs=len(pairs),
             history_pairs_omitted=len(rows) - len(pairs),
         )
+        if shortened and self.features and "trace" in self.features.names:
+            result["budget"]["history_shortened"] = True
         if quality:
             result["plan"]["quality_context"] = {
                 "version": "ada-quality-context-v1",
@@ -372,7 +378,9 @@ class ChatService:
             if completed is not None:
                 return completed
             try:
+                timer = mark()
                 completion = self.provider.complete(messages)
+                duration = elapsed_ms(timer)
             except Exception as exc:
                 code = exc.code if isinstance(exc, ProviderError) else "provider_error"
                 self._fail(owner, request_id, attempt, code)
@@ -399,6 +407,7 @@ class ChatService:
                 )
                 conversation.revision += 1
                 record_chat_event(db, conversation, request_id, "assistant", completion.text)
+                capture_answer(self.features, db, row, duration, None)
                 return public_request(row, db.get(RetrievalTrace, (owner, request_id)))
         finally:
             self.capacity.release()
@@ -420,6 +429,7 @@ class ChatService:
         reviewed_inputs=(),
     ):
         """Reserve a frozen attempt under already-acquired process admission."""
+        capture_start = mark()
         fingerprint = request_fingerprint(content, as_of, use_memory, use_documents, input_binding)
         # Validate private identity before embedding, outside the reservation
         # transaction. Failed/running retries never refresh their evidence.
@@ -510,6 +520,12 @@ class ChatService:
                         if self.learning and spoken_input is None and not protected
                         else None
                     )
+                    grant = (
+                        trace_grant(self.features, db, conversation)
+                        if not protected and spoken_input is None
+                        else None
+                    )
+                    selection_start = mark()
                     context, retrieval = self._context(
                         db,
                         conversation,
@@ -525,6 +541,12 @@ class ChatService:
                     )
                     if protected:
                         retrieval["plan"]["no_derivation"] = True
+                    elif grant is not None:
+                        retrieval["plan"]["stage_metrics"] = {
+                            "grant": grant,
+                            "selection": elapsed_ms(selection_start),
+                            "capture": max(0, (selection_start - capture_start) // 1_000_000),
+                        }
                     if spoken_input is not None:
                         retrieval["plan"]["input_trust"] = "spoken_unreviewed"
                     old = Request(

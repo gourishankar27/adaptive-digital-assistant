@@ -6,6 +6,32 @@
         <TextBlock DockPanel.Dock="Top" Text="Settings" Style="{StaticResource Title}" Margin="6,0,0,16" />
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <v:TileGrid MinTileWidth="400" Margin="-7,-7,-7,0">
+                <Border Style="{StaticResource Card}" Margin="7" Padding="20" DataContext="{Binding Checkup}"
+                        Visibility="{Binding Enabled, Converter={StaticResource Shown}}">
+                    <StackPanel>
+                        <TextBlock Text="Check-up" Style="{StaticResource Heading}" />
+                        <TextBlock Text="Check components without sending a message. Test model sends a fixed readiness question to the configured model." Style="{StaticResource Quiet}" TextWrapping="Wrap" Margin="0,6,0,10" />
+                        <WrapPanel>
+                            <Button Content="Check now" Command="{Binding Test}" Style="{StaticResource Primary}" Margin="0,0,6,0" />
+                            <Button Content="Test model" Command="{Binding Generate}" Style="{StaticResource Subtle}" />
+                            <Button Content="Copy report" Command="{Binding Copy}" Style="{StaticResource Subtle}" ToolTip="Copy component and status codes only" />
+                        </WrapPanel>
+                        <ItemsControl ItemsSource="{Binding Rows}" AutomationProperties.Name="Check-up results" AutomationProperties.LiveSetting="Polite">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,9,0,0">
+                                        <WrapPanel>
+                                            <TextBlock Text="{Binding Label}" FontWeight="SemiBold" Margin="0,0,8,0" />
+                                            <TextBlock Text="{Binding State}" Foreground="{DynamicResource Accent}" Margin="0,0,8,0" />
+                                            <TextBlock Text="{Binding Time}" Style="{StaticResource Small}" />
+                                        </WrapPanel>
+                                        <TextBlock Text="{Binding Remedy}" Style="{StaticResource Quiet}" TextWrapping="Wrap" Visibility="{Binding Remedy, Converter={StaticResource Shown}}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
                 <Border Style="{StaticResource Card}" Margin="7" Padding="24">
                     <StackPanel>
                         <TextBlock Text="Always on" Style="{StaticResource Heading}" Margin="0,0,0,16" />

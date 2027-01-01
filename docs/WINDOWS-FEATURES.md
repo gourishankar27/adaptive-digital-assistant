@@ -162,3 +162,17 @@ to show a toast never marks a task done. The optional presentation check uses
 [Windows notification state](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shqueryusernotificationstate)
 and a fresh mode reading. Permission to present is separate from a producer's
 authority to make contact. The synthetic shell intercepts notifications.
+
+## Answer details and check-up
+
+Allow Status and Inspect answers in the relevant space. Why under a reply lists
+labels supplied to the model, valid references in the reply and sources no
+longer available. Matching a label cannot establish the truth of a statement.
+Legacy replies can lack timing details. Detailed records expire after 30 days.
+
+Settings → Check-up runs independent checks with a five-second deadline each.
+Backup freshness requires an explicitly configured local absolute directory
+in `ADA_FEATURE_BACKUP_ROOT`. Missing telemetry stays unknown. Test model sends
+a fixed synthetic request to the configured provider only when selected.
+A scripted response stays labeled synthetic. Copy report includes component and
+status codes only. This check cannot repair settings or restart the service.

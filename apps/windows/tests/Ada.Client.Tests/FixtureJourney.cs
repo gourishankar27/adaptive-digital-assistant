@@ -122,6 +122,8 @@ internal static class FixtureJourney
                         await CheckStatus(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "quiet_notices"))
                         await CheckNotices(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "trace"))
+                        await CheckDiagnostics(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -141,6 +143,7 @@ internal static class FixtureJourney
                 Assert.Empty(app.Mind.EditZone);
                 Assert.False(app.Coach.Offered || app.Coach.IsOpen);
                 Assert.Empty(app.Coach.Goal);
+                Assert.Empty(app.Checkup.Why);
                 Assert.False(app.Notices.Visible);
                 Assert.Equal(Signal.Locked, app.Status.Current.Signal);
                 Assert.Empty(app.Review.Message);
@@ -415,6 +418,45 @@ internal static class FixtureJourney
             notices.Screen = null;
             app.Update(p => p with { Notify = old });
         }
+    }
+
+    private static async Task CheckDiagnostics(AppModel app, Window window, string directory)
+    {
+        var mind = app.Mind;
+        var check = app.Checkup;
+        app.Page = Page.Mind;
+        await Until(() => mind.CanChange, "Check-up grant ready");
+        if (!check.Enabled)
+        {
+            mind.Toggle.Execute(mind.Options.Single(row => row.Option.Feature == "trace"));
+            await Until(() => mind.CanChange && check.Enabled, "Check-up enabled");
+        }
+        app.Page = Page.Settings;
+        check.Test.Execute(null);
+        await Until(() => !check.Busy && check.Rows.Count == DiagnosticLine.Names.Count, "Each check returned");
+        Assert.Equal("fixture", check.Rows.Single(r => r.Component == "model").Code);
+        check.Generate.Execute(null);
+        await Until(() => !check.Busy && check.Rows.Single(r => r.Component == "model").Code == "fixture_pass", "Scripted provider");
+        string? copy = null;
+        check.SyntheticCopy = value => copy = value;
+        check.Copy.Execute(null);
+        Assert.Equal(DiagnosticLine.Report(check.Rows), copy);
+        check.SyntheticCopy = null;
+        await CaptureSizes(window, directory, "checkup");
+        app.Page = Page.Chat;
+        var chat = app.Chat;
+        await Until(() => !chat.Loading && !app.Busy, "Trace ready");
+        const string message = "Describe the shape of a cloud.";
+        chat.Edit(message, 0, 0, message.Length, 'T');
+        chat.Send.Execute(null);
+        await Until(() => !app.Busy && chat.Messages.Any(m => m.Mine && m.Text == message), "Traceable turn");
+        var row = chat.Messages.Last(m => !m.Mine);
+        check.Inspect.Execute(row);
+        await Until(() => check.Why.Length > 0, "Why details");
+        Assert.Contains("first text", check.Why);
+        Assert.DoesNotContain(row.Text, check.Why);
+        await CaptureSizes(window, directory, "explanation");
+        check.Close.Execute(null);
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

@@ -109,6 +109,7 @@ def fingerprint(user, path, body):
 
 class FeatureService:
     def __init__(self, private, chat):
+        from ada.diagnostics import Health
         from ada.feature_generation import Generation
         from ada.idle_work import IdleWork
         from ada.initiative import Initiative
@@ -123,6 +124,7 @@ class FeatureService:
         self.idle = IdleWork(self)
         self.chat = chat
         self.time = Clock(self)
+        self.health = Health(self)
         self.context_producers = {"time_sense": self.time.context}
 
     @property
@@ -404,6 +406,7 @@ class FeatureService:
 
 def feature_router(service, current_user, errors):
     from ada.activity import activity_routes
+    from ada.diagnostics import diagnostic_routes
     from ada.ideas import idea_routes
     from ada.initiative import routes
     from ada.said_by import authorship_routes
@@ -413,6 +416,7 @@ def feature_router(service, current_user, errors):
     api = APIRouter(tags=["Optional features"], responses=errors(401, 404, 409, 410, 422, 503))
     auth = Depends(principal_access(service, current_user))
     routes(api, service, auth)
+    diagnostic_routes(api, service, auth)
     activity_routes(api, service, auth)
     idea_routes(api, service, auth)
     judgment_routes(api, service, auth)

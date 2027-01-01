@@ -460,6 +460,7 @@ def create_app(settings=None, provider=None, sessions=None):
     from ada.laptop_voice import LaptopVoice, laptop_voice_router
 
     app.state.laptop_voice = LaptopVoice(settings.breeze_folder)
+    app.state.features.health.voice = app.state.laptop_voice
     app.include_router(laptop_voice_router(app.state.laptop_voice, current_user, error_responses))
     from ada.coaching import Coach, coaching_router
 

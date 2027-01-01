@@ -24,7 +24,7 @@ public sealed partial class MessageRow : Observable
     private bool sourcesOpen, reading;
 
     public required bool Mine { get; init; }
-    public Guid RequestId { get; init; }
+    public Guid RequestId { get; set; }
     public string Time { get; init; } = "";
     /// <summary>Speech that nobody checked before it was sent.</summary>
     public bool Unchecked { get; init; }
@@ -60,6 +60,7 @@ public sealed class ChatModel : Observable
     public ReaderModel Reader => app.Reader;
     public CoachModel Coach => app.Coach;
     public IdeaModel Ideas => app.Ideas;
+    public CheckupModel Checkup => app.Checkup;
     public ReviewModel Review => app.Review;
     internal Func<bool> ExtrasVisible { get; set; } = () => false;
     public ListenerModel Listener => app.Listener;
@@ -78,6 +79,7 @@ public sealed class ChatModel : Observable
         Coach.Clear();
         Ideas.Clear();
         Review.Clear();
+        Checkup.Clear();
         app.Listener.Drop();
         var source = selected?.Id ?? Guid.Empty;
         if (Draft.Length > 0) drafts[source] = origins;
@@ -117,6 +119,7 @@ public sealed class ChatModel : Observable
                 Coach.Clear();
                 Ideas.Clear();
                 Review.Clear();
+                Checkup.Clear();
                 var ids = change.Ids.ToHashSet();
                 var requests = change.Requests.ToHashSet();
                 foreach (var removed in requests) app.Notices.Resolve(removed);
@@ -395,6 +398,7 @@ public sealed class ChatModel : Observable
         Ideas.Clear();
         var aloud = spoken;
         var ranges = origins.Ranges();
+        Checkup.Clear();
         if (!Review.Support) Review.Clear();
         if (selected is null && !await CreateAsync(text)) return;
         if (selected is null || app.Locked || text != draft.Trim()) return;
@@ -433,6 +437,7 @@ public sealed class ChatModel : Observable
     private Task AskAsync(Turn next)
     {
         turn = next;
+        next.Answer.RequestId = next.Request;
         Rebuild();
         Grew?.Invoke(true);
         return FollowAsync(next, (api, stop) => api.AskAsync(next.Conversation, next.Request, next.Question, next.Memory, false, stop));
@@ -453,6 +458,7 @@ public sealed class ChatModel : Observable
             }
         }
         turn!.First = false;
+        turn.Answer.RequestId = turn.Request;
         turn.Answer.State = RowState.Writing;
         Rebuild();
         return FollowAsync(turn, (_, stop) => api.ContinueAsync(pending, stop));

@@ -46,6 +46,7 @@ public sealed class AppModel : Observable
         Review = new ReviewModel(this);
         Status = new StatusModel(this);
         Notices = new NoticeModel(this);
+        Checkup = new CheckupModel(this);
         Settings = new SettingsModel(this, startup);
         beat = new DispatcherTimer(TimeSpan.FromSeconds(30), DispatcherPriority.Background, async (_, _) =>
         {
@@ -72,6 +73,7 @@ public sealed class AppModel : Observable
     public ReviewModel Review { get; }
     public StatusModel Status { get; }
     public NoticeModel Notices { get; }
+    public CheckupModel Checkup { get; }
     public SettingsModel Settings { get; }
     public Command Go { get; }
     public Command DismissNotice { get; }
@@ -94,6 +96,7 @@ public sealed class AppModel : Observable
             Coach.Clear();
             Ideas.Clear();
             Review.Clear();
+            Checkup.Clear();
             Memory.ClearOrigin();
             Mind.Clear();
             if (!CanOpen(Page)) Page = Page.Chat;
@@ -126,6 +129,7 @@ public sealed class AppModel : Observable
             Coach.Clear();
             Ideas.Clear();
             Review.Clear();
+            Checkup.Clear();
             Memory.ClearOrigin();
             Notice = ""; // It belonged to the page being left.
             _ = LoadPageAsync();
@@ -264,6 +268,7 @@ public sealed class AppModel : Observable
                 await Ideas.RecheckAsync(api);
                 await Review.RecheckAsync(api);
                 await Status.PollAsync(api);
+                await Checkup.RefreshAsync();
                 await Notices.ObserveAsync(api);
                 if (Mind.Available && !Mind.Working && Page is Page.Mind or Page.Laptop or Page.Workshop or Page.Documents)
                     await Mind.LoadAsync();
@@ -348,6 +353,7 @@ public sealed class AppModel : Observable
         Coach.Clear();
         Ideas.Clear();
         Review.Clear();
+        Checkup.Clear();
         Today.Clear();
         Memory.Clear();
         Journal.Clear();
