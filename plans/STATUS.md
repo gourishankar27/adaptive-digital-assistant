@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W09 F11 · Protected nightly retention and restore evidence
+
+Added explicit preview, install and removal tooling, primary and copy verification, restricted inventory, weekly drill and five Check-up dates. Isolated PG17 container run passed twice. PG18 and SQLite recovery checks passed 29 with 2 skips. 177 Windows tests, locked Release, two synthetic WPF launches and Ruff passed. Task installation, daily storage, live hardware and keys untouched.
+
 ## 2027-01-01 UTC · Windows W09 F59 · Prepare on foreground interest and wait fairly
 
 Server contention, timer and pressure suite passed 39. Nine focused checks passed after adding real loopback disconnect. Windows passed 177 plus the fresh and restarted synthetic journey. No external model, real audio or phone was used.

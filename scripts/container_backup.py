@@ -12,6 +12,7 @@ import argparse
 import getpass
 import json
 import os
+import re
 import secrets
 import shutil
 import subprocess
@@ -26,7 +27,7 @@ from sqlalchemy.engine import make_url
 from ada import operations
 from ada.config import Settings
 from ada.host_backup import current_ledger, key, verify_pair
-from ada.host_security import HostError, Singleton
+from ada.host_security import HostError, Singleton, no_redirect, private_directory
 from ada.managed_backup import Bundle, file_hash
 from ada.operations import RecoveryError
 
@@ -162,7 +163,17 @@ def rehearse(root, artifact, port, phrase):
     manifest = Bundle(artifact, phrase).manifest
     name = "ada-restore-" + secrets.token_hex(4)
     word = secrets.token_urlsafe(24)
-    run = ["docker", "run", "--rm", "-d", "--name", name, "--tmpfs", "/var/lib/postgresql/data"]
+    run = [
+        "docker",
+        "run",
+        "--pull=never",
+        "--rm",
+        "-d",
+        "--name",
+        name,
+        "--tmpfs",
+        "/var/lib/postgresql/data",
+    ]
     run += ["-e", "POSTGRES_PASSWORD", "-p", f"127.0.0.1:{port}:5432", IMAGE]
     subprocess.run(
         run, check=True, stdout=subprocess.DEVNULL, env=dict(os.environ, POSTGRES_PASSWORD=word)
@@ -173,14 +184,15 @@ def rehearse(root, artifact, port, phrase):
             if subprocess.run(ready).returncode == 0:
                 break
             time.sleep(1)
+        else:
+            raise RecoveryError("rehearsal_not_ready")
         use_container(name)
         server = f"postgresql+psycopg://postgres:{word}@127.0.0.1:{port}/"
         with tempfile.TemporaryDirectory() as folder:
             # The newest deletion list is the independent minimum the restore must respect.
             ledger = Path(folder) / "ledger.adaenc"
             shutil.copyfile(root / (artifact.stem + ".ledger.adaenc"), ledger)
-            files = Path(folder) / "journal"
-            files.mkdir()
+            files = private_directory(Path(folder) / "journal")
             receipt = operations.restore(
                 server + "postgres",
                 "container",
@@ -207,9 +219,105 @@ def rehearse(root, artifact, port, phrase):
         subprocess.run(["docker", "stop", name], stdout=subprocess.DEVNULL)
 
 
+def local_container(container, port):
+    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}", container) or os.environ.get(
+        "DOCKER_HOST"
+    ):
+        raise RecoveryError("local_database_required")
+
+    def inspect(args):
+        return subprocess.check_output(
+            ["docker", *args], stderr=subprocess.DEVNULL, text=True, timeout=12
+        ).strip()
+
+    host = inspect(["context", "inspect", "--format", '{{(index .Endpoints "docker").Host}}'])
+    if not host.startswith(("npipe:////./pipe/", "unix:///")):
+        raise RecoveryError("local_database_required")
+    ports = inspect(["port", container, "5432/tcp"]).splitlines()
+    if ports != [f"127.0.0.1:{port}"]:
+        raise RecoveryError("loopback_database_required")
+
+
+def nightly(args):
+    from ada import nightly as jobs
+
+    root = args.folder
+    retained = {}
+
+    def secret():
+        if "phrase" not in retained:
+            retained["phrase"] = key(root)
+        return retained["phrase"]
+
+    def snapshot():
+        journal = no_redirect(args.journal)
+        jobs.directory(journal)
+        if any(
+            x == journal or x in journal.parents or journal in x.parents
+            for x in (root, args.copy_to)
+            if x
+        ):
+            raise RecoveryError("separate_journal_required")
+        base = Settings()
+        url = make_url(base.database_url)
+        if url.host not in LOCAL or not args.database or args.database != url.database:
+            raise RecoveryError("configured_database_required")
+        local_container(args.container, url.port or 5432)
+        settings = base.model_copy(
+            update={"journal_root": str(journal), "private_history_enabled": True}
+        )
+        use_container(args.container)
+        receipt = operations.backup(settings.database_url, "container", root, secret(), settings)
+        artifact = Path(receipt["artifact"])
+        operations.write_artifact(
+            jobs.companion(artifact), json.dumps(current_ledger(settings)).encode(), secret()
+        )
+        return artifact
+
+    def verify(artifact):
+        if (root / "conversation-ledger.pending").exists():
+            raise RecoveryError("pending_erasure")
+        guard = jobs.single(root / "ledger-current.adaenc")
+        ledger = jobs.companion(artifact)
+        manifest = verify_pair(artifact, ledger, secret())
+        if manifest["head"] != "0025" or not manifest["coverage"]["encrypted_history"]:
+            raise RecoveryError("coverage_required")
+        bundle = Bundle(artifact, secret())
+
+        def read(p):
+            return json.loads(operations.read_artifact(p, secret()))
+
+        bundle.validate_floor(read(ledger), read(guard))
+
+    def drill(artifact):
+        # A rehearsal retry must validate the currently selected container as well.
+        base = make_url(Settings().database_url)
+        if base.host not in LOCAL or base.database != args.database:
+            raise RecoveryError("configured_database_required")
+        local_container(args.container, base.port or 5432)
+        result = rehearse(root, artifact, args.port, secret())
+        if result["open_sessions"] != 0:
+            raise RecoveryError("rehearsal_sessions_found")
+
+    return jobs.run(
+        root,
+        create=snapshot,
+        verify=verify,
+        drill=drill,
+        mirror=args.copy_to,
+        rotate=args.approve_retention,
+        dry_run=args.action == "dry-run",
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("action", choices=("make", "rehearse", "save-key"))
+    parser.add_argument("action", choices=("make", "rehearse", "save-key", "nightly", "dry-run"))
+    parser.add_argument(
+        "--approve-retention",
+        action="store_true",
+        help="Rotate only sealed nightly inventory (7 daily and 4 weekly).",
+    )
     parser.add_argument("--folder", type=Path, required=True, help="protected backup folder")
     parser.add_argument("--journal", type=Path, help="journal folder of the running ADA")
     parser.add_argument("--database")
@@ -221,6 +329,18 @@ def main():
     args = parser.parse_args()
     root = args.folder.resolve()
     try:
+        if args.action in ("nightly", "dry-run"):
+            if args.action == "nightly" and not (args.database and args.container and args.journal):
+                parser.error("nightly needs --journal, --database and --container")
+            if args.recovery_key or args.artifact:
+                parser.error("Key enrollment and manual recovery are separate")
+            try:
+                state = nightly(args)
+                print(json.dumps(state.model_dump()))
+                return 0 if args.action == "dry-run" or state.code == "verified" else 1
+            except Exception:
+                print(json.dumps({"code": "nightly_unavailable"}))
+                return 1
         if args.action == "make":
             if not (args.journal and args.database and args.container):
                 parser.error("make needs --journal, --database and --container")

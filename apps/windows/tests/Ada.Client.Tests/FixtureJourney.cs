@@ -515,10 +515,13 @@ internal static class FixtureJourney
             mind.Toggle.Execute(mind.Options.Single(row => row.Option.Feature == "trace"));
             await Until(() => mind.CanChange && check.Enabled, "Check-up enabled");
         }
+        bool backup=mind.Options.Any(x=>x.Option.Feature=="backup_state");
+        if(backup) await ToggleGrant(app,"backup_state",mind.State!.ScopeId!.Value);
         app.Page = Page.Settings;
         check.Test.Execute(null);
         await Until(() => !check.Busy && check.Rows.Count == DiagnosticLine.Names.Count, "Each check returned");
         Assert.Equal("fixture", check.Rows.Single(r => r.Component == "model").Code);
+        if(backup)Assert.Contains("Rehearsed",check.Rows.Single(r=>r.Component=="backup").Milestones);
         check.Generate.Execute(null);
         await Until(() => !check.Busy && check.Rows.Single(r => r.Component == "model").Code == "fixture_pass", "Scripted provider");
         string? copy = null;

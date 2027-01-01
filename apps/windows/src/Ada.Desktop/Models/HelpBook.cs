@@ -31,6 +31,7 @@ public sealed class HelpBook : Observable
     };
     internal static readonly Dictionary<string,string> Grants = new()
     {
+        ["backup_state"] = "See backup stages in Settings and Check-up. This does not enroll keys or change a schedule. Disable in Mind to hide stage history.",
         ["voice_ready"] = "Prepare Breeze when opening, typing or using the mic with automatic speech on. Another signed-in client can wait briefly. Turn this off to stop anticipating speech.",
         ["step_aside"] = "Use Laptop or the tray to pause heavy work. Existing speech can finish. Release the pause here. Recovery waits for headroom and the cooldown.",
         ["free_memory"] = "Open Laptop, Memory. Select an app, review Free up, then confirm the windows. Only those windows can get a close request. Saving or cancelling stays with you. Protect any listed app on this laptop to keep it open.",

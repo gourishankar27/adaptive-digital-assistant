@@ -54,6 +54,7 @@
                                             <TextBlock Text="{Binding Time}" Style="{StaticResource Small}" />
                                         </WrapPanel>
                                         <TextBlock Text="{Binding Remedy}" Style="{StaticResource Quiet}" TextWrapping="Wrap" Visibility="{Binding Remedy, Converter={StaticResource Shown}}" />
+                                        <TextBlock Text="{Binding Milestones}" Style="{StaticResource Small}" TextWrapping="Wrap" Visibility="{Binding Milestones, Converter={StaticResource Shown}}" />
                                     </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>

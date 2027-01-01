@@ -16057,7 +16057,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/State"
+                  "$ref": "#/components/schemas/ada__background__State"
                 }
               }
             }
@@ -61801,6 +61801,16 @@
           "observed_at": {
             "type": "integer",
             "title": "Observed At"
+          },
+          "nightly": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ada__nightly__State"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -80596,100 +80606,6 @@
         "title": "SpokenSourceOutput",
         "description": "Read-only speech provenance, never a reviewed note or claim input."
       },
-      "State": {
-        "properties": {
-          "scope_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Scope Id"
-          },
-          "epoch": {
-            "type": "integer",
-            "title": "Epoch"
-          },
-          "revision": {
-            "type": "integer",
-            "title": "Revision"
-          },
-          "paused": {
-            "type": "boolean",
-            "title": "Paused"
-          },
-          "reason": {
-            "type": "string",
-            "title": "Reason"
-          },
-          "observation_age_ms": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Observation Age Ms"
-          },
-          "kind": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Kind"
-          },
-          "lease_ms": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Lease Ms"
-          },
-          "next_window": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Next Window"
-          },
-          "last": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last"
-          }
-        },
-        "type": "object",
-        "required": [
-          "scope_id",
-          "epoch",
-          "revision",
-          "paused",
-          "reason",
-          "observation_age_ms",
-          "kind",
-          "lease_ms",
-          "next_window",
-          "last"
-        ],
-        "title": "State"
-      },
       "Statement": {
         "properties": {
           "text": {
@@ -84548,6 +84464,100 @@
         ],
         "title": "Decision"
       },
+      "ada__background__State": {
+        "properties": {
+          "scope_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Scope Id"
+          },
+          "epoch": {
+            "type": "integer",
+            "title": "Epoch"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "paused": {
+            "type": "boolean",
+            "title": "Paused"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "observation_age_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observation Age Ms"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "lease_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lease Ms"
+          },
+          "next_window": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Window"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scope_id",
+          "epoch",
+          "revision",
+          "paused",
+          "reason",
+          "observation_age_ms",
+          "kind",
+          "lease_ms",
+          "next_window",
+          "last"
+        ],
+        "title": "State"
+      },
       "ada__chat_library__Action": {
         "properties": {
           "operation_id": {
@@ -86305,6 +86315,102 @@
           "expires_at"
         ],
         "title": "Panel"
+      },
+      "ada__nightly__State": {
+        "properties": {
+          "attempted_at": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 253402300799999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempted At"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 253402300799999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 253402300799999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          },
+          "copied_at": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 253402300799999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Copied At"
+          },
+          "rehearsed_at": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 253402300799999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rehearsed At"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "missing",
+              "due",
+              "running",
+              "verified",
+              "snapshot_failed",
+              "verification_failed",
+              "copy_failed",
+              "rehearsal_failed",
+              "rotation_failed",
+              "stale",
+              "unknown"
+            ],
+            "title": "Code",
+            "default": "missing"
+          },
+          "generations": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Generations",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "State"
       },
       "ada__observations__Correction": {
         "properties": {

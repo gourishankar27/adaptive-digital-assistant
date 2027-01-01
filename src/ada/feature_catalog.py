@@ -13,6 +13,9 @@ class Feature:
 
 
 CATALOG = {
+    "backup_state": Feature(
+        "Inspect nightly backup milestones", requires=("trace",), discretionary=False
+    ),
     "voice_ready": Feature(
         "Prepare shared speech on demand", page="laptop", device="windows", discretionary=False
     ),

@@ -6,7 +6,8 @@ public sealed record AnswerWhy(bool Legacy, int? CaptureMs, int RetrievalMs, int
     int? FirstMs, long? ResponseMs, long? OptionalMs, string[] Offered, string[] Cited, int Unknown, int Hidden,
     int Omitted, int HistoryOmitted, bool? Shortened, bool Truncated, string Mode);
 
-public sealed record ProbeReading(string Component, string Code, long ObservedAt);
+public sealed record BackupTimes(string Code,long? AttemptedAt,long? CompletedAt,long? VerifiedAt,long? CopiedAt,long? RehearsedAt,int Generations);
+public sealed record ProbeReading(string Component, string Code, long ObservedAt, BackupTimes? Nightly=null);
 
 public sealed partial class AdaApi
 {

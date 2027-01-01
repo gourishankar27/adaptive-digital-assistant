@@ -14,7 +14,11 @@ from sqlalchemy.exc import SQLAlchemyError
 from ada.errors import ServiceError
 from ada.feature_generation import Input
 from ada.features import FeatureWrite, require
+from ada.host_security import HostError
 from ada.models import Claim, Conversation, Request, RetrievalTrace, User, now_ms
+from ada.nightly import State as NightlyState
+from ada.nightly import status as nightly_status
+from ada.operations import RecoveryError
 from ada.records import AnswerTrace, Records, Ref
 from ada.retrieval import (
     DocumentChunk,
@@ -217,6 +221,7 @@ class Check(BaseModel):
     component: Component
     code: Code
     observed_at: int
+    nightly: NightlyState | None = None
 
 
 class Probe(FeatureWrite):
@@ -266,6 +271,7 @@ class Health:
                     raise ServiceError(503, "schema_unavailable") from None
         observed = now_ms()
         code = "unknown"
+        nightly = None
         try:
             if component in ("server", "authentication", "protocol"):
                 code = "ready"
@@ -298,6 +304,22 @@ class Health:
                         if value < minimum or (component == "gpu" and value > 90)
                         else "ready"
                     )
+            elif component == "backup" and any(
+                t.feature == "backup_state" and t.effective for t in state.features
+            ):
+                folder = f.settings.feature_backup_root
+                nightly = NightlyState()
+                if folder:
+                    root = Path(folder)
+                    if not root.is_absolute() or root.drive.startswith(chr(92) * 2):
+                        raise ValueError
+                    nightly = nightly_status(root)
+                code = {
+                    "verified": "ready",
+                    "running": "busy",
+                    "missing": "unavailable",
+                    "unknown": "unknown",
+                }.get(nightly.code, "stale")
             elif component == "backup" and f.settings.feature_backup_root:
                 from ada.host_health import backup_state
 
@@ -306,12 +328,14 @@ class Health:
                     code = {"current": "ready", "stale": "stale", "missing": "unavailable"}.get(
                         backup_state(root, 24)["state"], "unknown"
                     )
-        except (OSError, ValueError, RuntimeError, TypeError):
+        except (OSError, ValueError, RuntimeError, TypeError, RecoveryError, HostError):
+            if nightly:
+                nightly = NightlyState(code="unknown")
             code = "unknown"
         with f.locked(principal, scope) as (db, user):
             f.require(db, user, scope, "trace", revision=state.revision)
             require(user.data_epoch == state.epoch)
-        return Check(component=component, code=code, observed_at=observed)
+        return Check(component=component, code=code, observed_at=observed, nightly=nightly)
 
 
 def diagnostic_routes(api, f, auth):
@@ -319,7 +343,7 @@ def diagnostic_routes(api, f, auth):
     def why(request_id: UUID, scope_id: UUID, principal=auth):
         return explain(f, principal, str(scope_id), str(request_id))
 
-    @api.get("/v1/me/checkup", response_model=Check)
+    @api.get("/v1/me/checkup", response_model=Check, response_model_exclude_none=True)
     def checkup(scope_id: UUID, component: Component = "server", principal=auth):
         return f.health.inspect(principal, str(scope_id), component)
 

@@ -4,8 +4,11 @@ using Ada.Client;
 
 namespace Ada.Desktop.Models;
 
-public sealed record DiagnosticLine(string Component, string Code, long At)
+public sealed record DiagnosticLine(string Component, string Code, long At,BackupTimes? Nightly=null)
 {
+    private static string When(long? time)=>time is >0 and <=253402300799999 ?
+        DateTimeOffset.FromUnixTimeMilliseconds(time.Value).LocalDateTime.ToString("g"):"no receipt";
+    public string Milestones => Nightly is not {} n?"":$"Attempted {When(n.AttemptedAt)} · Completed {When(n.CompletedAt)} · Verified {When(n.VerifiedAt)}\nCopied {When(n.CopiedAt)} · Rehearsed {When(n.RehearsedAt)}";
     public static readonly IReadOnlyDictionary<string, (string Label, string Next)> Names =
         new Dictionary<string, (string, string)>
     {
@@ -41,7 +44,19 @@ public sealed record DiagnosticLine(string Component, string Code, long At)
         "expired" => "Sign-in expired", _ => "Checking"
     };
     public string Time => At > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(At).ToLocalTime().ToString("T") : "";
-    public string Remedy => Allowed(Code) switch
+    public string Remedy => Nightly?.Code switch
+    {
+        "copy_failed"=>"Local verification succeeded. Check the second folder and retry replication.",
+        "rehearsal_failed"=>"Check Docker and rehearse in an empty disposable target.",
+        "rotation_failed"=>"Review the protected inventory and locked files. Retain all earlier sets.",
+        "missing"=>"Review nightly setup and key enrollment on the laptop.",
+        "snapshot_failed"=>"Check free space and the database container. Retry the backup.",
+        "verification_failed" or "unknown"=>"Keep existing backups. Check the inventory and erasure ledger before retrying.",
+        "stale" or "due"=>"Run a protected backup and verify completion.",
+        "running"=>"Check the backup task if this persists.",
+        _=>StandardRemedy
+    };
+    private string StandardRemedy => Allowed(Code) switch
     {
         "ready" or "checking" => "",
         "fixture" or "fixture_pass" => "A synthetic test cannot establish live availability.",
@@ -104,7 +119,7 @@ public sealed class CheckupModel : Observable
         try
         {
             var result = await query(limit.Token).WaitAsync(limit.Token);
-            return new(key, DiagnosticLine.Allowed(result.Code), result.ObservedAt);
+            return new(key, DiagnosticLine.Allowed(result.Code), result.ObservedAt,key=="backup"?result.Nightly:null);
         }
         catch (OperationCanceledException) { return new(key, "timeout", 0); }
         catch (AdaException e) { return new(key, e.Failure == Failure.SignedOut ? "expired" : "unavailable", 0); }
