@@ -200,6 +200,15 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
             journal.mkdir(mode=0o700)
     settings = Settings(
         features=",".join(CATALOG) if features == "all" else features,
+        life_enabled=bool(instance and (features == "all" or "life" in features.split(","))),
+        private_history_enabled=bool(
+            instance and (features == "all" or "life" in features.split(","))
+        ),
+        bedtime_enabled=bool(instance and (features == "all" or "life" in features.split(","))),
+        observations_enabled=bool(
+            instance and (features == "all" or "life" in features.split(","))
+        ),
+        study_enabled=bool(instance and (features == "all" or "life" in features.split(","))),
         database_url=url,
         provider="fake",
         journal_root=str(journal),
@@ -365,6 +374,8 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
 
         app.state.private_history.history.vault = FixtureVault()
         app.state.outreach.history = app.state.private_history.history
+        for target in (app.state.life, app.state.study, app.state.observations, app.state.personal):
+            target.history = app.state.private_history.history
 
         class ScriptedReminder:
             def complete(self, messages, tools):

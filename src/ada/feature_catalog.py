@@ -13,6 +13,7 @@ class Feature:
 
 
 CATALOG = {
+    "life": Feature("Review recaps, bedtime and practice", discretionary=False),
     "documents": Feature(
         "Read documents and review public research", page="documents", discretionary=False
     ),

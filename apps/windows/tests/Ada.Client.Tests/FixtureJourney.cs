@@ -191,6 +191,8 @@ internal static class FixtureJourney
                         await CheckInterest(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "documents"))
                         await CheckDocuments(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "life"))
+                        await CheckLife(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -1864,6 +1866,111 @@ internal static class FixtureJourney
         await InvokeVisible(window,"Decline");
         await Until(()=>!app.Panel.Busy && app.Panel.Note.Contains("cancelled"),"Decline research");
         await ToggleGrant(app,"documents",sid,false);
+    }
+
+    private static async Task CheckLife(AppModel app,Window window,string directory)
+    {
+        var sid=app.Chat.ScopeId!.Value;
+        await ToggleGrant(app,"life",sid);
+        await app.Api!.AddWorkAsync(sid,new WorkFields("task","Synthetic diagram for reading review"));
+        app.Page=Page.Journal;
+        await Until(()=>!app.Journal.Loading && app.Journal.Space?.Id==sid,"Journal space");
+        async Task Go(string label,string heading)
+        {
+            await InvokeVisible(window,label);
+            await PanelReady(app,heading);
+        }
+        await Go("Recaps","Review life access");
+        await Go("Enable life","Recaps");
+        await Go("Last seven days","Choose records");
+        await Go("Preview recap","Recap preview");
+        Assert.Contains(app.Panel.Items,i=>(i.Detail+i.Title).Contains("Synthetic diagram"));
+        await CaptureSizes(window,directory,"weekly");
+        await Go("Save selection","Saved recap");
+        await Go("All recaps","Recaps");
+        await Go("View recap","Saved recap");
+        await Go("Remove recap","Review history removal");
+        await Go("Confirm erasure","Removal receipt");
+        await Go("Check again","Recaps");
+        Assert.Single(app.Panel.Items);
+        await Go("Bedtime","Bedtime");
+        await Go("Just good night","Good night");
+        Assert.Single(app.Panel.Items);
+        await InvokeVisible(window,"End now");
+        await Until(()=>!app.Panel.Visible,"End bedtime");
+        await Go("Bedtime","Bedtime");
+        await Go("Offer a wind-down","Good night");
+        await CaptureSizes(window,directory,"bedtime");
+        app.Failed(new AdaException(Failure.Offline));
+        await InvokeVisible(window,"Bedtime");
+        Assert.Contains("Nothing was sent",app.Notice);
+        Assert.False(app.Panel.Visible);
+        Assert.True(await app.TryAsync(api=>api.ScopesAsync()));
+        await app.BeatAsync();
+        app.Page=Page.Mind;
+        await Until(()=>app.Mind.CanChange,"Review sensors");
+        await Go("Sensor history","Sensor history");
+        await Go("Inspect sleep","No sleep access");
+        await Go("Habit comparisons","Habit comparisons");
+        await Go("Plan an experiment","Plan an experiment");
+        app.Panel.Input="Can I finish? | Set out a book | Read a paragraph | Stop when busy";
+        await Go("Review trial","Review trial");
+        await Go("Start trial","Trial observations");
+        await InvokeVisible(window,"Record met");
+        await Until(()=>!app.Panel.Busy && app.Panel.Items.Last().Detail.Contains("met"),"Baseline observation");
+        await CaptureSizes(window,directory,"habit");
+        await Go("Stop trial","Trial observations");
+        await Go("All trials","Habit comparisons");
+        await Go("Remove trial","Review history removal");
+        await Go("Confirm erasure","Removal receipt");
+        await Go("Habit comparisons","Habit comparisons");
+        await Go("Turn off life","Turn off life?");
+        await InvokeVisible(window,"Confirm turn off");
+        await Until(()=>!app.Panel.Visible,"Off");
+        await Go("My study cards","Review study access");
+        await Go("Enable study","My study cards");
+        var remote=new LifeDesk(app.Api!.Session,app.Mind.State!,sid,default);
+        await remote.Access("study",await remote.Access("study"));
+        await app.BeatAsync();
+        Assert.Empty(app.Panel.Items);
+        await Go("My study cards","Review study access");
+        await Go("Enable study","My study cards");
+        if(app.Mind.Options.Any(o=>o.Option.Feature=="documents"))
+        {
+            await ToggleGrant(app,"documents",sid);
+            var path=Path.GetFullPath(Path.Combine(directory,"lesson.md"));
+            await File.WriteAllTextAsync(path,"A bridge opened at sunrise.");
+            app.Page=Page.Documents;
+            await Until(()=>app.Mind.CanChange,"Study selection");
+            await app.Panel.DropAsync(path);
+            await PanelReady(app,"Review import");
+            await Go("Confirm import","Import receipt");
+            await Go("View versions","File versions");
+            await Go("Read passages","File passages");
+            await Go("Study this passage","Make a card");
+            app.Panel.Input="sunrise";
+            await Go("Review card","Review card");
+            await Go("Save my card","Personal practice");
+            await InvokeVisible(window,"See source");
+            await Until(()=>!app.Panel.Busy && app.Panel.Items.Length==3,"Practice citation");
+            Assert.Contains("sunrise",app.Panel.Items[1].Detail);
+            await CaptureSizes(window,directory,"practice");
+            var other=new LifeDesk(app.Api!.Session,app.Mind.State!,sid,default);
+            var consent=await other.Access("study");
+            var first=(await other.Cards()).Items.Single();
+            await other.Practice(consent,first,"correct");
+            await Go("Correct","My study cards");
+            Assert.Contains("without applying",app.Panel.Note);
+            Assert.Contains("level 2",app.Panel.Items.First().Detail);
+            await Go("Remove card","Remove this card?");
+            await Go("Confirm card removal","My study cards");
+            await ToggleGrant(app,"documents",sid,false);
+            await Go("My study cards","My study cards");
+        }
+        await Go("Turn off study","Turn off study?");
+        await InvokeVisible(window,"Confirm turn off");
+        await Until(()=>!app.Panel.Visible,"Off");
+        await ToggleGrant(app,"life",sid,false);
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

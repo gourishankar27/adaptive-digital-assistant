@@ -18,6 +18,7 @@ public sealed class JournalModel : SpacePage
     public JournalModel(AppModel app) : base(app)
     {
         TurnOn = new Command(TurnOnAsync, () => access is { Enabled: false });
+        PropertyChanged+=(_,e)=>{if(e.PropertyName==nameof(Space) && App.Page==Page.Journal)Panel.Clear();};
         Preview = new Command(PreviewAsync, () => IsOn && !string.IsNullOrWhiteSpace(text));
         Confirm = new Command(ConfirmAsync, () => review is not null);
         Edit = new Command(() => Show(null, null));
@@ -25,6 +26,7 @@ public sealed class JournalModel : SpacePage
     }
 
     protected override bool OffersAll => false;
+    public ReviewPanel Panel=>App.Panel;
     public Command TurnOn { get; }
     public Command Preview { get; }
     public Command Confirm { get; }

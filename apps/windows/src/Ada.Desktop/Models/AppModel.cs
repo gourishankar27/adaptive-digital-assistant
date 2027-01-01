@@ -23,6 +23,7 @@ public sealed class AppModel : Observable
     private string notice = "";
     private HashSet<Guid> announced = [];
     private bool remindersPrimed;
+    private bool refreshGrants;
 
     public ServerAddress? Fixture { get; }
 
@@ -115,6 +116,7 @@ public sealed class AppModel : Observable
         {
             if (!Set(ref link, value, also: [nameof(LinkText), nameof(IsSignedIn), nameof(NeedsSignIn), nameof(IsOffline)])) return;
             if (value == Link.Online) return;
+            refreshGrants = value == Link.Offline;
             Coach.Clear();
             Ideas.Clear();
             Review.Clear();
@@ -299,6 +301,11 @@ public sealed class AppModel : Observable
             else
             {
                 await Chat.SyncRemovedAsync(api);
+                if (refreshGrants)
+                {
+                    refreshGrants = false;
+                    await Mind.LoadAsync();
+                }
                 Mind.ObserveZone();
                 await Coach.RecheckAsync(api);
                 await Ideas.RecheckAsync(api);
@@ -370,6 +377,7 @@ public sealed class AppModel : Observable
 
     private async Task ArriveAsync()
     {
+        refreshGrants = false;
         Link = Link.Online;
         Notice = "";
         Raise(nameof(OwnerName));

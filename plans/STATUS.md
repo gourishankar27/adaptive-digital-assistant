@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W10 F56 · Windows personal practice, recaps, bedtime, comparisons and sensor history
+
+The optional life review surfaces use existing versioned owner services. Reports save the exact source selection. Reviewed erasure, individual source permissions, manual grades and personal trials stay independent. Mind reloads after a successful reconnect. No phone collection or automatic bedtime routine.
+
 ## 2027-01-01 UTC · Windows W10 F54 · Documents, evidence and public research
 
 Delivered Windows import, original receipt recovery, plain version and passage review, ephemeral cited answers, all-version removal and explicit research review. Test-only Windows journey passed twice fresh and twice restarted. 179 Windows tests passed. Pinned parser was built separately and the 47-test PDF, document, controls and help run passed.

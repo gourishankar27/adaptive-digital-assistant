@@ -12,6 +12,11 @@ public sealed partial class ReviewPanel : Observable
     private readonly AppModel app;
     private CancellationTokenSource life=new();
     private ReviewSession? session;
+    private Func<Task<bool>>? verifyView;
+    private void Watch(ReviewSession c,Func<Task<bool>> check)
+    {
+        if(Live(c))verifyView=check;
+    }
     private string feature="",input="";
     private Page opened;
     private bool busy;
@@ -27,6 +32,9 @@ public sealed partial class ReviewPanel : Observable
     public Command Open {get;}
     public Command Forget {get;}
     public bool CanForget=>Available("forget");
+    public bool CanReviewLife=>Available("life");
+    public bool CanBedtime=>CanReviewLife || (app.IsOffline && wasAvailable && !app.Locked);
+    private bool wasAvailable;
     public bool CanReadFiles=>Available("documents");
     public bool CanYield=>Available("step_aside");
     public bool CanInspect=>Available("free_memory");
@@ -44,6 +52,12 @@ public sealed partial class ReviewPanel : Observable
     public ReviewPanel(AppModel app)
     {
         this.app=app;
+        app.PropertyChanged+=(_,e)=>
+        {
+            if(e.PropertyName!=nameof(AppModel.Link))return;
+            if(app.Link==Link.SignedOut)wasAvailable=false;
+            Raise(nameof(CanBedtime));
+        };
         Close=new Command(Clear);
         Test=new Command(p=>p is MemoryRow {Id:Guid id,ScopeId:Guid sid} row && app.Memory.Facts.Contains(row)
             ?Start("memory_test",sid,c=>Tests(c,claim:id)):Task.CompletedTask,_=>!Busy);
@@ -66,6 +80,9 @@ public sealed partial class ReviewPanel : Observable
         {
             if(e.PropertyName!=nameof(MindModel.Options))return;
             Raise(nameof(CanForget));
+            Raise(nameof(CanReviewLife));
+            if(app.Link==Link.Online)wasAvailable=CanReviewLife;
+            Raise(nameof(CanBedtime));
             Raise(nameof(CanReadFiles));
             Raise(nameof(CanYield));
             Raise(nameof(CanInspect));
@@ -87,6 +104,7 @@ public sealed partial class ReviewPanel : Observable
     private bool Available(string key)=>app.Mind.Options.Any(x=>x.Option.Feature==key);
     private bool Live(ReviewSession c)=>!c.Stop.IsCancellationRequested && c==session && app.Api==c.Api &&
         !app.Locked && app.Page==opened && app.Link==Link.Online && app.Mind.Enabled(feature,c.Scope) &&
+        (opened!=Page.Journal || app.Journal.Space?.Id==c.Scope) &&
         app.Mind.State?.Revision==c.State.Revision;
     private void Refresh()
     {
@@ -99,6 +117,7 @@ public sealed partial class ReviewPanel : Observable
         old.Cancel();
         old.Dispose();
         session=null;
+        verifyView=null;
         Visible=Busy=false;
         feature=Title=Note=Prompt=Input="";
         Items=[];
@@ -108,12 +127,18 @@ public sealed partial class ReviewPanel : Observable
     {
         Guid? scope=app.Page switch
         {
+            Page.Journal=>app.Journal.Space?.Id,
             Page.Memory=>app.Memory.Space?.Id, Page.Chat=>app.Chat.ScopeId, Page.Today=>app.Today.Target?.Id, _=>app.Mind.State?.ScopeId
         };
         return key switch
         {
             "forget"=>Start(key,scope,ShowForgotten),
+            "life"=>Start(key,scope,Recaps),
             "documents"=>Start(key,scope,c=>MyFiles(c)),
+            "study_cards"=>Start("life",scope,c=>Cards(c)),
+            "trials"=>Start("life",scope,Habits),
+            "bedtime"=>app.Link==Link.Online?Start("life",scope,Bedtime):Goodnight(),
+            "observations"=>Start("life",scope,Observations),
             "new_file"=>Start("documents",scope,c=>ChooseFile(c,null)),
             "look_up"=>Start("documents",scope,Research),
             "step_aside"=>Start(key,scope,VoiceRest),
@@ -222,8 +247,11 @@ public sealed partial class ReviewPanel : Observable
         if(session is not {} c || Busy)return;
         try
         {
+            var check=verifyView;
             var next=await api.FeaturesAsync(c.Scope,c.Stop);
-            if(!c.Stop.IsCancellationRequested && (next.Revision!=c.State.Revision || !Live(c)))Clear();
+            if(c.Stop.IsCancellationRequested || Busy || verifyView!=check)return;
+            if(next.Revision!=c.State.Revision || !Live(c)){Clear();return;}
+            if(check!=null && !await check() && !c.Stop.IsCancellationRequested && !Busy && check==verifyView)Clear();
         }
         catch(OperationCanceledException){}
         catch(AdaException){ if(!c.Stop.IsCancellationRequested)Clear(); }

@@ -61,6 +61,13 @@ public sealed partial class ReviewPanel
             return Task.CompletedTask;
         }))).ToList();
         var nav=new List<PanelButton>{Button(c,"Back to versions",()=>Versions(c,file.SourceId))};
+        if(app.Mind.Enabled("life",c.Scope) && c.Api.Session.Capabilities.StudyProtocol=="ada-study-v1")
+            for(int i=0;i<rows.Length;i++)
+            {
+                var p=rows[i];
+                items[i]=items[i] with {Actions=[..items[i].Actions,Button(c,"Study this passage",()=>
+                    Start("life",c.Scope,cc=>NewCard(cc,file,p)))]};
+            }
         if(offset>0)nav.Add(Button(c,"Previous passages",()=>ReadFile(c,file,offset-5)));
         if(offset+rows.Length<file.ChunkCount)nav.Add(Button(c,"Next passages",()=>ReadFile(c,file,offset+5)));
         items.Add(new("Navigation",$"{file.ChunkCount} passages",nav.ToArray()));

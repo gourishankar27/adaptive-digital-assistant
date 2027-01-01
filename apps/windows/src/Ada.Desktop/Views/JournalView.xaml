@@ -4,12 +4,17 @@
              xmlns:v="clr-namespace:Ada.Desktop.Views">
     <DockPanel>
         <DockPanel DockPanel.Dock="Top" Margin="6,0,0,16">
-            <ComboBox DockPanel.Dock="Right" MinWidth="170" MaxWidth="230" VerticalAlignment="Bottom" ItemsSource="{Binding Spaces}" SelectedItem="{Binding Space}" AutomationProperties.Name="Journal space" Visibility="{Binding IsOffered, Converter={StaticResource Shown}}" />
+            <ComboBox DockPanel.Dock="Right" MinWidth="170" MaxWidth="230" VerticalAlignment="Bottom" ItemsSource="{Binding Spaces}" SelectedItem="{Binding Space}" AutomationProperties.Name="Journal space" />
             <StackPanel>
                 <TextBlock Text="Private files on your ADA laptop" Style="{StaticResource Overline}" />
                 <TextBlock Text="Journal" Style="{StaticResource Title}" Margin="0,4,0,0" />
             </StackPanel>
         </DockPanel>
+        <WrapPanel DockPanel.Dock="Top">
+            <Button Content="Recaps" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="life" Visibility="{Binding Panel.CanReviewLife, Converter={StaticResource Shown}}"/>
+            <Button Content="Bedtime" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="bedtime" Visibility="{Binding Panel.CanBedtime, Converter={StaticResource Shown}}"/>
+        </WrapPanel>
+        <v:PanelView DockPanel.Dock="Top" DataContext="{Binding Panel}" Visibility="{Binding Visible, Converter={StaticResource Shown}}"/>
         <Grid>
             <Border Style="{StaticResource Card}" Padding="32" VerticalAlignment="Top" Visibility="{Binding IsNotOffered, Converter={StaticResource Shown}}">
                 <TextBlock Text="The journal is switched off on your ADA server." Style="{StaticResource Quiet}" TextAlignment="Center" />

@@ -21,6 +21,15 @@ public sealed record Capabilities
     public string GoalCoaching { get; init; } = "disabled";
     public string CoachingSteps { get; init; } = "disabled";
     public string JournalProtocol { get; init; } = "disabled";
+    public string StudyProtocol {get;init;}="disabled";
+    public string DebateProtocol {get;init;}="disabled";
+    public string StudyQuestions {get;init;}="disabled";
+    public string LifeProtocol {get;init;}="disabled";
+    public string BedtimeProtocol {get;init;}="disabled";
+    public string ObservationProtocol {get;init;}="disabled";
+    public string HistoryProtocol {get;init;}="disabled";
+    public string RecapWriting {get;init;}="disabled";
+    public string PrivateDeletion {get;init;}="disabled";
     public string OutreachProtocol { get; init; } = "disabled";
     public bool OutreachFocus { get; init; }
     public string SchedulingProtocol { get; init; } = "disabled";

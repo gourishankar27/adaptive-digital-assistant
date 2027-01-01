@@ -8,7 +8,7 @@ public sealed record ImportPlan(Guid Id,Guid SourceId,string Filename,string Med
 public sealed record Import(Guid Id,Guid SourceId,Guid ScopeId,Guid SourceVersionId,int Version,string Filename,string MediaType,int RawSize,
     string RawHash,string State,long AvailableFrom,long? AvailableTo,string TrustClass,int ChunkCount,string? ErrorCode);
 public sealed record PdfPlace(int Page);
-public sealed record Passage(Guid Id,Guid SourceVersionId,Guid ScopeId,int Ordinal,string Quote,int LineStart,int LineEnd,PdfPlace? Pdf);
+public sealed record Passage(Guid Id,Guid SourceVersionId,Guid ScopeId,int Ordinal,string Quote,int LineStart,int LineEnd,PdfPlace? Pdf,string QuoteHash="");
 public sealed record Explanation(Guid VersionId,int Ordinal,string Answer,string Quote);
 public sealed record ImportLabel(Guid SourceId,string Filename,int Version);
 public sealed record FileRemoval(Guid OperationId,Guid Token,ImportLabel[] DocumentVersions,string[] Blockers,Dictionary<string,int> Counts,Guid[] Ids);
