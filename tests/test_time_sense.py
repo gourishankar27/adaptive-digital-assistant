@@ -225,6 +225,32 @@ def test_clock_source_is_live_until_the_first_delta(harness, interruption):
         assert not outcome["provisional"] and outcome["result"]["error_code"] == "context_changed"
 
 
+def test_unconfigured_clock_needs_only_one_scoped_read_and_cannot_guess_a_zone(harness):
+    from sqlalchemy import event, select
+
+    from ada.models import Conversation, User
+
+    h = harness
+    cid, sid, _ = enroll(h)
+    f = h["app"].state.features
+    with h["sessions"]() as db:
+        owner = db.get(User, h["a_id"])
+        conv = db.scalar(select(Conversation).filter_by(owner_id=owner.id, id=cid))
+        state = f.require(db, owner, sid, "time_sense")
+        reads = []
+
+        def counted(*_):
+            reads.append(1)
+
+        connection = db.connection()
+        event.listen(connection, "before_cursor_execute", counted)
+        try:
+            assert not f.time.for_prompt(db, owner, conv, state, include_history=True)
+        finally:
+            event.remove(connection, "before_cursor_execute", counted)
+        assert len(reads) == 1
+
+
 def test_clock_and_trace_read_one_grant_before_inference(harness, monkeypatch):
     h = harness
     cid, sid, data = enroll(h)

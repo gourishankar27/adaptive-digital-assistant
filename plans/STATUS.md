@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows F12 · Avoid a second read for an unconfigured clock
+
+One scoped clock lookup now preserves the same settings lock on missing configuration. An absent choice still adds no time to a prompt. Both backends rejected guessing a zone. All 32 clock and trace checks passed.
+
 ## 2027-01-01 UTC · Windows F20 · Bound decision list work before pagination
 
 The PostgreSQL 2,000-task exercise originally took 251.8 ms at p95 against a 200 ms target. A read-only row projection and lazy revision checks brought the measured p95 to 55.3 ms on PostgreSQL and 71.0 ms on SQLite. All 24 move tests passed on both databases combined.

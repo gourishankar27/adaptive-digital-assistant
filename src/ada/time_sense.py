@@ -4,12 +4,13 @@ from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import bindparam, func, select
 
 from ada.errors import ServiceError
 from ada.feature_generation import ContextLine
 from ada.features import FeatureWrite, fingerprint, lookup, require
-from ada.models import Conversation, Request, now_ms
+from ada.history_models import HistoryKey, HistoryRecord
+from ada.models import Conversation, Request, Scope, now_ms
 from ada.records import DAY, ClockReceipt, LocalClock, Records, protected_value
 from ada.schedule_models import Schedule
 from ada.schedule_time import zone
@@ -63,6 +64,24 @@ class ClockState(BaseModel):
     observed_at: int | None
     revision: int
     epoch: int
+
+
+# Keep the same settings-space lock when no clock has been configured. Do not
+# fetch another space's clock, or invent time information for a missing record.
+_PROMPT_CLOCK = (
+    select(Scope.id, HistoryRecord, HistoryKey)
+    .select_from(Scope)
+    .outerjoin(
+        HistoryRecord,
+        (HistoryRecord.owner_id == Scope.owner_id)
+        & (HistoryRecord.scope_id == Scope.id)
+        & (HistoryRecord.kind == "owner_clock")
+        & (HistoryRecord.anchor == Scope.owner_id),
+    )
+    .outerjoin(HistoryKey, HistoryKey.owner_id == HistoryRecord.owner_id)
+    .where(Scope.owner_id == bindparam("subject"), Scope.id == bindparam("home"))
+    .with_for_update(of=Scope)
+)
 
 
 class Clock:
@@ -206,8 +225,16 @@ class Clock:
             and state.epoch == user.data_epoch
             and any(x.feature == "time_sense" and x.effective for x in state.features)
         )
-        _, _, choice = self.get(db, user, state.home_id)
-        if not choice or not choice.zone:
+        require(state.home_id, 409, "personal_space_needed")
+        entry = db.execute(
+            _PROMPT_CLOCK, {"subject": user.id, "home": str(state.home_id)}
+        ).one_or_none()
+        require(entry, 404, "scope_not_found")
+        home, row, _ = entry
+        if row is None:
+            return []
+        choice = Records(self.features.history, db, user, home).open(row)
+        if not choice.zone:
             return []
         now = self.now() if instant is None else instant
         if choice.observed_at > now + 300_000:

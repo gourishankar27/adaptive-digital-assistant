@@ -6956,3 +6956,7 @@ The previous snapshot made three database round trips, and rebuilding the query 
 ## 2027-01-01 UTC · Windows F20 · Bound decision list work before pagination
 
 The new test initially established that 100 stamps were built to show three tasks. Keep the scoped source checks and stable move IDs for every row. Calculate revision stamps only for prior state, rendered rows and a freshly checked action. Retain the source service as the authority. Repeated 20 warm HTTP page loads per backend. No change to the API, user data or migration.
+
+## 2027-01-01 UTC · Windows F12 · Avoid a second read for an unconfigured clock
+
+A 300-pair scripted run put PostgreSQL acceptance 0.08 percentage points over the warm target with a permitted but unconfigured clock. A scoped query-count test first measured two reads in both backends. The prompt lookup now joins the matching record and wrapped key when present and still uses Records to enforce all the current source, quarantine, expiration and deletion checks. The data remains transaction-local and publication verifies it again. The separate settings write path is unchanged.
