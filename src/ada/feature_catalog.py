@@ -13,6 +13,7 @@ class Feature:
 
 
 CATALOG = {
+    "self_study": Feature("Let ADA study selected documents", requires=("documents",)),
     "curiosity_open": Feature("Let ADA choose questions", requires=("said_by",)),
     "life": Feature("Review recaps, bedtime and practice", discretionary=False),
     "documents": Feature(

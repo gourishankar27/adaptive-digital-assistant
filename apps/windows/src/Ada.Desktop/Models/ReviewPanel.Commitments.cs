@@ -31,6 +31,14 @@ public sealed partial class ReviewPanel
                         await app.Schedules.DraftAsync(c.Scope,"",()=>Live(c),row);
                         if(Live(c) && app.Schedules.IsOpen)Clear();
                     }));
+                if(row.Capability=="study" && row.CanAccept)
+                    buttons.Add(Button(c,"Choose study plan",async()=>
+                    {
+                        var plans=await c.Api.StudyPlansAsync(c.State,c.Scope,c.Stop);
+                        Show(c,"Link a study plan","Only a future verified result on an approved plan can close this commitment. This does not run a step.",
+                            plans.Items.Where(p=>!p.Paused && p.Stage is "predict" or "read" or "exam")
+                            .Select(p=>new PanelItem(PlanName(p),p.Stage,Button(c,"Link this plan",()=>Act("accept",p.Id)))));
+                    }));
                 if(row.Capability=="memory_test" && row.CanAccept)
                     buttons.Add(Button(c,"Choose recall check",async()=>
                     {

@@ -195,6 +195,8 @@ internal static class FixtureJourney
                         await CheckLife(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "curiosity_open"))
                         await CheckCuriosity(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "self_study"))
+                        await CheckDesk(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -2027,6 +2029,57 @@ internal static class FixtureJourney
         Assert.Contains(app.Panel.Items,x=>x.Title.Contains("origami") && x.Detail.Contains("quiet"));
         await CaptureSizes(window,directory,"interests");
         await ToggleGrant(app,"curiosity_open",sid,false);
+    }
+
+    private static async Task CheckDesk(AppModel app, Window window, string directory)
+    {
+        var sid=app.Chat.ScopeId!.Value;
+        await ToggleGrant(app,"documents",sid);
+        await ToggleGrant(app,"self_study",sid);
+        if(!(await app.Api!.DocumentsAsync(sid,default)).Any(x=>x.Filename=="lesson.md"))
+        {
+            var path=Path.GetFullPath(Path.Combine(directory,"lesson.md"));
+            await File.WriteAllTextAsync(path,"A bridge opened at sunrise.");
+            app.Page=Page.Documents;
+            await Until(()=>app.Mind.CanChange,"Study source");
+            await app.Panel.DropAsync(path);
+            await PanelReady(app,"Review import");
+            await InvokeVisible(window,"Confirm import");
+            await PanelReady(app,"Import receipt");
+            app.Page=Page.Mind;
+            await Until(()=>app.Mind.CanChange,"Review study");
+        }
+        async Task Go(string label,string heading)
+        {
+            await InvokeVisible(window,label);
+            await PanelReady(app,heading);
+        }
+        await Go("Study desk","Study desk");
+        await Go("Choose documents","Select reading");
+        var file=app.Panel.Items.First(x=>x.Title.StartsWith("lesson.md"));
+        await InvokeVisible(window,"Include file",file.Actions.First());
+        await Until(()=>app.Panel.Items.First().Actions.Length==1,"Study collection");
+        await Go("Review collection","Approve reading");
+        await Go("Start plan","Study desk");
+        await Go("Open plan","Reading progress");
+        await Go("Pause plan","Reading progress");
+        Assert.DoesNotContain(app.Panel.Items[0].Actions,b=>b.Label=="Run next step");
+        await Go("Resume plan","Reading progress");
+        foreach(var stage in new[]{"read","exam","finished"})
+        {
+            await InvokeVisible(window,"Run next step");
+            await Until(()=>!app.Panel.Busy && app.Panel.Note.StartsWith(stage),"Study stage · "+stage);
+        }
+        Assert.Contains("3/3",app.Panel.Items.Last().Detail);
+        await CaptureSizes(window,directory,"study-progress");
+        await Go("Verify passage","Verified passage");
+        Assert.Contains("sunrise",app.Panel.Items[0].Detail);
+        await Go("Return to study","Reading progress");
+        await Go("Remove plan","Remove this plan?");
+        await Go("Confirm plan removal","Study desk");
+        Assert.Single(app.Panel.Items);
+        await ToggleGrant(app,"self_study",sid,false);
+        await ToggleGrant(app,"documents",sid,false);
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

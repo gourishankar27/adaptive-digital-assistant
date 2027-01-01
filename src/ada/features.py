@@ -490,6 +490,7 @@ def feature_router(service, current_user, errors):
     from ada.said_by import authorship_routes
     from ada.second_look import judgment_routes
     from ada.sentence_review import sentence_routes
+    from ada.study_desk import routes as desk_routes
     from ada.style_methods import method_routes
     from ada.sureness import sureness_routes
     from ada.time_sense import clock_routes
@@ -518,6 +519,7 @@ def feature_router(service, current_user, errors):
     opinion_routes(api, service, auth)
     method_routes(api, service, auth)
     commitment_routes(api, service, auth)
+    desk_routes(api, service, auth)
     pattern_routes(api, service, auth)
     trial_routes(api, service, auth)
     night_routes(api, service, auth)

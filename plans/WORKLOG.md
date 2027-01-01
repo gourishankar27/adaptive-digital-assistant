@@ -6804,3 +6804,7 @@ SQLite and PostgreSQL ran the recap, trial, life search, observation, history re
 ## 2027-01-01 UTC · Windows W10 F18 · Private interests and occasional original questions
 
 The expanded question, curiosity, storage and help selection passed 70 with three skips across both databases. A fixture initially reused a chat with a legacy question. A separate synthetic chat demonstrated an original question, More, pin and Quiet. Restart retained preferences. Normalization covers a limited synonym set. Real model distinctiveness and broader paraphrase checks remain held.
+
+## 2027-01-01 UTC · Windows W10 F17 · ADA independently studies approved versions
+
+Initial 10 SQLite/PostgreSQL cases passed. Expanded runs passed 84 with one skip and two failures due to a second test vault in the same fictional account. Reused the approved fixture key and same space. All 15 study desk cases passed including commitments, budget denial and simultaneous personal study. Synthetic WPF demonstrated one three-stage plan, pause, current citation and removal in both runs. OpenAPI comparison preserved every old path and schema name. Real learning quality remains unverified.

@@ -515,6 +515,47 @@ class DecisionReceipt(Data):
     revision: int
 
 
+class ReadingPlan(Data):
+    topic: str | None = None
+    cursors: list[int]
+    stage: Literal["predict", "read", "exam", "finished", "invalid"] = "predict"
+    paused: bool = False
+    due: int
+    review: int
+    failures: int = 0
+    selected: int = 0
+    question: str = ""
+    prediction: str = ""
+    method: str = ""
+    recall: int = 0
+    tested: int = 0
+    quote: str = ""
+    interpretation: str = ""
+    uncertainty: str = ""
+    kind: str = ""
+    verdict: str = ""
+    sequence: int = 0
+
+
+class StudyNote(Data):
+    document: str
+    ordinal: int
+    start: int
+    end: int
+    question: str
+    prediction: str
+    quote: str
+    kind: str
+    interpretation: str
+    uncertainty: str
+    verdict: str
+    recall: int
+    tested: int
+    score: int
+    sequence: int
+    corrects: str | None = None
+
+
 class Interest(Data):
     subject: str
     area: str
@@ -567,6 +608,10 @@ class KeptIdea(Data):
 
 
 POLICIES = {
+    "study_plan": Policy(ReadingPlan, "Approved document set and ADA reading checkpoint"),
+    "study_note": Policy(
+        StudyNote, "Cited interpretation and blind exam outcomes, never owner grades"
+    ),
     "interest": Policy(Interest, "Optional private topic and reviewed preferences"),
     "interest_quiet": Policy(InterestQuiet, "Opaque topic exclusions", backup="guard"),
     "interest_visit": Policy(Data, "One consideration and one presentation per conversation"),

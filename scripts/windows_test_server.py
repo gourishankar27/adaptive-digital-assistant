@@ -237,6 +237,42 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
             def complete(self, messages, schema, *, cancel, timeout, temperature):
                 import json
 
+                if schema.get("title") == "Direction":
+                    data = json.loads(messages[-1]["content"])["items"]
+                    return Completion(
+                        json.dumps(
+                            dict(
+                                document=data["choices"][0],
+                                method="forward",
+                                question="What time did the bridge open?",
+                                prediction="It opened early.",
+                                recall=["unknown"] * len(data["recall"]),
+                            )
+                        ),
+                        "fixture",
+                    )
+                if schema.get("title") == "Reading":
+                    return Completion(
+                        json.dumps(
+                            dict(
+                                quote="sunrise",
+                                kind="narrative",
+                                inference="It was still early.",
+                                uncertainty="Which day?",
+                                verdict="supported",
+                            )
+                        ),
+                        "fixture",
+                    )
+                if schema.get("title") == "Exam":
+                    source = "A bridge opened at sunrise."
+                    data = json.loads(messages[-1]["content"])["items"]
+                    return Completion(
+                        json.dumps(
+                            dict(answers=[source[q["start"] : q["end"]] for q in data["questions"]])
+                        ),
+                        "fixture",
+                    )
                 if schema.get("title") == "Thought":
                     return Completion(
                         json.dumps(

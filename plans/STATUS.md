@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W10 F17 · ADA independently studies approved versions
+
+Study desk separates owner practice from ADA’s predictions, exact source notes and assessments. Each stage shares leased execution, revision fencing and durable progress. Weekly reviews do not delay work. Study promises require a subsequent verified pass. A technical argument must come from the cited original to influence Positions.
+
 ## 2027-01-01 UTC · Windows W10 F18 · Private interests and occasional original questions
 
 Added a separate grant within the existing topic policy. The optional reply slot, duplicate and answered-question checks, conversation limits and source-linked history cover original questions. The leased weekly producer can choose a private topic or nothing.

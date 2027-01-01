@@ -300,7 +300,9 @@ class Commitments:
                 }[status]
             elif status == "accepted":
                 reason = "Waiting for your separate schedule confirmation."
-        elif p.capability in self.links and has(state, p.capability):
+        elif p.capability in self.links and has(
+            state, "self_study" if p.capability == "study" else p.capability
+        ):
             if p.target:
                 status, proof = self.links[p.capability](s, p)
                 reason = (
@@ -370,7 +372,17 @@ class Commitments:
         else:
             require(item.can_accept)
             changes = dict(status="accepted", event_at=s.instant)
-            if item.capability == "memory_test":
+            if item.capability == "study":
+                from ada.study_desk import PLAN, files
+
+                require(body.target)
+                plan = s.by_id(body.target)
+                require(plan.kind == PLAN)
+                study = s.open(plan)
+                require(not study.paused and study.stage not in ("invalid", "finished"))
+                files(s, study)
+                changes.update(target=plan.id)
+            elif item.capability == "memory_test":
                 from ada.recall_trial import resolve
 
                 require(body.target)

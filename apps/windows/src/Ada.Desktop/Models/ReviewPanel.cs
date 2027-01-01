@@ -32,6 +32,7 @@ public sealed partial class ReviewPanel : Observable
     public Command Open {get;}
     public Command Forget {get;}
     public bool CanForget=>Available("forget");
+    public bool CanStudy=>Available("self_study");
     public bool CanQuestion=>Available("curiosity_open");
     public bool CanReviewLife=>Available("life");
     public bool CanBedtime=>CanReviewLife || (app.IsOffline && wasAvailable && !app.Locked);
@@ -81,6 +82,7 @@ public sealed partial class ReviewPanel : Observable
         {
             if(e.PropertyName!=nameof(MindModel.Options))return;
             Raise(nameof(CanForget));
+            Raise(nameof(CanStudy));
             Raise(nameof(CanQuestion));
             Raise(nameof(CanReviewLife));
             if(app.Link==Link.Online)wasAvailable=CanReviewLife;
@@ -135,6 +137,7 @@ public sealed partial class ReviewPanel : Observable
         return key switch
         {
             "forget"=>Start(key,scope,ShowForgotten),
+            "self_study"=>Start(key,scope,c=>StudyDesk(c)),
             "curiosity_open"=>Start(key,scope,Questions),
             "life"=>Start(key,scope,Recaps),
             "documents"=>Start(key,scope,c=>MyFiles(c)),
@@ -204,6 +207,10 @@ public sealed partial class ReviewPanel : Observable
             "deletion_disabled"=>"Recovery records are unavailable. Deletion stays off.",
             "repair_capacity"=>"The repair list is full. Resolve or dismiss existing findings before scanning again.",
             "test_capacity"=>"Retire an existing question before adding another.",
+            "study_capacity"=>"Keep up to two directed plans and one independent plan. Open the existing plan to revise it.",
+            "source_changed" or "plan_changed"=>"The collection or checkpoint changed. Reopen Study desk.",
+            "study_rest"=>"This step is paused, finished or awaiting a review date.",
+            "invalid_assessment"=>"No valid independent answer key. The previous checkpoint was retained.",
             "already_approved"=>"This fact already has a question. Open Memory checks in Mind.",
             "invalid_question"=>"Use a short question about a current fact.",
             "unsupported_answer"=>"Choose a short fact with a single value.",
