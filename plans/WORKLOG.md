@@ -6936,3 +6936,7 @@ The original scheduler double failed twice on the sampled argument, then the new
 ## 2027-01-01 UTC · Windows I03 · Revoke every prerequisite and check legacy clients
 
 The all-grants exercise found indirect access through resume, recovery, backup state and continuing a thought. The catalog now rejects cycles and missing edges, computes ordered prerequisite closures once and reports them with the same decision used for admission. The test withdraws each grant in turn, checks affected and unrelated decisions, restores it and disables the manifest. Reviewed the legacy route and component comparison and documented optional desktop previews. No migration or phone install.
+
+## 2027-01-01 UTC · Windows I03 · Separate timestamps and opaque identifiers from exported text
+
+Retained the exact request ID, complete date, place, name and synthetic badge checks over the whole envelope. Check a bare year separately on every content field and the whole portable export. Only opaque case IDs, revision stamps and numeric expiration metadata are excluded from the bare-year check. No production change. Both databases exercised 100 synthetic drafts and export previews each. Full rerun is tracked separately.

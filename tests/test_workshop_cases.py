@@ -189,8 +189,16 @@ def test_hundred_synthetic_drafts_and_exports(harness):
         draft = call(h, scope, body(h, scope, "preview", request=rid, fault="scope"))["draft"]
         item = call(h, scope, approve(h, scope, draft, rid))["items"][0]
         exported = call(h, scope, choose(h, scope, "export_preview", item))["export"]
-        for marker in ("2031", "Mavory", "Quillmark", secret, rid):
-            assert marker not in json.dumps([draft, item, exported])
+        # A random case ID or stamp can contain the four digits of the year.
+        # Check the entire envelope for exact identifiers and the date. Still
+        # check the year alone everywhere except the server's typed metadata.
+        envelope = json.dumps([draft, item, exported])
+        for marker in ("2031-08-14", "Mavory", "Quillmark", secret, rid):
+            assert marker not in envelope
+        for record in (draft, item):
+            content = {k: v for k, v in record.items() if k not in {"id", "stamp", "expires"}}
+            assert "2031" not in json.dumps(content)
+        assert "2031" not in exported
     with h["sessions"]() as db:
         assert (
             db.scalar(

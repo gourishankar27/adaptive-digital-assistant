@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows I03 · Separate timestamps and opaque identifiers from exported text
+
+The first complete SQLite run at afeda0c had 1,973 passes, 1,222 skips and six failures. Four legacy upgrades and a listener regression received focused corrections. The remaining export assertion mistook four digits of a generated UUID for authored data. The corrected workshop suite passed 10 on SQLite and PostgreSQL.
+
 ## 2027-01-01 UTC · Windows I03 · Revoke every prerequisite and check legacy clients
 
 A disabled prerequisite now gates indirect grants too. Optional schedule review fields and unchanged mobile request bodies are documented. On isolated SQLite and PostgreSQL, 55 switch, help, flow, time and checkup tests passed. Ruff passed after formatting one test.
