@@ -6604,3 +6604,14 @@ Corrected a low-contrast navigation label and scrollbar and rechecked at minimum
 size and double rendering resolution. Display preferences follow Windows.
 This does not test a physical mouse, screen reader output, or a system DPI
 change. Per-feature cases and integrated candidate tests remain ongoing.
+
+## 2027-01-01 UTC · Windows W01 F30 · Attribution in Windows Chat and Memory
+
+Registered immutable annotated ranges and a scoped source-detail API.
+Preserved UTF-16 edits and sent Unicode scalar offsets. Tested invalid ranges,
+emoji and combining marks, stale attempts, withheld speech, a mixed statement,
+40 attributed and 40 third-party examples and deletion. Unannotated turns
+remain usable for chat. New learning must use the checked statement selector.
+The first WPF retry found a test invoking a busy command. Waited for the
+actual command to become available, then repeated both journeys. Reviewed
+normal and small source views. Ruff passed. No automatic learning was enabled.

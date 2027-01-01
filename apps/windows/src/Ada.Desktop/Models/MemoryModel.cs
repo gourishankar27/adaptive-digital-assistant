@@ -6,7 +6,7 @@ using Ada.Client;
 
 namespace Ada.Desktop.Models;
 
-public sealed record MemoryRow(string Subject, string Predicate, string Value, string Kind, string Detail, string Quote);
+public sealed record MemoryRow(string Subject, string Predicate, string Value, string Kind, string Detail, string Quote, Evidence? Source = null);
 public sealed record SuggestionRow(Proposal Item, string Subject, string Predicate, string Value, string Kind, string Conflict)
 {
     public bool CanAccept => Conflict.Length == 0;
@@ -25,6 +25,8 @@ public sealed class MemoryModel : SpacePage
             $"{row.Subject} {row.Predicate} {row.Value}".Contains(search, StringComparison.CurrentCultureIgnoreCase);
         Accept = new Command(row => row is SuggestionRow s ? ReviewAsync(s, true) : Task.CompletedTask, row => row is SuggestionRow { CanAccept: true });
         Reject = new Command(row => row is SuggestionRow s ? ReviewAsync(s, false) : Task.CompletedTask);
+        Inspect = new Command(InspectAsync, p => p is MemoryRow row && Facts.Contains(row) && !Loading && !App.Locked);
+        DismissSource = new Command(ClearOrigin);
     }
 
     public ObservableCollection<MemoryRow> Facts { get; } = [];
@@ -32,6 +34,28 @@ public sealed class MemoryModel : SpacePage
     public ICollectionView Visible { get; }
     public Command Accept { get; }
     public Command Reject { get; }
+    public Command Inspect { get; }
+    public Command DismissSource { get; }
+    private string origin = "";
+    private int inspection;
+    public string Origin { get => origin; private set => Set(ref origin, value, also: [nameof(HasOrigin)]); }
+    public bool HasOrigin => Origin.Length > 0;
+    private async Task InspectAsync(object? target)
+    {
+        var ticket = ++inspection;
+        Origin = "";
+        if (target is not MemoryRow row || !Facts.Contains(row) || App.Locked ||
+            App.Api is not { } api || App.Link != Link.Online) return;
+        var label = "Original wording · origin unknown";
+        if (row.Source is { } evidence && App.Mind.State?.Features.Any(x => x.Feature == "said_by") == true)
+        {
+            try { label = (await api.OriginsAsync(evidence.SourceVersionId, default)).Explain(evidence); }
+            catch (AdaException error) when (error.Failure == Failure.Hidden) { }
+            catch (AdaException error) { if (App.Api == api) App.Failed(error); return; }
+        }
+        if (ticket == inspection && App.Api == api && Facts.Contains(row) && App.Page == Page.Memory &&
+            !App.Locked && App.Link == Link.Online) Origin = label + Environment.NewLine + row.Quote;
+    }
     public string Search { get => search; set { if (Set(ref search, value)) { Visible.Refresh(); Raise(nameof(IsEmpty)); } } }
     public bool HasSuggestions => Suggestions.Count > 0;
     public bool IsEmpty => Visible.IsEmpty && !Loading;
@@ -39,13 +63,14 @@ public sealed class MemoryModel : SpacePage
 
     protected override async Task FillAsync(AdaApi api, Func<bool> current)
     {
+        ClearOrigin();
         var facts = await GatherAsync(id => api.ClaimsAsync(id));
         var waiting = await GatherAsync(id => api.SuggestionsAsync(id));
         if (!current()) return;
         Facts.Clear();
         foreach (var c in facts.Where(c => c.Status == "active").OrderByDescending(c => c.CreatedAt))
             Facts.Add(new MemoryRow(c.Subject, c.Predicate, c.Value, Label(c.Kind),
-                Words.Day(c.CreatedAt) + (ShowsNames ? "  ·  " + NameOf(c.ScopeId) : ""), c.Evidence.Quote));
+                Words.Day(c.CreatedAt) + (ShowsNames ? "  ·  " + NameOf(c.ScopeId) : ""), c.Evidence.Quote, c.Evidence));
         Suggestions.Clear();
         foreach (var p in waiting.Where(p => p.Status == "pending"))
             Suggestions.Add(new SuggestionRow(p, p.Subject, p.Predicate, p.Value, Label(p.Kind),
@@ -54,6 +79,8 @@ public sealed class MemoryModel : SpacePage
     }
 
     private static string Label(string kind) => CultureInfo.CurrentCulture.TextInfo.ToTitleCase(kind);
+
+    internal void ClearOrigin() { inspection++; Origin = ""; }
 
     private async Task ReviewAsync(SuggestionRow row, bool accept)
     {
@@ -71,6 +98,7 @@ public sealed class MemoryModel : SpacePage
 
     public override void Clear()
     {
+        ClearOrigin();
         base.Clear();
         Facts.Clear();
         Suggestions.Clear();

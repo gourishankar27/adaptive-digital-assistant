@@ -139,7 +139,10 @@
                         <ComboBox MinWidth="150" MaxWidth="210" ItemsSource="{Binding Spaces}" SelectedItem="{Binding NewSpace}" ToolTip="Chats in one space share memories." AutomationProperties.Name="Space for this chat" />
                     </StackPanel>
                 </DockPanel>
-                <TextBox x:Name="Composer" Text="{Binding Draft, UpdateSourceTrigger=PropertyChanged}" MaxLength="4000"
+                <Button DockPanel.Dock="Bottom" HorizontalAlignment="Left" Style="{StaticResource Subtle}"
+                        Margin="10,0,0,4" Command="{Binding ReviewVoice}" Content="I reviewed the dictated words"
+                        Visibility="{Binding CanReviewVoice, Converter={StaticResource Shown}}" />
+                <TextBox x:Name="Composer" Text="{Binding Draft, UpdateSourceTrigger=Explicit}" MaxLength="4000"
                          AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="180" Padding="18,14,18,8" VerticalScrollBarVisibility="Auto" SpellCheck.IsEnabled="True"
                          PreviewKeyDown="OnKey" TextChanged="OnWords" AutomationProperties.Name="Message ADA">
                     <TextBox.Style>

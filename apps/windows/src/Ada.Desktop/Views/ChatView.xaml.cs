@@ -10,6 +10,8 @@ namespace Ada.Desktop.Views;
 public partial class ChatView : UserControl
 {
     private bool follow = true;
+    private char next = '?';
+    private int editSequence;
 
     private void Library(object sender, RoutedEventArgs e)
     {
@@ -27,9 +29,11 @@ public partial class ChatView : UserControl
         InitializeComponent();
         DataContextChanged += (_, e) =>
         {
-            if (e.OldValue is ChatModel old) old.Grew -= Down;
-            if (e.NewValue is ChatModel chat) chat.Grew += Down;
+            if (e.OldValue is ChatModel old) { old.Grew -= Down; old.DraftReplaced -= ResetUndo; }
+            if (e.NewValue is ChatModel chat) { chat.Grew += Down; chat.DraftReplaced += ResetUndo; }
         };
+        Composer.PreviewTextInput += (_, _) => Expect('T');
+        DataObject.AddPastingHandler(Composer, (_, _) => Expect('P'));
         IsVisibleChanged += (_, e) =>
         {
             if (e.NewValue is true) Down(true);
@@ -78,15 +82,43 @@ public partial class ChatView : UserControl
     // Enter must end the recording and then send, not press the microphone button again.
     private void ToComposer(object sender, RoutedEventArgs e) => FocusComposer();
 
+    private void ResetUndo()
+    {
+        next = '?';
+        Composer.IsUndoEnabled = false;
+        Composer.IsUndoEnabled = true;
+    }
+
+    private void Expect(char origin)
+    {
+        next = origin;
+        var mark = ++editSequence;
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Normal, () =>
+        {
+            if (editSequence == mark) next = '?';
+        });
+    }
+
     private void OnWords(object sender, TextChangedEventArgs e)
     {
-        if (DataContext is not ChatModel { Listener.On: true }) return;
-        Composer.CaretIndex = Composer.Text.Length;
-        Composer.ScrollToEnd();
+        var origin = next;
+        next = '?';
+        if (DataContext is not ChatModel chat) return;
+        if (chat.Listener.On)
+        {
+            Composer.CaretIndex = Composer.Text.Length;
+            Composer.ScrollToEnd();
+            return;
+        }
+        if (Composer.Text == chat.Draft) return;
+        var delta = e.Changes.Count == 1 ? e.Changes.First() : null;
+        chat.Edit(Composer.Text, delta?.Offset ?? -1, delta?.RemovedLength ?? 0, delta?.AddedLength ?? 0,
+            origin, e.UndoAction == UndoAction.Undo, e.UndoAction == UndoAction.Redo);
     }
 
     private void OnKey(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Enter && (Keyboard.Modifiers & ModifierKeys.Shift) != 0) Expect('T');
         if (e.Key is Key.Enter or Key.Escape && DataContext is ChatModel { Listener.On: true } listening)
         {
             // The first Enter ends the recording. The words are sent by the next one, after they were seen.

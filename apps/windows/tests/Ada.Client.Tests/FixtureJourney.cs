@@ -108,6 +108,8 @@ internal static class FixtureJourney
                         await Capture(window, destination, "page-" + page);
                     }
                     app.Page = Page.Chat;
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "said_by"))
+                        await CheckOrigin(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -123,12 +125,78 @@ internal static class FixtureJourney
                 Assert.Empty(app.Mind.Spaces);
                 Assert.Empty(app.Mind.Options);
                 Assert.Empty(app.Mind.Decisions);
+                Assert.Empty(app.Memory.Origin);
                 await app.LockAsync(false);
                 await app.SignOutAsync();
                 Assert.True(app.NeedsSignIn);
             }
         }
         finally { window.Hide(); }
+    }
+
+    private static async Task CheckOrigin(AppModel app, Window window, string directory)
+    {
+        var api = app.Api!;
+        var view = app.Chat;
+        var chat = view.Selected!;
+        var mind = app.Mind;
+        var option = mind.Options.Single(o => o.Option.Feature == "said_by");
+        if (!option.Option.Enabled)
+        {
+            app.Page = Page.Mind;
+            await Until(() => mind.CanChange, "Before origin grant");
+            mind.Toggle.Execute(mind.Options.Single(o => o.Option.Feature == "said_by"));
+            await Until(() => mind.Enabled("said_by", chat.ScopeId) && mind.CanChange, "Save origins");
+            app.Page = Page.Chat;
+            await Until(() => !view.Loading, "Chat loaded");
+            const string direct = "I like mint 🌱.";
+            const string first = "  " + direct + " ";
+            const string mixed = first + "A newspaper quoted me.";
+            const string draft = mixed + " I tried tea.  ";
+            view.UseMemory = true;
+            var editor = All<TextBox>(window).Single(b => b.IsVisible && b.Name == "Composer");
+            var composition = new TextComposition(InputManager.Current, editor, first);
+            editor.RaiseEvent(new TextCompositionEventArgs(Keyboard.PrimaryDevice, composition)
+                { RoutedEvent = TextCompositionManager.PreviewTextInputEvent });
+            editor.SelectedText = first;
+            editor.CaretIndex = first.Length;
+            var paste = new DataObject(DataFormats.UnicodeText, mixed[first.Length..]);
+            editor.RaiseEvent(new DataObjectPastingEventArgs(paste, false, DataFormats.UnicodeText));
+            editor.SelectedText = mixed[first.Length..];
+            Assert.Equal(mixed, view.Draft);
+            view.Hear(draft, mixed.Length);
+            view.Selected = view.Conversations.First(row => row.Id != chat.Id);
+            view.Selected = chat;
+            await Until(() => !view.Loading && view.CanSend, "Draft restored");
+            Assert.Equal(draft, view.Draft);
+            view.Send.Execute(null);
+            await Until(() => !app.Busy && view.Draft == "", "Mixed message sent");
+            var message = (await api.HistoryAsync(chat.Id)).Single(e => e.Content == draft.Trim() && e.Role == "user");
+            var detail = await api.OriginsAsync(message.Id, default);
+            Assert.Equal(["typed", "pasted", "dictated"], detail.Spans.Select(s => s.Origin));
+            Assert.Equal([true, false, false], detail.Spans.Select(s => s.Eligible));
+            await api.Session.SendAsync<JsonObject>(HttpMethod.Post, $"v1/scopes/{chat.ScopeId}/claims",
+                new { ClaimId = Guid.NewGuid(), SourceVersionId = message.Id, SpanStart = 0, SpanEnd = 14,
+                    Subject = "Sam", Predicate = "herb", Value = "mint", Kind = "preference" }, default);
+        }
+        app.Page = Page.Memory;
+        await Until(() => !app.Memory.Loading && app.Memory.Facts.Any(f => f.Predicate == "herb"), "Claim loaded");
+        var fact = app.Memory.Facts.Single(f => f.Predicate == "herb");
+        app.Memory.Inspect.Execute(fact);
+        await Until(() => app.Memory.HasOrigin, "Original wording");
+        Assert.StartsWith("Typed", app.Memory.Origin);
+        Assert.DoesNotContain("newspaper", app.Memory.Origin);
+        await Capture(window, directory, "source-detail");
+        var width = window.Width;
+        var height = window.Height;
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        await Capture(window, directory, "source-minimum");
+        await Capture(window, directory, "source-double", 2);
+        window.Width = width;
+        window.Height = height;
+        app.Page = Page.Chat;
+        Assert.Empty(app.Memory.Origin);
     }
 
     private static async Task CheckMind(AppModel app, Window window, string directory)
@@ -171,8 +239,8 @@ internal static class FixtureJourney
             Assert.Equal("created", offer["state"]!.GetValue<string>());
             await mind.LoadAsync();
             Assert.Contains(mind.Decisions, item => item.Entry.Outcome == "authorized" && item.Entry.CanStop);
-            mind.Topic.Execute(mind.Decisions[0]);
-            await Until(() => mind.CanChange && mind.Decisions.Any(d => d.Entry.CanResume), "Topic paused");
+            mind.Topic.Execute(mind.Decisions.First(d => d.Entry.CanStop));
+            await Until(() => mind.CanChange && mind.Decisions.Any(d => d.Entry.CanResume && mind.Topic.CanExecute(d)), "Topic paused");
             mind.Topic.Execute(mind.Decisions.First(d => d.Entry.CanResume));
             await Until(() => mind.CanChange && mind.Decisions.Count(d => d.Entry.CanStop) == 1, "Topic resumed");
         }

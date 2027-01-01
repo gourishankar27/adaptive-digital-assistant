@@ -162,6 +162,28 @@ class StopTopic(Data):
     stopped: bool
 
 
+class OriginSpan(Schema):
+    start: int = Field(ge=0)
+    end: int = Field(gt=0)
+    origin: Literal[
+        "typed",
+        "dictated",
+        "reviewed_voice",
+        "pasted",
+        "quoted",
+        "restored",
+        "suggested",
+        "unknown",
+    ]
+
+
+class Authorship(Data):
+    spans: list[OriginSpan] = Field(min_length=1, max_length=1024)
+    binding: str = Field(pattern=r"^[0-9a-f]{64}$")
+    digest: str = Field(pattern=r"^[0-9a-f]{64}$")
+    operation: str
+
+
 class IdleRun(Data):
     kind: Literal["memory", "tests", "diary", "study", "creative", "backup", "repair"]
     feature: str = Field(max_length=40)
@@ -187,6 +209,7 @@ class DecisionReceipt(Data):
 
 
 POLICIES = {
+    "said_by": Policy(Authorship, "Origin of each range in a chat message"),
     "idle_run": Policy(IdleRun, "Bounded idle checkpoint", days=90, limit=2048),
     "turn_extra": Policy(Extra, "Single optional contribution", days=30, limit=4096),
     "topic_stop": Policy(StopTopic, "Owner topic exclusion", limit=256, backup="guard"),

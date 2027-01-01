@@ -81,6 +81,7 @@ public sealed class AppModel : Observable
         {
             if (!Set(ref link, value, also: [nameof(LinkText), nameof(IsSignedIn), nameof(NeedsSignIn), nameof(IsOffline)])) return;
             if (value == Link.Online) return;
+            Memory.ClearOrigin();
             Mind.Clear();
             if (!CanOpen(Page)) Page = Page.Chat;
         }
@@ -109,6 +110,7 @@ public sealed class AppModel : Observable
         {
             if (!CanOpen(value)) return;
             if (!Set(ref page, value)) return;
+            Memory.ClearOrigin();
             Notice = ""; // It belonged to the page being left.
             _ = LoadPageAsync();
         }

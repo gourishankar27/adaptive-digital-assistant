@@ -69,7 +69,7 @@ public sealed class ListenerModel : Observable
     {
         if (now != mine || text.Length == 0) return;
         var all = mine.Before + text;
-        app.Chat.Hear(all.Length > AdaApi.MaxMessage ? all[..AdaApi.MaxMessage] : all);
+        app.Chat.Hear(all.Length > AdaApi.MaxMessage ? all[..AdaApi.MaxMessage] : all, mine.Before.TrimEnd().Length);
     }
 
     /// <summary>Stops the microphone and keeps every word.</summary>

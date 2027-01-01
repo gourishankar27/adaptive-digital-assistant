@@ -14,6 +14,7 @@ class Feature:
 
 CATALOG = {
     "mind": Feature("Keep a private record of optional decisions"),
+    "said_by": Feature("Distinguish my words from pasted text", discretionary=False),
 }
 
 

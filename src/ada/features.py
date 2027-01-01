@@ -378,10 +378,12 @@ class FeatureService:
 
 def feature_router(service, current_user, errors):
     from ada.initiative import routes
+    from ada.said_by import authorship_routes
 
     api = APIRouter(tags=["Optional features"], responses=errors(401, 404, 409, 410, 422, 503))
     auth = Depends(principal_access(service, current_user))
     routes(api, service, auth)
+    authorship_routes(api, service, auth)
 
     @api.get("/v1/me/features", response_model=FeatureState)
     def get_features(scope_id: UUID | None = None, principal=auth):

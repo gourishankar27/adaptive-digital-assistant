@@ -59,7 +59,10 @@ public sealed class ChatModel : Observable
     internal AppModel Host => app;
     public ReaderModel Reader => app.Reader;
     public ListenerModel Listener => app.Listener;
-    private readonly Dictionary<Guid,string> drafts = [];
+    private readonly Dictionary<Guid,DraftOrigins> drafts = [];
+    private readonly DraftHistory edits = new();
+    private DraftOrigins origins = DraftOrigins.From("");
+    internal event Action? DraftReplaced;
     private readonly SemaphoreSlim syncing = new(1, 1);
     internal event Action<ChatChange>? Removed;
     private long removalGeneration;
@@ -70,9 +73,9 @@ public sealed class ChatModel : Observable
     {
         app.Listener.Drop();
         var source = selected?.Id ?? Guid.Empty;
-        if (Draft.Length > 0) drafts[source] = Draft;
+        if (Draft.Length > 0) drafts[source] = origins;
         else drafts.Remove(source);
-        Draft = drafts.GetValueOrDefault(destination ?? Guid.Empty, "");
+        Replace(drafts.GetValueOrDefault(destination ?? Guid.Empty, DraftOrigins.From("")));
         spoken = false;
     }
 
@@ -103,6 +106,7 @@ public sealed class ChatModel : Observable
             {
                 if (change.Sequence != last + 1) throw new AdaException(Failure.Changed);
                 removalRevision++;
+                app.Memory.ClearOrigin();
                 var ids = change.Ids.ToHashSet();
                 var requests = change.Requests.ToHashSet();
                 if (api.Session.Pending is { } pending && (ids.Contains(pending.ConversationId) || requests.Contains(pending.RequestId)))
@@ -153,6 +157,9 @@ public sealed class ChatModel : Observable
         public MessageRow Answer => answer;
         /// <summary>The owner asked by voice, so ADA answers by voice.</summary>
         public bool Spoken => spoken;
+        public OriginRange[]? Ranges { get; set; }
+        public Guid OriginOperation { get; } = Guid.NewGuid();
+        public bool First { get; set; } = true;
         public CancellationTokenSource Stop { get; set; } = new();
         public bool Active { get; set; }
     }
@@ -166,6 +173,10 @@ public sealed class ChatModel : Observable
         Visible.Filter = row => search.Length == 0 || ((ConversationRow)row).Title.Contains(search, StringComparison.CurrentCultureIgnoreCase);
         New = new Command(StartNew, () => app.Link == Link.Online);
         Send = new Command(SendAsync, () => CanSend);
+        ReviewVoice = new Command(() =>
+        {
+            Replace(origins with { Codes = origins.Codes.Replace('D', 'V') });
+        }, () => CanReviewVoice);
         StopAnswer = new Command(StopAsync, () => turn is { Active: true, Answer.State: RowState.Writing });
         Retry = new Command(row => row is MessageRow message ? RetryAsync(message) : Task.CompletedTask);
         Check = new Command(app.BeatAsync);
@@ -179,6 +190,9 @@ public sealed class ChatModel : Observable
     public ICollectionView Visible { get; }
     public Command New { get; }
     public Command Send { get; }
+    public Command ReviewVoice { get; }
+    public bool CanReviewVoice => origins.Codes.Contains('D') && !app.Listener.On &&
+        app.Mind.Enabled("said_by", ScopeId ?? NewSpace?.Id);
     public Command StopAnswer { get; }
     public Command Retry { get; }
     public Command Check { get; }
@@ -193,21 +207,36 @@ public sealed class ChatModel : Observable
     public string Draft
     {
         get => draft;
-        set
-        {
-            if (string.IsNullOrWhiteSpace(value)) spoken = false;
-            Set(ref draft, value, also: [nameof(CanSend)]);
-        }
+        set => Replace(DraftOrigins.From(value));
     }
 
-    /// <summary>Words from the microphone. The owner sees them here before anything is sent.</summary>
-    internal void Hear(string text)
+    private void Replace(DraftOrigins value, bool edited = false)
     {
-        Draft = text;
+        if (!edited) edits.Clear();
+        if (string.IsNullOrWhiteSpace(value.Text)) spoken = false;
+        origins = value;
+        Set(ref draft, value.Text, nameof(Draft), nameof(CanSend));
+        Raise(nameof(CanReviewVoice));
+        if (!edited) DraftReplaced?.Invoke();
+    }
+
+    internal void Edit(string text, int at, int removed, int added, char origin, bool undo = false, bool redo = false)
+    {
+        if (app.Locked || text == draft || app.Listener.On) return;
+        var changed = origins.Edit(text, at, removed, added, origin);
+        Replace(edits.Change(origins, changed, undo, redo), true);
+    }
+
+    internal void InsertSuggestion(string words) => Replace(DraftOrigins.From(words, 'B'));
+
+    /// <summary>Words from the microphone. The owner sees them here before anything is sent.</summary>
+    internal void Hear(string text, int keep = 0)
+    {
+        Replace(origins.Dictate(text, keep));
         spoken = true;
     }
 
-    internal void ListeningChanged() => Raise(nameof(CanSend));
+    internal void ListeningChanged() { Raise(nameof(CanSend)); Raise(nameof(CanReviewVoice)); }
 
     public string Search { get => search; set { if (Set(ref search, value)) { Visible.Refresh(); Raise(nameof(Selected)); } } }
     public bool Loading { get => loading; private set => Set(ref loading, value, also: [nameof(ShowsWelcome)]); }
@@ -349,11 +378,13 @@ public sealed class ChatModel : Observable
     {
         var text = draft.Trim();
         if (!CanSend || text.Length is 0 or > AdaApi.MaxMessage) return;
-        if (selected is null && !await CreateAsync(text)) return;
         var aloud = spoken;
+        var ranges = origins.Ranges();
+        if (selected is null && !await CreateAsync(text)) return;
+        if (selected is null || app.Locked || text != draft.Trim()) return;
         Draft = "";
         Settle();
-        await AskAsync(new Turn(selected!.Id, Guid.NewGuid(), text, UseMemory, new MessageRow { Mine = false, Time = Words.Now, State = RowState.Writing }, aloud));
+        await AskAsync(new Turn(selected!.Id, Guid.NewGuid(), text, UseMemory, new MessageRow { Mine = false, Time = Words.Now, State = RowState.Writing }, aloud) { Ranges = ranges });
     }
 
     private async Task<bool> CreateAsync(string text)
@@ -375,7 +406,7 @@ public sealed class ChatModel : Observable
             var rows = await api.ConversationsAsync();
             if (snapshot == removalRevision && app.Api == api && !app.Locked) Fill(rows);
         });
-        if (made is null) return false;
+        if (made is null || app.Locked || selected is not null || app.Api is null) return false;
         Conversations.Insert(0, made);
         drafts.Remove(Guid.Empty);
         Set(ref selected, made, nameof(Selected), nameof(IsNew), nameof(Title));
@@ -405,7 +436,8 @@ public sealed class ChatModel : Observable
                 return Task.CompletedTask;
             }
         }
-        turn!.Answer.State = RowState.Writing;
+        turn!.First = false;
+        turn.Answer.State = RowState.Writing;
         Rebuild();
         return FollowAsync(turn, (_, stop) => api.ContinueAsync(pending, stop));
     }
@@ -426,7 +458,12 @@ public sealed class ChatModel : Observable
                 if (turn != mine || mine.Stop.IsCancellationRequested) return;
                 turnText = update.Text;
                 if (update.State == "cancel_requested") mine.Answer.State = RowState.Stopping;
-                if (update.Finished) Finish(mine, update);
+                if (update.Finished)
+                {
+                    Finish(mine, update);
+                    if (update.Reply is { Status: "completed" } complete)
+                        await CompletedAsync(api, mine, complete);
+                }
             }
         }
         catch (OperationCanceledException) { /* Locked or signed out. The answer continues on the server. */ }
@@ -451,6 +488,27 @@ public sealed class ChatModel : Observable
                 app.Busy = false;
             }
             Raise(nameof(CanSend));
+        }
+    }
+
+    private async Task CompletedAsync(AdaApi api, Turn mine, Reply complete)
+    {
+        bool Current() => mine == turn && app.Api == api && !app.Locked && !mine.Stop.IsCancellationRequested &&
+            app.Link == Link.Online && selected?.Id == mine.Conversation;
+        if (mine.Ranges is null || !Current() || ScopeId is not Guid scope ||
+            app.Mind.State?.Features.Any(f => f.Feature == "said_by") != true) return;
+        try
+        {
+            var consent = await api.FeaturesAsync(scope, mine.Stop.Token);
+            if (!Current() || !consent.Features.Any(x => x.Feature == "said_by" && x.Effective)) return;
+            await api.AnnotateAsync(mine.OriginOperation, mine.Request, mine.Conversation, complete.Attempt,
+                mine.Question, mine.Ranges, consent, mine.Stop.Token);
+        }
+        catch (AdaException error)
+        {
+            // Provenance is optional. A lost receipt cannot invalidate a completed answer.
+            if (Current() && error.Failure == Failure.SignedOut) app.Failed(error);
+            else if (Current()) app.Notice = "Answer saved. Word origins couldn't be verified for learning.";
         }
     }
 
@@ -511,9 +569,11 @@ public sealed class ChatModel : Observable
             // The same identifier and words, so ADA can never answer one question twice.
             row.Text = "";
             row.State = RowState.Writing;
+            turn.First = false;
             return AskAsync(turn);
         }
-        Draft = history.FirstOrDefault(e => e.RequestId == row.RequestId && e.Role == "user")?.Content ?? Draft;
+        if (history.FirstOrDefault(e => e.RequestId == row.RequestId && e.Role == "user")?.Content is { } old)
+            Replace(DraftOrigins.From(old, 'R'));
         return Task.CompletedTask;
     }
 

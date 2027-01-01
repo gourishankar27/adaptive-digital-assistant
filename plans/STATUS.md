@@ -1,5 +1,14 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W01 F30 · Attribution in Windows Chat and Memory
+
+The complete shared W00 test group passed 161 checks. Windows can label
+typed, quoted, pasted, restored, dictated, explicitly reviewed, inserted and
+unknown words. Source details use authenticated evidence. The additional
+SQLite and PostgreSQL groups passed 33 and 16 checks. Windows passed 119.
+Synthetic WPF input, paste, draft switching, simulated voice, source review,
+lock and restart passed. No real microphone or clipboard contents were used.
+
 ## 2027-01-01 UTC · Windows S07 · Shared language and visual checks
 
 Added 40 positive and 42 confusable quiet-signal cases plus a size
