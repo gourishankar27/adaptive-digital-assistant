@@ -6,6 +6,20 @@
         <TextBlock DockPanel.Dock="Top" Text="Settings" Style="{StaticResource Title}" Margin="6,0,0,16" />
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <v:TileGrid MinTileWidth="400" Margin="-7,-7,-7,0">
+                <Border Style="{StaticResource Card}" Margin="7" Padding="20" DataContext="{Binding Help}">
+                    <StackPanel>
+                        <TextBlock Text="Changes and help" Style="{StaticResource Heading}"/>
+                        <TextBlock Text="{Binding Compatibility}" TextWrapping="Wrap" Margin="0,6,0,10" Style="{StaticResource Quiet}"/>
+                        <TextBlock Text="Changes · current → default" Style="{StaticResource Body}"/>
+                        <TextBlock Text="{Binding Changes}" TextWrapping="Wrap" Margin="0,6,0,8" Style="{StaticResource Quiet}"/>
+                        <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" Style="{StaticResource Body}" Visibility="{Binding Unread, Converter={StaticResource Shown}}" Margin="0,0,0,8"/>
+                        <WrapPanel>
+                            <Button Content="Review settings" Click="HelpClick" Tag="page.Settings" Style="{StaticResource Subtle}" />
+                            <Button Content="Release notes" Click="HelpClick" Tag="release" Style="{StaticResource Subtle}" />
+                            <Button Content="Mark as read" Command="{Binding Acknowledge}" Style="{StaticResource Subtle}" Visibility="{Binding Unread, Converter={StaticResource Shown}}"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
                 <Border Style="{StaticResource Card}" Margin="7" Padding="20" DataContext="{Binding Edge}" Visibility="{Binding Eligible, Converter={StaticResource Shown}}">
                     <StackPanel>
                         <TextBlock Text="Edge panel" Style="{StaticResource Heading}" Margin="0,0,0,14"/>

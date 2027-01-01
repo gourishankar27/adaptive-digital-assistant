@@ -12,6 +12,7 @@ public sealed record Preferences
     public bool EdgeLeft { get; init; }
     public string EdgeKey { get; init; } = "E";
     public string? EdgeMonitor { get; init; }
+    public string? SeenNotes { get; init; }
     public bool Notify { get; init; } = true;
     public bool HideFromCapture { get; init; } = true;
     public bool ReadAloud { get; init; }

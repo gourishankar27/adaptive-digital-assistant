@@ -46,6 +46,7 @@
                     <Button Style="{StaticResource CaptionButton}" Content="&#xE8BB;" Click="Close" ToolTip="Hide. ADA stays by the clock." AutomationProperties.Name="Hide window" />
                 </StackPanel>
                 <Button DockPanel.Dock="Right" WindowChrome.IsHitTestVisibleInChrome="True" Style="{StaticResource Subtle}" Command="{Binding Finder.Toggle}" Visibility="{Binding Finder.Available, Converter={StaticResource Shown}}" Content="Search    Ctrl+K" Margin="0,4,10,2"/>
+                <Button DockPanel.Dock="Right" WindowChrome.IsHitTestVisibleInChrome="True" Style="{StaticResource Subtle}" Click="HelpClick" Content="?" ToolTip="Help · F1" AutomationProperties.Name="Context help" Margin="0,4,8,2"/>
                 <Border />
             </DockPanel>
 
@@ -71,7 +72,7 @@
                         <RadioButton GroupName="Section" Style="{StaticResource Nav}" Tag="&#xE787;" Content="Today" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Today}" />
                         <RadioButton GroupName="Section" Style="{StaticResource Nav}" Tag="&#xE734;" Content="Memory" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Memory}" />
                         <RadioButton GroupName="Section" Style="{StaticResource Nav}" Tag="&#xE70B;" Content="Journal" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Journal}" />
-                        <RadioButton Style="{StaticResource Nav}" Tag="&#xE945;" Content="Mind" GroupName="Section" AutomationProperties.Name="Mind" ToolTip="Mind  Ctrl+K" Visibility="{Binding Mind.Available, Converter={StaticResource Shown}}" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Mind}" />
+                        <RadioButton Style="{StaticResource Nav}" Tag="&#xE945;" Content="Mind" GroupName="Section" AutomationProperties.Name="Mind" ToolTip="Mind  Ctrl+5" Visibility="{Binding Mind.Available, Converter={StaticResource Shown}}" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Mind}" />
                         <RadioButton Style="{StaticResource Nav}" Tag="&#xE8A5;" Content="Docs" GroupName="Section" AutomationProperties.Name="Documents" Visibility="{Binding Mind.DocumentsAvailable, Converter={StaticResource Shown}}" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Documents}" />
                         <RadioButton Style="{StaticResource Nav}" Tag="&#xE7F8;" Content="Laptop" GroupName="Section" Visibility="{Binding Mind.LaptopAvailable, Converter={StaticResource Shown}}" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Laptop}" />
                         <RadioButton Style="{StaticResource Nav}" Tag="&#xE90F;" Content="Workshop" GroupName="Section" Visibility="{Binding Mind.WorkshopAvailable, Converter={StaticResource Shown}}" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Workshop}" />

@@ -38,6 +38,7 @@ public partial class LibraryWindow : Window
         owner = api.Session.Owner;
         InitializeComponent();
         SourceInitialized += (_, _) => Shell.WindowEffects.Apply(this, true);
+        HelpWindow.Attach(this, chat.Host, "library");
         chat.Host.PropertyChanged += Changed;
         chat.Removed += Removed;
         Loaded += (_, _) => Run(LoadPage);

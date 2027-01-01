@@ -51,6 +51,7 @@ public sealed class AppModel : Observable
         Finder = new FinderModel(this);
         Edge = new EdgeModel(this);
         Settings = new SettingsModel(this, startup);
+        Help = new HelpBook(this);
         beat = new DispatcherTimer(TimeSpan.FromSeconds(30), DispatcherPriority.Background, async (_, _) =>
         {
             _ = Breeze.KeepReadyAsync();
@@ -81,6 +82,7 @@ public sealed class AppModel : Observable
     public FinderModel Finder { get; }
     public EdgeModel Edge { get; }
     public SettingsModel Settings { get; }
+    public HelpBook Help { get; }
     public Command Go { get; }
     public Command DismissNotice { get; }
     public Command TryAgain { get; }

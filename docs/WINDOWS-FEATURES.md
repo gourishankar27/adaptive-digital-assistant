@@ -222,3 +222,9 @@ The device remembers the side, monitor, shortcut and enable choice.
 [Display affinity](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowdisplayaffinity) is a capture mitigation with
 platform limits. If the required request fails, the panel stays hidden.
 The fixture simulates screen and capture outcomes only.
+
+## Help and local changes
+
+Press F1 on the active window, select ? on the title bar or find “Help for” with Ctrl+K. Help is packaged with the desktop. Choose a topic and Show me to open the relevant page. Escape returns to your previous control. Ask ADA about this makes an unsent draft from a fixed topic title when the message box is free. It cannot grant a permission.
+
+Settings shows overrides, their default values and the current client and protocol compatibility. Release notes can be reopened after acknowledgment. Only the acknowledged edition is stored for this purpose. If a server feature is unknown to this build, check for an update before using its controls. An unavailable server cannot confirm a feature change.

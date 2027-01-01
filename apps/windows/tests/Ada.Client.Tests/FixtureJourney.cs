@@ -130,6 +130,8 @@ internal static class FixtureJourney
                         await CheckFinder(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "edge_panel"))
                         await CheckEdge(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "status"))
+                        await CheckHelp(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -375,6 +377,10 @@ internal static class FixtureJourney
             app.Status.Inspect.Execute(null);
             Assert.Contains(name, app.Notice);
             await Capture(quick, directory, "quick-status");
+            KeyOn(quick, Key.F1);
+            var help = Assert.Single(quick.OwnedWindows.OfType<HelpWindow>());
+            Assert.Equal("quick", Assert.IsType<HelpTopic>(help.Topics.SelectedItem).Key);
+            KeyOn(help, Key.Escape);
         }
         finally { app.Notice = ""; quick.Hide(); }
     }
@@ -657,6 +663,40 @@ internal static class FixtureJourney
             quick.Hide();
             app.Notices.Screen = previous;
         }
+    }
+
+    private static void KeyOn(Window window, Key key)
+    {
+        var gesture = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window)!, Environment.TickCount, key)
+            { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+        window.RaiseEvent(gesture);
+        Assert.True(gesture.Handled);
+    }
+
+    private static async Task CheckHelp(AppModel app, Window window, string directory)
+    {
+        app.Page = Page.Settings;
+        KeyOn(window, Key.F1);
+        var help = Assert.Single(window.OwnedWindows.OfType<HelpWindow>());
+        Assert.Same(help, HelpWindow.ShowFor(window, app, "setting.notify"));
+        Assert.Equal("setting.notify", Assert.IsType<HelpTopic>(help.Topics.SelectedItem).Key);
+        await CaptureSizes(help, directory, "help");
+        KeyOn(help, Key.Escape);
+        Assert.Empty(window.OwnedWindows.OfType<HelpWindow>());
+        var row = app.Help.Topics().Single(x => x.Key == "setting.notify");
+        var before = app.Chat.Messages.Count;
+        app.Chat.Draft = "held synthetic text";
+        Assert.False(app.Help.PrepareQuestion(row));
+        Assert.Equal("held synthetic text", app.Chat.Draft);
+        app.Chat.Draft = "";
+        Assert.False(app.Help.PrepareQuestion(row with { Title = "untrusted text" }));
+        Assert.True(app.Help.PrepareQuestion(row));
+        Assert.Equal("Can you explain “Notifications” in ADA?", app.Chat.Draft);
+        Assert.Equal(before, app.Chat.Messages.Count);
+        app.Chat.Draft = "";
+        app.Help.Acknowledge.Execute(null);
+        Assert.False(app.Help.Unread);
+        Assert.Contains(app.Help.Topics(), topic => topic.Key == "release");
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

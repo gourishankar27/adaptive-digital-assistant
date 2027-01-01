@@ -6682,3 +6682,7 @@ capture denial and work areas at three scales. Verified the same selection
 and draft across three views, held IME handover, duplicate dock refusal,
 folding, a simulated presentation and one two-event exchange. No keyboard
 registration or real foreground change was used in the test harness.
+
+## 2027-01-01 UTC · Windows W04 F58 · Contextual help and recovery
+
+Compared the actual XAML and page and server registries to the catalog. Checked version mismatch, absent or malformed notes, F1 in main and Quick Ask, Escape, forged titles, draft preservation and no send. Changed outer help padding after inspecting a cropped capture. Repeated fresh and restart journeys including minimum and 192 DPI renders. No live settings changed.

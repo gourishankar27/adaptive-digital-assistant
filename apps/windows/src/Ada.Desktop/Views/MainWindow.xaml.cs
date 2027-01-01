@@ -16,6 +16,7 @@ public partial class MainWindow : Window
         Height = Math.Clamp(app.Preferences.Height, 600, Math.Max(600, SystemParameters.WorkArea.Height));
         InitializeComponent();
         app.Finder.Restore += Navigate;
+        HelpWindow.Attach(this, app);
         IsVisibleChanged += (_, e) => { if (e.NewValue is false) app.Finder.Close(restore: false); };
         if (app.Fixture is not null) Title = "ADA · Isolated test profile";
         Deactivated += (_, _) => { if (app.Coach.Offered) app.Coach.Clear(); };
@@ -41,9 +42,11 @@ public partial class MainWindow : Window
         }
     }
 
-    private void Navigate(DeskLink? link)
+    private void HelpClick(object sender, RoutedEventArgs e) => HelpWindow.ShowFor(this, app);
+    internal void Navigate(DeskLink? link)
     {
         if (link == null || app.Locked || !app.CanOpen(link.Page)) return;
+        if (link.Help != null) { HelpWindow.ShowFor(this, app, link.Help); return; }
         app.Page = link.Page;
         Dispatcher.BeginInvoke(() =>
         {
@@ -51,7 +54,10 @@ public partial class MainWindow : Window
             var element = Descendants<System.Windows.Controls.Control>(Root).FirstOrDefault(c => c.IsVisible && c.Focusable &&
                 (link.Setting == null ? c is System.Windows.Controls.RadioButton r && Equals(r.Content, link.Page.ToString()) :
                 c is System.Windows.Controls.CheckBox b && Equals(b.Content, link.Setting) ||
-                c is System.Windows.Controls.Button && c.DataContext is OptionRow option && option.Option.Label == link.Setting));
+                c is System.Windows.Controls.ComboBox box && System.Windows.Automation.AutomationProperties.GetName(box) == link.Setting ||
+                c is System.Windows.Controls.Button button && (Equals(button.Content, link.Setting) ||
+                    button.DataContext is OptionRow option && option.Option.Label == link.Setting ||
+                    link.Setting == "{Binding Reader.Try}" && button.Command == app.Reader.Try)));
             element?.BringIntoView();
             if (element?.IsEnabled == true) element.Focus();
             else if (link.Setting != null) app.Notice = "This control is currently unavailable. No access changed.";

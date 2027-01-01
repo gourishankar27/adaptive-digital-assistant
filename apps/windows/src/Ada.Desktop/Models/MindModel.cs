@@ -36,7 +36,8 @@ public sealed partial class MindModel : Observable
         Reload = new Command(LoadAsync, () => !Working);
         Toggle = new Command(p => p is OptionRow row
             ? ChangeAsync(row.Option.Feature, !row.Option.Enabled, true)
-            : Task.CompletedTask, p => CanChange && p is OptionRow row && state!.Features.Contains(row.Option));
+            : Task.CompletedTask, p => CanChange && p is OptionRow row && state!.Features.Contains(row.Option) &&
+                (row.Option.Enabled || HelpBook.Grants.ContainsKey(row.Option.Feature)));
         Choices = new Command(() => ChangeAsync("pause_choices", !state!.PauseChoices, false), () => CanChange);
         Background = new Command(() => ChangeAsync("pause_background", !state!.PauseBackground, false), () => CanChange);
         Move = new Command(() => ChangeAsync("settings_home", true, true), () => CanChange && CanBeHome);

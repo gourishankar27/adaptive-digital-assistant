@@ -13,6 +13,7 @@ public partial class EdgeWindow : Window
         InitializeComponent();
         Topmost = app.Fixture == null;
         DataContext = app;
+        HelpWindow.Attach(this, app, "setting.edge");
         PreviewKeyDown += (_, e) =>
         {
             if (e.Key != Key.Escape || app.Chat.Composing || app.Listener.On) return;

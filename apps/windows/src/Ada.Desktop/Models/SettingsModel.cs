@@ -22,6 +22,7 @@ public sealed class SettingsModel : Observable
 
     public Command SignOut { get; }
     public CheckupModel Checkup => app.Checkup;
+    public HelpBook Help => app.Help;
     public EdgeModel Edge => app.Edge;
     public string Shortcut => HotKey.Label;
     public string Version => typeof(SettingsModel).Assembly.GetName().Version?.ToString(3) ?? "";
@@ -40,6 +41,7 @@ public sealed class SettingsModel : Observable
                 app.Notice = "Windows did not allow that change.";
             }
             Raise();
+            app.Help.Refresh();
         }
     }
     public bool Notify { get => app.Preferences.Notify; set { app.Update(p => p with { Notify = value }); Raise(); } }

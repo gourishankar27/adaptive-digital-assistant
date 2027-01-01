@@ -1,0 +1,183 @@
+using Ada.Client;
+
+namespace Ada.Desktop.Models;
+
+public sealed record HelpTopic(string Key, string Title, string Description, Page Page, string? Control = null,
+    string? Default = null, string? Current = null)
+{
+    public bool Changed => Current != null && Default != null && Current != Default;
+    public string Change => Changed ? $"{Title} · {Current} → {Default}" : "";
+    public string Preview => Current == null ? "" :
+        $"Current {Current} · Default {Default}\n" + (Changed ? $"To reset, choose {Default} in {Page}." : "Already at the default.");
+    public override string ToString() => Title;
+}
+
+/// <summary>Public, packaged text. No paths, provider output, user labels or account information.</summary>
+public sealed class HelpBook : Observable
+{
+    public const string Edition = "windows-1";
+    private const string Notes = "Shared activity and quiet notices, a decision list in Today, sources under answers, Ctrl+K and the optional edge panel. Check available permissions in Mind.";
+    internal static readonly Dictionary<Page,string> Pages = new()
+    {
+        [Page.Chat] = "Send ordinary messages and read replies. A draft stays unsent until you submit. Use Stop during an answer and check its status before retrying. Chat library opens Private, Incognito and deletion controls.",
+        [Page.Today] = "Choose a space and a due date before adding a task or goal. Mark it done to close it. Reopen a completed item from Done today. A deferred decision stays on its original schedule.",
+        [Page.Memory] = "Review a suggestion with its evidence. Accept saves the reviewed fact. Reject declines it. Use a supported correction to replace a wrong fact. Reading an item cannot approve it.",
+        [Page.Journal] = "Allow journal access for one space, choose a day and review the exact file before saving. Edited files need another review. Disabling access does not remove files already written.",
+        [Page.Settings] = "View device preferences, check installation readiness and sign out. Review the changes below. Return a setting to its listed default one at a time. A preview here cannot modify it.",
+        [Page.Mind] = "Choose one space. Each optional permission begins off. Read what ADA offered or withheld. Turn off a grant to prevent future use. Pause choices or background work separately across spaces.",
+        [Page.Documents] = "Use a permitted space to inspect material and sources. Only reviewed selections can be used as evidence. Remove the source from its original controls to withdraw access.",
+        [Page.Laptop] = "Inspect available device operations and their limits. A proposed change needs a separate review. Cancel a preview to leave the target unchanged.",
+        [Page.Workshop] = "Review drafts and experiments. Inspect the source before keeping anything. Discard a draft to leave the original unchanged.",
+    };
+    internal static readonly Dictionary<string,string> Grants = new()
+    {
+        ["edge_panel"] = "Dock the active chat after enabling the local switch. Hide returns to the previous window. Turn off the local switch to remove the shortcut.",
+        ["search"] = "Ctrl+K checks this space for saved items. Escape clears the search and returns to your draft. Commands remain local.",
+        ["moves"] = "Your move lists active decisions. Tomorrow or Next week postpones the suggestion. The original item and due date remain unchanged.",
+        ["trace"] = "Why displays current source labels and timing information. Check now runs local probes. Testing a model requires another click.",
+        ["quiet_notices"] = "Group transient reminders and notices. Dismiss a card to hide it. Open Today to review the actual item.",
+        ["status"] = "See one live activity across surfaces and inspect its reason. The basic status indicator remains when details are off.",
+        ["honest_friend"] = "Request another view of a decision. Close the assessment to discard it. No decision is applied for you.",
+        ["mind"] = "Keep a limited explanation of each optional decision. Pause choices to silence optional contributions while direct chat continues.",
+        ["ideas"] = "ADA may offer one alternative during ordinary chat. Dismiss skips it. Keep saves the selected idea for later review.",
+        ["time_sense"] = "Choose a time zone to ground dates. Check the suggested change after travel. Clear the override to stop using that zone in replies.",
+        ["said_by"] = "Separate typed, dictated, pasted and unknown parts of new messages. Review the text before relying on it. Previous messages stay unchanged.",
+        ["goal_coaching_v1"] = "Select a goal and review the tactics and hours first. Pause or decline a suggestion without changing the goal.",
+    };
+    internal static readonly Dictionary<string,(string Label, string Effect)> Commands = new()
+    {
+        ["toggle"] = ("Show or hide", "Show or hide the edge panel. The active chat and its draft stay in place."),
+        ["inspect"] = ("Check now", "Requires answer diagnostics. Runs independent local checks. Refresh readings by running it again."),
+        ["probe"] = ("Test model", "After you choose this, a fixed synthetic request goes to the configured model. No chat text is included."),
+        ["copy"] = ("Copy report", "Copy categorical check results to the Windows clipboard. Replace the clipboard contents to clear them."),
+        ["sample"] = ("{Binding Reader.Try}", "Try the configured voice aloud. Use the same control to stop playback."),
+        ["signout"] = ("Sign out of this PC", "Clear this desktop session. Save any drafts first. Sign in to use your account again."),
+        ["notes"] = ("Release notes", "Read the packaged changes for this client. Acknowledge once on this device. Reopen the notes at any time."),
+        ["ack"] = ("Mark as read", "Dismiss the release notice for this version on this laptop. The notes stay available in Settings."),
+        ["changes"] = ("Review settings", "Compare current values with defaults without applying any change."),
+    };
+    internal static readonly Dictionary<string,(string Label, string Initial, string Effect)> Settings = new()
+    {
+        ["startup"] = ("Start with Windows", "Off", "Starts the desktop at sign-in. This choice does not configure the laptop server."),
+        ["notify"] = ("Notifications", "On", "Allow generic Windows notices while the desktop is running. Turning this off leaves reminders in Today."),
+        ["shortcut"] = ("Quick ask shortcut", "On", "Registers Ctrl+Alt+A. If another app uses that shortcut, turn it off and use the tray."),
+        ["spoken"] = ("Answer aloud when I speak", "On", "Read a direct spoken reply when a voice is available. Turning this off stops current playback."),
+        ["read"] = ("Read answers aloud", "Off", "Speak new answers in the active chat. Turn it off to return to manual playback."),
+        ["breeze"] = ("Speak with Breeze", "On", "Use the shared engine when available. Switch it off for the configured fallback voice."),
+        ["protect"] = ("Hide ADA from screenshots and screen sharing", "On", "Request Windows capture exclusion. Check sharing before opening sensitive text. Some capture tools may ignore the request."),
+        ["edge"] = ("Enable edge panel", "Off", "Requires Status and the panel grant for the active chat. Registers a shortcut. Turn it off to hide the panel and free the shortcut."),
+        ["side"] = ("Dock on left", "Off", "Moves the panel to the left work area boundary. Turn it off to dock on the right."),
+        ["key"] = ("Edge shortcut key", "E", "Choose the final key for Ctrl+Alt. Changing it releases the previous combination. On a collision choose a different key."),
+    };
+
+    internal static string Release(string? alternative = null) =>
+        !string.IsNullOrWhiteSpace(alternative) && alternative.Length < 1600 && !alternative.Any(char.IsControl)
+            ? alternative : Notes;
+    private readonly AppModel app;
+    internal HelpBook(AppModel app)
+    {
+        this.app = app;
+        Acknowledge = new Command(() =>
+        {
+            app.Update(p => p with { SeenNotes = Edition });
+            Refresh();
+        }, () => Unread && !app.Locked && app.IsSignedIn);
+        app.Mind.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MindModel.Options)) Refresh(); };
+        app.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(AppModel.Link) or nameof(AppModel.Preferences) or nameof(AppModel.Locked)) Refresh();
+        };
+        foreach (var page in Pages.Keys)
+            app.Finder.Register(new DeskLink($"Help for {page}", page, Help: "page." + page));
+        foreach (var (id, setting) in Settings)
+            app.Finder.Register(new DeskLink("Help for " + setting.Label, Page.Settings, Help: "setting." + id));
+        app.Finder.Register(new DeskLink("Release notes", Page.Settings, Help: "release"));
+    }
+
+    public Command Acknowledge { get; }
+    public string Changes => string.Join("\n", Topics().Where(t => t.Changed).Select(t => t.Change).DefaultIfEmpty("No overrides in the available controls."));
+    public string Compatibility => Versions(app.Settings.Version, app.Link == Link.Online ? app.Api?.Session.Capabilities.ApiVersion : null,
+        app.Mind.Options.Any(o => !Grants.ContainsKey(o.Option.Feature)));
+    public string Summary => Release();
+    public bool Unread => app.Preferences.SeenNotes != Edition;
+    internal static string Versions(string client, string? protocol, bool unknown) =>
+        $"Windows {client} · " + (string.IsNullOrWhiteSpace(protocol) ? "Server version unavailable" :
+        (protocol != "v1" || unknown ? "Unsupported server features. Check client compatibility." : "Server API v1"));
+
+    internal void Refresh()
+    {
+        Raise(nameof(Changes));
+        Raise(nameof(Compatibility));
+        Raise(nameof(Unread));
+    }
+
+    public IEnumerable<HelpTopic> Topics()
+    {
+        foreach (var (page, text) in Pages)
+            if (app.CanOpen(page)) yield return new("page." + page, page.ToString(), text, page);
+        yield return new("release", "Release notes", Release(), Page.Settings);
+        yield return new("library", "Chat library", "Private chats can consult approved memories but cannot teach new ones. Incognito starts fresh and ends on lock or explicit end. Check the full removal preview before deleting.", Page.Chat);
+        yield return new("quick", "Quick Ask", "Ctrl+Alt+A opens the active chat. Pin it to keep it visible. Escape hides it without sending your draft.", Page.Chat);
+        yield return new("search", "Search", "Type two characters or more. Choose a permitted space. Enter reads the original result. Escape clears the search.", Page.Chat);
+        yield return new("auth", "Sign in", "Select the intended ADA server and sign in. Check connectivity before retrying. Sign out from Settings to remove this desktop session.", Page.Settings);
+        if (app.Locked || !app.IsSignedIn) yield break;
+        foreach (var (id, setting) in Settings)
+        {
+            string value = Value(id);
+            yield return new("setting." + id, setting.Label, "This laptop · " + setting.Effect, Page.Settings, setting.Label,
+                setting.Initial, value);
+        }
+        foreach (var (id, command) in Commands)
+        {
+            var label = id == "sample" ? "Test voice" : command.Label;
+            yield return new("command." + id, label, command.Effect, Page.Settings, command.Label);
+        }
+        foreach (var row in app.Mind.Options)
+        {
+            var option = row.Option;
+            if (!Grants.TryGetValue(option.Feature, out var effect))
+            {
+                yield return new("unsupported." + option.Feature, "Unsupported permission",
+                    "This client has no instructions for this server feature. Leave it off and check for an update.", Page.Mind);
+                continue;
+            }
+            var prerequisites = option.Requires.Length == 0 ? "" : " Needs " + string.Join(", ", option.Requires) + ".";
+            yield return new("grant." + option.Feature, "Permission · " + option.Feature.Replace('_', ' '),
+                "Server · selected space. " + effect + prerequisites + " Disable it in Mind to stop future use. Stored information is managed separately.",
+                Page.Mind, option.Label, "Off", option.Enabled ? "On" : "Off");
+        }
+        if (app.Mind.State is { } state)
+        {
+            yield return new("pause_choices", "Pause ADA’s own choices", "Across clients. Stops optional contributions in flight. Direct requests and owner reminders continue. Choose Resume in Mind to restore.", Page.Mind, null, "Off", state.PauseChoices ? "On" : "Off");
+            yield return new("pause_background", "Pause background work", "Across clients. Suspends idle workers. Resume them in Mind. The direct chat path stays available.", Page.Mind, null, "Off", state.PauseBackground ? "On" : "Off");
+        }
+    }
+
+    private string Value(string key)
+    {
+        var s = app.Settings;
+        return key switch
+        {
+            "startup" => s.StartWithWindows ? "On" : "Off",
+            "notify" => s.Notify ? "On" : "Off",
+            "shortcut" => s.UseShortcut ? "On" : "Off",
+            "spoken" => s.AnswerSpoken ? "On" : "Off",
+            "read" => s.ReadAloud ? "On" : "Off",
+            "breeze" => s.Breeze.Use ? "On" : "Off",
+            "protect" => s.HideFromCapture ? "On" : "Off",
+            "edge" => s.Edge.Enabled ? "On" : "Off",
+            "side" => s.Edge.Left ? "On" : "Off",
+            "key" => s.Edge.Key,
+            _ => "Unknown"
+        };
+    }
+
+    internal bool PrepareQuestion(HelpTopic topic)
+    {
+        if (!app.IsSignedIn || app.Locked || app.Chat.Draft.Length != 0 || app.Listener.On || app.Busy ||
+            !Topics().Any(t => t.Key == topic.Key && t.Title == topic.Title) || topic.Key.StartsWith("unsupported.")) return false;
+        app.Page = Page.Chat;
+        app.Chat.InsertSuggestion($"Can you explain “{topic.Title}” in ADA?");
+        return true;
+    }
+}

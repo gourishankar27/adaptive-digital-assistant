@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W04 F58 · Contextual help and recovery
+
+Packaged F1 help, Ctrl+K and Settings link to defaults, effects and release notes. Public topics can seed a question. One catalog check, 136 Windows tests and both WPF journeys passed with synthetic profiles.
+
 ## 2027-01-01 UTC · Windows W04 F29 · One docked chat with shared selection
 
 Settings offers the per-device edge panel after a matching space grant.

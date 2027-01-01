@@ -14,7 +14,8 @@ public partial class QuickWindow : Window
     {
         DataContext = app;
         InitializeComponent();
-        Deactivated += (_, _) => { if (Pin.IsChecked != true) Hide(); };
+        HelpWindow.Attach(this, app, "quick");
+        Deactivated += (_, _) => { if (Pin.IsChecked != true && !OwnedWindows.OfType<HelpWindow>().Any()) Hide(); };
         IsVisibleChanged += (_, e) => { if (e.NewValue is false) hiddenAt = Environment.TickCount64; };
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { e.Handled = true; Hide(); } };
         Closing += (_, e) => { e.Cancel = true; Hide(); };
