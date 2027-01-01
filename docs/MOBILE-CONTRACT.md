@@ -230,3 +230,8 @@ under the same scope accept an authenticated feature snapshot and one text input
 They return typed suggestions or a standalone answer with no tool authority.
 The Windows client keeps the routine, triggers and receipts locally. Existing
 station requests, preview approvals, permission checks and Android calls are unchanged.
+
+Authenticated GET /v1/me/growth uses scope_id and 1–14 weeks, default 12.
+A selected metric, start date and matching snapshot stamp return the current
+evidence page. A changed view invalidates that request. Read only, optional,
+with no change to existing recap types.

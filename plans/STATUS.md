@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W17 F57 · Inspect weekly observations
+
+Mind → Growth reads dated, permission-filtered sources. Independent text rows, optional bars, defined denominators, revision-bound evidence pages and current grant checks. No scoring writes or model call.
+
 ## 2027-01-01 UTC · Windows W16 F05 · Owner routines and durable step receipts
 
 Laptop → New routine supports local creation, sentence proposals, reviewed replacements, triggers, opt-in steps, stop and receipts. Authorization is unchanged. Accept only station-enrolled Calculator or workspace and simple owner-entered HTTPS destinations. Browser dispatch has no completion proof and ends the run as unknown. Real execution and live inference held.

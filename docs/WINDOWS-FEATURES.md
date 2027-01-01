@@ -701,3 +701,29 @@ Inspect the original destination before deliberately starting over. Delete a
 routine to remove its local receipts. Station-side receipts keep their own
 retention and access rules. Revoking access stops runs without deleting saved
 routines. Reset unreadable storage only if losing its protected contents is acceptable.
+
+## Growth
+
+Choose a time zone, enable Growth in Mind and select a week. Weeks start on
+local Mondays and are recalculated in the current zone. Inspect each total for
+dates, classifications and source identifiers. The optional Drawings chart has
+a zero baseline. The same counts are available without a graph or color.
+
+- Kept facts count unique active and currently verified saved claims by save
+  date. The origin rows split owner notes and supported chat spans. Open questions
+  count still-open, permitted and unpaused interests by first save date.
+- Corrections count distinct eligible completed answers explicitly marked wrong
+  through idea or teaching feedback, per 100 eligible answers. Eligibility needs
+  an attributable owner span, current retrieval and permission for derivation.
+- Helpful and mistimed rates count explicit helpful, ineffective, wrong or
+  bad-timing votes, one per offered idea. Silence and dismissals are not ratings.
+- Decisions count one outcome per request and producer. Rendered or authorized
+  takes precedence over abstention, then unavailable. Deliberate silence divides
+  abstentions by settled choices. Failures divide timeouts or invalid results
+  by attempts including failures. Missing responses do not imply user intent.
+
+Rates use the original answer's week. A week with fewer than ten observations
+cannot support a trend. Mixed prompt policies suppress a rate. Watch for the
+30-day decision and idea retention boundary, partial 2,000-row scans per source,
+current-week labels and disabled sources. Corrections, erasures and changes to
+grants can reduce past counts. This page neither exports nor adjusts any score.

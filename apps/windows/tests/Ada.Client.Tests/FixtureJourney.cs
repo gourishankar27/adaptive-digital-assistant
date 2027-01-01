@@ -237,6 +237,8 @@ internal static class FixtureJourney
                         await CheckResume(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "routines"))
                         await CheckRoutines(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "growth"))
+                        await CheckGrowth(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -3217,6 +3219,42 @@ internal static class FixtureJourney
         await ToggleGrant(app,"routines",sid,false);
         Assert.False(panel.Visible);
         await ToggleGrant(app,"commands",sid,false);
+    }
+
+    private static async Task CheckGrowth(AppModel app,Window window,string directory)
+    {
+        var sid=app.Chat.ScopeId!.Value;
+        bool graph=app.Mind.Options.Any(x=>x.Option.Feature=="drawings");
+        foreach(var key in new[]{"time_sense","forget","memory_changes","growth"})await ToggleGrant(app,key,sid);
+        if(graph)await ToggleGrant(app,"drawings",sid);
+        Assert.Null(ExamplePlot.Columns([null,1]));
+        Assert.Null(ExamplePlot.Columns([-1,4]));
+        Assert.NotNull(ExamplePlot.Columns([0,0,0]));
+        var first=await app.Api!.GrowthAsync(sid,default);
+        var id=await AddTestFact(app,sid,"training_"+Guid.NewGuid().ToString("N")[..8],"brass");
+        var now=await app.Api.GrowthAsync(sid,default);
+        Assert.NotEqual(first.Stamp,now.Stamp);
+        Assert.Equal(first.Weeks.First().Cells[0].Count+1,now.Weeks.First().Cells[0].Count);
+        await InvokeVisible(window,"Growth");
+        await PanelReady(app,"Growth");
+        Assert.Equal(12,app.Panel.Items.Length);
+        Assert.Equal(graph,app.Panel.HasGrowthChart);
+        await CaptureSizes(window,directory,"growth");
+        var week=app.Panel.Items.First().Actions.Single();
+        await InvokeVisible(window,"Inspect week",week);
+        await PanelReady(app,"Week in detail");
+        var cell=app.Panel.Items.Single(x=>x.Title.StartsWith("Kept facts"));
+        await InvokeVisible(window,"See evidence",cell.Actions.Single());
+        await PanelReady(app,"Growth evidence");
+        Assert.Contains(app.Panel.Items,x=>x.Detail.Contains(id.ToString()));
+        await AddTestFact(app,sid,"training_"+Guid.NewGuid().ToString("N")[..8],"carbon");
+        await app.Panel.RecheckAsync(app.Api);
+        Assert.False(app.Panel.Visible);
+        await ToggleGrant(app,"growth",sid,false);
+        Assert.False(app.Mind.Enabled("growth",sid));
+        if(graph)await ToggleGrant(app,"drawings",sid,false);
+        await ToggleGrant(app,"memory_changes",sid,false);
+        await ToggleGrant(app,"forget",sid,false);
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

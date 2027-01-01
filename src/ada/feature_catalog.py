@@ -13,6 +13,7 @@ class Feature:
 
 
 CATALOG = {
+    "growth": Feature("Compare recent weeks", requires=("time_sense",), discretionary=False),
     "routines": Feature(
         "Owner routines",
         page="laptop",

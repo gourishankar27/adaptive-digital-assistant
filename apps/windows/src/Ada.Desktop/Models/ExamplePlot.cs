@@ -88,6 +88,33 @@ public sealed class ExamplePlot : Observable
 
     internal static bool Fits(double width,double height)=>double.IsFinite(width) && double.IsFinite(height) &&
         width>=340 && width<=8192 && height>=90 && height<=4096;
+    internal static DrawingImage? Columns(int?[] counts)
+    {
+        if(counts.Length is <2 or >14 || counts.Any(x=>x is null or <0 or >100000))return null;
+        var top=Math.Max(1,counts.Max()!.Value);
+        var bars=counts.Select((x,i)=>new[]{new Point((i+0.5)/counts.Length,0),new Point((i+0.5)/counts.Length,(double)x!.Value/top)}).ToArray();
+        if(!Safe(bars))return null;
+        try
+        {
+            DrawingGroup group=new();
+            using(var g=group.Open())
+            {
+                g.DrawRectangle(Ink("Pane",Brushes.Black),null,new Rect(0,0,460,56));
+                g.DrawLine(new Pen(Ink("Muted",Brushes.Silver),1),new(0,54),new(460,54));
+                var brush=Ink("Text",Brushes.White);
+                foreach(var bar in bars)
+                {
+                    double height=50*bar[1].Y;
+                    if(height>0)g.DrawRectangle(brush,null,new Rect(460*bar[0].X-10,54-height,20,height));
+                }
+            }
+            var image=new DrawingImage(group);
+            image.Freeze();
+            return image;
+        }
+        catch(InvalidOperationException){return null;}
+    }
+
     public DrawingImage? Picture
     {
         get

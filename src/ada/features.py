@@ -498,6 +498,7 @@ def feature_router(service, current_user, errors):
     from ada.finder import finder_routes
     from ada.followups import routes as follow_routes
     from ada.forget import forget_routes
+    from ada.growth import growth_routes
     from ada.ideas import idea_routes
     from ada.initiative import routes
     from ada.interests import routes as interest_routes
@@ -542,6 +543,7 @@ def feature_router(service, current_user, errors):
     judgment_routes(api, service, auth)
     authorship_routes(api, service, auth)
     clock_routes(api, service, auth)
+    growth_routes(api, service, auth)
     routine_routes(api, service, auth)
     music_routes(api, service, auth)
     weekly_routes(api, service, auth)

@@ -31,6 +31,7 @@ public sealed class HelpBook : Observable
     };
     internal static readonly Dictionary<string,string> Grants = new()
     {
+        ["growth"] = "Open Growth in Mind. Select a week and a metric to inspect dates and evidence. Disabled sources are marked. Unrated and failed opportunities are separate. Disable Growth to hide the page.",
         ["routines"] = "Open New routine on Laptop. Choose a name, phrases and reviewed steps. Try it shows the next action. Close stops the run. Inspect receipts before running anything again. Delete a routine with its receipts to forget it.",
         ["resume"] = "Open Laptop and Remember my place. Choose ADA local to track eligible long recordings. Review the saved minute before playback. Disable and clear removes the positions on this PC.",
         ["music"] = "Open Local recordings on Laptop. Pick a folder. Ask to play a named item or a playlist. Review the artist and version, then start. Remove the folder to forget it. External lookup is separate.",

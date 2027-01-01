@@ -32,6 +32,7 @@ public sealed partial class ReviewPanel : Observable
     public Command Open {get;}
     public Command Forget {get;}
     public bool CanForget=>Available("forget");
+    public bool CanGrowth=>Available("growth");
     public bool CanRoutines=>Available("routines");
     public bool CanResume=>Available("resume");
     public bool CanMusic=>Available("music");
@@ -95,6 +96,7 @@ public sealed partial class ReviewPanel : Observable
         {
             if(e.PropertyName!=nameof(MindModel.Options))return;
             Raise(nameof(CanForget));
+            Raise(nameof(CanGrowth));
             Raise(nameof(CanRoutines));
             Raise(nameof(CanResume));
             Raise(nameof(CanMusic));
@@ -151,6 +153,7 @@ public sealed partial class ReviewPanel : Observable
         verifyView=null;
         Plot=null;
         Visible=Busy=false;
+        GrowthChart=null;
         feature=Title=Note=Prompt=Input="";
         Items=[];
         Refresh();
@@ -165,6 +168,7 @@ public sealed partial class ReviewPanel : Observable
         return key switch
         {
             "forget"=>Start(key,scope,ShowForgotten),
+            "growth"=>Start(key,scope,GrowthBoard),
             "routines"=>Start(key,scope,c=>RoutineHome(c)),
             "resume"=>Start(key,scope,c=>SavedPlaces(c)),
             "music"=>Start(key,scope,Recordings),
@@ -268,6 +272,7 @@ public sealed partial class ReviewPanel : Observable
             "local_zone_needed"=>"Set your local time zone in Mind to record dated outcomes.",
             "diary_clock"=>"Choose your time zone in Mind before opening Days.",
             "day_changed"=>"The date or supporting records changed. Open Days again.",
+            "growth_changed"=>"Evidence changed. Reopen Growth.",
             "week_changed" or "week_unavailable"=>"The week or its sources changed. Reopen What changed my mind." ,
             "drawing_unavailable"=>"Open an ordinary answer with memory or a current source. The original text stays available.",
             "shelf_changed"=>"The shelf changed. Reopen it to see the current version.",
@@ -285,6 +290,7 @@ public sealed partial class ReviewPanel : Observable
         if(!Live(c))return;
         Plot=null;
         Title=title;
+        GrowthChart=null;
         Note=note;
         Input=seed;
         Prompt=prompt;
