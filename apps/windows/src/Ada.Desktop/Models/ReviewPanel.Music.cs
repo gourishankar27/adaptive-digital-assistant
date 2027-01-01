@@ -50,6 +50,7 @@ public sealed partial class ReviewPanel
                     if(!await CurrentGrant(c,"music"))return;
                     recordings.Clear();
                     recordings.Store(c.Scope).Clear();
+                    recordings.ResetMarks(c.Scope);
                     Result(c,"Local catalog removed.");
                 }))]);
             return Task.CompletedTask;
@@ -97,6 +98,7 @@ public sealed partial class ReviewPanel
             if(library.Root!=folder || library.Items.Length is 0 or >2000 || library.Items.Any(x=>x.Root!=folder))
             {Result(c,"No supported items found. The old catalog was kept.");return;}
             app.Recordings.Clear();
+            if(app.Recordings.Store(c.Scope).Load()?.Root!=folder)app.Recordings.ResetMarks(c.Scope);
             app.Recordings.Store(c.Scope).Save(library);
             await Recordings(c);
         }

@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W15 F50 · Remember a verified position
+
+Remember my place adds source opt-in, a protected 200-item list, checked local reopen, seek verification, deletion and disable-and-clear. Windows sessions without stable non-private identities are excluded. Controlled transport passed. No real player used.
+
 ## 2027-01-01 UTC · Windows W15 F03 · Review the intended recording
 
 Local catalog, ranked recording and playlist selection, corrections, speech pause, verified transport, optional reviewed external metadata and model parsing. Default off. Isolated evidence covers the picker and controlled transport. No owner playback, project key, live search or inference used.

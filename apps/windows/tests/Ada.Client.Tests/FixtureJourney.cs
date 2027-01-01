@@ -233,6 +233,8 @@ internal static class FixtureJourney
                         await CheckWeather(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "music"))
                         await CheckMusic(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "resume"))
+                        await CheckResume(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -3028,6 +3030,60 @@ internal static class FixtureJourney
         Assert.Null(music.Store(sid).Load());
         Assert.Null(player.Current);
         await ToggleGrant(app,"commands",sid,false);
+    }
+
+    private static async Task CheckResume(AppModel app,Window window,string directory)
+    {
+        var sid=app.Chat.ScopeId!.Value;
+        var music=app.Recordings;
+        var player=new ControlledRecording();
+        var lecture=FakeCatalog.Lecture;
+        await ToggleGrant(app,"commands",sid);
+        await ToggleGrant(app,"music",sid);
+        await ToggleGrant(app,"resume",sid);
+        music.Use(player);
+        music.Store(sid).Save(new("fake",[lecture]));
+        app.Page=Page.Laptop;
+        await Until(()=>app.Mind.CanChange,"Laptop for places");
+        Assert.True(await music.Start(sid,new("lecture"),[lecture],0,default));
+        await music.Sample();
+        Assert.Null(music.Marks(sid).Load());
+        await InvokeVisible(window,"Remember my place");
+        await PanelReady(app,"Remember my place");
+        await InvokeVisible(window,"Remember ADA local");
+        await Until(()=>!app.Panel.Busy && music.Recent(sid)!=null,"Tracking confirmed");
+        player.Current=player.Current! with {Position=724};
+        await music.Sample();
+        var saved=Assert.Single(music.Recent(sid)!.Rows);
+        Assert.Equal(724,saved.Position);
+        music.Clear();
+        app.Panel.Clear();
+        await InvokeVisible(window,"Remember my place");
+        await PanelReady(app,"Remember my place");
+        await CaptureSizes(window,directory,"positions");
+        await InvokeVisible(window,"Review resume");
+        await PanelReady(app,"Resume this recording?");
+        await InvokeVisible(window,"Play from 00:12:04");
+        await Until(()=>app.Notice.Contains("Resumed within"),"Reopen approved lecture");
+        Assert.Equal(724,player.Current!.Position);
+        Assert.True(player.Active);
+        await InvokeVisible(window,"Remember my place");
+        await PanelReady(app,"Remember my place");
+        await InvokeVisible(window,"Forget position");
+        await PanelReady(app,"Remove saved positions?");
+        await InvokeVisible(window,"Confirm removal");
+        await PanelReady(app,"Remember my place");
+        await music.Sample();
+        Assert.Empty(music.Recent(sid)!.Rows);
+        await InvokeVisible(window,"Disable and clear");
+        await PanelReady(app,"Remove saved positions?");
+        await InvokeVisible(window,"Confirm removal");
+        await PanelReady(app,"Remember my place");
+        Assert.Null(music.Recent(sid));
+        await ToggleGrant(app,"resume",sid,false);
+        await ToggleGrant(app,"music",sid,false);
+        await ToggleGrant(app,"commands",sid,false);
+        Assert.Null(player.Current);
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

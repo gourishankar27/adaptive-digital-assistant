@@ -163,6 +163,7 @@ public sealed partial class ReviewPanel
                 if(app.Listener.On || app.Input.Busy || app.Reader.Playing){Result(c,"Finish voice activity first.");return;}
                 app.Wake.Interrupt();
                 var applied=await actions.Players.Apply(item,action,seconds,c.Stop);
+                if(applied && item.LocalFile!=null)app.Recordings.MonitorPlaces();
                 Result(c,applied?"Playback change verified.":"Unverified. Check the player before trying again.");
             })));
         }

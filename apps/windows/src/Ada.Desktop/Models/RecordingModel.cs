@@ -30,6 +30,7 @@ internal sealed partial class RecordingModel
             Use(new RecordingPlayer());
         }
         timer.Tick+=async (_,_)=>await Verify();
+        sample.Tick+=async (_,_)=>await Sample();
         app.Actions.Register("music",Read,(id,cmd)=>app.Panel.RecordingRequest(id,cmd));
     }
 
@@ -55,6 +56,7 @@ internal sealed partial class RecordingModel
     internal Vault<AudioLibrary> Store(Guid sid)=>app.Store<AudioLibrary>("recordings",sid);
     internal void Options()
     {
+        CheckCollection();
         if(selected is Guid old && !app.Mind.Enabled("music",old))Clear();
         if(app.Mind.State is {ScopeId:Guid id} current && app.Link==Link.Online && !app.Locked &&
             current.Features.Any(x=>x.Feature=="music" && !x.Enabled))
@@ -74,6 +76,7 @@ internal sealed partial class RecordingModel
     internal void Clear()
     {
         timer.Stop();Silence();
+        sample.Stop();suppressed=null;
         Last=null;selected=null;
         Player?.Close();
     }
@@ -111,6 +114,8 @@ internal sealed partial class RecordingModel
         if(actual==null || !actual.Running || actual.StableId!=choices[index].Id || Busy || !app.Mind.Enabled("music",sid))
         {Clear();return false;}
         Last=new(query,choices,index,sid,actual.Key);
+        suppressed=null;
+        MonitorPlaces();
         timer.Start();
         return true;
     }

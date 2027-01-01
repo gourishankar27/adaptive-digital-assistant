@@ -644,3 +644,25 @@ and day in this profile, Pacific time. Check actual [project quota](https://deve
 and [provider policies](https://developers.google.com/youtube/terms/developer-policies)
 before activation or distribution. Remove the key locally and revoke it at the
 provider when appropriate. No audio is obtained through this API.
+
+## Remember my place
+
+Enable resume as well as local recordings. In Laptop → Remember my place, choose
+Remember ADA local. Only this player identifies an approved file and its revision
+without guessing about private browsing. Generic Windows sessions and external
+metadata are excluded. No title, position or filename goes to the server. Grants
+are checked over authenticated HTTP.
+
+During eligible playback the ten-second sampler updates a protected local list.
+A recording must exceed ten minutes and have a reliable position. At most 200
+entries remain visible. Age is checked on access, with entries reaching 90 days
+or dated in the future trimmed from storage. No cleanup job runs while ADA is closed.
+Select a saved minute and confirm resume. ADA can reopen an unchanged approved
+file if her player is empty. Success requires a readback within two seconds.
+Otherwise use the displayed time. A different active item is never replaced.
+
+Forget one position, clear the list, or disable and clear. Deleting suppresses
+collection for that same active item until it restarts. Removing the approved
+folder or revoking this permission also clears positions on this PC. A corrupt
+list must be reset. The cache belongs to the current Windows user, server, ADA
+owner and space and does not travel with an ADA backup.
