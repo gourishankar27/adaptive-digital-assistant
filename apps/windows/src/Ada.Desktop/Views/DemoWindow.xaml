@@ -6,25 +6,23 @@
         Closed="Dismiss" Loaded="Begin">
     <Border Padding="22">
         <DockPanel>
-            <StackPanel DockPanel.Dock="Top">
-                <TextBlock Text="The glass rover" Style="{StaticResource Title}"/>
-                <TextBlock Text="Fictional pilot  /  scripted answers  /  offline" TextWrapping="Wrap" Style="{StaticResource Body}" Margin="0,6,0,14"/>
-                <WrapPanel x:Name="Steps">
-                    <Button Content="1  Idea" Tag="1" Style="{StaticResource Subtle}" Click="Step"/>
-                    <Button Content="2  Challenge" Tag="2" Style="{StaticResource Subtle}" Click="Step"/>
-                    <Button Content="3  Correction" Tag="3" Style="{StaticResource Subtle}" Click="Step"/>
-                    <Button Content="4  Delay" Tag="4" Style="{StaticResource Subtle}" Click="Step"/>
-                    <Button Content="5  Silence" Tag="5" Style="{StaticResource Subtle}" Click="Step"/>
-                </WrapPanel>
-            </StackPanel>
             <WrapPanel DockPanel.Dock="Bottom" HorizontalAlignment="Right">
                 <Button Content="Reset demo" x:Name="Reset" Click="Restart" Style="{StaticResource Subtle}"/>
                 <Button Content="Next scene" x:Name="Next" Click="Continue" Style="{StaticResource Primary}"/>
                 <Button Content="End demo" Click="End" Style="{StaticResource Subtle}"/>
             </WrapPanel>
             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                <StackPanel Margin="0,16,12,12">
-                    <TextBlock x:Name="Status" TextWrapping="Wrap" Style="{StaticResource Quiet}" AutomationProperties.LiveSetting="Polite"/>
+                <StackPanel Margin="0,0,12,12">
+                    <TextBlock Text="The glass rover" TextWrapping="Wrap" Style="{StaticResource Title}"/>
+                    <TextBlock Text="Fictional pilot  /  scripted answers  /  offline" TextWrapping="Wrap" Style="{StaticResource Body}" Margin="0,6,0,14"/>
+                    <WrapPanel x:Name="Steps">
+                        <Button Content="1  Idea" Tag="1" Style="{StaticResource Subtle}" Click="Step"/>
+                        <Button Content="2  Challenge" Tag="2" Style="{StaticResource Subtle}" Click="Step"/>
+                        <Button Content="3  Correction" Tag="3" Style="{StaticResource Subtle}" Click="Step"/>
+                        <Button Content="4  Delay" Tag="4" Style="{StaticResource Subtle}" Click="Step"/>
+                        <Button Content="5  Silence" Tag="5" Style="{StaticResource Subtle}" Click="Step"/>
+                    </WrapPanel>
+                    <TextBlock x:Name="Status" Margin="0,14,0,0" TextWrapping="Wrap" Style="{StaticResource Quiet}" AutomationProperties.LiveSetting="Polite"/>
                     <Border Style="{StaticResource Card}" Padding="16" Margin="0,10,0,10">
                         <TextBlock x:Name="Opening" TextWrapping="Wrap" Style="{StaticResource Body}"/>
                     </Border>

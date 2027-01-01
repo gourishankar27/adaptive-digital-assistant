@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows I03 · Keep enlarged text readable at minimum size
+
+Reflowed the rover demo, help articles, Mind and Memory tools. The focused real WPF journey now checks visible reading height and the demo message with enlarged labels, alongside separate high-DPI captures. Both lifetimes passed. The broader restart found a separate disappearing removal receipt under investigation.
+
 ## 2027-01-01 UTC · Windows F12 · Avoid a second read for an unconfigured clock
 
 One scoped clock lookup now preserves the same settings lock on missing configuration. An absent choice still adds no time to a prompt. Both backends rejected guessing a zone. All 32 clock and trace checks passed.

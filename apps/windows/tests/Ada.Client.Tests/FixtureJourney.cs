@@ -85,8 +85,27 @@ internal static class FixtureJourney
             foreach (var (view, size, _) in labels) view.SetValue(font, 2*size);
             Assert.All(labels, p => Assert.Equal(2*p.Size, (double)p.View.GetValue(font)));
             root.UpdateLayout();
+            // Reaching the buttons is insufficient if the pinned controls
+            // have displaced the entire article or decision history.
+            if (window is DemoWindow or HelpWindow)
+                Assert.Contains(Visuals<ScrollViewer>(root), v => v.IsVisible &&
+                    v.Content is StackPanel && v.ViewportHeight >= 135);
+            if (name == "mind-double-text")
+                Assert.Contains(Visuals<ScrollViewer>(Visuals<MindView>(root).Single(v => v.IsVisible)),
+                    v => v.IsVisible && v.Content is StackPanel && v.ViewportHeight >= 145);
+            if (name == "changes-double-text")
+                Assert.Contains(Visuals<ScrollViewer>(Visuals<PanelView>(root).Single(v => v.IsVisible)),
+                    v => v.IsVisible && v.Content is StackPanel && v.ViewportHeight >= 135);
+            if (window is DemoWindow rover) target = rover.Opening;
             target?.BringIntoView();
             await Capture(window, directory, name);
+            if (window is DemoWindow demo)
+            {
+                var reader = Visuals<ScrollViewer>(root).First(v => v.Content is StackPanel);
+                var bounds = demo.Opening.TransformToAncestor(reader).TransformBounds(new Rect(demo.Opening.RenderSize));
+                Assert.True(Rect.Intersect(new Rect(reader.RenderSize), bounds).Height >= 24,
+                    "The pilot's message must be visible within the reading pane.");
+            }
         }
         finally
         {

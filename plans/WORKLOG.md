@@ -6960,3 +6960,7 @@ The new test initially established that 100 stamps were built to show three task
 ## 2027-01-01 UTC · Windows F12 · Avoid a second read for an unconfigured clock
 
 A 300-pair scripted run put PostgreSQL acceptance 0.08 percentage points over the warm target with a permitted but unconfigured clock. A scoped query-count test first measured two reads in both backends. The prompt lookup now joins the matching record and wrapped key when present and still uses Records to enforce all the current source, quarantine, expiration and deletion checks. The data remains transaction-local and publication verifies it again. The separate settings write path is unchanged.
+
+## 2027-01-01 UTC · Windows I03 · Keep enlarged text readable at minimum size
+
+The full fresh fixture passed in 390 seconds, but a visual check found the 200% text demo could leave no space for its scene. Scroll the heading with the content, bound tool rows, reset article position on topic changes and reserve room for the active source panel. A first build flagged a missing explicit dispatcher discard. The corrected 12-capability synthetic journey with --large-text passed in 42 and 49 seconds including restart. Visually checked Help, Mind, Memory changes and the delay scene. This tests synthetic WPF rendering only. Full-manifest restart failed while awaiting a removal receipt in CheckLife. Investigate separately before accepting that pass.

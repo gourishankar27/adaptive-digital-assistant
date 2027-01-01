@@ -129,6 +129,15 @@ public partial class DemoWindow : Window
             Reset.IsEnabled=true;
             Steps.IsEnabled=demo?.Alive==true;
             Next.IsEnabled=Steps.IsEnabled && SceneIndex>0;
+            if(!token.IsCancellationRequested)
+                _ = Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
+                {
+                    if(IsVisible && !working && !token.IsCancellationRequested)
+                    {
+                        if(SceneIndex==0)Status.BringIntoView();
+                        else Opening.BringIntoView();
+                    }
+                });
         }
     }
 }

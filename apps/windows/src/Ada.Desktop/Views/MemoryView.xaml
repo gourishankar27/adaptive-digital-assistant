@@ -3,16 +3,19 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:v="clr-namespace:Ada.Desktop.Views">
     <DockPanel>
-        <WrapPanel DockPanel.Dock="Top">
-            <Button Content="Saved last night" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="night_memory" Visibility="{Binding Panel.CanNight, Converter={StaticResource Shown}}"/>
-            <Button Content="Small repairs" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="memory_checks" Visibility="{Binding Panel.CanScan, Converter={StaticResource Shown}}"/>
-            <Button Content="What changed" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="memory_changes" Visibility="{Binding Panel.CanAudit, Converter={StaticResource Shown}}"/>
-            <Button Content="Recently forgotten" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="forget"
-                    Visibility="{Binding Panel.CanForget, Converter={StaticResource Shown}}"/>
-            <Button Content="Words" Style="{StaticResource Subtle}" Command="{Binding Lexicon.Open}" Visibility="{Binding Lexicon.Available, Converter={StaticResource Shown}}"/>
-            <Button Content="Review meanings" Style="{StaticResource Subtle}" Command="{Binding Meanings.Load}" Visibility="{Binding Meanings.Available, Converter={StaticResource Shown}}"/>
-            <Button Content="Word repairs" Style="{StaticResource Subtle}" Command="{Binding Vocabulary.Load}" Visibility="{Binding Vocabulary.Available, Converter={StaticResource Shown}}"/>
-        </WrapPanel>
+        <ScrollViewer DockPanel.Dock="Top" MaxHeight="96" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled" Focusable="False" AutomationProperties.Name="Memory tools">
+            <WrapPanel>
+                <Button Content="Saved last night" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="night_memory" Visibility="{Binding Panel.CanNight, Converter={StaticResource Shown}}"/>
+                <Button Content="Small repairs" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="memory_checks" Visibility="{Binding Panel.CanScan, Converter={StaticResource Shown}}"/>
+                <Button Content="What changed" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="memory_changes" Visibility="{Binding Panel.CanAudit, Converter={StaticResource Shown}}"/>
+                <Button Content="Recently forgotten" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="forget"
+                        Visibility="{Binding Panel.CanForget, Converter={StaticResource Shown}}"/>
+                <Button Content="Words" Style="{StaticResource Subtle}" Command="{Binding Lexicon.Open}" Visibility="{Binding Lexicon.Available, Converter={StaticResource Shown}}"/>
+                <Button Content="Review meanings" Style="{StaticResource Subtle}" Command="{Binding Meanings.Load}" Visibility="{Binding Meanings.Available, Converter={StaticResource Shown}}"/>
+                <Button Content="Word repairs" Style="{StaticResource Subtle}" Command="{Binding Vocabulary.Load}" Visibility="{Binding Vocabulary.Available, Converter={StaticResource Shown}}"/>
+            </WrapPanel>
+        </ScrollViewer>
         <v:PanelView DockPanel.Dock="Top" DataContext="{Binding Panel}" Visibility="{Binding Visible, Converter={StaticResource Shown}}"/>
         <v:WordsView DockPanel.Dock="Top" DataContext="{Binding Lexicon}" Visibility="{Binding Visible, Converter={StaticResource Shown}}"/>
         <v:MeaningView DockPanel.Dock="Top" DataContext="{Binding Meanings}" Visibility="{Binding Visible, Converter={StaticResource Shown}}"/>
@@ -42,7 +45,7 @@
                 <TextBox Width="220" Margin="0,0,10,0" Tag="Find a memory" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Find a memory" />
                 <ComboBox MinWidth="170" MaxWidth="230" ItemsSource="{Binding Spaces}" SelectedItem="{Binding Space}" AutomationProperties.Name="Show memories from" />
             </StackPanel>
-            <StackPanel>
+            <StackPanel Visibility="{Binding Panel.Visible, Converter={StaticResource Shown}, ConverterParameter=not}">
                 <TextBlock Text="{Binding Count}" Style="{StaticResource Overline}" />
                 <TextBlock Text="Memory" AutomationProperties.Name="What ADA remembers" Style="{StaticResource Title}"
                            TextTrimming="CharacterEllipsis" Margin="0,4,10,0" />

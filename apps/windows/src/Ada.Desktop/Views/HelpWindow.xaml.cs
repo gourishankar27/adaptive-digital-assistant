@@ -102,6 +102,7 @@ public partial class HelpWindow : Window
     {
         if (Question == null) return;
         Message.Text = "";
+        Article.ScrollToTop();
         SetButtons();
     }
     private void Dismiss(object sender, RoutedEventArgs e) => Close();

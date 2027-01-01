@@ -4,38 +4,39 @@
              xmlns:v="clr-namespace:Ada.Desktop.Views"
              AutomationProperties.Name="Mind" IsVisibleChanged="PageShown">
     <DockPanel Margin="6,0,0,0">
-        <WrapPanel DockPanel.Dock="Top" Margin="0,0,8,4">
-            <Button Content="Study desk" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="self_study" Visibility="{Binding Panel.CanStudy, Converter={StaticResource Shown}}"/>
-            <Button Content="Notebook" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="notebook" Visibility="{Binding Panel.CanNotebook, Converter={StaticResource Shown}}"/>
-            <Button Content="Shelf" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="shelf" Visibility="{Binding Panel.CanMake, Converter={StaticResource Shown}}"/>
-            <Button Content="Growth" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="growth" Visibility="{Binding Panel.CanGrowth, Converter={StaticResource Shown}}"/>
-            <Button Content="Shared customs" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="customs" Visibility="{Binding Panel.CanCustom, Converter={StaticResource Shown}}"/>
-            <Button Content="What changed my mind" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="weekly" Visibility="{Binding Panel.CanWeek, Converter={StaticResource Shown}}"/>
-            <Button Content="Things I am curious about" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="curiosity_open" Visibility="{Binding Panel.CanQuestion, Converter={StaticResource Shown}}"/>
-            <Button Content="My study cards" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="study_cards" Visibility="{Binding Panel.CanReviewLife, Converter={StaticResource Shown}}"/>
-            <Button Content="Habit comparisons" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="trials" Visibility="{Binding Panel.CanReviewLife, Converter={StaticResource Shown}}"/>
-            <Button Content="Sensor history" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="observations" Visibility="{Binding Panel.CanReviewLife, Converter={StaticResource Shown}}"/>
-            <Button Content="Positions" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="opinions" Visibility="{Binding Panel.CanPositions, Converter={StaticResource Shown}}"/>
-            <Button Content="What I am trying" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="style"
-                    Visibility="{Binding Panel.CanStyle, Converter={StaticResource Shown}}"/>
-        </WrapPanel>
+        <ScrollViewer DockPanel.Dock="Top" MaxHeight="96" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled" Focusable="False" AutomationProperties.Name="Mind tools">
+            <WrapPanel Margin="0,0,8,4">
+                <Button Content="Study desk" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="self_study" Visibility="{Binding Panel.CanStudy, Converter={StaticResource Shown}}"/>
+                <Button Content="Notebook" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="notebook" Visibility="{Binding Panel.CanNotebook, Converter={StaticResource Shown}}"/>
+                <Button Content="Shelf" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="shelf" Visibility="{Binding Panel.CanMake, Converter={StaticResource Shown}}"/>
+                <Button Content="Growth" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="growth" Visibility="{Binding Panel.CanGrowth, Converter={StaticResource Shown}}"/>
+                <Button Content="Shared customs" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="customs" Visibility="{Binding Panel.CanCustom, Converter={StaticResource Shown}}"/>
+                <Button Content="What changed my mind" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="weekly" Visibility="{Binding Panel.CanWeek, Converter={StaticResource Shown}}"/>
+                <Button Content="Things I am curious about" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="curiosity_open" Visibility="{Binding Panel.CanQuestion, Converter={StaticResource Shown}}"/>
+                <Button Content="My study cards" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="study_cards" Visibility="{Binding Panel.CanReviewLife, Converter={StaticResource Shown}}"/>
+                <Button Content="Habit comparisons" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="trials" Visibility="{Binding Panel.CanReviewLife, Converter={StaticResource Shown}}"/>
+                <Button Content="Sensor history" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="observations" Visibility="{Binding Panel.CanReviewLife, Converter={StaticResource Shown}}"/>
+                <Button Content="Positions" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="opinions" Visibility="{Binding Panel.CanPositions, Converter={StaticResource Shown}}"/>
+                <Button Content="What I am trying" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="style"
+                        Visibility="{Binding Panel.CanStyle, Converter={StaticResource Shown}}"/>
+            </WrapPanel>
+        </ScrollViewer>
         <DockPanel DockPanel.Dock="Top" Margin="0,0,8,14">
             <Button DockPanel.Dock="Right" Content="Memory checks" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="memory_test"
                     Visibility="{Binding Panel.CanTest, Converter={StaticResource Shown}}"/>
             <ComboBox x:Name="Area" DockPanel.Dock="Right" MinWidth="142" MaxWidth="198" VerticalAlignment="Center"
                       ItemsSource="{Binding Spaces}" SelectedItem="{Binding Space}" IsEnabled="{Binding Idle}"
                       AutomationProperties.Name="Space for decisions" />
-            <StackPanel>
-                <TextBlock Text="MIND" Style="{StaticResource Overline}" />
-                <TextBlock Text="What ADA did on her own" AutomationProperties.HeadingLevel="Level1"
-                           Style="{StaticResource Title}" TextWrapping="Wrap" Margin="0,4,8,0" />
-            </StackPanel>
+            <TextBlock Text="MIND" Style="{StaticResource Overline}" VerticalAlignment="Center" />
         </DockPanel>
         <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message}" AutomationProperties.LiveSetting="Polite"
                    TextWrapping="Wrap" Margin="0,8,0,0" Style="{StaticResource Quiet}" />
         <v:PanelView DockPanel.Dock="Top" DataContext="{Binding Panel}" Visibility="{Binding Visible, Converter={StaticResource Shown}}"/>
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
             <StackPanel Margin="0,0,8,0">
+                <TextBlock Text="What ADA did on her own" AutomationProperties.HeadingLevel="Level1"
+                           Style="{StaticResource Title}" TextWrapping="Wrap" Margin="0,0,8,12" />
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <DockPanel>
