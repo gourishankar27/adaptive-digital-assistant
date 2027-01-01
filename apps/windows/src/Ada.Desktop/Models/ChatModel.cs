@@ -216,6 +216,7 @@ public sealed partial class ChatModel : Observable
         Visible.Filter = row => search.Length == 0 || ((ConversationRow)row).Title.Contains(search, StringComparison.CurrentCultureIgnoreCase);
         New = new Command(StartNew, () => app.Link == Link.Online);
         Send = new Command(SendAsync, () => CanSend);
+        SendSeparately=new Command(ConfirmSeparate,()=>CheckDuplicate && CanSend);
         JoinThought=new Command(JoinAsync,()=>OfferJoin);
         ReviewVoice = new Command(() =>
         {
@@ -259,6 +260,7 @@ public sealed partial class ChatModel : Observable
         if (!edited) { edits.Clear(); Caret = value.Text.Length; Selection = 0; Composing = false; }
         if (string.IsNullOrWhiteSpace(value.Text)) spoken = false;
         origins = value;
+        ResetRepeat();
         draftJoin=null;
         Review.Draft(value.Text, value.Codes.All(c => c is 'T' or 'V' or 'D'));
         if (value.Text.Length > 0 && Ideas.Offered) Ideas.Clear();
@@ -435,6 +437,16 @@ public sealed partial class ChatModel : Observable
     {
         var text = draft.Trim();
         if (!CanSend || text.Length is 0 or > AdaApi.MaxMessage) return;
+        var explicitSeparate=separately;
+        separately=false;
+        if(!explicitSeparate && app.Listener.CanExtend && turn is {Answer.State:RowState.Settled} last &&
+            selected?.Id==last.Conversation && TalkFlow.Similar(last.Question,text,Environment.TickCount64-last.Started))
+        {
+            repeat=last.Request;
+            Raise(nameof(CheckDuplicate));
+            app.Notice="You just asked something similar. Send this as a separate question?";
+            return;
+        }
         if (UseMemory && origins.Codes.All(c=>c is 'T' or 'V' or 'D') && await Panel.AskSource(text))
         {
             if (Panel.Visible && text==draft.Trim()) Draft="";

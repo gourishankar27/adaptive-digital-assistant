@@ -149,7 +149,7 @@
                             </Style>
                         </Button.Style>
                     </Button>
-                    <TextBlock DockPanel.Dock="Right" Text="Listening" Style="{StaticResource Small}" Foreground="{DynamicResource Rose}" VerticalAlignment="Center" Margin="0,0,4,0"
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Listener.Label}" Style="{StaticResource Small}" Foreground="{DynamicResource Rose}" VerticalAlignment="Center" Margin="0,0,4,0"
                                AutomationProperties.LiveSetting="Assertive" Visibility="{Binding Listener.On, Converter={StaticResource Shown}}" />
                     <CheckBox Style="{StaticResource Switch}" Content="Use my memories" IsChecked="{Binding UseMemory}" ToolTip="When on, ADA may use facts you approved in this space." />
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,12,0" Visibility="{Binding IsNew, Converter={StaticResource Shown}}">
@@ -164,6 +164,16 @@
                         Margin="10,0,0,4" Command="{Binding JoinThought}" Content="Join my thought"
                         ToolTip="Stop the unanswered request and combine both parts in an editable draft"
                         Visibility="{Binding OfferJoin, Converter={StaticResource Shown}}" />
+                <WrapPanel DockPanel.Dock="Bottom" Margin="8,0,8,4" Visibility="{Binding Listener.CanExtend, Converter={StaticResource Shown}}">
+                    <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Listener.Continuous}" IsEnabled="{Binding Listener.Idle}"
+                        Content="Continuous draft · up to 5 min" ToolTip="Off ends after 5 seconds of quiet. On waits through pauses. Press the mic to finish. Review before sending." />
+                    <Button Style="{StaticResource Subtle}" Content="Continue my thought" Command="{Binding Reader.ContinueDraft}" Click="ToComposer"
+                        Visibility="{Binding Reader.CanContinue, Converter={StaticResource Shown}}" />
+                    <Button Style="{StaticResource Subtle}" Content="Go on reading" Command="{Binding Reader.Resume}"
+                        Visibility="{Binding Reader.CanResume, Converter={StaticResource Shown}}" />
+                    <Button Style="{StaticResource Subtle}" Content="Send separately" Command="{Binding SendSeparately}"
+                        Visibility="{Binding CheckDuplicate, Converter={StaticResource Shown}}" />
+                </WrapPanel>
                 <StackPanel DockPanel.Dock="Bottom" DataContext="{Binding Vocabulary}">
                     <WrapPanel Visibility="{Binding Offered, Converter={StaticResource Shown}}">
                         <TextBlock Text="{Binding Offer}" Style="{StaticResource Body}" TextWrapping="Wrap" VerticalAlignment="Center" MaxWidth="360"/>

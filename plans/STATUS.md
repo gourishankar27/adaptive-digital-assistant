@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W14 F48 · Interrupt and resume spoken answers
+
+Added output reset and drain, sentence checkpoints, continuous dictation and explicit similar-question review. Desktop 201 passed. WPF HTTP fresh and restart passed using silent adapters. Audible response time and personal speech are held.
+
 ## 2027-01-01 UTC · Windows W14 F25 · Keep the next clause editable
 
 Guarded opt-in stream cancellation, draft origin preservation and optional future repetition guidance. Windows tests 196 passed. Targeted server tests 70 passed with one PostgreSQL-only case skipped on SQLite. Isolated Windows HTTP profile passed fresh and restart.

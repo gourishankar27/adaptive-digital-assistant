@@ -31,6 +31,7 @@ public sealed class HelpBook : Observable
     };
     internal static readonly Dictionary<string,string> Grants = new()
     {
+        ["continue_thought"] = "In Chat use Continuous draft for longer pauses, Continue my thought to edit or Go on reading to resume. Press the mic again to finish. Nothing sends automatically. Disable to discard the checkpoint.",
         ["talk_flow"] = "Type a continuation during the first twenty seconds before a response. Join my thought stops only the silent first attempt and returns an editable draft. Repetition hints require the optional prompt.",
         ["weekly"] = "Choose What changed my mind in Mind after setting your time zone. Choose a due day, review a cause or remove a page. Quiet weeks can be blank.",
         ["customs"] = "Type My build joke is tiny boats follow the lamp in an ordinary chat with memory. Review Shared customs in Mind to keep or retire this topic. Rituals use the same form.",

@@ -10,6 +10,25 @@ internal static class TalkFlow
     private static readonly Regex Ending=new(@"(?:[,—:…]|\.\.\.|\b(?:about|between|because|and|but|or|so|that|to|the|my|an?|with|when|for|of|if|like|from|until|where|into|is|then|as|than))$",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
     private static readonly Regex NewQuestion=new(@"^(?:(?:who|what|why|how|when|where|can|could|do|did|would|is|are|will|tell|explain|please|another|instead|actually)\b|(?:yes|no|okay|tomorrow)[.!]?$)",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
     public static bool Words(string value)=>!string.IsNullOrWhiteSpace(value) && !Filler.IsMatch(value.Trim());
+    public static bool Restorable(string text,bool receipt)=>!receipt && Words(text) && !Effect.IsMatch(text) &&
+        !Regex.IsMatch(text.Trim(),@"^(ok(ay)?|yes|no|mm[- ]?hm|uh[- ]?huh)[.!]?$",RegexOptions.IgnoreCase);
+
+    public static bool Similar(string first,string next,long milliseconds)
+    {
+        if(milliseconds is <0 or >60000)return false;
+        static string[] Terms(string s)=>Regex.Split(s.Trim().ToLowerInvariant(),@"[^\p{L}\p{N}]+").Where(x=>x.Length>0).ToArray();
+        var left=Terms(first);
+        var right=Terms(next);
+        if(left.Length==0 || right.Length==0)return false;
+        if(left.SequenceEqual(right))return true;
+        // Bounded, order-sensitive overlap. Two different short answers stay separate.
+        if(Math.Min(left.Length,right.Length)<3)return false;
+        var pairs=left.Zip(left.Skip(1)).ToHashSet();
+        var other=right.Zip(right.Skip(1)).ToHashSet();
+        return 2*pairs.Intersect(other).Count()>=.8*(pairs.Count+other.Count) ||
+            (Math.Abs(left.Length-right.Length)<=1 && left.Intersect(right).Count()==Math.Min(left.Length,right.Length));
+    }
+
     public static bool Joinable(string one,string two,long ms)
     {
         var first=one.Trim();

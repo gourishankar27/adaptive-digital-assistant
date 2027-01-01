@@ -13,6 +13,9 @@ class Feature:
 
 
 CATALOG = {
+    "continue_thought": Feature(
+        "Continuous drafts and sentence resume", requires=("talk_flow",), discretionary=False
+    ),
     "talk_flow": Feature(
         "Join unfinished thoughts and vary repeated explanations",
         requires=("said_by",),

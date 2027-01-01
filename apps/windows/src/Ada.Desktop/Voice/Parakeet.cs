@@ -29,14 +29,19 @@ public sealed unsafe class Parakeet : IHearing, IDisposable
 
     public bool Installed => files.Installed;
 
-    public string Listen(IProgress<string> words, int longest, CancellationToken finish, CancellationToken drop)
+    public string Listen(IProgress<string> words, int longest, CancellationToken finish, CancellationToken drop) =>
+        Capture(words,longest,finish,drop,false,()=>{});
+
+    public string Capture(IProgress<string> words, int longest,CancellationToken finish,CancellationToken drop,
+        bool continuous,Action ready)
     {
         lock (one)
         {
             drop.ThrowIfCancellationRequested();
             // The microphone opens first, so nothing said while the model loads is lost.
             using var microphone = open();
-            try { return Listening.Run(microphone, () => { Wake(); return Read; }, words, longest, finish, drop); }
+            ready();
+            try { return Listening.Run(microphone, () => { Wake(); return Read; }, words, longest, finish, drop,continuous); }
             finally { rest.Change(TimeSpan.FromMinutes(1), Timeout.InfiniteTimeSpan); }
         }
     }

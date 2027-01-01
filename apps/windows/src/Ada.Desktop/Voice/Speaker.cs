@@ -12,6 +12,8 @@ internal sealed unsafe partial class Speaker : IDisposable
     private readonly AutoResetEvent played = new(false);
     private readonly Queue<nint> queue = [];
     private readonly nint device;
+    private readonly Lock gate=new();
+    private readonly CancellationTokenRegistration interrupt;
     private int waiting;
     private bool started;
     internal bool Started => started;
@@ -28,13 +30,22 @@ internal sealed unsafe partial class Speaker : IDisposable
         var format = new Format { Tag = 1, Channels = 1, Rate = Rate, BytesPerSecond = Rate * 2, Block = 2, Bits = 16 };
         const uint defaultDevice = uint.MaxValue, callbackEvent = 0x50000;
         Check(waveOutOpen(out device, defaultDevice, &format, played.SafeWaitHandle.DangerousGetHandle(), 0, callbackEvent));
-        Check(waveOutPause(device));
+        try
+        {
+            Check(waveOutPause(device));
+            interrupt=stop.Register(()=>
+            {
+                lock(gate) { _=waveOutReset(device); played.Set(); }
+            });
+        }
+        catch { _=waveOutClose(device); played.Dispose(); throw; }
     }
 
     /// <summary>Returns once the sound is queued. Waits while a second is already queued.</summary>
     public void Play(ReadOnlySpan<float> samples)
     {
         while (waiting > Rate && !stop.IsCancellationRequested) Wait();
+        using var held=gate.EnterScope();
         if (stop.IsCancellationRequested || samples.IsEmpty) return;
         var header = (Header*)NativeMemory.AllocZeroed((nuint)(sizeof(Header) + samples.Length * 2));
         var sound = (short*)(header + 1);
@@ -58,6 +69,8 @@ internal sealed unsafe partial class Speaker : IDisposable
 
     private void Start()
     {
+        using var held=gate.EnterScope();
+        if(stop.IsCancellationRequested)return;
         Check(waveOutRestart(device));
         started = true;
     }
@@ -65,6 +78,7 @@ internal sealed unsafe partial class Speaker : IDisposable
     private void Wait()
     {
         played.WaitOne(50);
+        using var held=gate.EnterScope();
         while (queue.TryPeek(out var next) && (Volatile.Read(ref ((Header*)next)->Flags) & Done) != 0) Free(queue.Dequeue());
     }
 
@@ -79,6 +93,7 @@ internal sealed unsafe partial class Speaker : IDisposable
 
     public void Dispose()
     {
+        interrupt.Dispose();
         _ = waveOutReset(device);
         while (queue.TryDequeue(out var item)) Free(item);
         _ = waveOutClose(device);

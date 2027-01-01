@@ -4,7 +4,7 @@ using Ada.Desktop.Voice;
 namespace Ada.Desktop.Models;
 
 /// <summary>Reads one answer at a time aloud. Locking, signing out or moving to another chat stops it.</summary>
-public sealed class ReaderModel : Observable
+public sealed partial class ReaderModel : Observable
 {
     public const string Sample = "Hello, I'm ADA, your AI assistant. We can take this one step at a time.";
     private readonly AppModel app;
@@ -19,6 +19,8 @@ public sealed class ReaderModel : Observable
         this.voice = voice;
         Read = new Command(item => { if (item is MessageRow answer) _ = Toggle(answer); return Task.CompletedTask; });
         Try = new Command(() => { _ = TryAsync(); });
+        ContinueDraft=new Command(()=>Interrupt(true),()=>CanContinue);
+        Resume=new Command(ResumeAsync,()=>CanResume);
     }
 
     public Command Read { get; }
@@ -48,24 +50,25 @@ public sealed class ReaderModel : Observable
     {
         Stop();
         var text = SpokenText.From(answer.Text);
-        if (app.Locked || text.Length == 0) return;
-        app.Listener.Finish();
+        if (app.Locked || text.Length == 0 || app.Listener.On) return;
         row = answer;
         answer.Reading = true;
-        await SpeakAsync(text);
+        if(app.Listener.CanExtend && app.Chat.Selected is {} chat && app.Chat.Messages.Contains(answer) &&
+            answer is {Mine:false,State:RowState.Settled} && answer.RequestId!=Guid.Empty)
+            checkpoint=new(answer,chat.Id,chat.ScopeId,answer.Text,new SentenceReader(text));
+        await SpeakAsync(checkpoint?.Sentences ?? new SentenceReader(text,false));
     }
 
     private async Task TryAsync()
     {
         var again = !sampling;
         Stop();
-        if (!again) return;
-        app.Listener.Finish();
+        if (!again || app.Listener.On) return;
         Sampling = true;
-        await SpeakAsync(Sample);
+        await SpeakAsync(new SentenceReader(Sample,false));
     }
 
-    private async Task SpeakAsync(string text)
+    private async Task SpeakAsync(SentenceReader reading)
     {
         app.Breeze.Tick();
         if(!app.Locked && app.Breeze.Voice==null && app.Breeze.Use && app.Breeze.Installed)
@@ -73,9 +76,15 @@ public sealed class ReaderModel : Observable
         if (app.Locked || !Installed) { Stop(); return; }
         using var mine = turn = new CancellationTokenSource();
         Raise(nameof(Playing));
+        RefreshMark();
         var breeze = app.Breeze.Voice;
         bool Current() => turn == mine && !mine.IsCancellationRequested && !app.Locked;
-        Task Play(IVoice engine) => Task.Run(() => engine.Speak(text, mine.Token), mine.Token);
+        Task Play(IVoice engine)
+        {
+            var task=PlayAfter(player,engine,reading,mine.Token);
+            player=Released(task);
+            return task;
+        }
         try
         {
             if (breeze is null) { await Play(voice); return; }
@@ -112,6 +121,13 @@ public sealed class ReaderModel : Observable
     }
 
     public void Stop()
+    {
+        checkpoint=null;
+        StopCore();
+        RefreshMark();
+    }
+
+    private void StopCore()
     {
         turn?.Cancel();
         turn = null;

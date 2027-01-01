@@ -6848,3 +6848,7 @@ The test initially counted an independent shelf call as a second report. Separat
 ## 2027-01-01 UTC · Windows W14 F25 · Keep the next clause editable
 
 Exercised separate questions, 40 pairs of endings, fillers, late output and cancellation. The first render offered a misleading retry on the stopped fragment. Removed it and repeated the real WPF fixture with a new assertion. Phone behavior unchanged. Synthetic provider only.
+
+## 2027-01-01 UTC · Windows W14 F48 · Interrupt and resume spoken answers
+
+Repeated first, middle and final sentence interrupts 20 times each with under-200 ms synthetic cancellation assertions. A generated clip retained both ends through 15 seconds of quiet. Checked resume against the retrieved reply and current grant. No passive listening, external media changes or automatic send.

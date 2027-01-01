@@ -60,6 +60,11 @@ public sealed class AppModel : Observable
         Settings = new SettingsModel(this, startup);
         Help = new HelpBook(this);
         Follow = new FollowModel(this);
+        Mind.PropertyChanged+=(_,e)=> {if(e.PropertyName==nameof(Mind.Options))Listener.OptionsChanged();};
+        Chat.PropertyChanged+=(_,e)=>
+        {
+            if(e.PropertyName is nameof(Chat.Selected) or nameof(Chat.NewSpace))Listener.OptionsChanged();
+        };
         beat = new DispatcherTimer(TimeSpan.FromSeconds(30), DispatcherPriority.Background, async (_, _) =>
         {
             Breeze.Tick();
@@ -118,6 +123,8 @@ public sealed class AppModel : Observable
         {
             if (!Set(ref link, value, also: [nameof(LinkText), nameof(IsSignedIn), nameof(NeedsSignIn), nameof(IsOffline)])) return;
             if (value == Link.Online) return;
+            Reader.Stop();
+            Listener.Drop();
             refreshGrants = value == Link.Offline;
             Coach.Clear();
             Ideas.Clear();
@@ -159,6 +166,7 @@ public sealed class AppModel : Observable
         {
             if (!CanOpen(value)) return;
             if (!Set(ref page, value)) return;
+            if(value!=Page.Chat) { Listener.Drop(); Reader.Stop(); }
             Coach.Clear();
             Ideas.Clear();
             Review.Clear();

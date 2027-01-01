@@ -75,7 +75,7 @@ internal static class FixtureJourney
         Assert.NotNull(plan.Fixture);
         Assert.True(await plan.VerifyAsync(), "Synthetic server identity");
         var app = new AppModel(new PreferenceFile(profile, transient: true), profile,
-            new Startup(new FixtureStartup(), ""), hearing: new ScriptedHearing(), fixture: plan.Fixture);
+            new Startup(new FixtureStartup(), ""), voice: new SilentPlayer(), hearing: new ScriptedHearing(), fixture: plan.Fixture);
         var window = new MainWindow(app)
         {
             ShowActivated = false, ShowInTaskbar = false,
@@ -217,6 +217,8 @@ internal static class FixtureJourney
                         await CheckWeekly(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "talk_flow"))
                         await CheckTalkFlow(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "continue_thought"))
+                        await CheckContinuing(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -928,6 +930,20 @@ internal static class FixtureJourney
         model.Close.Execute(null);
         var fresh = await api.WorkDetailAsync(sid, original.Item.Id, default);
         await api.SetWorkStatusAsync(fresh, "done");
+    }
+
+    private sealed class SilentPlayer : Ada.Desktop.Voice.IVoice
+    {
+        public bool Installed=>true;
+        private bool first=true;
+        public void Speak(string text,CancellationToken stop)
+        {
+            if(text=="No model was used." && first)
+            {
+                first=false;
+                stop.WaitHandle.WaitOne(TimeSpan.FromSeconds(20));
+            }
+        }
     }
 
     private sealed class ScriptedHearing : Ada.Desktop.Voice.IHearing
@@ -2665,6 +2681,45 @@ internal static class FixtureJourney
         Assert.NotEqual(rid,chat.Messages.Last().RequestId);
         await ToggleGrant(app,"talk_flow",sid,false);
         Assert.False(chat.OfferJoin);
+    }
+
+    private static async Task CheckContinuing(AppModel app,Window window,string directory)
+    {
+        var chat=app.Chat;
+        var sid=chat.ScopeId!.Value;
+        foreach(var name in new[]{"said_by","talk_flow","continue_thought"})await ToggleGrant(app,name,sid);
+        app.Page=Page.Chat;
+        await Until(()=>!chat.Loading && app.Listener.CanExtend,"Continuous drafts available");
+        chat.Draft="Explain planetary motion";
+        chat.Send.Execute(null);
+        await Until(()=>!app.Busy && chat.Draft=="" && chat.Messages.Last().State==RowState.Settled,"Short spoken reply");
+        var row=chat.Messages.Last();
+        var count=chat.Messages.Count;
+        var reading=app.Reader.ReadAsync(row);
+        await Until(()=>app.Reader.CanContinue,"Continue command");
+        await CaptureSizes(window,directory,"playing");
+        await InvokeVisible(window,"Continue my thought");
+        await reading;
+        Assert.Equal("Explain planetary motion",chat.Draft);
+        Assert.Equal(chat.Draft.Length,chat.Caret);
+        Assert.True(app.Reader.CanResume);
+        chat.Send.Execute(null);
+        await Until(()=>chat.CheckDuplicate,"Draft needs confirmation");
+        Assert.Equal(count,chat.Messages.Count);
+        await CaptureSizes(window,directory,"sentence-resume");
+        app.Listener.Continuous=true;
+        await app.Listener.ListenAsync();
+        Assert.EndsWith("I met Katherine today.",chat.Draft);
+        Assert.False(chat.CheckDuplicate);
+        await InvokeVisible(window,"Go on reading");
+        await Until(()=>!app.Reader.CanResume && !app.Reader.Playing,"Checked sentence replay");
+        Assert.Equal(count,chat.Messages.Count);
+        Assert.False(app.Locked);
+        chat.Draft="";
+        await ToggleGrant(app,"continue_thought",sid,false);
+        Assert.False(app.Listener.CanExtend);
+        Assert.False(app.Listener.Continuous);
+        await ToggleGrant(app,"talk_flow",sid,false);
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

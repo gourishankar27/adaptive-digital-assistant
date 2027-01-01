@@ -12,6 +12,25 @@ public sealed class ListenerModel : Observable
     private readonly AppModel app;
     private readonly IHearing hearing;
     private Recording? now;
+    private bool continuous,ready;
+    public bool CanExtend=>app.Mind.Enabled("continue_thought",app.Chat.ScopeId ?? app.Chat.NewSpace?.Id);
+    public bool Continuous
+    {
+        get=>continuous && CanExtend;
+        set { if(!On && CanExtend)Set(ref continuous,value); }
+    }
+    public bool Idle=>!On;
+    public string Label=>!ready?"Starting…":Continuous?"Recording continuously":"Listening";
+    internal void OptionsChanged()
+    {
+        if(!CanExtend)
+        {
+            if(continuous && On)Drop();
+            continuous=false;
+        }
+        Raise(nameof(CanExtend)); Raise(nameof(Continuous));
+        app.Reader.OptionsChanged();
+    }
 
     private sealed class Recording(string before)
     {
@@ -42,7 +61,8 @@ public sealed class ListenerModel : Observable
     public async Task ListenAsync()
     {
         if (On || !Installed || app.Locked) return;
-        app.Reader.Stop(); // ADA must not hear herself.
+        bool extended=Continuous;
+        ready=false;
         app.Breeze.Interest(microphone:true);
         app.Vocabulary.Clear();
         app.Notice = "";
@@ -55,11 +75,20 @@ public sealed class ListenerModel : Observable
         var words = new Progress<string>(text => Show(mine, text));
         try
         {
-            var all = await Task.Run(() => hearing.Listen(words, room, mine.Finish.Token, mine.Drop.Token));
+            var signal=new Progress<bool>(_=> {if(now==mine){ready=true;Raise(nameof(Label));}});
+            await app.Reader.DrainForInput(mine.Drop.Token);
+            if(mine.Finish.IsCancellationRequested)throw new MicrophoneException("Stopped before capture began.");
+            var all = await Task.Run(() => hearing.Capture(words, room, mine.Finish.Token, mine.Drop.Token,
+                extended,()=>((IProgress<bool>)signal).Report(true)));
             if (now != mine) return;
             Show(mine, all);
             if (app.Chat.Flow ? !TalkFlow.Words(all) : string.IsNullOrWhiteSpace(all)) app.Notice = "ADA didn't hear any words.";
-            else await app.Vocabulary.FinalAsync(mine.Before, all, mine.Drop.Token);
+            else
+            {
+                await app.Vocabulary.FinalAsync(mine.Before, all, mine.Drop.Token);
+                if(extended && now==mine && !mine.Finish.IsCancellationRequested)
+                    app.Notice="Recording ended. Press the microphone to continue, or review and send.";
+            }
         }
         catch (Exception) when (mine.Drop.IsCancellationRequested) { /* It was stopped. */ }
         catch (MicrophoneException error) { if (now == mine) app.Notice = error.Message; }
@@ -96,6 +125,8 @@ public sealed class ListenerModel : Observable
     private void Changed()
     {
         Raise(nameof(On));
+        Raise(nameof(Idle)); Raise(nameof(Label)); Raise(nameof(Finishing));
+        app.Reader.OptionsChanged();
         app.Chat.ListeningChanged();
     }
 }

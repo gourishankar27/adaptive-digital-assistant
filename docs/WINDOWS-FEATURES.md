@@ -472,3 +472,23 @@ timeout or visible answer leaves the new words separate. No history is rewritten
 Silence and fillers leave the draft alone. On an upgraded prompt a repeated long
 explanation may guide the next answer. Code, quotations and deliberate repeats
 are exempt. Turn off talk flow to remove that guidance and the join control.
+
+### Interrupt an answer
+
+Enable Continuous drafts and sentence resume after talk flow. Press the microphone
+to interrupt a reading and dictate, or **Continue my thought** to put the last
+eligible question back in an empty editor. A pending action, new draft or earlier
+receipt stays separate. Choose **Go on reading** to start at the interrupted
+sentence after ADA verifies the answer again. Switching chats or locking clears the
+checkpoint. A highly similar question within a minute needs **Send separately**.
+
+Standard dictation finishes after five quiet seconds. Turn on **Continuous draft**
+to keep recording through long pauses until a second press, five minutes or the text
+limit. Wait for Recording before speaking. The microphone is never opened to listen
+for an interruption. Another player's audio isn't controlled.
+
+For a supervised check use a fictional answer. Interrupt in the first, middle and
+last sentence on both speakers and a Bluetooth headset. Time audible silence from
+the button press, targeting 200 ms. Say two clauses with a 15 second pause, finish,
+check both ends and discard. Disconnect the headset, retry, and lock with an empty
+test profile. Verify input releases and no second request or reminder appears.
