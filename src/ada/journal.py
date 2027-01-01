@@ -74,9 +74,13 @@ class Journal(PrivateSources):
             files.safe_root(self.settings.journal_root), user.id, user.data_epoch, scope, export
         )
 
-    def catalog(self, db, user, scope, folder):
-        items, dups, invalid = files.scan(folder)
+    def catalog(self, db, user, scope, folder, *, within_budget=None):
+        items, dups, invalid = (
+            files.scan(folder, within_budget=within_budget) if within_budget else files.scan(folder)
+        )
         for key, item in list(items.items()):
+            if within_budget and not within_budget():
+                raise ServiceError(503, "journal_scan_incomplete")
             if db.get(HistoryErasure, (user.id, key)):
                 del items[key]
                 continue

@@ -15,7 +15,8 @@
         <KeyBinding Gesture="Ctrl+D2" Command="{Binding Go}" CommandParameter="{x:Static m:Page.Today}" />
         <KeyBinding Gesture="Ctrl+D3" Command="{Binding Go}" CommandParameter="{x:Static m:Page.Memory}" />
         <KeyBinding Gesture="Ctrl+D4" Command="{Binding Go}" CommandParameter="{x:Static m:Page.Journal}" />
-        <KeyBinding Gesture="Ctrl+K" Command="{Binding Go}" CommandParameter="{x:Static m:Page.Mind}" />
+        <KeyBinding Gesture="Ctrl+K" Command="{Binding Finder.Toggle}" />
+        <KeyBinding Gesture="Ctrl+D5" Command="{Binding Go}" CommandParameter="{x:Static m:Page.Mind}" />
     </Window.InputBindings>
     <Grid x:Name="Root">
         <!-- Night sky: two soft glows behind the glass. -->
@@ -44,6 +45,7 @@
                     <Button Style="{StaticResource CaptionButton}" x:Name="Size" Content="&#xE922;" Click="Maximize" AutomationProperties.Name="Maximize" />
                     <Button Style="{StaticResource CaptionButton}" Content="&#xE8BB;" Click="Close" ToolTip="Hide. ADA stays by the clock." AutomationProperties.Name="Hide window" />
                 </StackPanel>
+                <Button DockPanel.Dock="Right" WindowChrome.IsHitTestVisibleInChrome="True" Style="{StaticResource Subtle}" Command="{Binding Finder.Toggle}" Visibility="{Binding Finder.Available, Converter={StaticResource Shown}}" Content="Search    Ctrl+K" Margin="0,4,10,2"/>
                 <Border />
             </DockPanel>
 
@@ -144,6 +146,7 @@
             </Grid>
         </DockPanel>
 
+        <v:FinderView DataContext="{Binding Finder}" Visibility="{Binding IsOpen, Converter={StaticResource Shown}}" />
         <Border Background="{DynamicResource Night}" Visibility="{Binding Locked, Converter={StaticResource Shown}}">
             <StackPanel VerticalAlignment="Center">
                 <v:Orb Width="110" Height="110" Dim="True" />

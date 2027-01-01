@@ -192,3 +192,17 @@ eligible again. A generic dot indicates waiting decisions. Missing adapters and
 incomplete results have separate labels. A connection item derives only from an
 expired local grant. Renew access in the original account controls. No remote
 credential check occurs here.
+
+## Search
+
+Ctrl+K opens search when available. Ctrl+5 opens Mind. Pick one permitted
+space and use two to 100 characters. Commands and settings are local.
+Each result checks access again when opened. The reading view fetches a
+window of messages around the exact event. Escape returns to the original
+draft. Selecting an option in the results takes you to its control.
+
+The server checks ordinary conversations, current explicit memories,
+tasks, goals, active reminders and reviewed journal files. Every additional
+source must supply its own permission check and reading handler. The service
+keeps no query history. The event scan is bounded at 50,000 records per search.
+Partial results are labeled and an incomplete journal scan is discarded.

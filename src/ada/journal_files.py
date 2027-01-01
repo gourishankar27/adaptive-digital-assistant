@@ -142,11 +142,13 @@ def parse(path):
     )
 
 
-def scan(directory):
+def scan(directory, *, within_budget=None):
     by_id, duplicates, invalid = {}, set(), 0
     if not plain(directory).exists():
         return by_id, duplicates, invalid
     for path in directory.iterdir():
+        if within_budget and not within_budget():
+            raise ServiceError(503, "journal_scan_incomplete")
         if path.suffix.casefold() != ".md":
             continue
         try:

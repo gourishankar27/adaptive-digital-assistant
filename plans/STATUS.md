@@ -1,5 +1,16 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W04 F22 · Search commands and protected source passages
+
+Ctrl+K offers local navigation and opt-in search in one authorized space.
+Results validate on open. The passage reader jumps beyond event 60 using
+the owning conversation API. No persistent search copies. Added keyboard
+access and a separate Ctrl+5 route to Mind.
+
+Ruff and 130 Windows tests passed. Fresh and restarted WPF journeys passed.
+Server tests passed 90 with one SQLite skip. On 50,000 synthetic events,
+20 warm searches measured 74.9 ms p95 SQLite and 61.5 ms PostgreSQL.
+
 ## 2027-01-01 UTC · Windows W04 F20 · One current decision list in Today
 
 Windows now resolves, defers or retires individual decisions. Task and

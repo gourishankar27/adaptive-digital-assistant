@@ -15,6 +15,8 @@ public partial class MainWindow : Window
         Width = Math.Clamp(app.Preferences.Width, 880, Math.Max(880, SystemParameters.WorkArea.Width));
         Height = Math.Clamp(app.Preferences.Height, 600, Math.Max(600, SystemParameters.WorkArea.Height));
         InitializeComponent();
+        app.Finder.Restore += Navigate;
+        IsVisibleChanged += (_, e) => { if (e.NewValue is false) app.Finder.Close(restore: false); };
         if (app.Fixture is not null) Title = "ADA · Isolated test profile";
         Deactivated += (_, _) => { if (app.Coach.Offered) app.Coach.Clear(); };
         Deactivated += (_, _) => app.Ideas.Clear();
@@ -22,10 +24,38 @@ public partial class MainWindow : Window
         StateChanged += (_, _) =>
         {
             if (WindowState == WindowState.Minimized) app.Listener.Finish(); // No microphone behind a hidden window.
+            if (WindowState == WindowState.Minimized) app.Finder.Close(restore: false);
             var big = WindowState == WindowState.Maximized;
             Root.Margin = big ? new Thickness(7) : new Thickness(0); // A borderless window overhangs the screen when maximized.
             Size.Content = big ? "\uE923" : "\uE922";
         };
+    }
+
+    internal static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var item = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (item is T typed) yield return typed;
+            foreach (var nested in Descendants<T>(item)) yield return nested;
+        }
+    }
+
+    private void Navigate(DeskLink? link)
+    {
+        if (link == null || app.Locked || !app.CanOpen(link.Page)) return;
+        app.Page = link.Page;
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (app.Locked || app.Page != link.Page) return;
+            var element = Descendants<System.Windows.Controls.Control>(Root).FirstOrDefault(c => c.IsVisible && c.Focusable &&
+                (link.Setting == null ? c is System.Windows.Controls.RadioButton r && Equals(r.Content, link.Page.ToString()) :
+                c is System.Windows.Controls.CheckBox b && Equals(b.Content, link.Setting) ||
+                c is System.Windows.Controls.Button && c.DataContext is OptionRow option && option.Option.Label == link.Setting));
+            element?.BringIntoView();
+            if (element?.IsEnabled == true) element.Focus();
+            else if (link.Setting != null) app.Notice = "This control is currently unavailable. No access changed.";
+        }, System.Windows.Threading.DispatcherPriority.ContextIdle);
     }
 
     public void Remember()

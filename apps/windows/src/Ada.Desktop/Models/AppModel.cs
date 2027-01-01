@@ -48,6 +48,7 @@ public sealed class AppModel : Observable
         Notices = new NoticeModel(this);
         Checkup = new CheckupModel(this);
         Moves = new MoveModel(this);
+        Finder = new FinderModel(this);
         Settings = new SettingsModel(this, startup);
         beat = new DispatcherTimer(TimeSpan.FromSeconds(30), DispatcherPriority.Background, async (_, _) =>
         {
@@ -76,6 +77,7 @@ public sealed class AppModel : Observable
     public NoticeModel Notices { get; }
     public CheckupModel Checkup { get; }
     public MoveModel Moves { get; }
+    public FinderModel Finder { get; }
     public SettingsModel Settings { get; }
     public Command Go { get; }
     public Command DismissNotice { get; }
@@ -100,6 +102,7 @@ public sealed class AppModel : Observable
             Review.Clear();
             Checkup.Clear();
             Moves.Clear();
+            Finder.Close(restore: false);
             Memory.ClearOrigin();
             Mind.Clear();
             if (!CanOpen(Page)) Page = Page.Chat;
@@ -140,7 +143,7 @@ public sealed class AppModel : Observable
         }
     }
 
-    private bool CanOpen(Page target) => target switch
+    internal bool CanOpen(Page target) => target switch
     {
         Page.Mind => Mind.Available,
         Page.Documents => Mind.DocumentsAvailable,
@@ -274,6 +277,7 @@ public sealed class AppModel : Observable
                 await Status.PollAsync(api);
                 await Checkup.RefreshAsync();
                 await Moves.PollAsync();
+                await Finder.RecheckAsync();
                 await Notices.ObserveAsync(api);
                 if (Mind.Available && !Mind.Working && Page is Page.Mind or Page.Laptop or Page.Workshop or Page.Documents)
                     await Mind.LoadAsync();
@@ -360,6 +364,7 @@ public sealed class AppModel : Observable
         Review.Clear();
         Checkup.Clear();
         Moves.Clear();
+        Finder.Close(restore: false);
         Today.Clear();
         Memory.Clear();
         Journal.Clear();

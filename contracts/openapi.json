@@ -14153,6 +14153,145 @@
         }
       }
     },
+    "/v1/me/search": {
+      "post": {
+        "tags": [
+          "Optional features"
+        ],
+        "summary": "Search",
+        "operationId": "search_v1_me_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Find"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Found"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sanitized validation issues or error code; input is omitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorOutput"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
     "/v1/me/activity": {
       "get": {
         "tags": [
@@ -60986,6 +61125,76 @@
         "type": "object",
         "title": "Filter"
       },
+      "Find": {
+        "properties": {
+          "scope_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Scope Id"
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Query"
+          },
+          "kinds": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "chat",
+                "memory",
+                "task",
+                "goal",
+                "journal",
+                "diary",
+                "reminder",
+                "routine"
+              ]
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Kinds"
+          },
+          "size": {
+            "type": "integer",
+            "maximum": 64.0,
+            "minimum": 1.0,
+            "title": "Size",
+            "default": 48
+          },
+          "cursor": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Cursor",
+            "default": 0
+          },
+          "recent": {
+            "type": "boolean",
+            "title": "Recent",
+            "default": false
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scope_id",
+          "query"
+        ],
+        "title": "Find"
+      },
       "FindEvidence": {
         "properties": {
           "conversation_id": {
@@ -61052,6 +61261,50 @@
           "minutes"
         ],
         "title": "Focus"
+      },
+      "Found": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Hit"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "partial": {
+            "type": "boolean",
+            "title": "Partial"
+          },
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cursor"
+          },
+          "event_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "partial",
+          "cursor"
+        ],
+        "title": "Found"
       },
       "Frame": {
         "properties": {
@@ -61285,6 +61538,79 @@
           "source"
         ],
         "title": "HistoryQuery"
+      },
+      "Hit": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent"
+          },
+          "scope_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Scope Id"
+          },
+          "space": {
+            "type": "string",
+            "title": "Space"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "chat",
+              "memory",
+              "task",
+              "goal",
+              "journal",
+              "diary",
+              "reminder",
+              "routine"
+            ],
+            "title": "Kind"
+          },
+          "snippet": {
+            "type": "string",
+            "title": "Snippet"
+          },
+          "start": {
+            "type": "integer",
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "title": "End"
+          },
+          "at": {
+            "type": "integer",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "parent",
+          "scope_id",
+          "space",
+          "kind",
+          "snippet",
+          "start",
+          "end",
+          "at"
+        ],
+        "title": "Hit"
       },
       "IdeaCommand": {
         "properties": {

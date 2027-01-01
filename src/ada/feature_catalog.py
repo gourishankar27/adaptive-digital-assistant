@@ -13,6 +13,7 @@ class Feature:
 
 
 CATALOG = {
+    "search": Feature("Search this space from Ctrl+K", discretionary=False),
     "moves": Feature(
         "Bring decisions together in Today", requires=("status",), discretionary=False
     ),

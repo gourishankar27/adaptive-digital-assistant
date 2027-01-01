@@ -6665,3 +6665,12 @@ a synthetic task through overflow in the WPF journey. Added automatic scrolling
 to the decision after visual inspection, to verify on the next WPF run. No
 live notices or account connections. The folded promise and possibility groups
 accept additional adapters as their owning services become available.
+
+## 2027-01-01 UTC · Windows W04 F22 · Search commands and protected source passages
+
+Used literal matching and mapped Unicode scalar positions back into WPF text.
+The first SQL filter left SQLite at 427.4 ms p95. Reading bounded events in
+physical row order on SQLite fixed that regression. Exercised owner isolation,
+removed targets, a changed journal file, recent chats, search past event 60,
+preserved draft and settings navigation without activation. Adjusted reading
+panel opacity after review. Further source adapters join at their owning phase.

@@ -1,0 +1,60 @@
+<UserControl x:Class="Ada.Desktop.Views.FinderView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    KeyboardNavigation.TabNavigation="Cycle" PreviewKeyDown="Keys">
+    <Grid Background="#B3070916">
+        <Border MaxWidth="720" MaxHeight="760" Margin="32,52,32,28" Style="{StaticResource Card}" Background="{DynamicResource Surface}" Padding="22">
+            <DockPanel LastChildFill="True">
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Subtle}" Content="Close    Esc" Command="{Binding Dismiss}"/>
+                    <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding Spaces}" SelectedItem="{Binding Space}" MinWidth="148" MaxWidth="225" Margin="8,0" AutomationProperties.Name="Space to search" />
+                    <TextBlock Text="Find in ADA" Style="{StaticResource Title}" />
+                </DockPanel>
+                <TextBox x:Name="Input" DockPanel.Dock="Top" MaxLength="100" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" Tag="Search chats, memories, goals and settings" AutomationProperties.Name="Search in ADA"/>
+                <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+                    <Button DockPanel.Dock="Right" Content="Open" Command="{Binding Open}" Style="{StaticResource Primary}" Margin="6,0,0,0" Visibility="{Binding Reading, Converter={StaticResource Shown}, ConverterParameter=not}"/>
+                    <Button DockPanel.Dock="Right" Content="Next results" Command="{Binding Next}" Style="{StaticResource Subtle}" Visibility="{Binding HasNext, Converter={StaticResource Shown}}"/>
+                    <Button DockPanel.Dock="Right" Content="Back to results" Command="{Binding Back}" Style="{StaticResource Subtle}" Visibility="{Binding Reading, Converter={StaticResource Shown}}"/>
+                    <TextBlock Text="{Binding Note}" Style="{StaticResource Quiet}" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                </DockPanel>
+                <Grid Margin="0,12,0,0">
+                    <ListBox x:Name="Choices" Style="{StaticResource Rows}" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" AutomationProperties.Name="Search results"
+                        MouseDoubleClick="Activate" Visibility="{Binding Reading, Converter={StaticResource Shown}, ConverterParameter=not}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="4,3" AutomationProperties.Name="{Binding Name}">
+                                    <TextBlock Text="{Binding Label}" Style="{StaticResource Small}" Margin="0,0,0,4" />
+                                    <TextBlock TextWrapping="Wrap" Style="{StaticResource Body}"><Run Text="{Binding Before, Mode=OneWay}"/><Run FontWeight="SemiBold" Foreground="{DynamicResource Accent}" Text="{Binding Match, Mode=OneWay}"/><Run Text="{Binding After, Mode=OneWay}"/></TextBlock>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <ScrollViewer x:Name="Reading" VerticalScrollBarVisibility="Auto" Visibility="{Binding Reading, Converter={StaticResource Shown}}" AutomationProperties.Name="Source passage">
+                        <ItemsControl x:Name="Context" ItemsSource="{Binding Passage}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Margin="2,6,9,6" Padding="14,8" CornerRadius="10">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Chosen}" Value="True">
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                                        <Setter Property="BorderThickness" Value="2"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Heading}" Style="{StaticResource Small}"/>
+                                            <TextBlock Text="{Binding Text}" Style="{StaticResource Body}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

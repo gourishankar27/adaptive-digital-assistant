@@ -338,6 +338,18 @@ def seed(app, token, *, restricted=False):
         legacy = legacy or talk
         message = {"request_id": str(uuid4()), "content": question, "use_memory": False}
         send("POST", f"conversations/{talk}/messages", message)
+        if restricted and title == "Weeknight dinners" and "search" in app.state.features.names:
+            for i in range(32):
+                text = (
+                    "A synthetic sailboat beyond the first page"
+                    if i == 31
+                    else f"Synthetic cooking step {i}"
+                )
+                send(
+                    "POST",
+                    f"conversations/{talk}/messages",
+                    message | dict(request_id=str(uuid4()), content=text),
+                )
         time.sleep(0.01)
 
     if restricted:

@@ -126,6 +126,8 @@ internal static class FixtureJourney
                         await CheckDiagnostics(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "moves"))
                         await CheckMoves(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "search"))
+                        await CheckFinder(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -133,6 +135,11 @@ internal static class FixtureJourney
                     await Capture(window, destination, "double", 2);
                 }
                 app.Chat.Draft = "Transient synthetic draft";
+                if (app.Finder.Available)
+                {
+                    app.Finder.Toggle.Execute(null);
+                    app.Finder.Query = "synthetic canary";
+                }
                 await app.LockAsync(true);
                 Assert.Empty(app.Chat.Draft);
                 Assert.Empty(app.Chat.Conversations);
@@ -145,6 +152,8 @@ internal static class FixtureJourney
                 Assert.Empty(app.Mind.EditZone);
                 Assert.False(app.Coach.Offered || app.Coach.IsOpen);
                 Assert.Empty(app.Coach.Goal);
+                Assert.Empty(app.Finder.Rows);
+                Assert.Empty(app.Finder.Query);
                 Assert.Empty(app.Moves.Rows);
                 Assert.Empty(app.Checkup.Why);
                 Assert.False(app.Notices.Visible);
@@ -496,6 +505,53 @@ internal static class FixtureJourney
         Assert.Empty(moves.Rows);
     }
 
+    private static async Task CheckFinder(AppModel app, Window window, string directory)
+    {
+        var search = app.Finder;
+        var mind = app.Mind;
+        var scope = mind.State!.ScopeId!.Value;
+        app.Page = Page.Mind;
+        await Until(() => mind.CanChange, "Search controls");
+        if (!mind.Enabled("search", scope))
+        {
+            mind.Toggle.Execute(mind.Options.Single(o => o.Option.Feature == "search"));
+            await Until(() => mind.CanChange && mind.Enabled("search", scope), "Search enabled");
+        }
+        app.Page = Page.Chat;
+        const string draft = "Keep this unsent";
+        app.Chat.Draft = draft;
+        var hotkey = window.InputBindings.OfType<KeyBinding>().Single(k => k.Key == Key.K);
+        hotkey.Command.Execute(null);
+        await Until(() => search.IsOpen && !search.Busy && search.Rows.Any(x => x.Hit != null), "Search recents");
+        Assert.Equal(5, search.Rows.Count(x => x.Link != null));
+        search.Query = "synthetic private-only";
+        await Until(() => !search.Busy, "No Private");
+        Assert.DoesNotContain(search.Rows, row => row.Hit != null);
+        search.Query = "bread";
+        search.Query = "sailboat";
+        await Until(() => !search.Busy && search.Rows.Any(x => x.Hit != null), "Search saved events");
+        var choice = search.Rows.First(x => x.Hit != null);
+        Assert.Contains("sailboat", choice.Name);
+        search.Selected = choice;
+        await CaptureSizes(window, directory, "finder");
+        search.Open.Execute(null);
+        await Until(() => search.Reading && !search.Busy, "Read deep passage");
+        Assert.Contains("sailboat", Assert.Single(search.Passage, p => p.Chosen).Text);
+        Assert.True((await app.Api!.FindAsync(scope, search.Query, ["chat"], 0, choice.Hit!.Id, default)).EventOffset >= 60);
+        await Capture(window, directory, "passage");
+        search.Dismiss.Execute(null);
+        Assert.Empty(search.Passage);
+        Assert.Equal(draft, app.Chat.Draft);
+        var enabled = app.Settings.Notify;
+        search.Toggle.Execute(null);
+        search.Query = "Notifications";
+        search.Open.Execute(null);
+        await Until(() => app.Page == Page.Settings && !search.IsOpen, "Setting navigation");
+        Assert.Equal(enabled, app.Settings.Notify);
+        app.Page = Page.Chat;
+        app.Chat.Draft = "";
+    }
+
     private static async Task CheckZone(AppModel app, Window window, string directory)
     {
         var mind = app.Mind;
@@ -657,8 +713,7 @@ internal static class FixtureJourney
         Assert.NotNull(choice.PredictFocus(FocusNavigationDirection.Down));
         var shortcut = window.InputBindings.OfType<KeyBinding>().Single(binding => binding.Key == Key.K &&
             binding.Modifiers == ModifierKeys.Control);
-        Assert.Equal(Page.Mind, shortcut.CommandParameter);
-        Assert.Same(app.Go, shortcut.Command);
+        Assert.Same(app.Finder.Toggle, shortcut.Command);
         DisplayOptions.Apply(true, false);
         await Capture(window, directory, "mind-contrast");
         Assert.Equal(SystemColors.WindowBrush, window.Background);
