@@ -327,6 +327,12 @@ def empty_target(path):
 
 
 def references(conn, store, restoring=False):
+    from ada.records import validate_backup
+
+    try:
+        validate_backup(conn, store, restoring)
+    except ServiceError:
+        reject()
     result = {}
     keys = {}
     for row in conn.execute(

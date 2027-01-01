@@ -6554,3 +6554,14 @@ was absent from both worktrees. All four affected host tests failed again at the
 revision and passed there and here after creating isolated Python launchers referencing the
 existing dependencies. No change to the installed runtime. See docs/WINDOWS-FEATURES.md.
 Hardware, operating-system display changes and activation remain outside this run.
+
+## 2027-01-01 UTC · Windows S03 · Record dependencies and recovery
+
+Captured a double-selection failure in each database. Fixed it by separating selected roots
+from their dependents. Tested scope isolation, old snapshot quarantine, missing links, cycles,
+settings moves, replay and stale deletion previews. Pytest with SQLite and PostgreSQL 17
+passed 52 history and library checks, then 52 wider checks with two SQLite-only transport
+cases skipped on PostgreSQL. A further 23 checks passed after edge reuse. These runs overlap.
+The Windows suite passed 116 tests. The first WPF run reached a disabled button during
+command requery. Waiting for the real button enabled state passed on both server lifetimes.
+No deployment. Retest the registry for each additional producer.

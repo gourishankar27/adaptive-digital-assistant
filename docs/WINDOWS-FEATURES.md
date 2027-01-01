@@ -35,3 +35,22 @@ Run `python scripts/check_windows_fixture.py --features all --output ../ada-feat
 with the locked Python and Windows development environments. The off-screen desktop
 uses a separate loopback service and synthetic content. No capabilities are enabled
 in an installed profile.
+
+## Moving settings and erasing records
+
+To remove a settings home while other spaces have a grant record, first open another
+personal space in Mind. Use the button naming the destination. Its PUT uses
+`feature=settings_home`, `enabled=true`, the current home and the destination as
+`scope_id`. It protects the same pauses and operation receipts under new record IDs.
+Neither a shared group nor a project can be the destination. Space permissions and
+personal content stay behind. Repeat the removal preview after a move.
+
+Registered records keep their schema and maximum size in `ada.records.POLICIES`.
+They reuse encrypted history, its epoch, erasure ledger and audited backup path.
+The dependent types and versions in a reverse link are sealed. A missing dependency,
+changed version, expired source, unsupported type or invalid link cannot confer access.
+A chat or space preview includes counts of derived records and dependency links, and
+confirmation is bound to their exact versions. Unknown records block space deletion.
+Confirmation erases the selected records and dependent copies. Keeping an explicitly
+reviewed quote uses the existing separate quote policy. Restored permissions are off.
+Deleting the entire account still clears all content tables and increments its epoch.

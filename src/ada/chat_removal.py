@@ -398,6 +398,26 @@ def inspect_selection(db, user, choice, store):
 
         assets = review_assets(db, owner, choice, rows, tables, picked, protected, blockers, refs)
         renames.discard(choice["space_id"])
+    from ada.records import dependent_rows
+
+    roots = {("conversation", key) for key in selected}
+    roots.update(("request", key) for key in requests)
+    roots.update(("event", key) for key in events)
+    roots.update(("claim", key) for key in claims)
+    roots.update(("work", key) for key in work_ids)
+    roots.update(("version", r["id"]) for r in picked["source_versions"])
+    derived = dependent_rows(db, user, store, roots, space=choice.get("space_id"))
+    if any(r.kind == "feature_control" for r in derived):
+        if db.scalar(
+            select(HistoryRecord.id)
+            .where(
+                HistoryRecord.owner_id == owner,
+                HistoryRecord.kind == "feature_grants",
+                HistoryRecord.scope_id != choice["space_id"],
+            )
+            .limit(1)
+        ):
+            blockers.add("move_settings_home")
     ident = {n: stamp(v) for n, v in picked.items() if v}
     ident.update(
         work=[stamp(v) for v in detached.values()],
@@ -435,9 +455,21 @@ def inspect_selection(db, user, choice, store):
         renamed_spaces=len(renames),
         requests=sorted(requests | {r.id for r in protected}),
     )
+    # The old relational signature remains valid for restoring older snapshots.
+    # Current previews also bind every sealed dependency, including its version.
+    relational = digest([choice, ident, result])
+    signature = relational
+    if derived:
+        result["counts"]["derived_records"] = sum(r.kind != "record_link" for r in derived)
+        result["counts"]["dependency_links"] = sum(r.kind == "record_link" for r in derived)
+        signature = digest(
+            [relational, [(r.id, r.revision, content_hash(r.sealed.hex())) for r in derived]]
+        )
     return dict(
         summary=result,
-        signature=digest([choice, ident, result]),
+        signature=signature,
+        relational=relational,
+        derived=derived,
         picked=picked,
         passages=passages,
         protected=protected,
@@ -545,9 +577,9 @@ def apply(db, user, plan, operation, store, at, restoring=False):
     owner = user.id
     excerpts = preserve(db, owner, plan["passages"], operation)
     if not restoring:
-        store.erase(db, user, plan["protected"])
+        store.erase(db, user, [*plan["protected"], *plan["derived"]])
     else:
-        for row in plan["protected"]:
+        for row in [*plan["protected"], *plan["derived"]]:
             db.delete(row)
     for sid in plan["renames"]:
         db.get(Scope, sid).name = "Saved space"
@@ -643,8 +675,11 @@ def recover_conversations(conn, store, ledger):
                             }
                         )
                     plan = inspect_selection(db, user, choices, store)
+                    covered = {r["id"] for r in ledger.get("history", ()) if r["owner_id"] == owner}
+                    if any(r.id not in covered for r in plan["derived"]):
+                        raise ValueError
                     if (
-                        plan["signature"] != data["version"]
+                        plan["relational"] != data["version"]
                         or data["requests"] != plan["summary"]["requests"]
                     ):
                         raise ValueError
@@ -758,7 +793,7 @@ def install(api, access, locked, settings, app):
                 decisions = dict(
                     **choice,
                     epoch=user.data_epoch,
-                    version=version,
+                    version=plan["relational"],
                     requests=plan["summary"]["requests"],
                     excerpts=excerpts,
                 )

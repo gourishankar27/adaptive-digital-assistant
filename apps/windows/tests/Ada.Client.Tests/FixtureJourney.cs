@@ -143,6 +143,7 @@ internal static class FixtureJourney
         }
         Assert.True(mind.Options.Single(row => row.Option.Feature == "mind").Option.Effective);
         var button = All<Button>(window).Single(b => b.IsVisible && b.Command == mind.Choices);
+        await Until(() => button.IsEnabled, "Pause command finished requerying");
         var peer = new ButtonAutomationPeer(button);
         Assert.StartsWith("Pause", peer.GetName());
         ((IInvokeProvider)peer.GetPattern(PatternInterface.Invoke)!).Invoke();

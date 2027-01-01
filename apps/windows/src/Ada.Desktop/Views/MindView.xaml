@@ -37,6 +37,11 @@
                         <TextBlock Text="Direct questions and scheduled reminders still work while paused."
                                    TextWrapping="Wrap" Style="{StaticResource Quiet}" />
                         <TextBlock Text="{Binding Storage}" TextWrapping="Wrap" Style="{StaticResource Small}" Margin="0,5,0,0" />
+                        <Button Style="{StaticResource Subtle}" Command="{Binding Move}" HorizontalAlignment="Left"
+                                Margin="0,8,0,0" Visibility="{Binding CanBeHome, Converter={StaticResource Shown}}"
+                                ToolTip="Memories and permissions stay in their original space">
+                            <TextBlock Text="{Binding HomeTarget}" TextWrapping="Wrap" MaxWidth="480" />
+                        </Button>
                     </StackPanel>
                 </Border>
                 <TextBlock Text="Permissions for this space" Style="{StaticResource Heading}" Margin="2,22,0,10" />

@@ -227,11 +227,16 @@ def inventory(service, db, user, scope, body, issued):
                 changed()
             selected.add(row.id)
     erase = [r for r in ordered if r.id in selected]
+    from ada.records import dependent_rows
+
+    linked = dependent_rows(db, user, service.history, {("record", key) for key in selected})
+    erase.extend(linked)
     identifiers = [
         (r.id, r.revision, files.digest(r.sealed))
         for r in ordered
         if r.id in selected or r.id in possible or r.kind == "source_grant"
     ]
+    identifiers.extend((r.id, r.revision, files.digest(r.sealed)) for r in linked)
     payload = canonical(
         [
             "ada-erase-v1",

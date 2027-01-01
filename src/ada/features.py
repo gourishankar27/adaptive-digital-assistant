@@ -15,6 +15,7 @@ from ada.history import canonical
 from ada.history_models import HistoryRecord
 from ada.memory import owned_scope
 from ada.models import Scope
+from ada.records import protected_value
 
 PAUSES = {"pause_choices", "pause_background"}
 
@@ -54,6 +55,7 @@ class FeatureState(BaseModel):
     revision: int
     epoch: int
     home_id: UUID | None
+    can_be_home: bool
     scope_id: UUID | None
     pause_choices: bool
     pause_background: bool
@@ -124,8 +126,8 @@ class FeatureService:
     def _contents(self, db, user, scope, row):
         if not row:
             return {}
-        data = self.history.read(db, user, scope, row)
-        require(data.get("version") == 1, 503, "feature_storage_unavailable")
+        require(scope == row.scope_id, 503, "feature_storage_unavailable")
+        data = protected_value(self.history, db, user, row).model_dump(mode="json")
         return {} if row.quarantined else data
 
     def snapshot(self, db, user, scope=None):
@@ -140,7 +142,7 @@ class FeatureService:
         background = values.get("pause_background", quarantine)
         row = lookup(db, user, "feature_grants", scope) if scope else None
         grants = self._contents(db, user, scope, row).get("enabled", [])
-        active = set(grants).intersection(self.names) if home and not quarantine else set()
+        active = set(grants).intersection(self.names) if control and not quarantine else set()
         features = []
         for key in sorted(self.names):
             descriptor = CATALOG[key]
@@ -174,6 +176,7 @@ class FeatureService:
             revision=control.revision if control else 0,
             epoch=user.data_epoch,
             home_id=home,
+            can_be_home=bool(scope and scope != home and home_for(db, user.id, scope)),
             scope_id=scope,
             pause_choices=choices,
             pause_background=background,
@@ -196,10 +199,32 @@ class FeatureService:
         require(not background or not state.pause_background, 409, "background_paused")
         return state
 
+    def _move_home(self, db, user, old, new, control):
+        """Re-encrypt only pauses and inert deduplication receipts, never source data."""
+        require(new and old != new and home_for(db, user.id, new), 409, "personal_space_needed")
+        if not control:
+            return
+        require(control.scope_id == old and not control.quarantined)
+        rows = list(
+            db.scalars(
+                select(HistoryRecord)
+                .filter_by(owner_id=user.id, scope_id=old, kind="feature_receipt")
+                .order_by(HistoryRecord.id)
+            )
+        )
+        copies = [
+            (r.anchor, protected_value(self.history, db, user, r).model_dump(mode="json"))
+            for r in rows
+        ]
+        self.history.erase(db, user, [control, *rows])
+        for anchor, data in copies:
+            self.history.add(db, user, new, uuid4(), "feature_receipt", data, anchor=anchor)
+
     def change(self, principal, body):
         key = body.feature
         global_setting = key in PAUSES
-        require(global_setting or key in self.names, 404, "feature_unavailable")
+        moving = key == "settings_home"
+        require(global_setting or moving or key in self.names, 404, "feature_unavailable")
         require(global_setting == (body.scope_id is None), 422, "invalid_feature_scope")
         scope = str(body.scope_id) if body.scope_id else None
         home = str(body.home_id) if body.home_id else None
@@ -212,7 +237,7 @@ class FeatureService:
             binding = fingerprint(user, "features", body)
             prior = lookup(db, user, "feature_receipt", op)
             if prior:
-                saved = self.history.read(db, user, home, prior)
+                saved = protected_value(self.history, db, user, prior).model_dump(mode="json")
                 require(saved.get("binding") == binding, 409, "operation_reused")
                 return FeatureReceipt(operation_id=op, revision=saved["revision"])
             control = lookup(db, user, "feature_control", user.id)
@@ -222,7 +247,12 @@ class FeatureService:
             if control and control.quarantined:
                 data = dict(pause_background=True, pause_choices=True)
             data["version"] = 1
-            if global_setting:
+            if moving:
+                require(body.enabled, 422, "invalid_feature_change")
+                self._move_home(db, user, home, scope, control)
+                home = scope
+                control = None
+            elif global_setting:
                 data[key] = body.enabled
             else:
                 row = lookup(db, user, "feature_grants", scope)
@@ -242,7 +272,14 @@ class FeatureService:
                 self.history.replace(db, user, home, control, data, reconfirm=True)
             else:
                 control = self.history.add(
-                    db, user, home, uuid4(), "feature_control", data, anchor=user.id
+                    db,
+                    user,
+                    home,
+                    uuid4(),
+                    "feature_control",
+                    data,
+                    anchor=user.id,
+                    initial_revision=body.expected_revision + 1,
                 )
             self.history.add(
                 db,

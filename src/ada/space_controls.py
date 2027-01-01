@@ -68,12 +68,15 @@ def review_assets(db, owner, choice, rows, tables, picked, protected, blockers, 
 
     scope = None
     if sid:
+        from ada.records import POLICIES
+
         scope = next(r for r in rows["scopes"] if r["id"] == sid)
         picked["scopes"] = [scope]
         remaining = db.scalars(
             select(tables["history_records"].c.id).where(
                 tables["history_records"].c.owner_id == owner,
                 tables["history_records"].c.scope_id == sid,
+                tables["history_records"].c.kind.not_in(POLICIES),
             )
         )
         if set(remaining) - {row.id for row in protected}:

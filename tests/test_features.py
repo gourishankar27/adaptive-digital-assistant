@@ -132,3 +132,35 @@ def test_optimistic_writes(harness):
         )
     assert sorted(results) == [200, 409]
     assert read(h)["revision"] == 1
+
+
+def test_move_settings_without_transferring_a_grant(harness):
+    from ada.history_models import HistoryErasure
+
+    h = harness
+    home = setup(h)
+    destination = space(h, "personal")
+    project = space(h)
+    original = change(h, home)
+    receipt = put(h, original)
+    put(h, change(h, name="pause_background"))
+    with h["sessions"]() as db:
+        first = db.scalar(select(HistoryRecord).filter_by(kind="feature_control"))
+        before = first.sealed
+    put(h, change(h, project, "settings_home"), 409)
+    put(h, change(h, home, "settings_home"), 409)
+    transfer = change(h, destination, "settings_home")
+    answer = put(h, transfer)
+    assert put(h, transfer) == answer and put(h, original) == receipt
+    after = read(h, destination)
+    assert after["home_id"] == destination and after["revision"] == 3
+    assert after["pause_background"] and not after["features"][0]["enabled"]
+    assert read(h, home)["features"][0]["enabled"]
+    with h["sessions"]() as db:
+        moved = db.scalar(select(HistoryRecord).filter_by(kind="feature_control"))
+        assert moved.id != first.id and moved.sealed != before
+        assert db.get(HistoryErasure, (h["a_id"], first.id))
+        assert all(
+            r.scope_id == destination
+            for r in db.scalars(select(HistoryRecord).filter_by(kind="feature_receipt"))
+        )

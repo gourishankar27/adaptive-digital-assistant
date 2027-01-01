@@ -1,5 +1,12 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows S03 · Record dependencies and recovery
+
+The encrypted record registry checks scope, sources, versions and lifetime. Chat, space and
+private-history removal now include derived records. Reviewed moves can relocate owner
+settings to a different personal home without moving grants or evidence. New records use
+existing history tables and the erasure ledger. No migration or live restoration.
+
 ## 2027-01-01 UTC · Windows S02 · Feature discovery and space consent
 
 Added opt-in host discovery, encrypted owner controls, per-space permission and Mind in WPF.

@@ -287,6 +287,14 @@ class DeletionService:
                 db.flush()
                 for table in content_tables():
                     db.execute(delete(table).where(table.c.owner_id == owner))
+                # Re-read through SQL after bulk deletes. An identity-map hit for an
+                # old sealed record cannot establish that the erasure succeeded.
+                from ada.history_models import HistoryKey, HistoryRecord
+
+                if db.scalar(select(HistoryKey.owner_id).filter_by(owner_id=owner)) or db.scalar(
+                    select(HistoryRecord.id).filter_by(owner_id=owner).limit(1)
+                ):
+                    raise ServiceError(503, "deletion_inventory_incomplete")
                 if any(self._counts(db, owner).values()):
                     raise ServiceError(503, "deletion_inventory_incomplete")
                 user.data_epoch += 1

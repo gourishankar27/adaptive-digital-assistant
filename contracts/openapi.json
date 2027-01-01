@@ -57166,6 +57166,10 @@
             ],
             "title": "Home Id"
           },
+          "can_be_home": {
+            "type": "boolean",
+            "title": "Can Be Home"
+          },
           "scope_id": {
             "anyOf": [
               {
@@ -57203,6 +57207,7 @@
           "revision",
           "epoch",
           "home_id",
+          "can_be_home",
           "scope_id",
           "pause_choices",
           "pause_background",

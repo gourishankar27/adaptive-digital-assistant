@@ -111,6 +111,17 @@ SECURITY_METADATA_TABLES = frozenset(
 
 
 def content_tables():
+    from ada.records import POLICIES
+
+    if any(
+        not name
+        or len(name) > 40
+        or not rule.purpose
+        or not 0 < rule.limit <= 131072
+        or rule.backup not in {"quarantine", "guard"}
+        for name, rule in POLICIES.items()
+    ):
+        raise ServiceError(503, "deletion_inventory_unavailable")
     actual = {t.name for t in Base.metadata.tables.values() if "owner_id" in t.c}
     if actual != set(CONTENT_TABLES) | SECURITY_METADATA_TABLES:
         raise ServiceError(503, "deletion_inventory_unavailable")

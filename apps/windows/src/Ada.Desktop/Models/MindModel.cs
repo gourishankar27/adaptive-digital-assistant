@@ -38,12 +38,16 @@ public sealed partial class MindModel : Observable
             : Task.CompletedTask, p => CanChange && p is OptionRow row && state!.Features.Contains(row.Option));
         Choices = new Command(() => ChangeAsync("pause_choices", !state!.PauseChoices, false), () => CanChange);
         Background = new Command(() => ChangeAsync("pause_background", !state!.PauseBackground, false), () => CanChange);
+        Move = new Command(() => ChangeAsync("settings_home", true, true), () => CanChange && CanBeHome);
     }
 
     public Command Reload { get; }
     public Command Toggle { get; }
     public Command Choices { get; }
     public Command Background { get; }
+    public Command Move { get; }
+    public bool CanBeHome => state?.CanBeHome is true;
+    public string HomeTarget => $"Move pause settings and save receipts to {Space?.Name}";
     public bool Available => state is not null;
     public bool DocumentsAvailable => Hosts("documents");
     public bool LaptopAvailable => Hosts("laptop");
@@ -79,7 +83,8 @@ public sealed partial class MindModel : Observable
     {
         foreach (var member in new[] { nameof(Available), nameof(Options), nameof(Spaces), nameof(Space),
             nameof(Storage), nameof(ChoicesLabel), nameof(BackgroundLabel), nameof(DocumentsAvailable),
-            nameof(LaptopAvailable), nameof(WorkshopAvailable), nameof(CanChange) }) Raise(member);
+            nameof(LaptopAvailable), nameof(WorkshopAvailable), nameof(CanChange), nameof(CanBeHome),
+            nameof(HomeTarget) }) Raise(member);
     }
 
     private CancellationTokenSource Start()

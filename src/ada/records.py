@@ -1,0 +1,412 @@
+"""Schema-checked private records over History. Call only under the owner lock.
+
+The reverse index contains no raw text. A link belongs to the child's scope and
+uses the source ID for the existing group index. Source namespace, revision and
+child identity remain sealed. No inferred record becomes a source of testimony.
+"""
+
+import hmac
+from collections import defaultdict
+from dataclasses import dataclass
+from typing import Literal
+from uuid import UUID, uuid4
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from sqlalchemy import select
+
+from ada.errors import ServiceError
+from ada.history import MAX_PAYLOAD, canonical
+from ada.history_models import HistoryRecord as Row
+from ada.memory import owned_scope
+from ada.models import Claim, Conversation, Event, Request, SourceVersion, now_ms
+from ada.work_models import WorkItem
+
+DAY = 86_400_000
+
+
+def verify(test, code="record_changed", status=409):
+    if not test:
+        raise ServiceError(status, code)
+
+
+def uid(value):
+    try:
+        return str(UUID(str(value)))
+    except (TypeError, ValueError):
+        raise ServiceError(422, "record_identifier") from None
+
+
+class Schema(BaseModel):
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True, strict=True, frozen=True)
+    version: Literal[1] = 1
+
+
+class Ref(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+    kind: Literal["record", "version", "event", "request", "conversation", "work", "claim"]
+    id: str
+    revision: int = Field(default=1, ge=0)
+
+    @field_validator("id")
+    @classmethod
+    def valid_id(cls, value):
+        return str(UUID(value))
+
+    @classmethod
+    def record(cls, row):
+        return cls(kind="record", id=row.id, revision=row.revision)
+
+
+class Data(Schema):
+    sources: list[Ref] = Field(default_factory=list, max_length=256)
+    event_at: int | None = Field(default=None, ge=0)
+    expires_at: int | None = Field(default=None, ge=0)
+
+    @field_validator("sources")
+    @classmethod
+    def unique(cls, values):
+        if len({(s.kind, s.id) for s in values}) != len(values):
+            raise ValueError("duplicate source")
+        return values
+
+
+class Edge(Schema):
+    child: str
+    source: Ref
+
+
+class Controls(Schema):
+    pause_choices: bool = False
+    pause_background: bool = False
+
+
+class Grants(Schema):
+    enabled: list[str] = Field(max_length=128)
+
+
+class ReceiptData(Schema):
+    binding: str = Field(pattern=r"^[0-9a-f]{64}$")
+    revision: int = Field(ge=1)
+
+
+@dataclass(frozen=True)
+class Policy:
+    schema: type[Schema]
+    purpose: str
+    days: int | None = None
+    limit: int = MAX_PAYLOAD
+    scope: Literal["space", "home"] = "space"
+    deletion: Literal["cascade", "review", "index"] = "cascade"
+    backup: Literal["quarantine", "guard"] = "quarantine"
+    version: int = 1
+
+    def parse(self, value):
+        try:
+            if isinstance(value, BaseModel):
+                value = value.model_dump(mode="json")
+            if type(value) is not dict or type(value.get("version", 1)) is not int:
+                raise ValueError
+            result = self.schema.model_validate(value)
+            verify(
+                len(canonical(result.model_dump(mode="json"))) <= self.limit,
+                "history_too_large",
+                413,
+            )
+            return result
+        except (ValidationError, ValueError, TypeError, OverflowError, UnicodeError):
+            raise ServiceError(422, "invalid_record") from None
+
+    def sources(self, value):
+        return value.sources if isinstance(value, Data) else ()
+
+
+POLICIES = {
+    "feature_control": Policy(Controls, "Owner pauses", limit=512, scope="home", deletion="review"),
+    "feature_grants": Policy(Grants, "Space consent", limit=8192),
+    "feature_receipt": Policy(
+        ReceiptData, "Operation replay", limit=512, scope="home", deletion="review", backup="guard"
+    ),
+    "record_link": Policy(Edge, "Reverse dependency", limit=512, deletion="index"),
+}
+
+
+def policy(kind):
+    rule = POLICIES.get(kind)
+    verify(rule and 0 < len(kind) <= 40, "unknown_record_type", 422)
+    return rule
+
+
+def protected_value(history, db, user, row):
+    data = history.read(db, user, row.scope_id, row)
+    rule = policy(row.kind)
+    verify(row.anchor is not None and data.get("version") == rule.version, "invalid_record", 503)
+    return rule.parse(data)
+
+
+def expired(row, value, instant):
+    days = policy(row.kind).days
+    return (days is not None and row.created_at + days * DAY <= instant) or (
+        isinstance(value, Data) and value.expires_at is not None and value.expires_at <= instant
+    )
+
+
+class Records:
+    def __init__(self, history, db, user, scope, *, instant=None):
+        self.history, self.db, self.user = history, db, user
+        self.scope = uid(scope)
+        owned_scope(db, user.id, self.scope, lock=True)
+        self.instant = now_ms() if instant is None else instant
+
+    def address(self, kind, inputs):
+        """Caller supplies canonical semantic inputs including time zone for civil dates."""
+        rule = policy(kind)
+        key = self.history._key(self.db, self.user, True)
+        tag = canonical(["ada-record-index", self.user.id, self.scope, kind, rule.version, inputs])
+        return str(UUID(bytes=hmac.digest(key, tag, "sha256")[:16]))
+
+    def find(self, kind, anchor):
+        policy(kind)
+        return self.db.scalar(
+            select(Row).filter_by(
+                owner_id=self.user.id, scope_id=self.scope, kind=kind, anchor=uid(anchor)
+            )
+        )
+
+    def by_id(self, key):
+        row = self.db.get(Row, (self.user.id, uid(key)))
+        verify(row and row.scope_id == self.scope, "record_not_found", 404)
+        return row
+
+    def _rows(self, kind):
+        return select(Row).filter_by(owner_id=self.user.id, scope_id=self.scope, kind=kind)
+
+    def _edges(self, child):
+        return [
+            (r, edge)
+            for r, edge in edge_rows(self.db, self.user, self.history, self.scope)
+            if edge.child == child
+        ]
+
+    def _current(self, source, path):
+        db, user, sid = self.db, self.user, self.scope
+        if source.kind == "record":
+            row = self.by_id(source.id)
+            verify(row.revision == source.revision)
+            if row.kind in ("history_note", "trial_record"):
+                from ada.history_models import HistoryRecord
+
+                grant = db.get(HistoryRecord, (user.id, row.group_id))
+                verify(grant and grant.kind == "source_grant" and grant.scope_id == sid)
+                verify(not grant.quarantined and not row.quarantined)
+                access = self.history.read(db, user, sid, grant)
+                note = self.history.read(db, user, sid, row)
+                verify(
+                    access["enabled"]
+                    and (note.get("expires_at") is None or note["expires_at"] > self.instant)
+                )
+                return
+            self.open(row, path)
+            return
+        model = dict(
+            request=Request,
+            event=Event,
+            conversation=Conversation,
+            work=WorkItem,
+            version=SourceVersion,
+            claim=Claim,
+        )[source.kind]
+        q = select(model).where(model.owner_id == user.id, model.id == source.id)
+        if model in (Event, Request):
+            q = q.join(Conversation, model.conversation_id == Conversation.id).where(
+                Conversation.scope_id == sid, Conversation.owner_id == user.id
+            )
+        else:
+            q = q.where(model.scope_id == sid)
+        row = db.scalar(q)
+        verify(row is not None, "record_source_unavailable", 404)
+        version = 1
+        if model is Claim:
+            verify(
+                row.status == "active"
+                and row.valid_from <= self.instant
+                and (row.valid_to is None or self.instant < row.valid_to)
+            )
+        elif model is WorkItem:
+            verify(row.epoch == user.data_epoch and row.status != "dismissed")
+            version = row.revision
+        elif model is SourceVersion:
+            version = row.version
+            verify(row.created_at <= self.instant)
+        elif model is Request:
+            verify(
+                row.status == "completed"
+                and row.finished_at is not None
+                and row.finished_at <= self.instant
+            )
+            version = row.attempt
+        elif model is Conversation:
+            version = row.revision
+        else:
+            verify(row.created_at <= self.instant)
+        verify(version == source.revision)
+
+    def open(self, row, path=frozenset()):
+        verify(
+            row and row.scope_id == self.scope and row.owner_id == self.user.id,
+            "record_not_found",
+            404,
+        )
+        verify(row.id not in path and len(path) < 64, "record_cycle")
+        verify(not row.quarantined and row.kind != "record_link")
+        value = protected_value(self.history, self.db, self.user, row)
+        verify(not expired(row, value, self.instant), "record_expired", 410)
+        sources = policy(row.kind).sources(value)
+        links = self._edges(row.id)
+        verify(
+            len(links) == len(sources) and {e.source for _, e in links} == set(sources),
+            "record_links_changed",
+        )
+        for parent in sources:
+            self._current(parent, path | {row.id})
+        return value
+
+    def save(self, kind, data, *, anchor=None, group=None, expected=0):
+        rule = policy(kind)
+        verify(issubclass(rule.schema, Data), "record_kind_protected", 422)
+        value = rule.parse(data)
+        packed = value.model_dump(mode="json")
+        anchor = uid(uuid4() if anchor is None else anchor)
+        old = self.find(kind, anchor)
+        verify((old.revision if old else 0) == expected)
+        child = old.id if old else str(uuid4())
+        group = uid(group) if group else (old.group_id if old else child)
+        verify(not old or group == old.group_id)
+        for source in rule.sources(value):
+            self._current(source, {child})
+        unchanged = set()
+        if old:
+            prior = protected_value(self.history, self.db, self.user, old)
+            verify(not old.quarantined and not expired(old, prior, self.instant))
+            links = self._edges(child)
+            verify(
+                sorted((e.source for _, e in links), key=str)
+                == sorted(rule.sources(prior), key=str)
+            )
+            unchanged = set(rule.sources(prior)) & set(rule.sources(value))
+            obsolete = [r for r, edge in links if edge.source not in unchanged]
+            if obsolete:
+                self.history.erase(self.db, self.user, obsolete)
+            self.history.replace(self.db, self.user, self.scope, old, packed)
+            row = old
+        else:
+            row = self.history.add(
+                self.db,
+                self.user,
+                self.scope,
+                child,
+                kind,
+                packed,
+                group=group,
+                anchor=anchor,
+                at=self.instant,
+            )
+        for parent in rule.sources(value):
+            if parent in unchanged:
+                continue
+            edge = Edge(child=child, source=parent)
+            self.history.add(
+                self.db,
+                self.user,
+                self.scope,
+                uuid4(),
+                "record_link",
+                edge.model_dump(mode="json"),
+                group=parent.id,
+                anchor=str(uuid4()),
+                at=self.instant,
+            )
+        return row
+
+
+def edge_rows(db, user, history, scope=None):
+    query = select(Row).filter_by(owner_id=user.id, kind="record_link")
+    if scope:
+        query = query.filter_by(scope_id=scope)
+    rows = db.scalars(query.order_by(Row.id))
+    if scope:
+        values = (
+            (row, policy(row.kind).parse(raw))
+            for row, raw in history.read_many(db, user, scope, rows)
+        )
+    else:
+        values = ((row, protected_value(history, db, user, row)) for row in rows)
+    for row, edge in values:
+        verify(row.anchor and row.epoch == user.data_epoch, "record_links_changed")
+        verify(row.group_id == edge.source.id, "record_links_changed")
+        yield row, edge
+
+
+def dependent_rows(db, user, history, roots=(), *, space=None):
+    """Full authenticated scan for deletion. Missing links cannot hide a dependent."""
+    q = select(Row).where(Row.owner_id == user.id, Row.kind.in_(set(POLICIES) - {"record_link"}))
+    records = {r.id: r for r in db.scalars(q.order_by(Row.id))}
+    children = defaultdict(set)
+    indexed = defaultdict(list)
+    for row, edge in edge_rows(db, user, history):
+        verify(
+            edge.child in records and records[edge.child].scope_id == row.scope_id,
+            "record_links_changed",
+        )
+        indexed[edge.child].append((row, edge.source))
+        children[edge.source.kind, edge.source.id].add(edge.child)
+    selected = set()
+    for key, row in records.items():
+        value = protected_value(history, db, user, row)
+        sources = policy(row.kind).sources(value)
+        actual = [ref for _, ref in indexed[key]]
+        verify(len(actual) == len(sources) and set(actual) == set(sources), "record_links_changed")
+        if row.scope_id == space:
+            selected.add(key)
+    roots = set(roots)
+    pending = roots | {("record", i) for i in selected}
+    while pending:
+        kind, source = pending.pop()
+        if kind == "record" and source in records:
+            selected.add(source)
+        for child in children[kind, source] - selected:
+            selected.add(child)
+            pending.add(("record", child))
+    result = [records[k] for k in selected if ("record", k) not in roots]
+    result.extend(r for k in selected for r, _ in indexed[k])
+    return sorted(result, key=lambda row: row.id)
+
+
+def validate_backup(conn, history, restoring=False):
+    """Check registered payloads, link parity and the restore barrier before publication."""
+    from sqlalchemy.orm import Session
+
+    from ada.models import User
+
+    ids = (
+        conn.execute(select(Row.owner_id).where(Row.kind.in_(POLICIES)).distinct()).scalars().all()
+    )
+    if not ids:
+        return
+    with Session(bind=conn, join_transaction_mode="rollback_only") as db:
+        for owner in ids:
+            user = db.get(User, owner)
+            verify(user and not user.deletion_job_id, "owner_unavailable")
+            dependent_rows(db, user, history)
+            if restoring:
+                verify(
+                    not db.scalar(
+                        select(Row.id)
+                        .where(
+                            Row.owner_id == owner,
+                            Row.kind.in_(POLICIES),
+                            Row.quarantined.is_(False),
+                        )
+                        .limit(1)
+                    ),
+                    "missing_restore_barrier",
+                )

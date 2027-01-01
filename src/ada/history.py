@@ -168,7 +168,20 @@ class History:
         if row.epoch != user.data_epoch or db.get(HistoryErasure, (user.id, row.id)):
             raise ServiceError(410, "history_erased")
 
-    def add(self, db, user, scope, record, kind, data, *, group=None, anchor=None, at=None):
+    def add(
+        self,
+        db,
+        user,
+        scope,
+        record,
+        kind,
+        data,
+        *,
+        group=None,
+        anchor=None,
+        at=None,
+        initial_revision=1,
+    ):
         owned_scope(db, user.id, scope, lock=True)
         row = HistoryRecord(
             owner_id=user.id,
@@ -178,7 +191,7 @@ class History:
             kind=kind,
             anchor=anchor,
             group_id=group or str(record),
-            revision=1,
+            revision=initial_revision,
             created_at=now_ms() if at is None else at,
             quarantined=False,
         )
@@ -298,5 +311,16 @@ class History:
                     .filter_by(owner_id=row.owner_id, id=row.id)
                     .values(quarantined=True, sealed=encode(raw, new, data))
                 )
-        except (KeyError, ValueError, TypeError, InvalidTag, OSError, host_security.HostError):
+            from ada.records import validate_backup
+
+            validate_backup(conn, self, restoring=True)
+        except (
+            KeyError,
+            ValueError,
+            TypeError,
+            InvalidTag,
+            OSError,
+            ServiceError,
+            host_security.HostError,
+        ):
             raise RecoveryError("History key or envelope recovery failed") from None
