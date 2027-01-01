@@ -207,6 +207,8 @@ internal static class FixtureJourney
                         await CheckInvitations(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "diary"))
                         await CheckDiary(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "shelf"))
+                        await CheckCreativeShelf(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -2390,6 +2392,70 @@ internal static class FixtureJourney
         await ToggleGrant(app,"diary",sid,true);
         app.Page=Page.Chat;
         await Until(()=>!chat.Loading,"Close diary");
+    }
+
+    private static async Task CheckCreativeShelf(AppModel app,Window window,string directory)
+    {
+        if(app.Fixture is null)throw new InvalidOperationException();
+        var sid=app.Chat.ScopeId!.Value;
+        await ToggleGrant(app,"shelf",sid);
+        async Task Go(string label,string title,object? context=null)
+        {
+            await InvokeVisible(window,label,context);
+            await PanelReady(app,title);
+        }
+        await Go("Shelf","Shelf");
+        if(directory.EndsWith("fresh",StringComparison.OrdinalIgnoreCase))
+        {
+            await Go("Give ADA a brief","Choose audience");
+            await Go("Open choice","New piece");
+            await Go("Make a draft","Creative work");
+            await Go("Develop this","Choose audience");
+            await Go("Younger learners","Develop this");
+            app.Panel.Input="Make a small activity";
+            await Go("Make a draft","Creative work");
+        }
+        else
+        {
+            var story=app.Panel.Items.Single(x=>x.Title=="The echo experiment");
+            await Go("Open piece","Creative work",story.Actions.Single());
+        }
+        Assert.Contains("younger learners",app.Panel.Items.First().Detail);
+        Assert.Contains(app.Panel.Items,i=>i.Title=="An echo in the sand");
+        await CaptureSizes(window,directory,"shelf");
+        if(directory.EndsWith("fresh",StringComparison.OrdinalIgnoreCase))
+        {
+            string? copied=null;
+            app.Panel.SyntheticPieceCopy=text=>copied=text;
+            await Go("Review copy","Confirm output",app.Panel.Items.First().Actions.First(b=>b.Label=="Review copy"));
+            Assert.Null(copied);
+            var expected=app.Panel.Items.Single().Detail;
+            await Go("Confirm copy","Shelf");
+            Assert.Equal(expected,copied);
+            var story=app.Panel.Items.Single(x=>x.Title=="The echo experiment");
+            await Go("Open piece","Creative work",story.Actions.Single());
+            var file=Path.Combine(directory,"piece.txt");
+            app.Panel.SyntheticOutput=file;
+            await Go("Save as file","Save as file",app.Panel.Items.First().Actions.First(b=>b.Label=="Save as file"));
+            app.Panel.Input=file;
+            await Go("Review destination","Confirm output");
+            Assert.False(File.Exists(file));
+            await Go("Confirm new text file","Shelf");
+            Assert.Equal(expected,File.ReadAllText(file));
+            app.Panel.SyntheticOutput=null;
+            app.Panel.SyntheticPieceCopy=null;
+        }
+        else
+        {
+            await Go("Remove piece","Remove this piece?");
+            await Go("Confirm removal","Shelf");
+            Assert.DoesNotContain(app.Panel.Items,i=>i.Title=="The echo experiment");
+        }
+        await ToggleGrant(app,"shelf",sid,false);
+        Assert.False(app.Panel.Visible);
+        await ToggleGrant(app,"shelf",sid,true);
+        app.Page=Page.Chat;
+        await Until(()=>!app.Chat.Loading,"Shelf closed");
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

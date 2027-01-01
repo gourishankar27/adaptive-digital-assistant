@@ -242,8 +242,10 @@ def consider(f, principal, rid, body):
             if not requested:
                 until = store.instant
                 if action == "keep":
+                    from ada.shelf import count
+
                     require(
-                        len(list(db.scalars(store._rows("kept_idea").limit(200)))) < 200,
+                        count(store) < 200,
                         409,
                         "shelf_full",
                     )

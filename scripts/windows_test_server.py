@@ -240,6 +240,26 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
             def complete(self, messages, schema, *, cancel, timeout, temperature):
                 import json
 
+                if schema.get("title") == "Creation":
+                    details = json.loads(messages[-1]["content"])["items"]
+                    piece = dict(
+                        medium="story",
+                        title="An echo in the sand",
+                        purpose="Imagine a mirror with a delayed reflection.",
+                        body="A kite dips toward the sand. Its reflection waits until the kite climbs, then traces the earlier dip across a glassy dune.",
+                        invented=["a glassy dune"],
+                        citation=None,
+                    )
+                    if details["previous"]:
+                        piece = dict(
+                            medium="workshop",
+                            title="The echo experiment",
+                            purpose="Investigate delay by taking turns.",
+                            body="Two players use a row of paper tiles. One draws a circle or a star on each tile. The other copies the symbol from a previous tile. Which shapes line up?",
+                            invented=["a tile experiment"],
+                            citation=None,
+                        )
+                    return Completion(json.dumps(dict(piece=piece)), "fixture")
                 if schema.get("title") == "Account":
                     data = json.loads(messages[-1]["content"])["items"]
                     return Completion(

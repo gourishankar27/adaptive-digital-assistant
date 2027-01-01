@@ -31,6 +31,7 @@ public sealed class HelpBook : Observable
     };
     internal static readonly Dictionary<string,string> Grants = new()
     {
+        ["shelf"] = "Mind → Shelf. Leave the brief empty for an open choice, or describe an idea. Keep in chat adds an idea here. Review each revision, put it away or remove it. Optional background creation runs at most every two days. Copy and save require a preview.",
         ["diary"] = "Journal → Days. Open an original or review a rewrite. Separate owner text always wins. Remove a day to prevent rebuilding. Journal files require another explicit preview and confirmation. Disable Days in Mind.",
         ["followups"] = "In Today, open Follow-ups to enable quiet outreach and see decisions. Ask in chat for a dated check-in. Only Yes reveals the question. Pause, defer or retire it here.",
         ["look_up"] = "Set local time, then open Study lookup. Choose an eligible public topic and review the exact request or decline. Project grants can be revoked here.",

@@ -1,8 +1,12 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W13 F44 · Shelf and creative revisions
+
+Added protected creative editions, kept ideas, bounded blank briefs, feedback, source checks, optional discovery, reviewed export and removal. 151 Python checks passed on SQLite and disposable PostgreSQL, 192 Windows checks passed and the synthetic shelf journey passed fresh and restarted. Only the shelf route and new types were added to the API. No external model or clipboard was used.
+
 ## 2027-01-01 UTC · Windows W12 F21 · Source-backed days
 
-Added Journal → Days, a local-date list, a reference-only account, edits, manually reviewed rewrites, suppressions and an independent readable file with exact preview, second source check and receipt recovery. A granted early-morning W40 window can select a previous day. No raw generated account is stored or indexed. Scripted provider only.
+Added Journal → Days, a local-date list, a reference-only account, edits, manually reviewed rewrites, suppressions and an independent readable file with exact preview, second source check and receipt recovery. A granted early-morning F40 window can select a previous day. No raw generated account is stored or indexed. Scripted provider only.
 
 ## 2027-01-01 UTC · Windows W12 F13 · Dated, private invitations
 

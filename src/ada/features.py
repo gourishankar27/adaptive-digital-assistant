@@ -379,6 +379,7 @@ class FeatureService:
                             "clock_receipt",
                             "lookup_usage",
                             "follow_timing",
+                            "shelf_clock",
                         )
                     )
                 )
@@ -511,6 +512,7 @@ def feature_router(service, current_user, errors):
     from ada.said_by import authorship_routes
     from ada.second_look import judgment_routes
     from ada.sentence_review import sentence_routes
+    from ada.shelf import routes as shelf_routes
     from ada.study_desk import routes as desk_routes
     from ada.style_methods import method_routes
     from ada.sureness import sureness_routes
@@ -530,6 +532,7 @@ def feature_router(service, current_user, errors):
     judgment_routes(api, service, auth)
     authorship_routes(api, service, auth)
     clock_routes(api, service, auth)
+    shelf_routes(api, service, auth)
     diary_routes(api, service, auth)
     lookup_routes(api, service, auth)
     book_routes(api, service, auth)

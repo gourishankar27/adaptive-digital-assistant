@@ -32,6 +32,7 @@ public sealed partial class ReviewPanel : Observable
     public Command Open {get;}
     public Command Forget {get;}
     public bool CanForget=>Available("forget");
+    public bool CanMake=>Available("shelf");
     public bool CanDays=>Available("diary");
     public bool CanFollow=>Available("followups");
     public bool CanLookup=>Available("look_up");
@@ -87,6 +88,7 @@ public sealed partial class ReviewPanel : Observable
         {
             if(e.PropertyName!=nameof(MindModel.Options))return;
             Raise(nameof(CanForget));
+            Raise(nameof(CanMake));
             Raise(nameof(CanDays));
             Raise(nameof(CanFollow));
             Raise(nameof(CanLookup));
@@ -147,6 +149,7 @@ public sealed partial class ReviewPanel : Observable
         return key switch
         {
             "forget"=>Start(key,scope,ShowForgotten),
+            "shelf"=>Start(key,scope,c=>CreativeShelf(c)),
             "diary"=>Start(key,scope,c=>Days(c)),
             "followups"=>Start(key,scope,c=>FollowBoard(c)),
             "look_up"=>Start(key,scope,c=>Lookup(c)),
@@ -240,6 +243,9 @@ public sealed partial class ReviewPanel : Observable
             "local_zone_needed"=>"Set your local time zone in Mind to record dated outcomes.",
             "diary_clock"=>"Choose your time zone in Mind before opening Days.",
             "day_changed"=>"The date or supporting records changed. Open Days again.",
+            "shelf_changed"=>"The shelf changed. Reopen it to see the current version.",
+            "too_similar"=>"That draft was too close to an existing piece. Try a different approach.",
+            "shelf_full"=>"The shelf has 200 pieces. Remove an old one before keeping another.",
             "feature_provider_unavailable"=>"The model is unavailable. No result was recorded.",
             "review_expired" or "forget_expired"=>"This review or recovery window expired. Refresh Memory.",
             "pin_limit"=>"Pins are limited to 12 and 400 UTF-8 bytes in this space. Unpin an item before adding another.",

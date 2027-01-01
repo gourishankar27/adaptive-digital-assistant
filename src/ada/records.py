@@ -523,6 +523,28 @@ class PredictedRange(BaseModel):
     high: float = Field(ge=-1e6, le=1e6)
 
 
+class CreativePiece(Schema):
+    medium: Literal["story", "analogy", "puzzle", "workshop", "letter"]
+    title: str = Field(min_length=3, max_length=80)
+    purpose: str = Field(min_length=5, max_length=140)
+    body: str = Field(min_length=40, max_length=1600)
+    invented: list[str] = Field(min_length=1, max_length=8)
+    citation: str | None = Field(default=None, min_length=8, max_length=250)
+
+
+class ShelfItem(Data):
+    piece: CreativePiece
+    audience: str = Field(max_length=80)
+    edition: int = Field(ge=1)
+    autonomous: bool = False
+
+
+class ShelfPreference(Data):
+    rating: Literal["useful", "different", "unrated"] = "unrated"
+    away: bool = False
+    mentioned: bool = False
+
+
 class DayAccount(Data):
     day: str
     zone: str
@@ -742,6 +764,11 @@ class KeptIdea(Data):
 
 
 POLICIES = {
+    "shelf_item": Policy(ShelfItem, "One immutable creative edition"),
+    "shelf_status": Policy(ShelfPreference, "Explicit response and optional exposure"),
+    "shelf_clock": Policy(
+        Data, "Time of the last autonomous creative unit", scope="home", deletion="review"
+    ),
     "day_page": Policy(DayAccount, "Day selection handles and separately authored text"),
     "day_draft": Policy(DayDraft, "Short-lived proposed day order", days=1),
     "follow_thread": Policy(FollowThread, "Time-limited opportunity linked to the owner's source"),
