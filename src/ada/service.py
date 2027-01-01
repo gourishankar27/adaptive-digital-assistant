@@ -270,7 +270,7 @@ class ChatService:
                 Request.conversation_id == conversation.id,
                 Request.status == "completed",
                 true() if spoken else ~unreviewed,
-                history_condition(),
+                history_condition(db),
                 ~select(RetrievalTrace.request_id)
                 .where(
                     RetrievalTrace.owner_id == Request.owner_id,

@@ -2,7 +2,7 @@
 
 from contextlib import contextmanager
 
-from sqlalchemy import event, select
+from sqlalchemy import event, inspect, select, true
 from sqlalchemy.orm import with_loader_criteria
 
 from ada.errors import ServiceError
@@ -21,8 +21,32 @@ def visible(owner, identity, kind, column=Row.group_id):
     )
 
 
+def predates_history(db):
+    """Only the two verified pre-history voice schemas have no erasure records.
+
+    Never infer an old database from a missing table or a disabled feature.
+    Keep the check within one transaction so an upgrade immediately restores
+    the normal guards, even when the session itself is reused.
+    """
+    txn = db.get_transaction()
+    previous = db.info.get("history_layout")
+    if txn is not None and previous is not None and previous[0] is txn:
+        return previous[1]
+    conn = db.connection()
+    schema = inspect(conn)
+    legacy = not schema.has_table(Row.__tablename__)
+    if legacy:
+        revision = conn.exec_driver_sql("SELECT version_num FROM alembic_version").scalar_one()
+        if revision not in ("0021", "0022") or any(
+            schema.has_table(name) for name in ("history_keys", "history_erasures")
+        ):
+            raise ServiceError(503, "history_unavailable")
+    db.info["history_layout"] = (db.get_transaction(), legacy)
+    return legacy
+
+
 def current_turn(db, request):
-    return not db.scalar(
+    return predates_history(db) or not db.scalar(
         select(Row.id)
         .filter_by(owner_id=request.owner_id, kind="memory_turn", group_id=request.id)
         .limit(1)
@@ -83,6 +107,12 @@ def install(factory):
             and state.is_orm_statement
             and not state.session.info.get("private_recovery")
         ):
+            if (
+                state.bind_mapper
+                and state.bind_mapper.class_ in (Claim, SourceVersion, MemoryProposal)
+                and predates_history(state.session)
+            ):
+                return
             # Raw backup, integrity and deletion reads deliberately operate on Core tables.
             state.statement = state.statement.options(claim_filter, proposal_filter)
             if state.bind_mapper and state.bind_mapper.class_ is SourceVersion:
@@ -96,5 +126,7 @@ def install(factory):
                     check_new(db, item)
 
 
-def history_condition():
+def history_condition(db=None):
+    if db is not None and predates_history(db):
+        return true()
     return visible(Request.owner_id, Request.id, "memory_turn")

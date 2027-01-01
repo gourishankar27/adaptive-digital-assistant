@@ -6916,3 +6916,7 @@ Measured eight database statements in a same-space grant snapshot before the cha
 ## 2027-01-01 UTC · Windows I01 F15 F17 F19 F42 F43 · Exercise decisions across features
 
 Ran tests/test_initiative_journeys.py on the SQLite and verified disposable PostgreSQL fixtures. 15 passed in 64.01 s. An initial fictional book fixture placed a passage outside the reading boundary and correctly returned not_read_yet. Fixed the test chapters and advanced the approved boundary. Removing that chapter withdrew the study, grounds and prediction. Declining the subsequent lookup left the synthetic broker with zero calls. A repeated approval or decline never created duplicate work.
+
+## 2027-01-01 UTC · Windows I03 · Restore populated legacy voice replay
+
+Reproduced the old replay failure, then used a transaction-scoped schema check in memory visibility and chat history. Added a missing-table test with guaranteed restoration. Ran the upgrade and missing-history pair on SQLite and disposable PostgreSQL, then selected replay, upgrade, downgrade, hidden, private, rollback, retrieval, quarantine, guard, table and correction cases across long voice, forget, feature records, history and chat library. 40 passed, 70 deselected in 128.70 seconds. Ruff check, format check (589 files) and whitespace passed. The initial candidate results remain in the run ledger.

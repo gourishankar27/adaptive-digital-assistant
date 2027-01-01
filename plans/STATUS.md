@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows I03 · Restore populated legacy voice replay
+
+The first detached run exposed an HTTP 503 at revision 0021 before the history tables exist. Only verified 0021/0022 layouts without history metadata may use the earlier lookup. A current schema missing the table fails closed. No migration changed. Both databases passed the four focused checks and 40 related cases. The candidate-wide rerun is pending.
+
 ## 2027-01-01 UTC · Windows I01 F15 F17 F19 F42 F43 · Exercise decisions across features
 
 Extended the cross-feature suite through two scheduled goal observations and a declined proposal, a move across time zones with a rescheduled task and an ignored invitation, and a study note that drives both a position and a prediction.

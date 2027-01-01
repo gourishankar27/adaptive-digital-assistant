@@ -217,3 +217,22 @@ def test_reviewed_long_input_1001_works_and_first_replays(harness):
     other, _ = make_conversation(h, "b")
     assert post(h, other, first, "b").status_code == 202
     wait_state({**h, "a": h["b"]}, first["request_id"], "completed")
+
+
+def test_missing_history_table_is_not_a_legacy_database(harness):
+    from sqlalchemy import text
+
+    from ada.errors import ServiceError
+    from ada.memory_visibility import predates_history
+
+    h = harness
+    with h["sessions"]() as db:
+        assert not predates_history(db)
+    with h["sessions"].begin() as db:
+        db.execute(text("ALTER TABLE history_records RENAME TO unavailable_history"))
+    try:
+        with h["sessions"]() as db, pytest.raises(ServiceError, match="history_unavailable"):
+            predates_history(db)
+    finally:
+        with h["sessions"].begin() as db:
+            db.execute(text("ALTER TABLE unavailable_history RENAME TO history_records"))
