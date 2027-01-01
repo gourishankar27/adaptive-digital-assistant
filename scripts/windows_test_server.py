@@ -251,6 +251,29 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
                         ),
                         "fixture",
                     )
+                if schema.get("title") == "Prediction":
+                    data = json.loads(messages[-1]["content"])["items"]
+                    return Completion(
+                        json.dumps(
+                            dict(
+                                metric="Encoder latency",
+                                unit="ms",
+                                conditions=data.get("conditions", "Same load on a level track"),
+                                stop="Stop if the rover stalls.",
+                                rivals=[
+                                    dict(
+                                        explanation="The wheel slips on the track", low=10, high=35
+                                    ),
+                                    dict(
+                                        explanation="The processor is oversubscribed",
+                                        low=80,
+                                        high=200,
+                                    ),
+                                ],
+                            )
+                        ),
+                        "fixture",
+                    )
                 if schema.get("title") == "ChapterReading":
                     return Completion(
                         json.dumps(

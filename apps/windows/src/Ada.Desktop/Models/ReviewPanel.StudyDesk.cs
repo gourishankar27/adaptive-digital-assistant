@@ -102,6 +102,8 @@ public sealed partial class ReviewPanel
             })};
             if(n.Argument && app.Mind.Enabled("opinions",c.Scope))controls.Add(Button(c,"Review this argument",()=>
                 Start("opinions",c.Scope,next=>Consider(next,n.Id,"study"))));
+                if(app.Mind.Enabled("notebook",c.Scope))controls.Add(Button(c,"Open in notebook",()=>
+                Start("notebook",c.Scope,next=>FromNote(next,n))));
             rows.Add(new($"{n.Verdict} · {n.Question}",$"Prediction · {n.Prediction}\nSource {n.Kind} · {n.Quote}\n"+
                 $"Passage {n.Ordinal} · characters {n.Start}–{n.End} · {n.Version}\nADA’s interpretation · {n.Inference}\nOpen · {n.Uncertainty}\n"+
                 $"Recall {n.Recall}/{n.Tested} · source check {n.Score}/3"+(n.Corrects!=null?" · corrects an earlier error":""),controls.ToArray()));

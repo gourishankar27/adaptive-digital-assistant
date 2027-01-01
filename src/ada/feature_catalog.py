@@ -13,6 +13,7 @@ class Feature:
 
 
 CATALOG = {
+    "notebook": Feature("Compare predictions and investigate approved studies"),
     "books": Feature(
         "Read books within approved chapters",
         page="documents",

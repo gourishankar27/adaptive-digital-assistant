@@ -31,6 +31,7 @@ public sealed class HelpBook : Observable
     };
     internal static readonly Dictionary<string,string> Grants = new()
     {
+        ["notebook"] = "Open Notebook in Mind, enter a question, then record measurements or label a simulation. Withdraw a source or remove the study to reverse it. ADA can explore independent approved study measurements overnight when allowed.",
         ["books"] = "In Documents, select Import book and review the reading order and capacity. Books lets you resume, advance a boundary, inspect attributions or remove the whole volume.",
         ["self_study"] = "Open Study desk in Mind. Select immutable versions and let ADA choose a subject or set a topic. Pause a plan, review original sources or erase it. Background requires a separate grant.",
         ["curiosity_open"] = "Find Things I am curious about in Mind. The existing curiosity policy also applies. Quiet excludes a topic even when pinned. No notifications.",

@@ -515,6 +515,34 @@ class DecisionReceipt(Data):
     revision: int
 
 
+class PredictedRange(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    explanation: str = Field(min_length=8, max_length=120)
+    low: float = Field(ge=-1e6, le=1e6)
+    high: float = Field(ge=-1e6, le=1e6)
+
+
+class QuestionBook(Data):
+    question: str
+    metric: str
+    unit: str
+    conditions: str
+    stop: str
+    rivals: list[PredictedRange]
+    edition: int
+    automatic: bool = False
+
+
+class Measurement(Data):
+    seq: int
+    origin: str
+    kind: Literal["observed", "simulator", "quotation", "summary", "reference", "withdrawal"]
+    value: str
+    unit: str
+    conditions: str
+    parent: str | None = None
+
+
 class BookPart(Schema):
     chapter: int
     source: str
@@ -638,6 +666,9 @@ class KeptIdea(Data):
 
 
 POLICIES = {
+    "question_book": Policy(QuestionBook, "Locked prospective predictions and conditions"),
+    "measurement": Policy(Measurement, "Owner observation or explicit change to evidence lineage"),
+    "notebook_stop": Policy(Data, "Keep a removed automatic notebook closed"),
     "volume": Policy(Volume, "Ordered versioned chapter manifest and reading progress"),
     "book_part": Policy(Data, "Server-assigned part identity and grouping", backup="guard"),
     "attribution": Policy(Attribution, "Source-linked narrative and report interpretations"),

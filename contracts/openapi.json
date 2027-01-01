@@ -19267,6 +19267,296 @@
         }
       }
     },
+    "/v1/scopes/{scope_id}/notebook": {
+      "get": {
+        "tags": [
+          "Optional features"
+        ],
+        "summary": "Notebook",
+        "operationId": "notebook_v1_scopes__scope_id__notebook_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Scope Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notebook"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sanitized validation issues or error code; input is omitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorOutput"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Optional features"
+        ],
+        "summary": "Experiment",
+        "operationId": "experiment_v1_scopes__scope_id__notebook_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Scope Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Experiment-Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notebook"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sanitized validation issues or error code; input is omitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorOutput"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/scopes/{scope_id}/patterns": {
       "post": {
         "tags": [
@@ -68491,7 +68781,196 @@
         ],
         "title": "EvidenceOutput"
       },
-      "Experiment": {
+      "Experiment-Input": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Revision"
+          },
+          "epoch": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Epoch"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "predict",
+              "version",
+              "observe",
+              "cite",
+              "withdraw",
+              "remove"
+            ],
+            "title": "Action"
+          },
+          "book_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Book Id"
+          },
+          "note_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note Id"
+          },
+          "stamp": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stamp"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 5
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "conditions": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 140,
+                "minLength": 4
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conditions"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 96
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?[0-9]{1,10}(?:\\.[0-9]{1,9})?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ms",
+                  "s",
+                  "mm",
+                  "cm",
+                  "m",
+                  "m/s",
+                  "V",
+                  "mV",
+                  "A",
+                  "mA",
+                  "Hz",
+                  "kHz",
+                  "g",
+                  "kg",
+                  "%",
+                  "count",
+                  "C",
+                  "rpm",
+                  "N",
+                  "deg"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "observed",
+                  "simulator",
+                  "reference",
+                  "quotation",
+                  "summary"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "expected_revision",
+          "epoch",
+          "action"
+        ],
+        "title": "Experiment"
+      },
+      "Experiment-Output": {
         "properties": {
           "id": {
             "type": "string",
@@ -68575,6 +69054,116 @@
           "cue"
         ],
         "title": "Experiment"
+      },
+      "ExperimentView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "stamp": {
+            "type": "string",
+            "title": "Stamp"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "edition": {
+            "type": "integer",
+            "title": "Edition"
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current"
+          },
+          "study": {
+            "type": "boolean",
+            "title": "Study"
+          },
+          "automatic": {
+            "type": "boolean",
+            "title": "Automatic"
+          },
+          "metric": {
+            "type": "string",
+            "title": "Metric"
+          },
+          "predicted_at": {
+            "type": "integer",
+            "title": "Predicted At"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "conditions": {
+            "type": "string",
+            "title": "Conditions"
+          },
+          "stop": {
+            "type": "string",
+            "title": "Stop"
+          },
+          "rivals": {
+            "items": {
+              "$ref": "#/components/schemas/RivalStatus"
+            },
+            "type": "array",
+            "title": "Rivals"
+          },
+          "independent": {
+            "type": "integer",
+            "title": "Independent"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "one",
+              "none",
+              "conflict",
+              "insufficient"
+            ],
+            "title": "Outcome"
+          },
+          "obsolete": {
+            "type": "boolean",
+            "title": "Obsolete"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/ada__notebook__Entry"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "related": {
+            "type": "integer",
+            "title": "Related"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "stamp",
+          "question",
+          "edition",
+          "current",
+          "study",
+          "automatic",
+          "metric",
+          "predicted_at",
+          "unit",
+          "conditions",
+          "stop",
+          "rivals",
+          "independent",
+          "outcome",
+          "obsolete",
+          "entries",
+          "related"
+        ],
+        "title": "ExperimentView"
       },
       "Export": {
         "properties": {
@@ -74087,6 +74676,22 @@
           "content"
         ],
         "title": "NoteInput"
+      },
+      "Notebook": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExperimentView"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "Notebook"
       },
       "ObjectCrop": {
         "properties": {
@@ -79951,6 +80556,46 @@
           "grant_id"
         ],
         "title": "Revoke"
+      },
+      "RivalStatus": {
+        "properties": {
+          "explanation": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 8,
+            "title": "Explanation"
+          },
+          "low": {
+            "type": "number",
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "Low"
+          },
+          "high": {
+            "type": "number",
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "High"
+          },
+          "support": {
+            "type": "integer",
+            "title": "Support"
+          },
+          "contrary": {
+            "type": "integer",
+            "title": "Contrary"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "explanation",
+          "low",
+          "high",
+          "support",
+          "contrary"
+        ],
+        "title": "RivalStatus"
       },
       "Rule": {
         "properties": {
@@ -88441,6 +89086,66 @@
         "type": "object",
         "title": "State"
       },
+      "ada__notebook__Entry": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent"
+          },
+          "root": {
+            "type": "string",
+            "title": "Root"
+          },
+          "at": {
+            "type": "integer",
+            "title": "At"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "origin": {
+            "type": "string",
+            "title": "Origin"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "withdrawn": {
+            "type": "boolean",
+            "title": "Withdrawn"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "parent",
+          "root",
+          "at",
+          "kind",
+          "origin",
+          "value",
+          "unit",
+          "withdrawn"
+        ],
+        "title": "Entry"
+      },
       "ada__observations__Correction": {
         "properties": {
           "title": {
@@ -90663,7 +91368,7 @@
           },
           "items": {
             "items": {
-              "$ref": "#/components/schemas/Experiment"
+              "$ref": "#/components/schemas/Experiment-Output"
             },
             "type": "array",
             "title": "Items"

@@ -32,6 +32,7 @@ public sealed partial class ReviewPanel : Observable
     public Command Open {get;}
     public Command Forget {get;}
     public bool CanForget=>Available("forget");
+    public bool CanNotebook=>Available("notebook");
     public bool CanBooks=>Available("books");
     public bool CanStudy=>Available("self_study");
     public bool CanQuestion=>Available("curiosity_open");
@@ -83,6 +84,7 @@ public sealed partial class ReviewPanel : Observable
         {
             if(e.PropertyName!=nameof(MindModel.Options))return;
             Raise(nameof(CanForget));
+            Raise(nameof(CanNotebook));
             Raise(nameof(CanBooks));
             Raise(nameof(CanStudy));
             Raise(nameof(CanQuestion));
@@ -139,6 +141,7 @@ public sealed partial class ReviewPanel : Observable
         return key switch
         {
             "forget"=>Start(key,scope,ShowForgotten),
+            "notebook"=>Start(key,scope,c=>Notebook(c)),
             "books"=>Start(key,scope,c=>Books(c)),
             "self_study"=>Start(key,scope,c=>StudyDesk(c)),
             "curiosity_open"=>Start(key,scope,Questions),

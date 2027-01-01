@@ -1,5 +1,11 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W11 F42 · Prospective notebook and evidence lineage
+
+An optional notebook now locks rival intervals, conditions, units and a stop rule before evidence arrives. The Windows view shows competing explanations, direct measurements, conflicting or inconclusive outcomes, copies, withdrawals and earlier versions. Approved independent study can propose an investigation through the shared lease. Simulations, model replies and derivatives never raise independent support.
+
+57 notebook, argument, trials, practice, opinion, study desk and help checks passed on SQLite and isolated PostgreSQL. The real Windows synthetic client created and revised a notebook across a server restart. Model judgment on an authorized target remains held.
+
 ## 2027-01-01 UTC · Windows W10 F41 · Ordered book imports and cited readings
 
 Windows can project text, Markdown and restricted text-only EPUB editions into bounded uploads. Only a complete edition opens chapter one. Reviewed progress gates retrieval and interpretation, including for an index rebuild. The original file stays on disk. Removal reviews the entire edition and linked readings. Optional configuration remains off.

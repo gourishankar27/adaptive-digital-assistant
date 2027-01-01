@@ -199,6 +199,8 @@ internal static class FixtureJourney
                         await CheckDesk(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "books"))
                         await CheckBooks(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "notebook"))
+                        await CheckNotebook(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -2128,6 +2130,54 @@ internal static class FixtureJourney
         }
         Assert.True(File.Exists(path));
         app.Panel.FixtureFile=null;
+    }
+
+    private static async Task CheckNotebook(AppModel app,Window window,string directory)
+    {
+        var sid=app.Chat.ScopeId!.Value;
+        await ToggleGrant(app,"notebook",sid);
+        app.Page=Page.Mind;
+        await Until(()=>app.Mind.CanChange,"Notebook enabled");
+        async Task Go(string label,string heading)
+        {
+            await InvokeVisible(window,label);
+            await PanelReady(app,heading);
+        }
+        await Go("Notebook","Notebook");
+        if(directory.EndsWith("fresh",StringComparison.OrdinalIgnoreCase))
+        {
+            app.Panel.Input="Why does the rover slow down?";
+            await Go("Make predictions","Locked predictions");
+            Assert.StartsWith("Insufficient",app.Panel.Note);
+            await CaptureSizes(window,directory,"rivals");
+            await Go("Record a result","New measurement");
+            app.Panel.Input="0.025 s";
+            await Go("Observed","Name the source");
+            app.Panel.Input="Rover trial";
+            await Go("Confirm result","Locked predictions");
+            Assert.Contains("1 supporting",app.Panel.Items[1].Detail);
+            await Go("Link a copy","Shared source");
+            app.Panel.Input="Reading summary";
+            await Go("Summary","Locked predictions");
+            Assert.Contains("1 supporting",app.Panel.Items[1].Detail);
+            Assert.Contains(app.Panel.Items,p=>p.Detail.Contains("derived from Rover trial"));
+        }
+        else
+        {
+            await Go("Inspect predictions","Locked predictions");
+            await Go("Withdraw source","Withdraw source?");
+            await Go("Confirm withdrawal","Locked predictions");
+            Assert.Equal(2,app.Panel.Items.Count(p=>p.Title.StartsWith("Withdrawn")));
+            Assert.StartsWith("Insufficient",app.Panel.Note);
+            await CaptureSizes(window,directory,"withdrawal");
+            await Go("Change conditions","New prediction");
+            app.Panel.Input="Same load uphill";
+            await Go("Create new version","Locked predictions");
+            Assert.Contains("v2",app.Panel.Items.First().Detail);
+            await Go("Review investigation removal","Remove investigation?");
+            await Go("Confirm investigation removal","Notebook");
+            Assert.Single(app.Panel.Items);
+        }
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)
