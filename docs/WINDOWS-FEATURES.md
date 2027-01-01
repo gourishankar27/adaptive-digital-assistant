@@ -128,3 +128,22 @@ is valid. The scripted provider used by tests does not measure originality.
 * Keep saves a separate encrypted draft for the shelf. Closing the view never
   implies feedback. Offers expire after five minutes. Approved feedback carries
   a protected method identifier and the chosen outcome. It expires after 30 days.
+
+## A second look
+
+Enable Said by and Honest friend in the same space. After a typed, memory-enabled
+turn of up to 480 characters, choose **A second look**. Separate a claim and the
+observation into two sentences. An explicit **Claim** and **Evidence** label helps.
+Reconsider with the simulation control to withdraw an inference about hardware.
+A small budget changes advice only. An unsupported combination gets an uncertain
+answer. A second model assessment is never independent evidence. This operation
+stores no opinion and does not change the answer.
+
+A small English phrase detector in the Windows composer can display a static local
+support message, including when disconnected. It cannot diagnose danger or contact
+anyone. Its wording follows the listening and connection guidance from
+[NIMH](https://www.nimh.nih.gov/health/publications/5-action-steps-to-help-someone-having-thoughts-of-suicide).
+In an enrolled space, matching messages and responses retain normal authenticated
+chat replay but have no evidence versions, learning snapshot or later model history.
+The local message itself uses no model and saves no signals. The detector can
+miss indirect wording or misunderstand a quotation.

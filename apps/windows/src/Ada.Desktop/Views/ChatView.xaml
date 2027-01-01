@@ -160,6 +160,38 @@
             </DockPanel>
         </Border>
 
+        <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" DataContext="{Binding Review}"
+                MaxHeight="210" Margin="18,0,18,6" Padding="14,10" Visibility="{Binding Support, Converter={StaticResource Shown}}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel>
+                    <DockPanel>
+                        <Button Content="Close" DockPanel.Dock="Right" Style="{StaticResource Subtle}" Command="{Binding Close}" AutomationProperties.Name="Dismiss support card" />
+                        <TextBlock Style="{StaticResource Heading}" Text="Are you safe right now?" TextWrapping="Wrap" />
+                    </DockPanel>
+                    <TextBlock TextWrapping="Wrap" Margin="0,6" AutomationProperties.LiveSetting="Assertive"
+                        Text="I'm glad you told me. If you might act on this or you're in immediate danger, call your local emergency services now or go to the nearest emergency department. If you can, move away from anything that could hurt you and ask someone you trust to stay with you." />
+                    <TextBlock Style="{StaticResource Quiet}" TextWrapping="Wrap" Text="This card works offline. No one has been contacted." />
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+        <Border x:Name="AssessmentPanel" DockPanel.Dock="Bottom" Style="{StaticResource Card}" DataContext="{Binding Review}"
+                MaxHeight="242" Margin="18,0,18,6" Padding="14,10" Visibility="{Binding Shown, Converter={StaticResource Shown}}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel>
+                    <DockPanel>
+                        <Button Content="Close" DockPanel.Dock="Right" Style="{StaticResource Subtle}" Command="{Binding Close}" AutomationProperties.Name="Close second look" />
+                        <TextBlock Text="{Binding Title}" Style="{StaticResource Heading}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                    </DockPanel>
+                    <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="0,4" />
+                    <TextBlock Text="{Binding Source}" Style="{StaticResource Quiet}" TextWrapping="Wrap" />
+                    <WrapPanel Margin="0,6,0,2">
+                        <CheckBox Foreground="{DynamicResource Text}" Content="Simulation only" IsChecked="{Binding Simulation}" VerticalAlignment="Center" Margin="0,0,14,0" />
+                        <CheckBox Foreground="{DynamicResource Text}" Content="Small budget" IsChecked="{Binding Budget}" VerticalAlignment="Center" Margin="0,0,14,0" />
+                        <Button Style="{StaticResource Subtle}" Command="{Binding Look}" Content="Reconsider" />
+                    </WrapPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
         <Border x:Name="OptionalIdea" DockPanel.Dock="Bottom" DataContext="{Binding Ideas}" Style="{StaticResource Card}"
                 IsVisibleChanged="IdeaShown" Padding="16,8" MaxHeight="228" Margin="18,0,18,6"
                 Visibility="{Binding Offered, Converter={StaticResource Shown}}">
@@ -191,6 +223,9 @@
         <DockPanel DockPanel.Dock="Top" x:Name="Header" Margin="26,18,20,10">
             <Button DockPanel.Dock="Right" Content="Chat library" Click="Library"
                     ToolTip="Groups, Private, Incognito and conversation cleanup" />
+                    <Button DockPanel.Dock="Right" Content="A second look" Style="{StaticResource Subtle}" Command="{Binding Review.Look}"
+                        Visibility="{Binding Review.Available, Converter={StaticResource Shown}}" Margin="0,0,8,0"
+                        ToolTip="Review your last typed claim and evidence. Use separate sentences for the claim and the observation." />
             <TextBlock Text="{Binding Title}" Style="{StaticResource Heading}" TextTrimming="CharacterEllipsis" />
         </DockPanel>
 

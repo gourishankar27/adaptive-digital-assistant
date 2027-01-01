@@ -68,6 +68,13 @@ def record_chat_event(db, conversation, request_id, role, content, *, spoken=Fal
     )
     db.add(event)
     db.flush()
+    # Keep replay and owner-visible events without turning a sensitive exchange
+    # into a new version accessible to memory or learning consumers.
+    from ada.models import RetrievalTrace
+
+    trace = db.get(RetrievalTrace, (conversation.owner_id, request_id))
+    if trace and trace.plan.get("no_derivation"):
+        return event
     record_source(
         db,
         owner=conversation.owner_id,

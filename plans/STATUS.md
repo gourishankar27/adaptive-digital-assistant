@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W03 F16 · Owner-requested judgment and offline support
+
+Implemented a per-turn evidence check, separate budget and simulation corrections, and a local support card. The focused checks passed 71 tests on the SQLite/PostgreSQL selection, including 40 pairs and 60 direct and 60 figurative cases. Windows passed 121 tests. The combined W02 run passed 209.
+
 ## 2027-01-01 UTC · Windows W02 F27 · An idea outside the saved answer
 
 Added optional idea generation, abstention, guarded presentation, requested alternatives and explicit feedback. The isolated Windows journey passed fresh and after restart. The initial database selection passed 28 checks. Provider quality and later shelf review are outstanding.

@@ -13,6 +13,11 @@ class Feature:
 
 
 CATALOG = {
+    "honest_friend": Feature(
+        "Ask for a second look and protect sensitive turns",
+        requires=("said_by",),
+        discretionary=False,
+    ),
     "mind": Feature("Keep a private record of optional decisions"),
     "ideas": Feature(
         "Let ADA offer an idea when there is an opening", requires=("mind", "said_by")

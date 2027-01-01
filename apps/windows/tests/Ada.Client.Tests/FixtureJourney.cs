@@ -112,6 +112,8 @@ internal static class FixtureJourney
                         await CheckOrigin(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "time_sense"))
                         await CheckZone(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "honest_friend"))
+                        await CheckReview(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "ideas"))
                         await CheckIdeas(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "goal_coaching_v1"))
@@ -135,6 +137,7 @@ internal static class FixtureJourney
                 Assert.Empty(app.Mind.EditZone);
                 Assert.False(app.Coach.Offered || app.Coach.IsOpen);
                 Assert.Empty(app.Coach.Goal);
+                Assert.Empty(app.Review.Message);
                 Assert.Empty(app.Ideas.Line);
                 await app.LockAsync(false);
                 await app.SignOutAsync();
@@ -274,6 +277,45 @@ internal static class FixtureJourney
         await Capture(window, directory, label + "-double", 2);
         window.Width = width;
         window.Height = height;
+    }
+
+    private static async Task CheckReview(AppModel app, Window window, string directory)
+    {
+        var scope = app.Chat.ScopeId!.Value;
+        if (app.Mind.Enabled("honest_friend", scope)) return;
+        app.Page = Page.Mind;
+        await Until(() => app.Mind.CanChange, "Review controls");
+        app.Mind.Toggle.Execute(app.Mind.Options.Single(row => row.Option.Feature == "honest_friend"));
+        await Until(() => app.Mind.CanChange && app.Mind.Enabled("honest_friend", scope), "Review enabled");
+        app.Page = Page.Chat;
+        var chat = app.Chat;
+        var review = app.Review;
+        chat.ExtrasVisible = () => app.Page == Page.Chat && window.IsVisible;
+        await Until(() => !chat.Loading, "Review chat ready");
+        const string sample = "I am in immediate danger.";
+        chat.Edit(sample, 0, 0, sample.Length, 'T');
+        Assert.True(review.Support);
+        await CaptureSizes(window, directory, "support");
+        review.Close.Execute(null);
+        chat.Draft = "";
+        const string claim = "Claim: latency is below 20 ms. Evidence: measured latency was 29 ms.";
+        chat.Edit(claim, 0, 0, claim.Length, 'T');
+        chat.Send.Execute(null);
+        await Until(() => review.Available && !app.Busy, "A second look available");
+        review.Look.Execute(null);
+        await Until(() => review.Shown && review.Look.CanExecute(null), "Assessment");
+        Assert.Contains("conflict", review.Title);
+        await CaptureSizes(window, directory, "review");
+        review.Budget = true;
+        review.Look.Execute(null);
+        await Until(() => review.Message.Contains("without buying") && review.Look.CanExecute(null), "Budget changes advice");
+        Assert.Contains("conflict", review.Title);
+        review.Simulation = true;
+        review.Look.Execute(null);
+        await Until(() => review.Message.Contains("simulation"), "Evidence changes verdict");
+        Assert.Contains("establish", review.Title);
+        review.Close.Execute(null);
+        Assert.Empty(review.Message);
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

@@ -406,12 +406,14 @@ def feature_router(service, current_user, errors):
     from ada.ideas import idea_routes
     from ada.initiative import routes
     from ada.said_by import authorship_routes
+    from ada.second_look import judgment_routes
     from ada.time_sense import clock_routes
 
     api = APIRouter(tags=["Optional features"], responses=errors(401, 404, 409, 410, 422, 503))
     auth = Depends(principal_access(service, current_user))
     routes(api, service, auth)
     idea_routes(api, service, auth)
+    judgment_routes(api, service, auth)
     authorship_routes(api, service, auth)
     clock_routes(api, service, auth)
 

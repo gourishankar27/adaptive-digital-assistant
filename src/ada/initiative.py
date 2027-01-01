@@ -41,6 +41,10 @@ PRIORITY = ("requested_return", "correction", "followup", "goal", "ideas", "curi
 
 def quiet_signal(text):
     """Limited to withholding extras. Never alter preferences with a language match."""
+    from ada.turn_intent import classify
+
+    if classify(text) in ("listen", "support", "goodbye"):
+        return True
     if re.match(r"^\s*(?:>|[‘“\"`]|(?:copied|pasted)(?: message| text)?:)", text, re.I):
         return False
     unquoted = re.sub(r"“[^”]*”|\"[^\"]*\"|‘[^’]*’|(?<!\w)'[^']*'(?!\w)|`[^`]*`", "", text)
@@ -139,6 +143,7 @@ class Initiative:
         if (
             not trace
             or trace.scope_id != scope
+            or trace.plan.get("no_derivation")
             or not trace.plan.get("enabled")
             or trace.plan.get("time_mode") != "current"
             or trace.plan.get("prompt_version") != conv.prompt_version

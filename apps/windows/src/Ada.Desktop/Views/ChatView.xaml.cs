@@ -62,6 +62,7 @@ public partial class ChatView : UserControl
             Header.Visibility = Visibility.Collapsed;
             OptionalCoach.Visibility = Visibility.Collapsed;
             OptionalIdea.Visibility = Visibility.Collapsed;
+            AssessmentPanel.Visibility = Visibility.Collapsed;
             Scroll.Padding = new Thickness(18, 12, 10, 4);
             ComposerFrame.Margin = new Thickness(14, 0, 14, 14);
             BigOrb.Width = BigOrb.Height = 92;

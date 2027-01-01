@@ -13216,6 +13216,157 @@
         }
       }
     },
+    "/v1/requests/{request_id}/second-look": {
+      "post": {
+        "tags": [
+          "Optional features"
+        ],
+        "summary": "Opinion",
+        "operationId": "opinion_v1_requests__request_id__second_look_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ada__second_look__Review"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Judgment"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sanitized validation issues or error code; input is omitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorOutput"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/requests/{request_id}/said-by": {
       "put": {
         "tags": [
@@ -31599,7 +31750,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Review-Input"
+                "$ref": "#/components/schemas/ada__observations__Review"
               }
             }
           }
@@ -60045,6 +60196,69 @@
         ],
         "title": "Interrupted"
       },
+      "Judgment": {
+        "properties": {
+          "claim_type": {
+            "type": "string",
+            "enum": [
+              "factual",
+              "preference",
+              "conversation"
+            ],
+            "title": "Claim Type"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "agree",
+              "challenge",
+              "uncertain",
+              "preference",
+              "listen",
+              "goodbye"
+            ],
+            "title": "Verdict"
+          },
+          "basis": {
+            "type": "string",
+            "title": "Basis"
+          },
+          "limitation": {
+            "type": "string",
+            "title": "Limitation",
+            "default": ""
+          },
+          "recommendation": {
+            "type": "string",
+            "title": "Recommendation",
+            "default": ""
+          },
+          "change": {
+            "type": "string",
+            "title": "Change",
+            "default": ""
+          },
+          "references": {
+            "items": {
+              "$ref": "#/components/schemas/Quotation"
+            },
+            "type": "array",
+            "title": "References"
+          },
+          "assisted": {
+            "type": "boolean",
+            "title": "Assisted",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "claim_type",
+          "verdict",
+          "basis"
+        ],
+        "title": "Judgment"
+      },
       "LabelChoice": {
         "properties": {
           "record_id": {
@@ -66523,76 +66737,6 @@
           "query"
         ],
         "title": "RetrieveInput"
-      },
-      "Review-Input": {
-        "properties": {
-          "operation_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Operation Id"
-          },
-          "expected_epoch": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Expected Epoch"
-          },
-          "expected_sequence": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Expected Sequence"
-          },
-          "expected_revision": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Expected Revision"
-          },
-          "action": {
-            "type": "string",
-            "enum": [
-              "delete",
-              "correct"
-            ],
-            "title": "Action"
-          },
-          "record_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Record Id"
-          },
-          "record_revision": {
-            "type": "integer",
-            "exclusiveMinimum": 0.0,
-            "title": "Record Revision"
-          },
-          "correction": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Correction"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "review": {
-            "type": "string",
-            "const": "confirm",
-            "title": "Review"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "operation_id",
-          "expected_epoch",
-          "expected_sequence",
-          "expected_revision",
-          "action",
-          "record_id",
-          "record_revision",
-          "review"
-        ],
-        "title": "Review"
       },
       "Review-Output": {
         "properties": {
@@ -73951,6 +74095,76 @@
         ],
         "title": "Receipt"
       },
+      "ada__observations__Review": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          },
+          "expected_epoch": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Epoch"
+          },
+          "expected_sequence": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Sequence"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Revision"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "delete",
+              "correct"
+            ],
+            "title": "Action"
+          },
+          "record_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Record Id"
+          },
+          "record_revision": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Record Revision"
+          },
+          "correction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Correction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "review": {
+            "type": "string",
+            "const": "confirm",
+            "title": "Review"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "expected_epoch",
+          "expected_sequence",
+          "expected_revision",
+          "action",
+          "record_id",
+          "record_revision",
+          "review"
+        ],
+        "title": "Review"
+      },
       "ada__outreach__Entry": {
         "properties": {
           "id": {
@@ -74503,6 +74717,49 @@
           "kind"
         ],
         "title": "Selection"
+      },
+      "ada__second_look__Review": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Revision"
+          },
+          "epoch": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Epoch"
+          },
+          "scope_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Scope Id"
+          },
+          "simulation": {
+            "type": "boolean",
+            "title": "Simulation",
+            "default": false
+          },
+          "small_budget": {
+            "type": "boolean",
+            "title": "Small Budget",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "expected_revision",
+          "epoch",
+          "scope_id"
+        ],
+        "title": "Review"
       },
       "ada__speech_contracts__Binding": {
         "properties": {

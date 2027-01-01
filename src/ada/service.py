@@ -36,6 +36,7 @@ from ada.retrieval import (
     retrieve,
 )
 from ada.semantic import SemanticService
+from ada.turn_intent import danger
 
 
 def public_request(row: Request, trace=None) -> dict:
@@ -252,6 +253,13 @@ class ChatService:
                 Request.conversation_id == conversation.id,
                 Request.status == "completed",
                 true() if spoken else ~unreviewed,
+                ~select(RetrievalTrace.request_id)
+                .where(
+                    RetrievalTrace.owner_id == Request.owner_id,
+                    RetrievalTrace.request_id == Request.id,
+                    RetrievalTrace.plan["no_derivation"].as_boolean().is_(True),
+                )
+                .exists(),
             )
             .order_by(Request.base_revision.desc())
             .limit(51 if quality else 50)
@@ -435,11 +443,14 @@ class ChatService:
                 as_of,
                 enabled=use_memory and conversation.prompt_version in RETRIEVAL_PROMPT_VERSIONS,
             )
+        protected = bool(
+            self.features and "honest_friend" in self.features.names and danger(content)
+        )
         if retry is None:
             prepared = self.semantic.prepare(
                 content,
                 admitted=True,
-                enabled=plan["enabled"] and plan["time_mode"] != "needs_date",
+                enabled=not protected and plan["enabled"] and plan["time_mode"] != "needs_date",
             )
         try:
             with self.sessions.begin() as db:
@@ -478,6 +489,15 @@ class ChatService:
                     if available(db, self.settings.conversation_controls_enabled):
                         check_first(db, owner, conversation_id)
                     expression = self.expression.reserve_snapshot(db, conversation, request_id)
+                    if protected:
+                        from ada.models import User
+
+                        protected = any(
+                            opt.feature == "honest_friend" and opt.effective
+                            for opt in self.features.snapshot(
+                                db, db.get(User, owner), conversation.scope_id
+                            ).features
+                        )
                     learning = (
                         self.learning.reserve_snapshot(
                             db,
@@ -487,7 +507,7 @@ class ChatService:
                             as_of,
                             use_memory,
                         )
-                        if self.learning and spoken_input is None
+                        if self.learning and spoken_input is None and not protected
                         else None
                     )
                     context, retrieval = self._context(
@@ -495,14 +515,16 @@ class ChatService:
                         conversation,
                         content,
                         as_of,
-                        use_memory,
-                        use_documents,
+                        use_memory and not protected,
+                        use_documents and not protected,
                         prepared,
                         expression,
                         learning,
                         voice_style,
                         spoken=spoken_input is not None,
                     )
+                    if protected:
+                        retrieval["plan"]["no_derivation"] = True
                     if spoken_input is not None:
                         retrieval["plan"]["input_trust"] = "spoken_unreviewed"
                     old = Request(

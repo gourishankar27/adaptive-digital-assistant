@@ -60,6 +60,7 @@ public sealed class ChatModel : Observable
     public ReaderModel Reader => app.Reader;
     public CoachModel Coach => app.Coach;
     public IdeaModel Ideas => app.Ideas;
+    public ReviewModel Review => app.Review;
     internal Func<bool> ExtrasVisible { get; set; } = () => false;
     public ListenerModel Listener => app.Listener;
     private readonly Dictionary<Guid,DraftOrigins> drafts = [];
@@ -76,6 +77,7 @@ public sealed class ChatModel : Observable
     {
         Coach.Clear();
         Ideas.Clear();
+        Review.Clear();
         app.Listener.Drop();
         var source = selected?.Id ?? Guid.Empty;
         if (Draft.Length > 0) drafts[source] = origins;
@@ -114,6 +116,7 @@ public sealed class ChatModel : Observable
                 app.Memory.ClearOrigin();
                 Coach.Clear();
                 Ideas.Clear();
+                Review.Clear();
                 var ids = change.Ids.ToHashSet();
                 var requests = change.Requests.ToHashSet();
                 if (api.Session.Pending is { } pending && (ids.Contains(pending.ConversationId) || requests.Contains(pending.RequestId)))
@@ -222,6 +225,7 @@ public sealed class ChatModel : Observable
         if (!edited) edits.Clear();
         if (string.IsNullOrWhiteSpace(value.Text)) spoken = false;
         origins = value;
+        Review.Draft(value.Text, value.Codes.All(c => c is 'T' or 'V' or 'D'));
         if (value.Text.Length > 0 && Ideas.Offered) Ideas.Clear();
         Set(ref draft, value.Text, nameof(Draft), nameof(CanSend));
         Raise(nameof(CanReviewVoice));
@@ -390,6 +394,7 @@ public sealed class ChatModel : Observable
         Ideas.Clear();
         var aloud = spoken;
         var ranges = origins.Ranges();
+        if (!Review.Support) Review.Clear();
         if (selected is null && !await CreateAsync(text)) return;
         if (selected is null || app.Locked || text != draft.Trim()) return;
         Draft = "";
@@ -511,11 +516,13 @@ public sealed class ChatModel : Observable
         {
             var consent = await api.FeaturesAsync(scope, mine.Stop.Token);
             if (!Current() || !consent.Features.Any(x => x.Feature == "said_by" && x.Effective)) return;
+            if (consent.Features.Any(x => x.Feature == "honest_friend" && x.Effective) && ReviewModel.NeedsSupport(mine.Question)) return;
             await api.AnnotateAsync(mine.OriginOperation, mine.Request, mine.Conversation, complete.Attempt,
                 mine.Question, mine.Ranges, consent, mine.Stop.Token);
             bool Visible() => Current() && app.Page == Page.Chat && ExtrasVisible() && !app.Listener.On &&
                 Draft.Length == 0 && mine.First && complete.Attempt == 1 && mine.Memory && !mine.Spoken &&
                 mine.Ranges.All(s => s.Origin == "typed");
+                if (Visible() && mine.Question.Length <= 480) Review.Offer(consent, mine.Request);
             async Task AdditionsAsync()
             {
                 if (await Coach.AfterAsync(api, consent, mine.Conversation, mine.Request, Visible, mine.Stop.Token)) return;

@@ -6632,3 +6632,7 @@ Reused the coaching service and added receipt lookup for a visible, authorized o
 ## 2027-01-01 UTC · Windows W02 F27 · An idea outside the saved answer
 
 The W01 combined suite passed 193 tests with one skip. For W02, used a scripted provider to exercise invalid sources, timeout, cancellation, concurrent displays and a different requested method. Two synthetic next-turn checks passed at 73 ms and 108 ms. Moved Dismiss into the header after narrow-window review. Broader W02 run in progress. No target inference or activation.
+
+## 2027-01-01 UTC · Windows W03 F16 · Owner-requested judgment and offline support
+
+Used current scoped typed evidence and neutralized framing. Direct comparisons are deterministic. Ambiguous intent classification has a two-second limit. Normal reply replay remains available. A synthetic WPF review and correction passed on fresh start and restart. Fixed contrast for both controls and checked the narrow render again. The larger W03 run and blinded W08 evaluation remain separate. No production model or contact was used.
