@@ -111,10 +111,16 @@ class Changes:
             "kept_idea": "ideas",
             "memory_note": "sureness",
             "recall_rule": "recall",
+            "style_trial": "style",
+            "style_vote": "style",
+            "style_choice": "style",
         }
         self.handlers = {}
         self.handlers["memory_note"] = lambda value, old: ("confirmed", "owner")
         self.handlers["recall_rule"] = lambda value, old: (value.action, "owner")
+        self.handlers["style_trial"] = lambda value, old: ("proposed", "automatic")
+        self.handlers["style_vote"] = lambda value, old: (value.signal, "owner")
+        self.handlers["style_choice"] = lambda value, old: (value.decision, "owner")
 
     def on(self, db, user, sid):
         if "memory_changes" not in self.f.names:
@@ -248,7 +254,7 @@ class Changes:
                 if info.until > s.instant and info.fingerprint == event.stamp:
                     undo = True
                     detail = "A repair hid this fact. Review restoring it before recovery ends."
-        if event.cause == "reversed":
+        if event.cause == "reversed" or event.target_kind.startswith("style_"):
             undo = False
         return MutationRow(
             id=row.id,

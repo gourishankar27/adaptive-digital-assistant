@@ -10037,7 +10037,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Page"
+                  "$ref": "#/components/schemas/ada__journal_contracts__Page"
                 }
               }
             }
@@ -15500,6 +15500,313 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ClockState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sanitized validation issues or error code; input is omitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorOutput"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/scopes/{scope_id}/methods": {
+      "get": {
+        "tags": [
+          "Optional features"
+        ],
+        "summary": "Get Methods",
+        "operationId": "get_methods_v1_scopes__scope_id__methods_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Scope Id"
+            }
+          },
+          {
+            "name": "request",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Request"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ada__style_methods__Page"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sanitized validation issues or error code; input is omitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorOutput"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Optional features"
+        ],
+        "summary": "Method Action",
+        "operationId": "method_action_v1_scopes__scope_id__methods_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Scope Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ada__style_methods__Action"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ada__style_methods__Page"
                 }
               }
             }
@@ -61453,6 +61760,36 @@
         ],
         "title": "CredentialOutput"
       },
+      "Cue": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "stamp": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Stamp"
+          },
+          "setting": {
+            "type": "string",
+            "title": "Setting"
+          },
+          "origin": {
+            "type": "string",
+            "title": "Origin"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "stamp",
+          "setting",
+          "origin"
+        ],
+        "title": "Cue"
+      },
       "CuriosityAction": {
         "properties": {
           "operation_id": {
@@ -64942,6 +65279,91 @@
           "content_hash"
         ],
         "title": "EvidenceOutput"
+      },
+      "Experiment": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "stamp": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Stamp"
+          },
+          "setting": {
+            "type": "string",
+            "title": "Setting"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method"
+          },
+          "expectation": {
+            "type": "string",
+            "title": "Expectation"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "review": {
+            "type": "integer",
+            "title": "Review"
+          },
+          "recommend": {
+            "type": "boolean",
+            "title": "Recommend"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          },
+          "history": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "History"
+          },
+          "can_undo": {
+            "type": "boolean",
+            "title": "Can Undo"
+          },
+          "cue": {
+            "type": "string",
+            "title": "Cue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "stamp",
+          "setting",
+          "method",
+          "expectation",
+          "state",
+          "reason",
+          "review",
+          "recommend",
+          "decision",
+          "history",
+          "can_undo",
+          "cue"
+        ],
+        "title": "Experiment"
       },
       "Export": {
         "properties": {
@@ -70549,33 +70971,6 @@
         "type": "object",
         "title": "Packet"
       },
-      "Page": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/EntryHeader"
-            },
-            "type": "array",
-            "title": "Items"
-          },
-          "invalid": {
-            "type": "integer",
-            "title": "Invalid"
-          },
-          "more": {
-            "type": "boolean",
-            "title": "More"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "items",
-          "invalid",
-          "more"
-        ],
-        "title": "Page"
-      },
       "Pair-Input": {
         "properties": {
           "user": {
@@ -72213,6 +72608,65 @@
           "request_id"
         ],
         "title": "Quotation"
+      },
+      "Reaction": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "stamp": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Stamp"
+          },
+          "setting": {
+            "type": "string",
+            "title": "Setting"
+          },
+          "signal": {
+            "type": "string",
+            "title": "Signal"
+          },
+          "date": {
+            "type": "string",
+            "title": "Date"
+          },
+          "request": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request"
+          },
+          "trial": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial"
+          },
+          "progress": {
+            "type": "boolean",
+            "title": "Progress"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "stamp",
+          "setting",
+          "signal",
+          "date",
+          "request",
+          "trial",
+          "progress"
+        ],
+        "title": "Reaction"
       },
       "ReadRequest": {
         "properties": {
@@ -82869,6 +83323,33 @@
         ],
         "title": "Entry"
       },
+      "ada__journal_contracts__Page": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EntryHeader"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "invalid": {
+            "type": "integer",
+            "title": "Invalid"
+          },
+          "more": {
+            "type": "boolean",
+            "title": "More"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "invalid",
+          "more"
+        ],
+        "title": "Page"
+      },
       "ada__journal_contracts__Receipt": {
         "properties": {
           "operation_id": {
@@ -84868,6 +85349,126 @@
           "expires_at"
         ],
         "title": "Report"
+      },
+      "ada__style_methods__Action": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Revision"
+          },
+          "epoch": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Epoch"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "vote",
+              "propose",
+              "keep",
+              "revise",
+              "discard",
+              "stop",
+              "undo"
+            ],
+            "title": "Action"
+          },
+          "target": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Target"
+          },
+          "stamp": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Stamp"
+          },
+          "signal": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "helped",
+                  "unhelpful",
+                  "wrong",
+                  "bad_timing",
+                  "progress",
+                  "withdrawn"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signal"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "expected_revision",
+          "epoch",
+          "action",
+          "target",
+          "stamp"
+        ],
+        "title": "Action"
+      },
+      "ada__style_methods__Page": {
+        "properties": {
+          "scope_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Scope Id"
+          },
+          "feedback": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Reaction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "votes": {
+            "items": {
+              "$ref": "#/components/schemas/Reaction"
+            },
+            "type": "array",
+            "title": "Votes"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Experiment"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/Cue"
+            },
+            "type": "array",
+            "title": "Suggestions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scope_id",
+          "votes",
+          "items",
+          "suggestions"
+        ],
+        "title": "Page"
       },
       "ada__temporary__Decision": {
         "properties": {

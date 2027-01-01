@@ -171,6 +171,8 @@ internal static class FixtureJourney
                         await CheckPatterns(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "own_promises"))
                         await CheckOwed(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "style"))
+                        await CheckMethods(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -1480,6 +1482,46 @@ internal static class FixtureJourney
         await ToggleGrant(app,"own_promises",sid,false);
         app.Page=Page.Chat;
         await Until(()=>!chat.Loading,"After commitments");
+    }
+
+    private static async Task CheckMethods(AppModel app, Window window, string directory)
+    {
+        var chat=app.Chat;
+        var sid=chat.ScopeId!.Value;
+        foreach(var key in new[]{"said_by","time_sense","forget","memory_changes","style"})await ToggleGrant(app,key,sid);
+        app.Page=Page.Chat;
+        await Until(()=>!chat.Loading,"Chat for teaching");
+        chat.UseMemory=true;
+        chat.ExtrasVisible=()=>app.Page==Page.Chat && window.IsVisible;
+        var text="Explain the optical encoder.";
+        chat.Draft="";
+        chat.Edit(text,0,0,text.Length,'T');
+        chat.Send.Execute(null);
+        await Until(()=>!app.Busy && !chat.Loading && chat.Draft=="","Teaching turn");
+        var answer=chat.Messages.Last();
+        await InvokeVisible(window,"How did this help?",answer);
+        await PanelReady(app,"How did this help?");
+        await InvokeVisible(window,"Didn't help");
+        await PanelReady(app,"What I am trying");
+        app.Panel.Clear();
+        app.Page=Page.Mind;
+        await Until(()=>app.Mind.CanChange,"Teaching space");
+        await InvokeVisible(window,"What I am trying");
+        await PanelReady(app,"What I am trying");
+        var cue=app.Panel.Items.First(x=>x.Title=="A different way to learn");
+        await InvokeVisible(window,"Try a method",cue.Actions.Single());
+        await Until(()=>!app.Panel.Busy && app.Panel.Items.Any(i=>i.Title.StartsWith("testing")),"Proposed tactic");
+        await CaptureSizes(window,directory,"teaching");
+        await InvokeVisible(window,"Stop this");
+        await Until(()=>!app.Panel.Busy && app.Panel.Items.Any(i=>i.Title.StartsWith("stop")),"Stopped tactic");
+        await InvokeVisible(window,"Undo decision");
+        await Until(()=>!app.Panel.Busy && app.Panel.Items.Any(i=>i.Title.StartsWith("testing")),"Reversed decision");
+        await InvokeVisible(window,"Withdraw feedback");
+        await Until(()=>!app.Panel.Busy && !app.Panel.Items.Any(i=>i.Title.StartsWith("testing")),"Retracted signal");
+        app.Panel.Clear();
+        await ToggleGrant(app,"style",sid,false);
+        app.Page=Page.Chat;
+        await Until(()=>!chat.Loading,"After methods");
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

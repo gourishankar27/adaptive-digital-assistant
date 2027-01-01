@@ -172,3 +172,5 @@ Owner-only GET and POST `/v1/scopes/{scope_id}/memory/tests` are additive. Evalu
 POST `/v1/scopes/{scope_id}/patterns` is an optional review using current epoch, feature revision and an operation ID. Acceptance returns a preview only. Existing work and schedule endpoints retain their own confirmation rules.
 
 Optional owner routes GET `/v1/me/commitments`, POST `/v1/me/commitments/{identity}/actions` and POST `/v1/requests/{request_id}/commitment-correction` support desktop review. Desktop reminder previews can carry an accepted commitment ID. Omitting it preserves the previous preview digest. Ordinary reminder confirmation and delivery remain separate.
+
+GET and POST `/v1/scopes/{scope_id}/methods` are additive owner operations. The optional request query selects a completed feedback target. Writes require the entry stamp, operation, policy revision and epoch. They return the current experiment list, including dated votes. Old prompt versions and profile defaults are unchanged.

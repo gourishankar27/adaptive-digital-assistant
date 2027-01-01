@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W07 F36 · Teaching experiments
+
+Opt-in per-space feedback, method selection, automatic retirement, reversal and context guards are in the Windows fixture. Methods use a finite vocabulary of teaching techniques. They affect expression only in explicitly upgraded memory-enabled conversations. Quality with a configured model remains unmeasured.
+
 ## 2027-01-01 UTC · Windows W07 F35 · Commitment follow-through
 
 Windows Today lists independently verified answer commitments. Acceptance alone cannot schedule a reminder, completion needs an inbox delivery or a later linked recall result. One correction competes through the ordinary delivery slot. Fixture only. F13 and F17 integrations await their respective implementations. No notifications or changes to existing answers.

@@ -6748,3 +6748,7 @@ Ran Ruff, regenerated OpenAPI and exercised patterns, night review, statement at
 ## 2027-01-01 UTC · Windows W07 F35 · Commitment follow-through
 
 Built answered-turn capture, scoped withdrawal, stale review checks and independent reminder receipts. A new expiry case caught the scheduler generation bump. Distinguish its one terminal increment from a later edit. Verified 17 focused SQLite and disposable PostgreSQL tests including 40 commitments plus 40 look-alikes, and 91 broader passes with 3 skips before the expiry adjustment. Windows HTTP journey passed fresh and restarted with review, cancel and withdrawal. Checked a minimum-width render. No physical input or real reminders. Revisit new links during I01.
+
+## 2027-01-01 UTC · Windows W07 F36 · Teaching experiments
+
+Wrote denial checks before the route. A changed grant cancels pending generation with 409. Checked revoked votes, independent task progress, six-signal review, distinct day/task matching, a ten-week gap, three failures, replacement, pressure, prompt races and timing. 48 passes in method, learning, trials, feedback and help suites including disposable PostgreSQL. Fresh and restarted WPF exercised feedback, proposal, stop, undo and withdrawal. Inspected minimum layout. Background work waits for the quiet-window coordinator. No provider or production profile accessed.

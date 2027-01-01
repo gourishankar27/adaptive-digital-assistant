@@ -27,6 +27,7 @@ public sealed partial class ReviewPanel : Observable
     public Command Open {get;}
     public Command Forget {get;}
     public bool CanForget=>Available("forget");
+    public bool CanStyle=>Available("style");
     public bool CanOwe=>Available("own_promises");
     public bool CanPatterns=>Available("patterns");
     public bool CanTest=>Available("memory_test");
@@ -49,6 +50,7 @@ public sealed partial class ReviewPanel : Observable
         Age=new Command(p=>p is MemoryRow {Id:Guid id,ScopeId:Guid sid} row && app.Memory.Facts.Contains(row)
             ? Start("sureness",sid,c=>Source(c,id)):Task.CompletedTask,_=>!Busy);
         How=new Command(p=>p is MessageRow row?Explain(row):Task.CompletedTask,_=>!Busy);
+        Rate=new Command(p=>p is MessageRow row?RateAnswer(row):Task.CompletedTask,_=>!Busy);
         Open=new Command(p=>OpenAsync((string)p!),p=>p is string && !Busy);
         Forget=new Command(p=>p is MemoryRow {Id:Guid id,ScopeId:Guid sid} row && app.Memory.Facts.Contains(row)
             ? Start("forget",sid,c=>ReviewFact(c,id,"forget")):Task.CompletedTask,_=>!Busy);
@@ -56,6 +58,7 @@ public sealed partial class ReviewPanel : Observable
         {
             if(e.PropertyName!=nameof(MindModel.Options))return;
             Raise(nameof(CanForget));
+            Raise(nameof(CanStyle));
             Raise(nameof(CanOwe));
             Raise(nameof(CanPatterns));
             Raise(nameof(CanTest));
@@ -96,6 +99,7 @@ public sealed partial class ReviewPanel : Observable
         return key switch
         {
             "forget"=>Start(key,scope,ShowForgotten),
+            "style"=>Start(key,scope,c=>Methods(c)),
             "own_promises"=>Start(key,scope,c=>Owed(c)),
             "patterns"=>Start(key,scope,c=>Patterns(c)),
             "memory_test"=>Start(key,scope,c=>Tests(c)),
@@ -151,6 +155,8 @@ public sealed partial class ReviewPanel : Observable
             "already_approved"=>"This fact already has a question. Open Memory checks in Mind.",
             "invalid_question"=>"Use a short question about a current fact.",
             "unsupported_answer"=>"Choose a short fact with a single value.",
+            "feedback_unavailable" or "no_method_context"=>"Rate an original typed request beginning with Explain, Debug or Plan in a chat with memory enabled.",
+            "local_zone_needed"=>"Set your local time zone in Mind to record dated outcomes.",
             "feature_provider_unavailable"=>"The model is unavailable. No result was recorded.",
             "review_expired" or "forget_expired"=>"This review or recovery window expired. Refresh Memory.",
             "pin_limit"=>"Pins are limited to 12 and 400 UTF-8 bytes in this space. Unpin an item before adding another.",

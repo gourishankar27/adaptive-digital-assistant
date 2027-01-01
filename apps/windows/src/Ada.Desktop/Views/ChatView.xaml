@@ -67,6 +67,9 @@
                             <Button Content="How do you know?" Style="{StaticResource Subtle}" FontSize="12" CommandParameter="{Binding}"
                                     Command="{Binding DataContext.Panel.How, RelativeSource={RelativeSource AncestorType=v:ChatView}}"
                                     Visibility="{Binding DataContext.Panel.CanAge, RelativeSource={RelativeSource AncestorType=v:ChatView}, Converter={StaticResource Shown}}"/>
+                                    <Button Content="How did this help?" Style="{StaticResource Subtle}" FontSize="12" CommandParameter="{Binding}"
+                                    Command="{Binding DataContext.Panel.Rate, RelativeSource={RelativeSource AncestorType=v:ChatView}}"
+                                    Visibility="{Binding DataContext.Panel.CanStyle, RelativeSource={RelativeSource AncestorType=v:ChatView}, Converter={StaticResource Shown}}"/>
                             <TextBlock Text="{Binding Time}" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="6,0,0,0" />
                         </WrapPanel>
                         <ItemsControl ItemsSource="{Binding Sources}" Margin="0,6,0,0" Visibility="{Binding SourcesOpen, Converter={StaticResource Shown}}">

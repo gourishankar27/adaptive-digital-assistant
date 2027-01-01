@@ -208,6 +208,33 @@ class Sighting(Data):
     points: list[list[int]] = Field(max_length=24)
 
 
+Setting = Literal["learn", "debug", "plan"]
+Method = Literal["trace", "contrast", "predict", "analogy", "reverse", "split"]
+Rating = Literal["helped", "unhelpful", "wrong", "bad_timing", "progress", "withdrawn"]
+
+
+class StyleVote(Data):
+    setting: Setting
+    situation: str
+    day: str
+    trial: str | None
+    signal: Rating
+
+
+class StyleTrial(Data):
+    setting: Setting
+    method: Method
+    trigger: Literal["feedback", "repair", "idea"]
+    review: int
+
+
+class StyleChoice(Data):
+    decision: Literal["keep", "revise", "discard", "stop", "undo"]
+    trial: str
+    previous: str | None
+    block: str
+
+
 class OwnPromise(Data):
     start: int
     end: int
@@ -452,6 +479,11 @@ class KeptIdea(Data):
 
 POLICIES = {
     "own_promise": Policy(OwnPromise, "Source-bound commitment and independent proof"),
+    "style_trial": Policy(StyleTrial, "Teaching experiment tied to its original cue"),
+    "style_vote": Policy(StyleVote, "Explicit outcome on a completed turn"),
+    "style_choice": Policy(
+        StyleChoice, "Reversible experiment decisions and opaque stops", backup="guard"
+    ),
     "routine_event": Policy(Sighting, "Explicit focus or reviewed practice event", days=28),
     "pattern_observation": Policy(Sighting, "Approved opportunities and source offsets", days=91),
     "pattern_choice": Policy(
@@ -580,7 +612,27 @@ class Records:
     def _rows(self, kind):
         return select(Row).filter_by(owner_id=self.user.id, scope_id=self.scope, kind=kind)
 
+    def available(self, rows):
+        """Project individually current records. Propagate vault and system failures."""
+        rows = list(rows)
+        if not rows:
+            return []
+        try:
+            return self.read_batch(rows)
+        except ServiceError as fault:
+            if fault.status not in (404, 409, 410):
+                raise
+        result = []
+        for row in rows:
+            try:
+                result.append((row, self.open(row)))
+            except ServiceError as fault:
+                if fault.status not in (404, 409, 410):
+                    raise
+        return result
+
     def read_batch(self, rows):
+        rows = list(rows)
         """Reuse the checked reverse index only during a single owner-locked read."""
         links = defaultdict(list)
         for r, edge in edge_rows(self.db, self.user, self.history, self.scope):

@@ -452,7 +452,8 @@ def current_context(f, db, request, conv):
             if r["kind"] == "grounding" and (r.get("source") or "").startswith("age/")
         ]
         pins = [r for r in packet["items"] if (r.get("source") or "").startswith("pins/")]
-        if not checked and not advice and not pins:
+        methods = [r for r in packet["items"] if (r.get("source") or "").startswith("style/")]
+        if not checked and not advice and not pins and not methods:
             return True
         if conv is None:
             from ada.models import Conversation
@@ -462,6 +463,17 @@ def current_context(f, db, request, conv):
             return False
         user = db.get(User, request.owner_id)
         state = f.snapshot(db, user, conv.scope_id)
+        if methods:
+            if not enabled(state, "style"):
+                return False
+            expected = f.methods.context(db, user, conv, request.messages[-1]["content"], state)
+            if (
+                not expected
+                or len(methods) != 1
+                or methods[0]["source"] != expected[0].source
+                or methods[0]["value"] != expected[0].value
+            ):
+                return False
         if pins:
             from ada.recall import current_pins
 

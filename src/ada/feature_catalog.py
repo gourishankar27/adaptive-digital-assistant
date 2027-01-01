@@ -13,6 +13,10 @@ class Feature:
 
 
 CATALOG = {
+    "style": Feature(
+        "Try teaching methods from explicit feedback",
+        requires=("forget", "memory_changes", "said_by", "time_sense"),
+    ),
     "own_promises": Feature(
         "Track commitments in ADA’s answers", requires=("mind", "time_sense", "said_by")
     ),

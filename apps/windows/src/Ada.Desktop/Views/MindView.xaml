@@ -4,6 +4,10 @@
              xmlns:v="clr-namespace:Ada.Desktop.Views"
              AutomationProperties.Name="Mind" IsVisibleChanged="PageShown">
     <DockPanel Margin="6,0,0,0">
+        <WrapPanel DockPanel.Dock="Top" Margin="0,0,8,4">
+            <Button Content="What I am trying" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="style"
+                    Visibility="{Binding Panel.CanStyle, Converter={StaticResource Shown}}"/>
+        </WrapPanel>
         <DockPanel DockPanel.Dock="Top" Margin="0,0,8,14">
             <Button DockPanel.Dock="Right" Content="Memory checks" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="memory_test"
                     Visibility="{Binding Panel.CanTest, Converter={StaticResource Shown}}"/>
