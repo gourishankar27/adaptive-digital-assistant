@@ -37,7 +37,16 @@ WITHHOLD = re.compile(
     r"emergency|danger|suicid\w*|hurt myself|panic|grieving|exhausted|leave me alone)\b",
     re.I,
 )
-PRIORITY = ("requested_return", "correction", "followup", "goal", "ideas", "curiosity", "other")
+PRIORITY = (
+    "requested_return",
+    "correction",
+    "followup",
+    "goal",
+    "ideas",
+    "curiosity",
+    "association",
+    "other",
+)
 
 
 def quiet_signal(text):
@@ -277,7 +286,7 @@ class Initiative:
                 producer=producer,
                 topic_key=topic_key,
                 deduplicate=deduplicate,
-                sources=[source],
+                sources=[source, *flags.get("related", ())],
                 operation=operation,
                 policy_revision=state.revision,
                 lease_end=min(request.finished_at + 90_000, now + 30_000),

@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W06 F34 · Owner-directed recall and related evidence
+
+Added separate scoped pins, lower priority and connections. Direct and historical retrieval keep their established order. The isolated provider and semantic suite passed 56 checks. Windows passed 158 and both WPF profiles. Actual provider quality and pressure comparisons remain separate.
+
 ## 2027-01-01 UTC · Windows W06 F33 · Review potential inconsistencies in bounded batches
 
 Small repairs and Today use reference-only findings. Supported repairs use an explicit preview and existing recovery safeguards. Desktop passed 158 tests and fresh and restarted WPF checks. The initial wider suite recorded 90 passes, three skips and one PostgreSQL timeout. All nine focused checks passed after fixing the page query, including both 2,000-record runs.

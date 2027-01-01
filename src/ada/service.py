@@ -212,6 +212,18 @@ class ChatService:
         if remaining < 0:
             raise ServiceError(413, "message_exceeds_context_budget")
         lock_scope_for_retrieval(db, conversation.owner_id, conversation.scope_id)
+        recall_order = None
+        if (
+            self.features
+            and "recall" in self.features.names
+            and not spoken
+            and use_memory
+            and as_of is None
+            and conversation.prompt_version == FEATURE_PROMPT_VERSION
+        ):
+            from ada.recall import ordering
+
+            recall_order = ordering(self.features, db, conversation, content)
         result = retrieve(
             db,
             conversation.owner_id,
@@ -222,6 +234,7 @@ class ChatService:
             use_documents=document_enabled,
             semantic=self.semantic,
             prepared=prepared,
+            recall_order=recall_order,
         )
         evidence = memory_message(result["selected"], result["plan"], result["document_selected"])
         remaining -= result["budget"]["memory_used_bytes"]

@@ -31,6 +31,9 @@ public sealed class HelpBook : Observable
     };
     internal static readonly Dictionary<string,string> Grants = new()
     {
+        ["recall"] = "Memory → Recall. Pin relevant current facts or unpin there. Pinned facts remain subject to the normal source and byte limits.",
+        ["recall_sleep"]="Choose Lower priority on a fact. Direct requests still work. A personal reference or Wake restores priority. Turn off here.",
+        ["recall_link"]="Exploratory chat may show one related source after the reply. Dismiss it, stop its topic in Mind, or turn this switch off.",
         ["memory_checks"] = "Open Memory → Small repairs. Scan up to 100 at a time. Dismiss unchanged concerns or preview hiding one memory with a recovery period. No automatic merges. Turn off here.",
         ["sureness"] = "Memory → Source age shows evidence. Still true records your dated confirmation. In Chat use How do you know? on any saved answer. Turn off here to stop these checks.",
         ["memory_changes"] = "In Memory open What changed for the selected space and day. In chat use Review this chat for attribution. Review undo shows dependencies and later edits. Unavailable evidence stays unavailable.",

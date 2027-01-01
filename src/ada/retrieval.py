@@ -588,6 +588,7 @@ def retrieve(
     use_documents=False,
     semantic=None,
     prepared=None,
+    recall_order=None,
 ):
     """Caller must hold the owned scope's shared lock for a consistent snapshot."""
     started = time.perf_counter_ns()
@@ -722,6 +723,12 @@ def retrieve(
             key,
         ),
     )
+    if (
+        recall_order
+        and plan["time_mode"] == "current"
+        and plan["semantic"].get("state") == "available"
+    ):
+        sorted_ids = recall_order(sorted_ids, rows)
     decisions, groups, seen = {}, [], set()
     for claim_id in sorted_ids:
         claim, source, projection = rows[claim_id]

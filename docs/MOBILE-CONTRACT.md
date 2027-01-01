@@ -162,3 +162,5 @@ The optional memory_changes feature adds a day or conversation filter at GET /v1
 Optional authenticated sureness reads bind a claim to a space or a request to its original conversation and space. A scoped confirm-current POST requires the displayed stamp, policy revision, operation and epoch. The mobile claim and answer shapes are unchanged.
 
 Small repairs adds GET and POST /v1/scopes/{scope_id}/memory/checks. Reading uses offsets. An explicit scan uses a revision-bound cursor. Dismissal refers to the current finding. A hide operation binds both the finding and selected claim to the same recovery preview as Forget. No new phone fields are required.
+
+Authenticated Recall controls use GET and POST /v1/scopes/{scope_id}/memory/{identity}/recall and an optional scoped POST for a related citation. Only the Windows client asks to display it. Missing embedding data and old prompt versions keep the original selection order.

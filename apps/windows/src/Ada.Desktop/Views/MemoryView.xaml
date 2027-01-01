@@ -93,6 +93,9 @@
                             <Border Style="{StaticResource Card}" Margin="6" Padding="18,15">
                                 <DockPanel>
                                     <WrapPanel DockPanel.Dock="Bottom">
+                                        <Button Content="Recall" Style="{StaticResource Subtle}" CommandParameter="{Binding}"
+                                            Command="{Binding DataContext.Panel.Recall, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            Visibility="{Binding DataContext.Panel.CanRecall, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource Shown}}"/>
                                         <Button Content="Source age" Style="{StaticResource Subtle}" CommandParameter="{Binding}"
                                             Command="{Binding DataContext.Panel.Age, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                             Visibility="{Binding DataContext.Panel.CanAge, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource Shown}}"/>

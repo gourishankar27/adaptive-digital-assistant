@@ -247,6 +247,10 @@ def authorship_routes(api, service, auth):
                     ),
                     anchor=rid,
                 )
+                if any(x.feature == "recall_sleep" and x.effective for x in state.features):
+                    from ada.recall import recognize
+
+                    recognize(service, records, item)
             return _load(service, db, user, key)[0]
 
     @api.get("/v1/source-versions/{version_id}/said-by", response_model=OriginDetail)

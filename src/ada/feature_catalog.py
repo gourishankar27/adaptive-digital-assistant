@@ -13,6 +13,18 @@ class Feature:
 
 
 CATALOG = {
+    "recall": Feature(
+        "Pin essential memories", requires=("forget", "sureness", "said_by"), discretionary=False
+    ),
+    "recall_sleep": Feature(
+        "Lower recall priority until direct use",
+        requires=("recall", "forget", "sureness", "said_by"),
+        discretionary=False,
+    ),
+    "recall_link": Feature(
+        "Offer one relevant connection",
+        requires=("recall", "forget", "sureness", "said_by", "mind"),
+    ),
     "memory_checks": Feature(
         "Check for inconsistent memories", requires=("forget", "memory_changes")
     ),

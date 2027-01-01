@@ -34,6 +34,8 @@ public sealed partial class ReviewPanel : Observable
     {
         this.app=app;
         Close=new Command(Clear);
+        Recall=new Command(p=>p is MemoryRow {Id:Guid id,ScopeId:Guid sid} row && app.Memory.Facts.Contains(row)
+            ? Start("recall",sid,c=>RecallFact(c,id)):Task.CompletedTask,_=>!Busy);
         app.Moves.Register("repair",(list,item,token)=>token.IsCancellationRequested?Task.CompletedTask:
             Start("memory_checks",list.ScopeId,c=>Repairs(c,focus:item.Target)));
         Age=new Command(p=>p is MemoryRow {Id:Guid id,ScopeId:Guid sid} row && app.Memory.Facts.Contains(row)
@@ -49,6 +51,7 @@ public sealed partial class ReviewPanel : Observable
             Raise(nameof(CanScan));
             Raise(nameof(CanAudit));
             Raise(nameof(CanAge));
+            Raise(nameof(CanRecall));
             if(session!=null && !Live(session))Clear();
         };
     }
@@ -128,6 +131,7 @@ public sealed partial class ReviewPanel : Observable
         {
             "deletion_disabled"=>"Recovery records are unavailable. Deletion stays off.",
             "review_expired" or "forget_expired"=>"This review or recovery window expired. Refresh Memory.",
+            "pin_limit"=>"Pins are limited to 12 and 400 UTF-8 bytes in this space. Unpin an item before adding another.",
             "memory_changed" or "feature_changed" or "review_conflicts"=>"The records changed. Reopen the review.",
             _=>error.Friendly
         };

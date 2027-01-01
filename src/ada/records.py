@@ -202,6 +202,15 @@ class Definition(Data):
     origin: Literal["editor", "import", "chat"]
 
 
+class RecallRule(Data):
+    action: Literal["pin", "unpin", "sleep", "wake"]
+    stamp: str
+
+
+class RecallUse(Data):
+    route: Literal["direct", "citation"]
+
+
 class MemoryCheck(Data):
     code: str
     signature: str
@@ -366,6 +375,8 @@ class KeptIdea(Data):
 
 
 POLICIES = {
+    "recall_rule": Policy(RecallRule, "Owner recall preference"),
+    "recall_use": Policy(RecallUse, "Verified direct use", days=180),
     "memory_check": Policy(MemoryCheck, "Potential repair and owner dismissal"),
     "check_cursor": Policy(CheckCursor, "Last consistent checked page"),
     "daily_repair": Policy(DailyRepair, "Single daily review slot", days=3),

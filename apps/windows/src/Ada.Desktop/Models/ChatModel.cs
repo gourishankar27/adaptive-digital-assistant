@@ -579,6 +579,7 @@ public sealed class ChatModel : Observable
                 if (await Lexicon.AskAsync(api, consent, mine.Request, mine.Question, Visible, mine.Stop.Token)) return;
                 if (await Coach.AfterAsync(api, consent, mine.Conversation, mine.Request, Visible, mine.Stop.Token)) return;
                 if (Visible()) await Ideas.AfterAsync(api, consent, mine.Request, Visible, mine.Stop.Token);
+                if (Visible() && !Ideas.Offered) await Panel.ConnectAfterAsync(api,consent,mine.Request,Visible,mine.Stop.Token);
             }
             if (Visible()) _ = AdditionsAsync();
         }

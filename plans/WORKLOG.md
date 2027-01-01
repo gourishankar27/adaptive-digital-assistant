@@ -6718,3 +6718,7 @@ Verified day boundaries, missing and wrong answers, disputes, exact sources, pro
 ## 2027-01-01 UTC · Windows W06 F33 · Review potential inconsistencies in bounded batches
 
 Replaced a large composite key expansion with a page subquery. Kept database timeouts unchanged. Confirmed 50 invalid dates amid healthy records, namesake controls, broken projections, replay, dismissal, stale approvals and repair reversal with matching peers. No automatic person merge. W09 adds the scheduled path. No live profile changes.
+
+## 2027-01-01 UTC · Windows W06 F34 · Owner-directed recall and related evidence
+
+Confirmed twelve-pin and byte overflow, forgotten pins, independent uses, ninety-second shared arbitration, exact versus exploratory eligibility and degraded-index fallback. Compared the same synthetic candidates before and after manual placement. No autonomous rank learning. The shared S05 claim binds both request and referenced fact. Real provider evaluation remains on hold.

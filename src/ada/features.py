@@ -265,6 +265,10 @@ class FeatureService:
                     from ada.sureness import guidance
 
                     lines.extend(guidance(self, db, user, conversation.scope_id, selected))
+                    if any(x.feature == "recall" and x.effective for x in state.features):
+                        from ada.recall import pin_note
+
+                        lines.extend(pin_note(self, db, user, conversation.scope_id, selected))
 
                 lines.extend(
                     vocabulary(self, db, user, conversation, messages[-1]["content"], state)
@@ -443,6 +447,7 @@ def feature_router(service, current_user, errors):
     from ada.memory_changes import change_routes
     from ada.memory_checks import check_routes
     from ada.moves import move_routes
+    from ada.recall import recall_routes
     from ada.said_by import authorship_routes
     from ada.second_look import judgment_routes
     from ada.sentence_review import sentence_routes
@@ -461,6 +466,7 @@ def feature_router(service, current_user, errors):
     judgment_routes(api, service, auth)
     authorship_routes(api, service, auth)
     clock_routes(api, service, auth)
+    recall_routes(api, service, auth)
     check_routes(api, service, auth)
     sureness_routes(api, service, auth)
     change_routes(api, service, auth)

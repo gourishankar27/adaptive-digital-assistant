@@ -158,6 +158,8 @@ internal static class FixtureJourney
                         await CheckAge(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "memory_checks"))
                         await CheckRepairs(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "recall"))
+                        await CheckRecall(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -1241,6 +1243,31 @@ internal static class FixtureJourney
         await ToggleGrant(app,"memory_checks",sid,false);
         await ToggleGrant(app,"memory_changes",sid,false);
         await ToggleGrant(app,"forget",sid,false);
+        app.Page=Page.Chat;
+        await Until(()=>!app.Chat.Loading,"Chat ready");
+    }
+
+    private static async Task CheckRecall(AppModel app, Window window,string directory)
+    {
+        Guid sid=app.Chat.ScopeId!.Value;
+        foreach(var name in new[]{"said_by","forget","sureness","recall","recall_sleep","recall_link"})
+            await ToggleGrant(app,name,sid);
+        var id=await AddTestFact(app,sid,"palette_"+Guid.NewGuid().ToString("N")[..5],"indigo");
+        await SelectMemory(app,sid);
+        await InvokeVisible(window,"Recall",app.Memory.Facts.Single(x=>x.Id==id));
+        await PanelReady(app,"Recall");
+        async Task Check(string label,string expected)
+        {
+            await InvokeVisible(window,label);
+            await Until(()=>!app.Panel.Busy && app.Panel.Items.Any(i=>i.Title.StartsWith(expected)),expected);
+        }
+        await Check("Pin","Pinned");
+        await CaptureSizes(window,directory,"recall");
+        await Check("Unpin","Ordinary priority");
+        await Check("Lower priority","Lower priority");
+        await Check("Wake","Ordinary priority");
+        foreach(var name in new[]{"recall_link","recall_sleep","recall","sureness","forget"})
+            await ToggleGrant(app,name,sid,false);
         app.Page=Page.Chat;
         await Until(()=>!app.Chat.Loading,"Chat ready");
     }
