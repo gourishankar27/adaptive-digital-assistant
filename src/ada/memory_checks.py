@@ -20,6 +20,7 @@ from ada.retrieval import _valid_evidence
 from ada.search import normalize
 
 BATCH = 100
+MAX_FINDINGS = 500
 SINGLE = {
     "name",
     "full name",
@@ -208,6 +209,18 @@ def save(s, code, rows):
         if old.quarantined or s.open(old).dismissed:
             return None
         return old
+    # Only the initial revision is unresolved. The sole transition is dismissal.
+    # Other spaces consume capacity by opaque metadata alone.
+    from sqlalchemy import func
+
+    q = (
+        select(func.count())
+        .select_from(Row)
+        .filter_by(owner_id=s.user.id, kind="memory_check", revision=1)
+    )
+    if s.db.scalar(q) >= MAX_FINDINGS:
+        elsewhere = s.db.scalar(q.where(Row.scope_id != s.scope))
+        require(elsewhere + sum(1 for _ in entries(s)) < MAX_FINDINGS, 409, "repair_capacity")
     return s.save(
         "memory_check",
         MemoryCheck(

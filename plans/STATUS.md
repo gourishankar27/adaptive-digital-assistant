@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W06 F33 · Keep the outstanding repair queue reusable
+
+Applied the shared 500 unresolved repair ceiling and a visible capacity reason. The focused scanner, recovery and change history run passed all 47 checks across SQLite and PostgreSQL.
+
 ## 2027-01-01 UTC · Windows W06 F34 · Owner-directed recall and related evidence
 
 Added separate scoped pins, lower priority and connections. Direct and historical retrieval keep their established order. The isolated provider and semantic suite passed 56 checks. Windows passed 158 and both WPF profiles. Actual provider quality and pressure comparisons remain separate.

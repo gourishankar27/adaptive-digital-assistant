@@ -6722,3 +6722,7 @@ Replaced a large composite key expansion with a page subquery. Kept database tim
 ## 2027-01-01 UTC · Windows W06 F34 · Owner-directed recall and related evidence
 
 Confirmed twelve-pin and byte overflow, forgotten pins, independent uses, ninety-second shared arbitration, exact versus exploratory eligibility and degraded-index fallback. Compared the same synthetic candidates before and after manual placement. No autonomous rank learning. The shared S05 claim binds both request and referenced fact. Real provider evaluation remains on hold.
+
+## 2027-01-01 UTC · Windows W06 F33 · Keep the outstanding repair queue reusable
+
+Verified that dismissing a finding frees capacity and that another scan recovers after refusing collection. Repeated the interrupted 2,000-record test with the page subquery. Existing evidence remains available.

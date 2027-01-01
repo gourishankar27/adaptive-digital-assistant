@@ -180,3 +180,18 @@ def test_paired_evidence_controls_and_missing_index(harness):
         assert inspect_pair(left, sample(left[0].subject_entity_id)) == "duplicate"
         assert problem("anniversary", f"{2025 + i}-08-22 every year", 1790000000000) is None
         assert problem("anniversary", f"{2025 + i}-02-30", 1790000000000) == "invalid_date"
+
+
+def test_capacity_is_reusable(harness, monkeypatch):
+    from ada import memory_checks
+
+    monkeypatch.setattr(memory_checks, "MAX_FINDINGS", 1)
+    h = harness
+    sid = begin(h)
+    add(h, sid, note(h, sid), predicate="plan", value="2026-02-30")
+    first = commit(h, sid, action(h, sid))["items"][0]
+    add(h, sid, note(h, sid), predicate="project", value="2026-02-31")
+    assert commit(h, sid, action(h, sid), 409)["detail"] == "repair_capacity"
+    commit(h, sid, action(h, sid, "dismiss", finding=first["id"]))
+    (item,) = commit(h, sid, action(h, sid))["items"]
+    assert item["id"] != first["id"]

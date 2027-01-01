@@ -130,6 +130,7 @@ public sealed partial class ReviewPanel : Observable
         app.Notice=error.Code switch
         {
             "deletion_disabled"=>"Recovery records are unavailable. Deletion stays off.",
+            "repair_capacity"=>"The repair list is full. Resolve or dismiss existing findings before scanning again.",
             "review_expired" or "forget_expired"=>"This review or recovery window expired. Refresh Memory.",
             "pin_limit"=>"Pins are limited to 12 and 400 UTF-8 bytes in this space. Unpin an item before adding another.",
             "memory_changed" or "feature_changed" or "review_conflicts"=>"The records changed. Reopen the review.",
