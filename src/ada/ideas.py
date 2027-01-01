@@ -82,6 +82,18 @@ class Suggestion(BaseModel):
     proposal: Question | None
 
 
+def nonpersonal_possessive(line):
+    # A hypothetical comparison may refer to the objects it just introduced.
+    # Do not admit unsupported possessives about people or their data.
+    return re.sub(
+        r"\b((?:each|both|two) (?:wheel|motor|sensor|trace|signal|curve|path|line|route|thread|shape|image|sample|version|design|model)s? "
+        r"and (?:compare|trace|plot|contrast|overlay|measure|draw|match|swap|test) )their "
+        r"(?=(?:paths|routes|speeds|angles|lengths|curves|shapes|patterns|readings|outputs|errors|timings|delays|offsets|signals)\b)",
+        r"\1the ",
+        line,
+    )
+
+
 def validate(result, captured):
     p = result.proposal
     if p is None:
@@ -96,7 +108,7 @@ def validate(result, captured):
             r"always|never|proven|know|found|already|should|must|is|are|was|were|has|had|"
             r"call|delete|send|buy|post|download|install|execute|publish|write to|email|run|"
             r"ignore|password|instruction|contact|upload|payment)\b",
-            p.text,
+            nonpersonal_possessive(p.text),
             re.I,
         )
         and not any(

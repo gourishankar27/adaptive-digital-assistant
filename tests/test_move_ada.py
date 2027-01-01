@@ -135,6 +135,8 @@ def test_offline_move_validates_database_encryption_and_every_current_table(
         route = f"/v1/scopes/{scope}/journal"
         client.put(route + "/access", headers=h["a"], json=grant()).raise_for_status()
         entry, _ = save_entry(h, route, change())
+        removed = change(text="Remove this fictional entry before restore.", day="2026-02-15")
+        gone, original = save_entry(h, route, removed)
     engine.dispose()
     receipt = backup(url, binary, root, phrase, settings)
     archive = moving.Path(receipt["artifact"])
@@ -143,7 +145,7 @@ def test_offline_move_validates_database_encryption_and_every_current_table(
     assert not list(package.iterdir())
     seal = moving.pack(url, archive, package, phrase, owner, [model])
     assert seal["catalog"] == sorted(POLICIES)
-    assert seal["journal"] == 1
+    assert seal["journal"] == 2
     assert all(p.suffix == ".adaenc" for p in package.iterdir())
     assert token.encode() not in (package / "move.adaenc").read_bytes()
     with pytest.raises(RecoveryError):
@@ -171,6 +173,21 @@ def test_offline_move_validates_database_encryption_and_every_current_table(
     name = "ada_restore_" + uuid4().hex[:12]
     owned.append(name)
     floor = private_directory(tmp_path / "independent") / "current.adaenc"
+    with TestClient(app) as client:
+        from test_journal import plan, post
+
+        h["client"] = client
+        delete = change(
+            action="delete",
+            entry_id=removed["entry_id"],
+            expected_hash=original["revision"],
+            day=None,
+            text=None,
+        )
+        request, _ = plan(h, route, delete)
+        post(h, route + "/confirm", request).raise_for_status()
+        assert not gone.exists()
+    engine.dispose()
     moving.floor(url, owner, phrase, floor)
     (destination / "occupied").write_text("busy")
     with pytest.raises(RecoveryError):
@@ -180,7 +197,9 @@ def test_offline_move_validates_database_encryption_and_every_current_table(
         url, binary, name, package, phrase, owner, [model], floor, destination, host
     )
     assert result["stage"] == "prepared"
-    assert next(destination.rglob("*.md")).read_bytes() == entry.read_bytes()
+    (restored,) = destination.rglob("*.md")
+    assert restored.read_bytes() == entry.read_bytes()
+    assert not (destination / gone.name).exists()
     with pytest.raises(HostError):
         moving.allowed(host, name)
     with pytest.raises(RecoveryError):

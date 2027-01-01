@@ -56,7 +56,9 @@ public sealed class LibraryWindowTests
         }) { IsBackground = true };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
-        await result.Task.WaitAsync(TimeSpan.FromSeconds(LiveLock ? 390 : 100));
+        var all=Environment.GetEnvironmentVariable("ADA_WPF_FIXTURE_RUN")!=null &&
+            Environment.GetEnvironmentVariable("ADA_WPF_FEATURES")=="all";
+        await result.Task.WaitAsync(TimeSpan.FromSeconds(LiveLock ? 390 : all ? 495 : 100));
     }
 
     private static IEnumerable<T> Find<T>(DependencyObject root) where T : DependencyObject

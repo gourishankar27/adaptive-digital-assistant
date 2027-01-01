@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows I01 · Ownership, coaching and deletion across feature boundaries
+
+Cross-feature exercises now cover a mixed dictated and pasted draft through approval, dictionary, night learning, evidence age, edit-protected undo and immutable replay. Added a two-window competition, pinned withdrawal during inference, and a kept idea through shelf revision, drawing, weekly attribution and removal.
+
 ## 2027-01-01 UTC · Windows W17 F52 · Offline rover walkthrough
 
 All 60 feature implementations now have local commits. This is a feature-build milestone. Final integration and independent target checks are tracked separately. The fictional demo uses an opt-in WPF child window with a separate loopback identity, temp SQLite, fresh sign-in, strict route list, and a scripted provider.

@@ -270,6 +270,15 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
                     return Completion(json.dumps(dict(piece=piece)), "fixture")
                 if schema.get("title") in ("Account", "Selection"):
                     data = json.loads(messages[-1]["content"])["items"]
+                    # The integrated week has many sources. Keep the project revision visible
+                    # alongside other evidence without changing any source index or line.
+                    if schema["title"] == "Selection":
+                        data["items"] = sorted(
+                            data["items"],
+                            key=lambda x: (
+                                not ("creative piece" in x["line"] or "for the shelf" in x["line"])
+                            ),
+                        )
                     return Completion(
                         json.dumps(
                             {
