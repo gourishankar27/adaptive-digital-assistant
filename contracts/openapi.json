@@ -15607,6 +15607,157 @@
         }
       }
     },
+    "/v1/scopes/{scope_id}/drawings": {
+      "post": {
+        "tags": [
+          "Optional features"
+        ],
+        "summary": "Drawing",
+        "operationId": "drawing_v1_scopes__scope_id__drawings_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Scope Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DrawingWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExampleGraph"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sanitized validation issues or error code; input is omitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorOutput"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/scopes/{scope_id}/shelf": {
       "get": {
         "tags": [
@@ -68760,6 +68911,92 @@
         ],
         "title": "DraftView"
       },
+      "DrawingWrite": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Revision"
+          },
+          "epoch": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Epoch"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "answer",
+              "note",
+              "piece"
+            ],
+            "title": "Kind"
+          },
+          "target": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Target"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "preview",
+              "keep",
+              "remove"
+            ],
+            "title": "Action"
+          },
+          "stamp": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stamp"
+          },
+          "function": {
+            "type": "string",
+            "enum": [
+              "delay",
+              "line",
+              "step",
+              "sine",
+              "growth",
+              "decay",
+              "sum"
+            ],
+            "title": "Function",
+            "default": "delay"
+          },
+          "level": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Level",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "expected_revision",
+          "epoch",
+          "kind",
+          "target",
+          "action"
+        ],
+        "title": "DrawingWrite"
+      },
       "EdgeDeviceOutput": {
         "properties": {
           "version": {
@@ -70432,6 +70669,84 @@
           "content_hash"
         ],
         "title": "EvidenceOutput"
+      },
+      "ExampleGraph": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Version",
+            "default": 1
+          },
+          "target": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Target"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "answer",
+              "note",
+              "piece"
+            ],
+            "title": "Kind"
+          },
+          "stamp": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Stamp"
+          },
+          "saved": {
+            "type": "boolean",
+            "title": "Saved"
+          },
+          "function": {
+            "type": "string",
+            "enum": [
+              "delay",
+              "line",
+              "step",
+              "sine",
+              "growth",
+              "decay",
+              "sum"
+            ],
+            "title": "Function"
+          },
+          "level": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Level"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "ms",
+              "\u2030"
+            ],
+            "title": "Unit"
+          },
+          "alternative": {
+            "type": "string",
+            "maxLength": 150,
+            "title": "Alternative"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "target",
+          "kind",
+          "stamp",
+          "saved",
+          "function",
+          "level",
+          "unit",
+          "alternative"
+        ],
+        "title": "ExampleGraph"
       },
       "Experiment-Input": {
         "properties": {

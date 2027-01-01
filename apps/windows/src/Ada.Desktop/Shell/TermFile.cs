@@ -67,7 +67,7 @@ internal static class TermFile
     }
     internal static void WriteBytes(string path,byte[] data,string extension,CancellationToken ct,Action? written=null)
     {
-        if(extension is not (".tsv" or ".json" or ".txt") || data.Length>Limit)throw new InvalidDataException();
+        if(extension is not (".tsv" or ".json" or ".txt" or ".png") || data.Length>Limit)throw new InvalidDataException();
         ct.ThrowIfCancellationRequested();
         var target=Local(path,false,extension);
         var staging=Path.Combine(Path.GetDirectoryName(target)!,Guid.NewGuid().ToString("N")+".partial");

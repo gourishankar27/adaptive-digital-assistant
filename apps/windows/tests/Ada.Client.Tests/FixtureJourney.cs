@@ -209,6 +209,8 @@ internal static class FixtureJourney
                         await CheckDiary(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "shelf"))
                         await CheckCreativeShelf(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "drawings"))
+                        await CheckDrawing(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -233,6 +235,7 @@ internal static class FixtureJourney
                 Assert.Empty(app.Mind.EditZone);
                 Assert.False(app.Coach.Offered || app.Coach.IsOpen);
                 Assert.Empty(app.Coach.Goal);
+                Assert.Null(app.Panel.Plot);
                 Assert.False(app.Follow.Visible); Assert.Empty(app.Follow.Text);
                 Assert.Empty(app.Panel.Items);
                 Assert.Empty(app.Lexicon.Rows);
@@ -2456,6 +2459,89 @@ internal static class FixtureJourney
         await ToggleGrant(app,"shelf",sid,true);
         app.Page=Page.Chat;
         await Until(()=>!app.Chat.Loading,"Shelf closed");
+    }
+
+    private static async Task CheckDrawing(AppModel app,Window window,string directory)
+    {
+        var chat=app.Chat;
+        var sid=chat.ScopeId!.Value;
+        await ToggleGrant(app,"drawings",sid);
+        app.Page=Page.Chat;
+        await Until(()=>!chat.Loading,"Chat for drawing");
+        chat.UseMemory=true;
+        chat.Draft="Draw a comparison of two control delays.";
+        chat.Send.Execute(null);
+        await Until(()=>!app.Busy && !chat.Loading && chat.Draft=="","A drawing anchor");
+        var answer=chat.Messages.Last();
+        async Task Show(string name,string expected,object? context=null)
+        {
+            await InvokeVisible(window,name,context);
+            await PanelReady(app,expected);
+        }
+        await Show("Draw example","Draw example",answer);
+        var plot=app.Panel.Plot!;
+        Assert.Equal(plot.Trace(false),plot.Trace(true));
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        window.UpdateLayout();
+        var slider=Visuals<Slider>(window).Single(x=>x.DataContext==plot && x.IsVisible);
+        Assert.True(slider.IsTabStop && slider.Focusable && slider.IsMoveToPointEnabled);
+        FocusManager.SetFocusedElement(applyScope(slider),slider);
+        Assert.Same(slider,FocusManager.GetFocusedElement(applyScope(slider)));
+        static DependencyObject applyScope(Slider s)=>FocusManager.GetFocusScope(s);
+        Slider.IncreaseSmall.Execute(null,slider);
+        Assert.Equal(1,plot.Level);
+        var track=(System.Windows.Controls.Primitives.Track)slider.Template.FindName("PART_Track",slider);
+        var width=track.ActualWidth;
+        var thumb=track.Thumb.ActualWidth;
+        var quarter=track.ValueFromPoint(new Point(thumb/2+(width-thumb)/4,track.ActualHeight/2));
+        Assert.InRange(quarter,248,252);
+        var peer=new SliderAutomationPeer(slider);
+        Assert.Contains("milliseconds",peer.GetName());
+        ((IRangeValueProvider)peer.GetPattern(PatternInterface.RangeValue)!).SetValue(250);
+        Assert.Equal(250,plot.Level);
+        Assert.Contains("250 ms",peer.GetHelpText());
+        Assert.NotNull(plot.Picture);
+        var pixels=plot.Raster();
+        byte[] PixelAt(int y)
+        {
+            var color=new byte[4];
+            pixels.CopyPixels(new Int32Rect(53,y,1,1),color,4,0);
+            return color;
+        }
+        Assert.Equal(PixelAt(1),PixelAt(26));
+        Assert.NotEqual(PixelAt(1),PixelAt(105));
+        Assert.NotEqual(PixelAt(1),PixelAt(142));
+        await CaptureSizes(window,directory,"drawing");
+        await Show("Keep example","Draw example");
+        Assert.Contains("Kept",app.Panel.Note);
+        app.Panel.Clear();
+        await Show("Draw example","Draw example",answer);
+        Assert.Equal(250,app.Panel.Plot!.Level);
+        byte[]? copied=null;
+        app.Panel.SyntheticImageCopy=data=>copied=data;
+        await Show("Review image copy","Review PNG");
+        Assert.Null(copied);
+        Assert.False(app.Panel.Plot!.Movable);
+        var reviewed=ExamplePlot.Encode(app.Panel.Plot.Raster());
+        await Show("Confirm image copy","Draw example");
+        Assert.Equal(reviewed,copied);
+        var file=Path.Combine(directory,"sample.png");
+        app.Panel.SyntheticOutput=file;
+        await Show("Save PNG","Save PNG");
+        app.Panel.Input=file;
+        await Show("Review PNG","Review PNG");
+        Assert.False(File.Exists(file));
+        await Show("Confirm PNG","Draw example");
+        Assert.Equal(reviewed,File.ReadAllBytes(file));
+        app.Panel.SyntheticImageCopy=null;
+        app.Panel.SyntheticOutput=null;
+        await Show("Remove diagram","Remove diagram?");
+        await Show("Confirm removal","Draw example");
+        Assert.Equal(0,app.Panel.Plot!.Level);
+        app.Panel.Clear();
+        await ToggleGrant(app,"drawings",sid,false);
+        Assert.False(app.Mind.Enabled("drawings",sid));
+        Assert.Null(app.Panel.Plot);
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

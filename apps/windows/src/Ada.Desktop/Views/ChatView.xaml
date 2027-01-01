@@ -73,6 +73,9 @@
                                     <Button Content="Your view" Style="{StaticResource Subtle}" FontSize="12" CommandParameter="{Binding}"
                                     Command="{Binding DataContext.Panel.Viewpoint, RelativeSource={RelativeSource AncestorType=v:ChatView}}"
                                     Visibility="{Binding DataContext.Panel.CanPositions, RelativeSource={RelativeSource AncestorType=v:ChatView}, Converter={StaticResource Shown}}"/>
+                                    <Button Content="Draw example" Style="{StaticResource Subtle}" FontSize="12" CommandParameter="{Binding}"
+                                    Command="{Binding DataContext.Panel.Draw, RelativeSource={RelativeSource AncestorType=v:ChatView}}"
+                                    Visibility="{Binding DataContext.Panel.CanDraw, RelativeSource={RelativeSource AncestorType=v:ChatView}, Converter={StaticResource Shown}}"/>
                                     <Button Content="How did this help?" Style="{StaticResource Subtle}" FontSize="12" CommandParameter="{Binding}"
                                     Command="{Binding DataContext.Panel.Rate, RelativeSource={RelativeSource AncestorType=v:ChatView}}"
                                     Visibility="{Binding DataContext.Panel.CanStyle, RelativeSource={RelativeSource AncestorType=v:ChatView}, Converter={StaticResource Shown}}"/>

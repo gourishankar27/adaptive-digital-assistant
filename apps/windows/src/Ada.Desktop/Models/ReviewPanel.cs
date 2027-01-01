@@ -32,6 +32,7 @@ public sealed partial class ReviewPanel : Observable
     public Command Open {get;}
     public Command Forget {get;}
     public bool CanForget=>Available("forget");
+    public bool CanDraw=>Available("drawings");
     public bool CanMake=>Available("shelf");
     public bool CanDays=>Available("diary");
     public bool CanFollow=>Available("followups");
@@ -67,6 +68,7 @@ public sealed partial class ReviewPanel : Observable
             Raise(nameof(CanBedtime));
         };
         Close=new Command(Clear);
+        Draw=new Command(p=>p is MessageRow row?DrawAnswer(row):Task.CompletedTask,_=>!Busy);
         Test=new Command(p=>p is MemoryRow {Id:Guid id,ScopeId:Guid sid} row && app.Memory.Facts.Contains(row)
             ?Start("memory_test",sid,c=>Tests(c,claim:id)):Task.CompletedTask,_=>!Busy);
         app.Moves.Register("memory_test",(list,item,token)=>token.IsCancellationRequested?Task.CompletedTask:
@@ -88,6 +90,7 @@ public sealed partial class ReviewPanel : Observable
         {
             if(e.PropertyName!=nameof(MindModel.Options))return;
             Raise(nameof(CanForget));
+            Raise(nameof(CanDraw));
             Raise(nameof(CanMake));
             Raise(nameof(CanDays));
             Raise(nameof(CanFollow));
@@ -134,6 +137,7 @@ public sealed partial class ReviewPanel : Observable
         old.Dispose();
         session=null;
         verifyView=null;
+        Plot=null;
         Visible=Busy=false;
         feature=Title=Note=Prompt=Input="";
         Items=[];
@@ -243,6 +247,7 @@ public sealed partial class ReviewPanel : Observable
             "local_zone_needed"=>"Set your local time zone in Mind to record dated outcomes.",
             "diary_clock"=>"Choose your time zone in Mind before opening Days.",
             "day_changed"=>"The date or supporting records changed. Open Days again.",
+            "drawing_unavailable"=>"Open an ordinary answer with memory or a current source. The original text stays available.",
             "shelf_changed"=>"The shelf changed. Reopen it to see the current version.",
             "too_similar"=>"That draft was too close to an existing piece. Try a different approach.",
             "shelf_full"=>"The shelf has 200 pieces. Remove an old one before keeping another.",
@@ -256,6 +261,7 @@ public sealed partial class ReviewPanel : Observable
     private void Show(ReviewSession c,string title,string note,IEnumerable<PanelItem> items,string prompt="",string seed="")
     {
         if(!Live(c))return;
+        Plot=null;
         Title=title;
         Note=note;
         Input=seed;

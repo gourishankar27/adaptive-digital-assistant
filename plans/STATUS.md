@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W13 F45 · Interactive explanations
+
+Added seven named hypothetical comparisons for ordinary answers, study notes and shelf editions. Controls, descriptions and rendering are local. Saving a diagram requires an explicit choice. Copy and PNG export have frozen previews. 51 Python checks across both stores, 194 Windows tests and real fresh and restarted WPF profiles passed. The separate drawing API leaves existing schemas unchanged.
+
 ## 2027-01-01 UTC · Windows W13 F44 · Shelf and creative revisions
 
 Added protected creative editions, kept ideas, bounded blank briefs, feedback, source checks, optional discovery, reviewed export and removal. 151 Python checks passed on SQLite and disposable PostgreSQL, 192 Windows checks passed and the synthetic shelf journey passed fresh and restarted. Only the shelf route and new types were added to the API. No external model or clipboard was used.

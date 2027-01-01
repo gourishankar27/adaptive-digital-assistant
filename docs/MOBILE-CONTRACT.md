@@ -208,3 +208,5 @@ F13 adds a separate optional GET and POST `/v1/scopes/{scope_id}/follow-ups/v2`.
 F21 exposes optional authenticated GET and POST `/v1/scopes/{scope_id}/days` for Windows. Journal v1, chat and phone responses are unchanged. The day stamp binds the local date, time-zone and consent revisions, evidence and page revision. POST distinguishes a proposed new selection from explicit acceptance. The server revalidates the readable file and day under the owner lock before reservation and installation. If confirmation is interrupted, check the existing journal operation receipt. Never resend an uncertain write with a new identifier.
 
 Shelf adds authenticated GET and POST at `/v1/scopes/{scope_id}/shelf` behind a separate feature grant. Existing chat envelopes and phone rendering stay unchanged.
+
+Drawing examples are a separate authenticated POST `/v1/scopes/{scope_id}/drawings`. Only the Windows consumer renders the bounded version-one presets. No attachment markup, controls or changes to the answer stream reach legacy clients.

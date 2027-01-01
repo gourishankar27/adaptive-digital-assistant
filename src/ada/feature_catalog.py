@@ -13,6 +13,7 @@ class Feature:
 
 
 CATALOG = {
+    "drawings": Feature("Draw interactive examples", discretionary=False),
     "shelf": Feature("Create and revise work on a shelf", requires=("mind",)),
     "diary": Feature("Build days from my own sources", requires=("said_by", "time_sense")),
     "followups": Feature(

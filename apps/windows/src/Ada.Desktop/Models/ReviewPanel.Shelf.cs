@@ -98,8 +98,10 @@ public sealed partial class ReviewPanel
             var extra=edition.Citation is {} quote?"\nDocument excerpt · "+quote:"";
             var notes=$"Illustration · {edition.Medium} · {edition.Audience}\n{edition.Purpose}\n\n{edition.Body}\n\nInvented · "+string.Join(", ",edition.Invented)+extra;
             var export=edition.Title+"\n"+notes;
-            rows.Add(new(edition.Title,notes,Button(c,"Review copy",()=>PieceOutput(c,item,export,false)),
-                Button(c,"Save as file",()=>PieceOutput(c,item,export,true))));
+            List<PanelButton> controls=[Button(c,"Review copy",()=>PieceOutput(c,item,export,false)),
+                Button(c,"Save as file",()=>PieceOutput(c,item,export,true))];
+            if(app.Mind.Enabled("drawings",c.Scope))controls.Add(Button(c,"Draw example",()=>DrawExample(c.Scope,"piece",edition.Id)));
+            rows.Add(new(edition.Title,notes,controls.ToArray()));
             if(rows.Count==1)rows.Add(new("This work",item.Rating,actions.ToArray()));
         }
         Show(c,"Creative work",item.Autonomous?"ADA chose the first draft. Latest version first.":"Private shelf · latest version first.",rows);

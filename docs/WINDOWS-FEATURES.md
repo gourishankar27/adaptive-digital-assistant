@@ -443,3 +443,9 @@ The writer chooses exact supported lines. This conservative first version preven
 Enable Shelf for a space in Mind. Start with a blank page, enter a constraint, or select an approved passage. The editor can return nothing. Kept chat ideas appear when both grants apply. Review the invented elements and any quoted source, try another audience, give feedback or put the work away. Six editions per piece and 200 pieces per space bound the review. Removal previews affected records. Confirmed text and clipboard exports leave ADA's control.
 
 Autonomous drafting needs the idle worker as well. It can try a blank brief once per 48 hours across spaces. A related optional mention competes for the single presentation slot. Drafts never become evidence. The duplicate filter uses concept normalization and text similarity. It can miss distant paraphrases and reject legitimate names. A passing fixture cannot establish originality or quality.
+
+### Draw example
+
+Enable drawings in Mind and choose Draw example on a completed ordinary answer with memory, an accessible study note or a shelf edition. The solid line is the reference. Use arrow keys, Page Up, Page Down or a click on the slider to change the dashed curve. The delay plot uses milliseconds. The others show one second of normalized output at a selected level in parts per thousand. Values are hypothetical. There is no attachment format for real measurements, custom commands, external resources or user-supplied points.
+
+Review text stays readable without the chart. Keep stores only the named comparison and slider value with a protected reference. It replaces that source's earlier example if you choose Replace. Removal leaves the source intact. Copy and PNG export show a separate static review. External copies are outside ADA's deletion boundary.

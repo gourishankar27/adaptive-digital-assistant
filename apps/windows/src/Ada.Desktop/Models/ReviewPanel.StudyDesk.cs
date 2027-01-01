@@ -100,6 +100,7 @@ public sealed partial class ReviewPanel
                 if(source==null||!source.Quote.Contains(n.Quote,StringComparison.Ordinal))throw new AdaException(Failure.Changed);
                 Show(c,"Verified passage",file.Filename+" · "+Locator(source),[new("Source",source.Quote,Button(c,"Return to study",()=>PlanView(c,p)))]);
             })};
+            if(app.Mind.Enabled("drawings",c.Scope))controls.Add(Button(c,"Draw example",()=>DrawExample(c.Scope,"note",n.Id)));
             if(n.Argument && app.Mind.Enabled("opinions",c.Scope))controls.Add(Button(c,"Review this argument",()=>
                 Start("opinions",c.Scope,next=>Consider(next,n.Id,"study"))));
                 if(app.Mind.Enabled("notebook",c.Scope))controls.Add(Button(c,"Open in notebook",()=>

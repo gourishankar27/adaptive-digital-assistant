@@ -532,6 +532,15 @@ class CreativePiece(Schema):
     citation: str | None = Field(default=None, min_length=8, max_length=250)
 
 
+ExampleFunction = Literal["delay", "line", "step", "sine", "growth", "decay", "sum"]
+
+
+class Diagram(Data):
+    kind: Literal["answer", "note", "piece"]
+    function: ExampleFunction
+    level: int = Field(ge=0, le=1000)
+
+
 class ShelfItem(Data):
     piece: CreativePiece
     audience: str = Field(max_length=80)
@@ -764,6 +773,7 @@ class KeptIdea(Data):
 
 
 POLICIES = {
+    "drawing": Policy(Diagram, "One owner-kept hypothetical comparison per source"),
     "shelf_item": Policy(ShelfItem, "One immutable creative edition"),
     "shelf_status": Policy(ShelfPreference, "Explicit response and optional exposure"),
     "shelf_clock": Policy(

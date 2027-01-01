@@ -6832,3 +6832,7 @@ Diary tests originally hit the intended backoff and grant cancellation. They now
 ## 2027-01-01 UTC · Windows W13 F44 · Shelf and creative revisions
 
 Used scripted creations and hostile replies, a changed audience, withdrawal, a full shelf and a temporary destination. The shelf refuses to evict selected work. An interrupted save leaves no partial file. Similarity uses normalized concepts and character overlap. Real open-brief quality still needs an authorized provider and independent scoring. Also corrected a reference to F40 in the earlier Days entry.
+
+## 2027-01-01 UTC · Windows W13 F45 · Interactive explanations
+
+The first removal test exposed a leftover reverse link. Erasure now includes authenticated dependencies. Study fixtures must finish the exam first. Sixty generated comparisons, malformed input, finite ranges, zero and 250 ms, slider focus and keyboard commands, mouse track geometry, automation descriptions, minimum and double renders, disabled grants and byte-identical synthetic copies passed. A screenshot exposed a displaced axis. Moved axes with their curves and pinned the title and axis pixels. This is an example engine with no real measurement input. No physical pointer, screen reader or live clipboard was used.
