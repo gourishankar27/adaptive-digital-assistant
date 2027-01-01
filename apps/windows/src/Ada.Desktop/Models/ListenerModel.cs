@@ -60,7 +60,7 @@ public sealed class ListenerModel : Observable
 
     public async Task ListenAsync()
     {
-        if (On || !Installed || app.Locked) return;
+        if (On || !Installed || app.Locked || app.Input.Busy) return;
         bool extended=Continuous;
         ready=false;
         app.Breeze.Interest(microphone:true);
@@ -82,8 +82,10 @@ public sealed class ListenerModel : Observable
                 extended,()=>((IProgress<bool>)signal).Report(true)));
             if (now != mine) return;
             Show(mine, all);
-            if (app.Chat.Flow ? !TalkFlow.Words(all) : string.IsNullOrWhiteSpace(all)) app.Notice = "ADA didn't hear any words.";
-            else
+            var empty=app.Chat.Flow ? !TalkFlow.Words(all) : string.IsNullOrWhiteSpace(all);
+            if(empty)app.Notice="ADA didn't hear any words.";
+            app.Input.Heard(empty);
+            if(!empty)
             {
                 await app.Vocabulary.FinalAsync(mine.Before, all, mine.Drop.Token);
                 if(extended && now==mine && !mine.Finish.IsCancellationRequested)

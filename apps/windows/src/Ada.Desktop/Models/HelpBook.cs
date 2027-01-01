@@ -31,6 +31,7 @@ public sealed class HelpBook : Observable
     };
     internal static readonly Dictionary<string,string> Grants = new()
     {
+        ["mic_check"] = "Open Settings, choose Check my microphone, then Start input check. Only a selected device identifier can be saved. Closing or disabling stops capture. Choose Windows default to clear the preference.",
         ["continue_thought"] = "In Chat use Continuous draft for longer pauses, Continue my thought to edit or Go on reading to resume. Press the mic again to finish. Nothing sends automatically. Disable to discard the checkpoint.",
         ["talk_flow"] = "Type a continuation during the first twenty seconds before a response. Join my thought stops only the silent first attempt and returns an editable draft. Repetition hints require the optional prompt.",
         ["weekly"] = "Choose What changed my mind in Mind after setting your time zone. Choose a due day, review a cause or remove a page. Quiet weeks can be blank.",

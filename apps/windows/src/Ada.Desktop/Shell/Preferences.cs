@@ -19,6 +19,7 @@ public sealed record Preferences
     public bool ReadAloud { get; init; }
     public bool Breeze { get; init; } = true;
     public bool AnswerSpoken { get; init; } = true;
+    public string? InputDevice {get;init;}
     public bool UseMemory { get; init; } = true;
     public Guid? Conversation { get; init; }
     public Guid? PendingCoachHold { get; init; }

@@ -28,6 +28,7 @@ internal sealed class DesktopSession : IDisposable
         app.Chat.IsWatched = () => main is { IsVisible: true, IsActive: true } || quick is { IsVisible: true } || edge?.Visible == true && !app.Edge.Folded;
         app.Chat.ExtrasVisible = () => !app.Finder.IsOpen && main is { IsVisible: true, IsActive: true } && quick is not { IsVisible: true };
         SystemEvents.SessionSwitch += OnSessionSwitch;
+        SystemEvents.PowerModeChanged+=OnPower;
     }
 
     internal void Remember() => main?.Remember();
@@ -91,9 +92,18 @@ internal sealed class DesktopSession : IDisposable
         }));
     }
 
+    private void OnPower(object sender,PowerModeChangedEventArgs e)
+    {
+        if(e.Mode==PowerModes.Suspend)dispatcher.BeginInvoke(DispatcherPriority.Send,new Action(()=>
+        {
+            app.Input.Clear();app.Listener.Drop();app.Reader.Stop();
+        }));
+    }
+
     public void Dispose()
     {
         SystemEvents.SessionSwitch -= OnSessionSwitch;
+        SystemEvents.PowerModeChanged-=OnPower;
         edge?.Dispose();
         edgeKey?.Dispose();
     }

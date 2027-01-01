@@ -7,7 +7,7 @@ namespace Ada.Desktop.Voice;
 /// Turns speech into words on this PC. Sound is never written to disk or sent anywhere. The model takes close
 /// to 1 GB of memory, so it stays for a minute after the last recording and then goes.
 /// </summary>
-public sealed unsafe class Parakeet : IHearing, IDisposable
+public sealed unsafe class Parakeet : IHearing, IDisposable, IInputTools
 {
     // SherpaOnnxOfflineRecognizerConfig in sherpa-onnx 1.13.8 for x64. Everything not named here stays zero.
     private const int ConfigSize = 608, SampleRate = 0, Features = 4, Encoder = 8, Decoder = 16, Joiner = 24,
@@ -18,7 +18,19 @@ public sealed unsafe class Parakeet : IHearing, IDisposable
     private readonly Timer rest;
     private nint library, model;
 
-    public Parakeet(PinnedFiles files) : this(files, () => new Microphone()) { }
+    public Parakeet(PinnedFiles files) : this(files, () => new Microphone()) {open=()=>new Microphone(Preferred);}
+
+    public string? Preferred {get;set;}
+    IReadOnlyList<CaptureDevice> IInputTools.Devices()=>Microphone.Devices();
+    IMicrophone IInputTools.OpenInput(string? id)=>new Microphone(id);
+    string IInputTools.Recognize(float[] sound)
+    {
+        lock(one)
+        {
+            try { Wake();return Read(sound); }
+            finally { rest.Change(TimeSpan.FromMinutes(1),Timeout.InfiniteTimeSpan); }
+        }
+    }
 
     internal Parakeet(PinnedFiles files, Func<IMicrophone> open)
     {

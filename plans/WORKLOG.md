@@ -6852,3 +6852,7 @@ Exercised separate questions, 40 pairs of endings, fillers, late output and canc
 ## 2027-01-01 UTC · Windows W14 F48 · Interrupt and resume spoken answers
 
 Repeated first, middle and final sentence interrupts 20 times each with under-200 ms synthetic cancellation assertions. A generated clip retained both ends through 15 seconds of quiet. Checked resume against the retrieved reply and current grant. No passive listening, external media changes or automatic send.
+
+## 2027-01-01 UTC · Windows W14 F49 · Explain the microphone signal locally
+
+Calibrated gain, clipping, noise, onset, missing samples, recognition omission, missing decoder, cancellation and delayed decode. Measured no test-folder changes or same-thread HTTP request from the injected check. Fixed selected device display after inspecting the minimum-size render. No owner microphone was used.

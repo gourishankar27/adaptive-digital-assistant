@@ -219,6 +219,8 @@ internal static class FixtureJourney
                         await CheckTalkFlow(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "continue_thought"))
                         await CheckContinuing(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "mic_check"))
+                        await CheckInputs(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -243,6 +245,7 @@ internal static class FixtureJourney
                 Assert.Empty(app.Mind.EditZone);
                 Assert.False(app.Coach.Offered || app.Coach.IsOpen);
                 Assert.Empty(app.Coach.Goal);
+                Assert.False(app.Input.Busy);Assert.Empty(app.Input.Status);
                 Assert.Null(app.Panel.Plot);
                 Assert.False(app.Follow.Visible); Assert.Empty(app.Follow.Text);
                 Assert.Empty(app.Panel.Items);
@@ -946,8 +949,12 @@ internal static class FixtureJourney
         }
     }
 
-    private sealed class ScriptedHearing : Ada.Desktop.Voice.IHearing
+    private sealed class ScriptedHearing : Ada.Desktop.Voice.IHearing,Ada.Desktop.Voice.IInputTools
     {
+        public string? Preferred {get;set;}
+        public IReadOnlyList<Ada.Desktop.Voice.CaptureDevice> Devices()=>[new("test-a","Synthetic headset",0),new("test-b","Synthetic array",1)];
+        public Ada.Desktop.Voice.IMicrophone OpenInput(string? id)=>new InputTests.Samples();
+        public string Recognize(float[] sound)=>Ada.Desktop.Voice.Calibration.Sentence;
         public bool Installed => true;
         public string Listen(IProgress<string> words, int longest, CancellationToken finish, CancellationToken drop)
         {
@@ -2720,6 +2727,38 @@ internal static class FixtureJourney
         Assert.False(app.Listener.CanExtend);
         Assert.False(app.Listener.Continuous);
         await ToggleGrant(app,"talk_flow",sid,false);
+    }
+
+    private static async Task CheckInputs(AppModel app,Window window,string directory)
+    {
+        var sid=app.Chat.ScopeId!.Value;
+        var input=app.Input;
+        await ToggleGrant(app,"mic_check",sid);
+        app.Input.Heard(true);app.Input.Heard(true);
+        Assert.Contains("Check my microphone",app.Notice);
+        app.Page=Page.Settings;
+        await Until(()=>input.Enabled,"Input consent");
+        await InvokeVisible(window,"Check my microphone");
+        await Until(()=>input.Inputs.Count==3,"Synthetic inputs");
+        input.Device=input.Inputs[2];
+        Assert.Equal("Synthetic array",input.Device.ToString());
+        Assert.Null(app.Preferences.InputDevice);
+        await InvokeVisible(window,"Use this input for dictation");
+        await Until(()=>app.Preferences.InputDevice=="test-b","Local preference");
+        input.Sentence=true;
+        await InvokeVisible(window,"Start input check");
+        await Until(()=>!input.Busy && input.Status.Contains("matched"),"Signal and optional decoder");
+        await CaptureSizes(window,directory,"input-report");
+        Assert.DoesNotContain(input.Prompt,input.Status);
+        input.Device=input.Inputs[0];
+        await InvokeVisible(window,"Use this input for dictation");
+        await Until(()=>app.Preferences.InputDevice==null,"Reset local preference");
+        await InvokeVisible(window,"Stop and clear");
+        await Until(()=>!input.Expanded,"Stop check");
+        Assert.Empty(input.Inputs);
+        Assert.Empty(input.Status);
+        await ToggleGrant(app,"mic_check",sid,false);
+        Assert.False(input.Enabled);
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

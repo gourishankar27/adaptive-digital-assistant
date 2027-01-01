@@ -13,6 +13,7 @@ class Feature:
 
 
 CATALOG = {
+    "mic_check": Feature("Check my microphone", discretionary=False),
     "continue_thought": Feature(
         "Continuous drafts and sentence resume", requires=("talk_flow",), discretionary=False
     ),

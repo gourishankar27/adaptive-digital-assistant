@@ -34,6 +34,25 @@
                         <TextBlock Text="{Binding Message}" Style="{StaticResource Quiet}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
                     </StackPanel>
                 </Border>
+                <Border Style="{StaticResource Card}" Margin="7" Padding="20" DataContext="{Binding Input}"
+                        Visibility="{Binding Enabled, Converter={StaticResource Shown}}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Heading}" Text="Check-up · voice input" />
+                        <Button Content="Check my microphone" Style="{StaticResource Subtle}" Command="{Binding Inspect}" HorizontalAlignment="Left" />
+                        <StackPanel Visibility="{Binding Expanded, Converter={StaticResource Shown}}">
+                            <TextBlock Text="Start records 7 seconds on this PC. Audio and words are discarded. Refresh by reopening this check." Style="{StaticResource Quiet}" TextWrapping="Wrap" />
+                            <ComboBox AutomationProperties.Name="Microphone input" ItemsSource="{Binding Inputs}" SelectedItem="{Binding Device}" DisplayMemberPath="Label" Margin="0,8,0,6" />
+                            <Button Content="Use this input for dictation" Style="{StaticResource Subtle}" Command="{Binding Choose}" HorizontalAlignment="Left" />
+                            <CheckBox Content="Also check recognition" Style="{StaticResource Switch}" IsChecked="{Binding Sentence}" />
+                            <TextBlock Text="{Binding Prompt}" TextWrapping="Wrap" Style="{StaticResource Body}" Visibility="{Binding Sentence, Converter={StaticResource Shown}}" />
+                            <WrapPanel>
+                                <Button Content="Start input check" Command="{Binding Test}" Style="{StaticResource Primary}" />
+                                <Button Content="Stop and clear" Command="{Binding Cancel}" Style="{StaticResource Subtle}" />
+                            </WrapPanel>
+                            <TextBlock Text="{Binding Status}" AutomationProperties.LiveSetting="Polite" Style="{StaticResource Quiet}" TextWrapping="Wrap" Margin="0,8,0,4" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
                 <Border Style="{StaticResource Card}" Margin="7" Padding="20" DataContext="{Binding Checkup}"
                         Visibility="{Binding Enabled, Converter={StaticResource Shown}}">
                     <StackPanel>

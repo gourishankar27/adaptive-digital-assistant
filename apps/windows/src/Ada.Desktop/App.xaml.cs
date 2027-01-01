@@ -103,6 +103,7 @@ public partial class App : Application
         Views.DisplayOptions.Release();
         app?.Reader.Stop();
         app?.Listener.Drop();
+        app?.Input.Clear();
         app?.Status.Dispose();
         app?.Notices.Clear();
         voice?.Dispose();

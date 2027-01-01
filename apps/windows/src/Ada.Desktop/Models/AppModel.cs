@@ -58,9 +58,13 @@ public sealed class AppModel : Observable
         Finder = new FinderModel(this);
         Edge = new EdgeModel(this);
         Settings = new SettingsModel(this, startup);
+        Input=new InputModel(this,hearing as IInputTools);
         Help = new HelpBook(this);
         Follow = new FollowModel(this);
-        Mind.PropertyChanged+=(_,e)=> {if(e.PropertyName==nameof(Mind.Options))Listener.OptionsChanged();};
+        Mind.PropertyChanged+=(_,e)=>
+        {
+            if(e.PropertyName==nameof(Mind.Options)){Listener.OptionsChanged();Input.Options();}
+        };
         Chat.PropertyChanged+=(_,e)=>
         {
             if(e.PropertyName is nameof(Chat.Selected) or nameof(Chat.NewSpace))Listener.OptionsChanged();
@@ -104,6 +108,7 @@ public sealed class AppModel : Observable
     public FinderModel Finder { get; }
     public EdgeModel Edge { get; }
     public SettingsModel Settings { get; }
+    public InputModel Input {get;}
     public HelpBook Help { get; }
     public Command Go { get; }
     public Command DismissNotice { get; }
@@ -123,6 +128,7 @@ public sealed class AppModel : Observable
         {
             if (!Set(ref link, value, also: [nameof(LinkText), nameof(IsSignedIn), nameof(NeedsSignIn), nameof(IsOffline)])) return;
             if (value == Link.Online) return;
+            Input.Clear();
             Reader.Stop();
             Listener.Drop();
             refreshGrants = value == Link.Offline;
@@ -167,6 +173,7 @@ public sealed class AppModel : Observable
             if (!CanOpen(value)) return;
             if (!Set(ref page, value)) return;
             if(value!=Page.Chat) { Listener.Drop(); Reader.Stop(); }
+            if(value!=Page.Settings)Input.Clear();
             Coach.Clear();
             Ideas.Clear();
             Review.Clear();
@@ -198,6 +205,15 @@ public sealed class AppModel : Observable
         var persisted = file.TrySave(next);
         if (persisted || operation != null) Preferences = next;
         return persisted;
+    }
+
+    internal bool SaveInput(string? id)
+    {
+        var next=Preferences with {InputDevice=id};
+        if(!file.TrySave(next))return false;
+        Preferences=next;
+        Raise(nameof(Preferences));
+        return true;
     }
 
     public void Update(Func<Preferences, Preferences> change)
@@ -414,6 +430,7 @@ public sealed class AppModel : Observable
         remindersPrimed = false;
         Notice = "";
         Chat.Clear();
+        Input.Clear();
         Notices.Clear();
         Follow.Clear(true);
         Coach.Clear();

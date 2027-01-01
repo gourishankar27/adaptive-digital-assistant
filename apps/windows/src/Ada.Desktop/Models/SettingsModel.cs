@@ -22,6 +22,7 @@ public sealed class SettingsModel : Observable
 
     public Command SignOut { get; }
     public CheckupModel Checkup => app.Checkup;
+    public InputModel Input=>app.Input;
     public HelpBook Help => app.Help;
     public EdgeModel Edge => app.Edge;
     public string Shortcut => HotKey.Label;

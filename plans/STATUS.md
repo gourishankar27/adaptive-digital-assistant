@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W14 F49 · Explain the microphone signal locally
+
+Input checks and optional sentence comparison use volatile samples. Only an explicit device preference persists. Desktop 210 passed. The real WPF profile used two synthetic devices, fresh and after restart. Physical input held.
+
 ## 2027-01-01 UTC · Windows W14 F48 · Interrupt and resume spoken answers
 
 Added output reset and drain, sentence checkpoints, continuous dictation and explicit similar-question review. Desktop 201 passed. WPF HTTP fresh and restart passed using silent adapters. Audible response time and personal speech are held.

@@ -18,7 +18,7 @@ public partial class MainWindow : Window
         app.Finder.Restore += Navigate;
         Activated += (_, _) => app.Breeze.Interest();
         HelpWindow.Attach(this, app);
-        IsVisibleChanged += (_, e) => { if (e.NewValue is false) app.Finder.Close(restore: false); };
+        IsVisibleChanged += (_, e) => { if (e.NewValue is false) {app.Input.Clear();app.Finder.Close(restore: false);} };
         if (app.Fixture is not null) Title = "ADA · Isolated test profile";
         Deactivated += (_, _) => { if (app.Coach.Offered) app.Coach.Clear(); };
         Deactivated += (_, _) => app.Ideas.Clear();
@@ -32,6 +32,7 @@ public partial class MainWindow : Window
         {
             if (WindowState == WindowState.Minimized) app.Listener.Finish(); // No microphone behind a hidden window.
             if (WindowState == WindowState.Minimized) app.Finder.Close(restore: false);
+            if(WindowState==WindowState.Minimized)app.Input.Clear();
             var big = WindowState == WindowState.Maximized;
             Root.Margin = big ? new Thickness(7) : new Thickness(0); // A borderless window overhangs the screen when maximized.
             Size.Content = big ? "\uE923" : "\uE922";

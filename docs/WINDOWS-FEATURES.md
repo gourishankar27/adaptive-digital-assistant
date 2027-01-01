@@ -492,3 +492,24 @@ last sentence on both speakers and a Bluetooth headset. Time audible silence fro
 the button press, targeting 200 ms. Say two clauses with a 15 second pause, finish,
 check both ends and discard. Disconnect the headset, retry, and lock with an empty
 test profile. Verify input releases and no second request or reminder appears.
+
+### Check my microphone
+
+After enabling microphone checks, go to Settings → Check-up · voice input.
+Select an input and optionally use the reference sentence. **Start input check**
+opens that device for seven seconds. Wait for Ready, pause briefly, then speak.
+The first-word measurement includes waiting for speech and the first decode
+attempt at two seconds. The 10th percentile of frame levels estimates background.
+A clipped fraction above 0.5%, a peak below 0.8% or an incomplete buffer is a
+diagnostic clue. The report cannot identify which microphone you intended.
+Timing and thresholds are calibrated against synthetic defects.
+
+Only **Use this input for dictation** saves a device digest. Windows default clears
+it. A disconnected or ambiguous device needs another selection. No audio,
+recognized words or diagnostic measurements enter the profile, chat, check-up
+report or server. The existing pinned decoder may verify its own installation.
+Stop and clear, changing pages, hiding the window, suspending, locking and
+withdrawing access release the check. Test the permission-denied, unplugged,
+busy and muted cases with an owner present. Device APIs use Microsoft's
+[waveInOpen](https://learn.microsoft.com/en-us/windows/win32/api/mmeapi/nf-mmeapi-waveinopen)
+and [input capabilities](https://learn.microsoft.com/en-us/windows/win32/api/mmeapi/ns-mmeapi-waveincapsw).
