@@ -26,6 +26,7 @@ def resources(path):
         gpu_memory_total_mib=None,
         gpu_utilization=None,
         memory_available_percent=None,
+        memory_available_bytes=None,
         disk_free_bytes=None,
     )
     try:
@@ -66,6 +67,7 @@ def resources(path):
             result["battery_percent"] = power.percent if power.percent <= 100 else None
         if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(memory)) and memory.total:
             result["memory_available_percent"] = round(100 * memory.available / memory.total, 1)
+            result["memory_available_bytes"] = memory.available
     binary = shutil.which("nvidia-smi.exe" if os.name == "nt" else "nvidia-smi")
     if binary:
         try:
@@ -247,7 +249,7 @@ def backup_state(root, fresh_hours):
     return result
 
 
-def observe(config, root, settings, provider_probe=None):
+def observe(config, root, settings, provider_probe=None, *, sampled=None):
     probe = provider_probe or ProviderProbe(chat_provider(settings))
     provider = probe.get()
     state = (
@@ -261,7 +263,24 @@ def observe(config, root, settings, provider_probe=None):
             else "unreachable"
         )
     )
-    metrics = resources(root)
+    metrics = (
+        resources(root)
+        if sampled is None
+        else {
+            key: sampled.get(key)
+            for key in (
+                "ac_power",
+                "battery_percent",
+                "thermal_c",
+                "gpu_memory_used_mib",
+                "gpu_memory_total_mib",
+                "gpu_utilization",
+                "memory_available_percent",
+                "memory_available_bytes",
+                "disk_free_bytes",
+            )
+        }
+    )
     return dict(
         observed_at=timestamp(),
         database=database_state(settings),

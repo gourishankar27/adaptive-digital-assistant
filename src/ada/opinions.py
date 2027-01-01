@@ -322,7 +322,7 @@ class Positions:
                 items.append(item)
         return Page(scope_id=s.scope, draft=draft, items=items)
 
-    def act(self, principal, sid, body):
+    def act(self, principal, sid, body, *, scheduled=None):
         f = self.f
         key = str(body.target)
 
@@ -396,6 +396,24 @@ class Positions:
                 anchor=s.address(CHANGE, [anchor, g.origin]),
             )
             return done(s)
+
+        if scheduled:
+            from ada.background_jobs import generate
+
+            require(body.action == "consider")
+            owner, unit, window = scheduled
+            return generate(
+                f,
+                owner,
+                sid,
+                unit,
+                window,
+                "positions",
+                Evaluation,
+                prepare,
+                publish,
+                validate=valid,
+            )
 
         with f.protected_change(principal, sid, erases=body.action != "consider") as (
             db,

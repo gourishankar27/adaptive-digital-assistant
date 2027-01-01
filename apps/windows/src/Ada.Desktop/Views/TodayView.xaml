@@ -34,6 +34,8 @@
                                 Visibility="{Binding Panel.CanOwe, Converter={StaticResource Shown}}"/>
                         <Button Content="Possible routines" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="patterns"
                                 Visibility="{Binding Panel.CanPatterns, Converter={StaticResource Shown}}"/>
+                        <Button Content="Background work" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="background"
+                                Visibility="{Binding Panel.CanBackground, Converter={StaticResource Shown}}"/>
                     </WrapPanel>
                 </StackPanel>
             </Border>

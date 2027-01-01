@@ -1,5 +1,11 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W09 F40b · Observed quiet windows and background controls
+
+One observer supplies resources for the foreground and supervised Windows API launchers. Authenticated status and pause controls now reach Today. Optional units share the existing consolidation worker. The runner supports approved night reading and patterns, recall trials, memory checks, retention, forgotten facts, teaching trials and evidenced opinions. Later study and creative producers plug into the same registry.
+
+149 host, consolidation, reflection and idle regressions passed with two skips. The latest SQLite and disposable PostgreSQL run passed 48 tests. Both real isolated host listeners plus the one-minute background/backup exercise passed on disposable PostgreSQL 18. WPF Fresh and restart, Ruff and schema export passed. Real provider use, later producers and full candidate verification remain separate.
+
 ## 2027-01-01 UTC · Windows W09 F40a · Retained jobs and receipts
 
 New admission tests passed on both migrated SQLite and disposable PostgreSQL 17. A synthetic 101-job backlog admitted another real unit after a bounded compaction. A pending artifact remained readable. A completed consolidation response and source pins survived replay. The broader pass is recorded with the runner.

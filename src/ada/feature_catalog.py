@@ -13,6 +13,9 @@ class Feature:
 
 
 CATALOG = {
+    "background": Feature(
+        "Run granted jobs overnight", requires=("time_sense",), discretionary=False
+    ),
     "workshop": Feature(
         "Test fictional cases", page="workshop", requires=("mind",), discretionary=False
     ),

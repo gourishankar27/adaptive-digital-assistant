@@ -133,6 +133,9 @@ class FeatureService:
         self.generation = Generation(self, chat)
         self.initiative = Initiative(self)
         self.idle = IdleWork(self)
+        from ada.background import Background
+
+        self.background = Background(self)
         self.chat = chat
         self.time = Clock(self)
         self.glossary = Meanings(self)
@@ -463,6 +466,7 @@ class FeatureService:
 
 def feature_router(service, current_user, errors):
     from ada.activity import activity_routes
+    from ada.background import background_routes
     from ada.comparisons import compare_routes
     from ada.diagnostics import diagnostic_routes
     from ada.finder import finder_routes
@@ -501,6 +505,7 @@ def feature_router(service, current_user, errors):
     judgment_routes(api, service, auth)
     authorship_routes(api, service, auth)
     clock_routes(api, service, auth)
+    background_routes(api, service, auth)
     workshop_routes(api, service, auth)
     months_routes(api, service, auth)
     compare_routes(api, service, auth)

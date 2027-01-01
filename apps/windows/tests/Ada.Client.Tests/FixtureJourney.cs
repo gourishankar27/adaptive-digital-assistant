@@ -181,6 +181,8 @@ internal static class FixtureJourney
                         await CheckCompare(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "workshop"))
                         await CheckMonths(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "background"))
+                        await CheckBackground(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -1709,6 +1711,27 @@ internal static class FixtureJourney
         await ToggleGrant(app,"workshop",sid,false);
         app.Page=Page.Chat;
         await Until(()=>!app.Chat.Loading,"After simulation");
+    }
+
+    private static async Task CheckBackground(AppModel app,Window window,string directory)
+    {
+        var sid=app.Chat.ScopeId!.Value;
+        await ToggleGrant(app,"time_sense",sid);
+        await ToggleGrant(app,"background",sid);
+        app.Page=Page.Today;
+        await Until(()=>!app.Today.Loading,"Open Today for background work");
+        app.Today.Target=app.Today.Targets.Single(x=>x.Id==sid);
+        await InvokeVisible(window,"Background work");
+        await PanelReady(app,"Background work");
+        await InvokeVisible(window,"Pause overnight work");
+        await Until(()=>app.Mind.State?.PauseBackground==true && !app.Panel.Busy && app.Panel.Note.StartsWith("Background work paused"),"Pause all jobs");
+        await CaptureSizes(window,directory,"overnight");
+        await InvokeVisible(window,"Resume overnight work");
+        await Until(()=>app.Mind.State?.PauseBackground==false && !app.Panel.Busy && app.Panel.Title=="Background work","Re-enable jobs");
+        app.Panel.Clear();
+        await ToggleGrant(app,"background",sid,false);
+        app.Page=Page.Chat;
+        await Until(()=>!app.Chat.Loading,"After background work");
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

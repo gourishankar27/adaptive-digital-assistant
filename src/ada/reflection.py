@@ -484,6 +484,12 @@ class ReflectionService:
             if latest != version.version:
                 raise ServiceError(409, "reflection_source_changed")
 
+    def _background_pause(self, db, owner):
+        f = getattr(self.chat, "features", None)
+        if f is not None and "background" in f.names:
+            return f.snapshot(db, db.get(User, owner)).pause_background
+        return False
+
     def queue_once(self):
         if self._stop.is_set() or not self.globally_enabled():
             return False
@@ -503,6 +509,9 @@ class ReflectionService:
                     pause_reflection(db, owner, reason)
                     continue
                 row.updated_at = self.clock()
+                if self._background_pause(db, owner):
+                    row.last_decision = "background_paused"
+                    continue
                 reason = self._room(settings, measured)
                 if reason:
                     row.last_decision = reason
@@ -610,6 +619,8 @@ class ReflectionService:
         run.lease_until = run.lease_token = None
 
     def _run_authority(self, db, row, run, settings):
+        if self._background_pause(db, run.owner_id):
+            return "background_paused"
         if run.revision != row.revision or run.epoch != row.epoch:
             return "policy_or_epoch_changed"
         if run.expires_at <= self.clock():

@@ -243,6 +243,7 @@ def create_app(settings=None, provider=None, sessions=None):
             yield
         finally:
             app.state.reflection.stop()
+            app.state.features.background.stop()
             app.state.speech.close()
             app.state.laptop_voice.close()
             app.state.streaming.stop()
@@ -400,15 +401,10 @@ def create_app(settings=None, provider=None, sessions=None):
         principal = request.scope.get("ada.principal")
         if principal is not None:
             if app.state.security.current(principal):
-                if not request.url.path.startswith("/v1/admin/") and (
-                    request.method == "POST"
-                    or request.url.path == "/v1/me"
-                    or (
-                        request.method == "GET"
-                        and request.url.path.startswith(("/v1/conversations", "/v1/scopes/"))
-                    )
-                ):
-                    app.state.reflection.activity(principal.owner)
+                from ada.background import interactive
+
+                if interactive(request):
+                    app.state.features.background.activity(principal.owner)
                 return principal.owner
             raise HTTPException(401, "invalid_token")
         if credentials is None or credentials.scheme.lower() != "bearer":
@@ -417,7 +413,12 @@ def create_app(settings=None, provider=None, sessions=None):
             )
         if len(credentials.credentials) > 200:
             raise HTTPException(401, "invalid_token")
-        return app.state.security.authenticate(credentials.credentials).owner
+        owner = app.state.security.authenticate(credentials.credentials).owner
+        from ada.background import interactive
+
+        if interactive(request):
+            app.state.features.background.activity(owner)
+        return owner
 
     app.state.admin = Monitoring(sessions, settings, provider, service)
     app.include_router(login_router(app.state.passwords, current_user, error_responses))
@@ -446,6 +447,10 @@ def create_app(settings=None, provider=None, sessions=None):
     from ada.features import FeatureService, feature_router
 
     app.state.features = FeatureService(app.state.private_history, service)
+    background = app.state.features.background
+    app.state.consolidation.idle_work = lambda: (
+        app.state.reflection.run_once() or background.scheduled()
+    )
     app.state.scheduling.features = app.state.features
     app.state.features.work = app.state.work
     service.features = app.state.features

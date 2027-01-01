@@ -12,7 +12,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from ada.host_health import observe
-from ada.host_runtime import admission_owner
+from ada.host_runtime import admission_owner, attach_observer
 from ada.host_security import HostError, OwnedJob, Singleton, atomic_json, timestamp
 
 
@@ -87,12 +87,14 @@ def serve(config, root, settings, run):
         # Active streaming is reconciled by its existing instance fences at startup.
         recover_stale(app.state.sessions, timestamp() + 1)
         probe = ProviderProbe(app.state.chat.provider)
-        latest, foreground = {"value": None}, {"at": time.monotonic()}
+        latest = {"value": None}
+        bg = attach_observer(app, root)
+        bg.quiet = max(bg.quiet, config.quiet_seconds * 1000)
         stop = threading.Event()
 
         def sample():
             while not stop.is_set():
-                latest["value"] = observe(config, root, settings, probe)
+                latest["value"] = observe(config, root, settings, probe, sampled=bg.current())
                 stop.wait(config.poll_seconds)
 
         observer = threading.Thread(target=sample, name="ada-host-health", daemon=True)
@@ -106,7 +108,7 @@ def serve(config, root, settings, run):
                 and snapshot["discretionary_pause"] is None
                 and snapshot["provider"] in ("ready", "synthetic")
                 and snapshot["database"] == "ready"
-                and time.monotonic() - foreground["at"] >= config.quiet_seconds
+                and timestamp() - bg.last >= config.quiet_seconds * 1000
             )
 
         def delivery_allowed():
@@ -122,26 +124,7 @@ def serve(config, root, settings, run):
         # Inbox publication uses no model or inference admission/quiet period.
         app.state.scheduling.discretionary_allowed = delivery_allowed
 
-        def reflection_resources():
-            snapshot = latest["value"]
-            if (
-                snapshot is None
-                or timestamp() - snapshot["observed_at"] > config.poll_seconds * 3000
-            ):
-                return {}
-            return dict(snapshot.get("resources", {}))
-
-        app.state.reflection.resources = reflection_resources
-
-        @app.middleware("http")
-        async def foreground_activity(request, call_next):
-            # Server activity only. No phone-presence, message or query logging.
-            if request.method == "POST" and (
-                request.url.path.endswith("/messages") or request.url.path.endswith("/stream")
-            ):
-                foreground["at"] = time.monotonic()
-            return await call_next(request)
-
+        bg.admit = allowed
         server = uvicorn.Server(
             uvicorn.Config(
                 app,

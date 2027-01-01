@@ -31,6 +31,8 @@ class Window:
     start: int
     end: int
     limit: int
+    guard: object = None
+    automatic: bool = False
 
 
 @dataclass(frozen=True)
@@ -51,6 +53,7 @@ class Lease:
     id: str
     token: str
     unit: Unit
+    window: Window | None = None
     cancel: threading.Event = field(default_factory=threading.Event, compare=False)
 
 
@@ -136,6 +139,12 @@ class IdleWork:
                 "outside_window",
             )
             require(0 < window.limit <= 1000, 409, "idle_budget")
+            if window.automatic:
+                self.features.require(
+                    db, user, scope, "background", revision=unit.revision, background=True
+                )
+                require(not state.pause_choices)
+                window.guard()
             records = Records(self.features.history, db, user, scope, instant=now)
             anchor = records.address("idle_run", [unit.kind, unit.feature, unit.checkpoint])
             row = records.find("idle_run", anchor)
@@ -175,7 +184,7 @@ class IdleWork:
             saved = records.save(
                 "idle_run", value, anchor=anchor, expected=row.revision if row else 0
             )
-            lease = Lease(owner, scope, user.data_epoch, saved.id, token, unit)
+            lease = Lease(owner, scope, user.data_epoch, saved.id, token, unit, window)
         with self._lock:
             old = self._active.get(owner)
             if old:
@@ -207,6 +216,17 @@ class IdleWork:
         )
 
         def current():
+            if lease.window and lease.window.automatic:
+                state = self.features.require(
+                    db,
+                    user,
+                    lease.scope,
+                    "background",
+                    revision=item.policy_revision,
+                    background=True,
+                )
+                require(not state.pause_choices)
+                lease.window.guard()
             require(
                 not lease.cancel.is_set() and self.clock() < item.until, 409, "idle_interrupted"
             )
@@ -285,34 +305,39 @@ class IdleWork:
         """Authenticated removal in small batches. Never reclaim controls or open-ended pins."""
         require(1 <= limit <= 100, 422)
         with self.features.locked(None, scope, owner=owner) as (db, user):
-            now = self.clock()
-            store = self.features.history
-            candidates = []
-            for kind, rule in POLICIES.items():
-                if rule.days is None:
-                    continue
-                q = (
-                    select(Row)
-                    .filter_by(owner_id=owner, scope_id=scope, kind=kind, quarantined=False)
-                    .where(Row.created_at + rule.days * DAY <= now)
-                    .order_by(Row.created_at, Row.id)
-                    .limit(limit)
-                )
-                for row in db.scalars(q):
-                    if expired(row, protected_value(store, db, user, row), now):
-                        candidates.append(row)
-            roots = sorted(candidates, key=lambda row: (row.created_at, row.id))[:limit]
-            if not roots:
-                return 0
-            linked = dependent_rows(db, user, store, {("record", r.id) for r in roots})
-            for row in linked:
-                if row.kind == "record_link":
-                    continue
-                require(
-                    not row.quarantined
-                    and expired(row, protected_value(store, db, user, row), now),
-                    409,
-                    "retention_review",
-                )
-            store.erase(db, user, roots + linked)
-            return len(roots)
+            return self.compact_in(db, user, scope, limit=limit)
+
+    def compact_in(self, db, user, scope, *, limit=50, confirm=None):
+        owner = user.id
+        now = self.clock()
+        store = self.features.history
+        candidates = []
+        for kind, rule in POLICIES.items():
+            if rule.days is None:
+                continue
+            q = (
+                select(Row)
+                .filter_by(owner_id=owner, scope_id=scope, kind=kind, quarantined=False)
+                .where(Row.created_at + rule.days * DAY <= now)
+                .order_by(Row.created_at, Row.id)
+                .limit(limit)
+            )
+            for row in db.scalars(q):
+                if expired(row, protected_value(store, db, user, row), now):
+                    candidates.append(row)
+        roots = sorted(candidates, key=lambda row: (row.created_at, row.id))[:limit]
+        if not roots:
+            return 0
+        linked = dependent_rows(db, user, store, {("record", r.id) for r in roots})
+        for row in linked:
+            if row.kind == "record_link":
+                continue
+            require(
+                not row.quarantined and expired(row, protected_value(store, db, user, row), now),
+                409,
+                "retention_review",
+            )
+        if confirm:
+            confirm()
+        store.erase(db, user, roots + linked)
+        return len(roots)

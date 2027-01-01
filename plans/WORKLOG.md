@@ -6772,3 +6772,7 @@ Added an in-memory scenario with migrated fixture tests on both engines, real me
 ## 2027-01-01 UTC · Windows W09 F40a · Retained jobs and receipts
 
 Kept operation identities, accounting, source pins and review dependencies in their existing tables. Archive only the expensive payload of eligible terminal jobs older than 30 days, 32 at a time. Count both kinds against retained capacity. Preserve receipt replay with a rolling admission limit. The first rollover test also advanced the clock beyond the validity of the new note. A revised fixture ages only the completed jobs. Both corrected cases passed on both engines.
+
+## 2027-01-01 UTC · Windows W09 F40b · Observed quiet windows and background controls
+
+The server classifies the matched route after authenticating. Thirty minutes of synthetic time with 240 authenticated polls permitted a scheduled read. A competing regular chat send interrupted leased recall within two seconds on both engines and the checkpoint resumed. The initial foreground test double exposed only streaming. Added normal synthetic completion to exercise the regular send. Revocation prevents publishing an overnight result. Covered clock rollback and stale sensors, pressure, cleanup, grant revision and durable pause. Fixture host listeners used generated databases, separate roots, simulated readings and the fake provider. No production process was contacted.

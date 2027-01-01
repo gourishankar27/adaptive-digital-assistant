@@ -36,6 +36,13 @@ def admission_owner(settings, root):
                 engine.dispose()
 
 
+def attach_observer(app, root):
+    observer = app.state.features.background
+    app.state.reflection.resources = observer.current
+    observer.start(root)
+    return observer
+
+
 def foreground(settings, address, port):
     print("[ADA] Loading the API and runtime dependencies...", flush=True)
     import uvicorn
@@ -72,6 +79,8 @@ def foreground(settings, address, port):
     with admission_owner(settings, root):
         print("[ADA] Preparing the application and recovering interrupted requests...", flush=True)
         app = create_app(settings)
+        if hasattr(app.state, "features"):
+            attach_observer(app, root)
         recover_stale(app.state.sessions, timestamp() + 1)
         print("[ADA] Starting the HTTP listener...", flush=True)
         config = uvicorn.Config(

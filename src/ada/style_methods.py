@@ -574,7 +574,7 @@ class Methods:
             return []
         return [ContextLine("style", item.method, f"style/{item.id}/{item.stamp}")]
 
-    def run(self, principal, sid, body):
+    def run(self, principal, sid, body, *, scheduled=None):
         f = self.f
 
         def board(db, user):
@@ -611,6 +611,24 @@ class Methods:
             return board(db, user).page()
 
         require((body.action == "vote") == bool(body.signal), 422, "invalid_method_signal")
+        if scheduled:
+            from ada.background_jobs import generate
+
+            require(body.action == "propose")
+            owner, unit, window = scheduled
+            return generate(
+                f,
+                owner,
+                sid,
+                unit,
+                window,
+                "style",
+                PickMethod,
+                prepare,
+                commit,
+                validate=lambda result, p: result.method in p.allowed,
+                creative=True,
+            )
         with f.locked(principal, sid) as (db, user):
             if body.action != "propose":
                 return commit(db, user)
