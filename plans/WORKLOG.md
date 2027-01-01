@@ -6476,3 +6476,11 @@ documentation. No live configuration was changed.
 - From the phone's own log of the same test: with the laptop's Breeze two answers of 20 and 26 seconds were played to the
   end after the silent one.
 - Checks: 2 new tests with Android's real sound handling in the simulator, all 564 phone tests and lint.
+
+## 2027-01-01 UTC · Breeze becomes the voice of the phone
+
+- The owner tested the laptop's Breeze on the phone for about ten minutes and chose to keep it, and confirmed the
+  microphone. `laptop_voice` is now on until another voice is picked, so a new installation uses Breeze as well.
+- The server still offers it only when `ADA_BREEZE_FOLDER` is set, because the model files are not in this repository.
+- Checks: all phone tests and lint again, ruff, and the server and container tests of the voice. The full server
+  suite ran for the version before, and nothing on the server changed since.

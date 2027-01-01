@@ -1,5 +1,12 @@
 # Phase status
 
+## 2027-01-01 UTC · Breeze is ADA's voice on the phone and the laptop
+
+The owner tested the laptop's Breeze on the phone, likes it and keeps it. The phone now uses it by itself when the
+laptop offers it, and Brooklyn is the stand-in. The owner also finds that the microphone works well. ADA goes on when
+another app's notification sounds. Not checked: mobile data. While the Windows app is open too, two copies of Breeze
+run. See the [work log](WORKLOG.md#2027-01-01-utc--breeze-becomes-the-voice-of-the-phone).
+
 ## 2027-01-01 UTC · The phone can speak with the laptop's Breeze
 
 A trial that the owner asked for. In Voice controls the phone offers "Breeze · from your laptop". The server

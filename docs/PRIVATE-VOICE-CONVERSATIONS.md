@@ -24,8 +24,8 @@ These are candidate voices, not claims of human identity or clinical expertise.
 Since 2026-12-31 ADA speaks as Brooklyn when [her files](../ops/speech-runtime/README.md#brooklyn-adas-voice)
 are on the phone. The four older voices are then no longer offered.
 
-The phone can also speak with [Breeze on the laptop](../ops/speech-runtime/README.md#breeze-on-the-phone).
-This is a trial that the owner turns on.
+Since 2027-01-01 ADA speaks with [Breeze on the laptop](../ops/speech-runtime/README.md#breeze-on-the-phone)
+when the laptop offers it. Brooklyn takes over when the laptop cannot be reached in time.
 
 The bundle is about399MiB of data, plus the pinned native runtime/APK. Model
 installation copies APK assets into app-private no-backup storage; it sends no

@@ -139,9 +139,9 @@ next sound the same chances as the full model by 96.6%, and the finer sound code
 
 ### Breeze on the phone
 
-The phone can use the laptop's Breeze instead of its own voice. This is a trial and off at first. Set
-`ADA_BREEZE_FOLDER` to the folder above and start the server again. ADA on the phone then offers
-**Breeze · from your laptop** in Voice controls.
+Since 2027-01-01 the laptop's Breeze is ADA's normal voice on the phone as well, chosen by the owner after a test.
+The server offers it once `ADA_BREEZE_FOLDER` is set to the folder above. Another voice can be picked in Voice
+controls, and the phone remembers that.
 
 - The server runs a second Breeze in its own container, so it needs 2.2 GB of graphics memory and 3.4 GB of
   ordinary memory of its own. It starts when a phone that uses the voice opens ADA, and ends after an hour
