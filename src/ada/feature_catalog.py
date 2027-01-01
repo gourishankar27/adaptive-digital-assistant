@@ -13,6 +13,9 @@ class Feature:
 
 
 CATALOG = {
+    "workshop": Feature(
+        "Test fictional cases", page="workshop", requires=("mind",), discretionary=False
+    ),
     "opinions": Feature(
         "Form views from arguments you select", requires=("said_by", "memory_changes", "forget")
     ),

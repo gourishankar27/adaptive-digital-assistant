@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W08 F37 · Fictional regression cases
+
+Opt-in Workshop creates independent or source-bound scenarios with owner approval, inert tool-free checks, local reviewed export and retirement. A closed scene vocabulary and separate authored key prevent a suggestion choosing its own oracle. Model selection of a setting is optional. Fixture only.
+
 ## 2027-01-01 UTC · Windows W07 F19 · Revisable interpretations
 
 Opt-in Positions in Mind and Your view in Chat use a selected technical argument or design preference. The model assesses each eligible ground independently. Withdrawing or losing it recomputes the display. Dropping a proposition suppresses re-entry. Scope is deliberately narrow. Configured model quality, study and notebook evidence integrations remain outstanding.

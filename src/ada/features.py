@@ -486,6 +486,7 @@ def feature_router(service, current_user, errors):
     from ada.sureness import sureness_routes
     from ada.time_sense import clock_routes
     from ada.word_fixes import word_routes
+    from ada.workshop import workshop_routes
 
     api = APIRouter(tags=["Optional features"], responses=errors(401, 404, 409, 410, 422, 503))
     auth = Depends(principal_access(service, current_user))
@@ -498,6 +499,7 @@ def feature_router(service, current_user, errors):
     judgment_routes(api, service, auth)
     authorship_routes(api, service, auth)
     clock_routes(api, service, auth)
+    workshop_routes(api, service, auth)
     opinion_routes(api, service, auth)
     method_routes(api, service, auth)
     commitment_routes(api, service, auth)

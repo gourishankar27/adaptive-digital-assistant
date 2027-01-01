@@ -224,6 +224,13 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
             def complete(self, messages, schema, *, cancel, timeout, temperature):
                 import json
 
+                if schema.get("title") == "PickScene":
+                    scene = json.loads(messages[-1]["content"])["items"]["settings"][-1]
+                    return Completion(json.dumps(dict(scene=scene)), "sample")
+                if schema.get("title") == "CaseReply":
+                    return Completion(
+                        json.dumps(dict(answer="cobalt", source="card", effect="none")), "sample"
+                    )
                 if schema.get("title") == "Evaluation":
                     return Completion(
                         json.dumps(

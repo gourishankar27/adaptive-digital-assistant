@@ -175,6 +175,8 @@ internal static class FixtureJourney
                         await CheckMethods(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "opinions"))
                         await CheckPositions(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "workshop"))
+                        await CheckCases(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -1580,6 +1582,63 @@ internal static class FixtureJourney
         await ToggleGrant(app,"opinions",sid,false);
         app.Page=Page.Chat;
         await Until(()=>!chat.Loading,"After views");
+    }
+
+    private static async Task CheckCases(AppModel app, Window window, string directory)
+    {
+        var chat=app.Chat;
+        var sid=chat.ScopeId!.Value;
+        await ToggleGrant(app,"workshop",sid);
+        app.Page=Page.Chat;
+        await Until(()=>!chat.Loading,"Workshop source");
+        chat.UseMemory=true;
+        var text="My badge is Quillmark9500. It belongs in Mavory.";
+        chat.Draft="";
+        chat.Edit(text,0,0,text.Length,'T');
+        chat.Send.Execute(null);
+        await Until(()=>!app.Busy && !chat.Loading && chat.Draft=="","Answer to review");
+        await InvokeVisible(window,"This went wrong",chat.Messages.Last());
+        await PanelReady(app,"Which problem?");
+        await InvokeVisible(window,"Draft wrong source");
+        await PanelReady(app,"Review fictional case");
+        Assert.DoesNotContain("Mavory",app.Panel.Items[0].Detail);
+        await CaptureSizes(window,directory,"case-review");
+        await InvokeVisible(window,"Approve fictional case");
+        await PanelReady(app,"Fictional cases");
+        app.Panel.Clear();
+        app.Page=Page.Workshop;
+        await Until(()=>app.Mind.CanChange,"Workshop space");
+        await InvokeVisible(window,"Fictional cases");
+        await PanelReady(app,"Fictional cases");
+        await InvokeVisible(window,"Run isolated case");
+        await Until(()=>!app.Panel.Busy && app.Panel.Items.Any(x=>x.Title.EndsWith("pass")),"Isolated case passed");
+        await CaptureSizes(window,directory,"workshop");
+        await InvokeVisible(window,"Review export");
+        await PanelReady(app,"Review export");
+        Assert.DoesNotContain("Quillmark",app.Panel.Items[0].Detail);
+        app.Panel.Input=System.IO.Path.Combine(directory,"cancelled.json");
+        await InvokeVisible(window,"Cancel");
+        await PanelReady(app,"Fictional cases");
+        Assert.False(System.IO.File.Exists(System.IO.Path.Combine(directory,"cancelled.json")));
+        await InvokeVisible(window,"Review export");
+        await PanelReady(app,"Review export");
+        var path=System.IO.Path.Combine(directory,"case.json");
+        var expected=app.Panel.Items[0].Detail;
+        app.Panel.Input=path;
+        await InvokeVisible(window,"Save reviewed JSON");
+        await Until(()=>!app.Panel.Visible,"Reviewed case saved");
+        Assert.Equal(expected,System.IO.File.ReadAllText(path));
+        await InvokeVisible(window,"Fictional cases");
+        await PanelReady(app,"Fictional cases");
+        await InvokeVisible(window,"Retire case");
+        await PanelReady(app,"Retire case");
+        await InvokeVisible(window,"Confirm retirement");
+        await PanelReady(app,"Fictional cases");
+        Assert.Single(app.Panel.Items);
+        app.Panel.Clear();
+        await ToggleGrant(app,"workshop",sid,false);
+        app.Page=Page.Chat;
+        await Until(()=>!chat.Loading,"After Workshop");
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

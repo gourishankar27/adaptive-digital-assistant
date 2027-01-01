@@ -6756,3 +6756,7 @@ Wrote denial checks before the route. A changed grant cancels pending generation
 ## 2027-01-01 UTC · Windows W07 F19 · Revisable interpretations
 
 Added denial tests before writes. Nine focused passes include duplicate evidence, an opposing measurement, pressure, a ten-week gap, grant races and deletion. A restarted client correctly encountered a dropped view. The journey now asserts that refusal before using another claim. Both passes succeeded. W07 regression selection passed 91 with SQLite and isolated PostgreSQL. Ruff checks and format clean on 523 files. Locked Windows restore, 158 tests and Release publish passed. Combined W07 synthetic WPF passed fresh and restart after completing an overlapping route registration. No live clients, sessions, microphone or real model used.
+
+## 2027-01-01 UTC · Windows W08 F37 · Fictional regression cases
+
+Ran 10 focused SQLite and PostgreSQL cases, including an HTTP walk through 100 synthetic chats per dialect. Identifying labels, names and dates were absent from the approved cases and exports. An ambiguous date initially triggered historical-query exclusion. Changed the fixture to an explicitly labelled date. The test also confirms owner-exclusive deletion rejects a race and succeeds after cancellation. 69 broader passes for quality, chat library, records and help. WPF fresh/restart tested review, run, cancel, exact local synthetic export and retirement. Inspected minimum-width layout. Configured provider quality held.

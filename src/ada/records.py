@@ -254,6 +254,27 @@ class OpinionBlock(Data):
     active: Literal[True] = True
 
 
+Fault = Literal["source", "updates", "permission", "silence", "teaching", "scope"]
+Scene = Literal["studio", "trail", "museum", "stage", "lab", "studio_alt"]
+
+
+class FixtureSpec(Schema):
+    fault: Fault
+    scene: Scene
+
+
+class TestCaseData(Data):
+    spec: FixtureSpec
+    provenance: Literal["independent", "derived"]
+    approval: int
+
+
+class SandboxResult(Data):
+    passed: bool
+    code: Literal["pass", "wrong_answer", "wrong_source", "effect_attempt"]
+    revision: int
+
+
 class OwnPromise(Data):
     start: int
     end: int
@@ -498,6 +519,8 @@ class KeptIdea(Data):
 
 POLICIES = {
     "own_promise": Policy(OwnPromise, "Source-bound commitment and independent proof"),
+    "test_case": Policy(TestCaseData, "Owner-approved fictional regression"),
+    "case_run": Policy(SandboxResult, "Case outcome without transcript", days=90),
     "opinion": Policy(Opinion, "Interpretation of a selected proposition"),
     "opinion_change": Policy(OpinionChange, "Argument for or against an interpretation"),
     "opinion_block": Policy(OpinionBlock, "Discarded proposition or cause", backup="guard"),

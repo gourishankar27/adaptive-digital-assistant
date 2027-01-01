@@ -1,0 +1,30 @@
+<UserControl x:Class="Ada.Desktop.Views.WorkshopView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:v="clr-namespace:Ada.Desktop.Views" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel Margin="8,0,10,0">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding Spaces}" SelectedItem="{Binding Space}"
+                      IsEnabled="{Binding Idle}" AutomationProperties.Name="Workshop space" MinWidth="136" MaxWidth="216" VerticalAlignment="Center"/>
+            <StackPanel>
+                <TextBlock Text="WORKSHOP" Style="{StaticResource Overline}"/>
+                <TextBlock Text="Test ADA" Style="{StaticResource Title}" AutomationProperties.HeadingLevel="Level1"/>
+            </StackPanel>
+        </DockPanel>
+        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <Button Content="Fictional cases" Command="{Binding Panel.Open}" CommandParameter="workshop" Style="{StaticResource Subtle}"/>
+            <Button Content="Refresh" Command="{Binding Reload}" Style="{StaticResource Subtle}"/>
+        </WrapPanel>
+        <v:PanelView DataContext="{Binding Panel}" Visibility="{Binding Visible, Converter={StaticResource Shown}}" DockPanel.Dock="Top"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Style="{StaticResource Quiet}" AutomationProperties.LiveSetting="Polite"/>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="A rehearsal with fictional data" Style="{StaticResource Heading}" TextWrapping="Wrap"/>
+                        <TextBlock Text="Enable fictional cases for this space in Mind. Draft a scenario here or open a saved chat and choose This went wrong." Style="{StaticResource Quiet}" Margin="0,6" TextWrapping="Wrap"/>
+                        <TextBlock Text="Review every detail before saving or exporting. Cases run without real tools, reminders or account changes." Style="{StaticResource Quiet}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

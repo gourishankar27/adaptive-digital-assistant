@@ -10,10 +10,10 @@ internal static class TermFile
     private const string Header="ADA Words v1\tterm\tmeaning\theard\tcontext";
     private const int Limit=256*1024;
     private static readonly UTF8Encoding Strict=new(false,true);
-    internal static string Local(string path,bool read)
+    internal static string Local(string path,bool read,string extension=".tsv")
     {
         if (path.Length>240 || !Regex.IsMatch(path,@"^[A-Za-z]:\\") || path.AsSpan(2).Contains(':') ||
-            !path.EndsWith(".tsv",StringComparison.OrdinalIgnoreCase) || path.Any(char.IsControl) ||
+            !path.EndsWith(extension,StringComparison.OrdinalIgnoreCase) || path.Any(char.IsControl) ||
             path!=Path.GetFullPath(path) || new DriveInfo(path[..3]).DriveType!=DriveType.Fixed)
             throw new InvalidDataException();
         var parts=path[3..].Split('\\');
@@ -63,9 +63,13 @@ internal static class TermFile
     }
     internal static void Export(string path,Term[] entries,CancellationToken ct,Action? written=null)
     {
-        var data=Encode(entries);
+        WriteBytes(path,Encode(entries),".tsv",ct,written);
+    }
+    internal static void WriteBytes(string path,byte[] data,string extension,CancellationToken ct,Action? written=null)
+    {
+        if(extension is not (".tsv" or ".json") || data.Length>Limit)throw new InvalidDataException();
         ct.ThrowIfCancellationRequested();
-        var target=Local(path,false);
+        var target=Local(path,false,extension);
         var staging=Path.Combine(Path.GetDirectoryName(target)!,Guid.NewGuid().ToString("N")+".partial");
         var mine=false;
         try
@@ -77,7 +81,7 @@ internal static class TermFile
                 output.Flush(true);
             }
             written?.Invoke();
-            Local(target,false);
+            Local(target,false,extension);
             ct.ThrowIfCancellationRequested();
             File.Move(staging,target,overwrite:false);
             mine=false;

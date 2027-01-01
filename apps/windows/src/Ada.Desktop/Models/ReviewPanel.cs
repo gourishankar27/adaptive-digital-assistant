@@ -27,6 +27,7 @@ public sealed partial class ReviewPanel : Observable
     public Command Open {get;}
     public Command Forget {get;}
     public bool CanForget=>Available("forget");
+    public bool CanWorkshop=>Available("workshop");
     public bool CanPositions=>Available("opinions");
     public bool CanStyle=>Available("style");
     public bool CanOwe=>Available("own_promises");
@@ -51,6 +52,7 @@ public sealed partial class ReviewPanel : Observable
         Age=new Command(p=>p is MemoryRow {Id:Guid id,ScopeId:Guid sid} row && app.Memory.Facts.Contains(row)
             ? Start("sureness",sid,c=>Source(c,id)):Task.CompletedTask,_=>!Busy);
         How=new Command(p=>p is MessageRow row?Explain(row):Task.CompletedTask,_=>!Busy);
+        Mistake=new Command(p=>p is MessageRow row?Reproduce(row):Task.CompletedTask,_=>!Busy);
         Viewpoint=new Command(p=>p is MessageRow row?PositionFor(row):Task.CompletedTask,_=>!Busy);
         Rate=new Command(p=>p is MessageRow row?RateAnswer(row):Task.CompletedTask,_=>!Busy);
         Open=new Command(p=>OpenAsync((string)p!),p=>p is string && !Busy);
@@ -60,6 +62,7 @@ public sealed partial class ReviewPanel : Observable
         {
             if(e.PropertyName!=nameof(MindModel.Options))return;
             Raise(nameof(CanForget));
+            Raise(nameof(CanWorkshop));
             Raise(nameof(CanPositions));
             Raise(nameof(CanStyle));
             Raise(nameof(CanOwe));
@@ -102,6 +105,7 @@ public sealed partial class ReviewPanel : Observable
         return key switch
         {
             "forget"=>Start(key,scope,ShowForgotten),
+            "workshop"=>Start(key,scope,c=>Cases(c)),
             "opinions"=>Start(key,scope,c=>Positions(c)),
             "style"=>Start(key,scope,c=>Methods(c)),
             "own_promises"=>Start(key,scope,c=>Owed(c)),
@@ -159,6 +163,9 @@ public sealed partial class ReviewPanel : Observable
             "already_approved"=>"This fact already has a question. Open Memory checks in Mind.",
             "invalid_question"=>"Use a short question about a current fact.",
             "unsupported_answer"=>"Choose a short fact with a single value.",
+            "case_unavailable"=>"This source is unavailable. Use a saved ordinary conversation with memory or author an independent case.",
+            "workshop_capacity"=>"Retire an old case before saving another.",
+            "case_overlap"=>"The fictional draft overlaps the source. Choose a different category.",
             "no_argument"=>"Select a typed technical claim or design preference with evidence. See Positions in Mind for an example.",
             "view_dropped"=>"This view was dropped.",
             "invalid_feature_output"=>"I could not verify that response. Nothing was saved.",
