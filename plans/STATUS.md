@@ -1,5 +1,11 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W08 F39 · Three months of scripted history
+
+Workshop can replay a 90-day life against a new synthetic identity. The API retains aggregate results. No target selector is accepted. A rotation defect found in the first run was corrected. Fixture-only results on an i9-14900HX for seeds 81, 81 and 99 took 6.66, 6.30 and 6.20 seconds. Both seed 81 digests matched. All completed 120 jobs, 24 per kind, with zero outstanding. Six injected divergences were identified on their first expected dates.
+
+SQLite and isolated PostgreSQL 17 passed 19 focused tests and 54 W08 checks. The skipped native interference soak passed separately on disposable PostgreSQL 18 with matching tools, along with nine restore tests. Ruff passed. Locked Windows restore, 158 tests and Release publish passed. The WPF exercise passed on fresh start and restart, including a repeat after correcting the invalid-seed notice. Configured model quality, personal outcomes and the final integrated repeat remain open.
+
 ## 2027-01-01 UTC · Windows W08 F38 · Blind policy comparisons
 
 Workshop pairs mask both labels until grading. A frozen 120-presentation corpus, four failing controls, eight open-brief inputs and an optional self-report observation are available. Real inference quality and human originality scores are unmeasured. No active policy or goal changed.

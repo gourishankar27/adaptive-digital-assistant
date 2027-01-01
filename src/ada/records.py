@@ -263,6 +263,11 @@ class FixtureSpec(Schema):
     scene: Scene
 
 
+class MonthReport(Data):
+    report: dict
+    binding: str
+
+
 class CompareRun(Data):
     index: int
     mode: Literal["frozen", "ranked", "brief"]
@@ -542,6 +547,7 @@ class KeptIdea(Data):
 POLICIES = {
     "own_promise": Policy(OwnPromise, "Source-bound commitment and independent proof"),
     "test_case": Policy(TestCaseData, "Owner-approved fictional regression"),
+    "month_run": Policy(MonthReport, "Synthetic simulation aggregates", days=30),
     "compare_run": Policy(CompareRun, "Blind synthetic policy pair", days=90),
     "goal_observation": Policy(GoalObservation, "Optional coaching crossover log", days=90),
     "case_run": Policy(SandboxResult, "Case outcome without transcript", days=90),

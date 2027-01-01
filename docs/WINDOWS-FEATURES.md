@@ -340,3 +340,9 @@ Workshop → Compare accepts a scenario number. Fixed evidence uses identical fi
 Use `python scripts/check_laptop_features.py --dataset independence --provider scripted` for the frozen 120-item control suite. Use `--dataset open-brief` for the eight isolated profile inputs. A configured run needs a separately authorized isolated provider. The CLI never loads a dotenv file. The scripted reference is an evaluator check only.
 
 The optional observation records a non-sensitive goal and a measurable outcome. Days 1–2 observe current coaching. Days 3–5 compare approaches in shadow. Days 6–13 use alternating matched sessions. Day 14 summarizes the owner's marks. This is a self-report log. It does not switch the live coach, change saved goals or infer progress from silence. Timing needs ten ratings and is flagged above one in five mistimed contacts. Carryover and the sample of one limit interpretation. Remove an observation or comparison to erase it.
+
+### Live three months
+
+Open Workshop and choose Live three months. Try seed 81 twice to compare the replay digest, jobs, waits, contacts and per-kind rotation. This runs a scripted life in a fresh in-memory database. The only saved output in the originating space is the aggregate run and operation binding. The dated timeline is reconstructed from the selected scenario. A failed check names the first day and cause. Closing the panel removes the display. It does not undo a finished run.
+
+For a command-line check, run `python scripts/live_months.py --scenario life-v1 --seed 81`. The six fault probes deliberately alter observations for the evaluator. They test detection, not live model quality. Repeat with a different seed. Only automated tests can exercise the separate migrated-database adapter.

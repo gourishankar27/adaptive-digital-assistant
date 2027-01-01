@@ -12,6 +12,7 @@
         <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
             <Button Content="Fictional cases" Command="{Binding Panel.Open}" CommandParameter="workshop" Style="{StaticResource Subtle}"/>
             <Button Content="Compare" Command="{Binding Panel.Open}" CommandParameter="compare" Style="{StaticResource Subtle}"/>
+            <Button Content="Live three months" Command="{Binding Panel.Open}" CommandParameter="months" Style="{StaticResource Subtle}"/>
             <Button Content="Refresh" Command="{Binding Reload}" Style="{StaticResource Subtle}"/>
         </WrapPanel>
         <v:PanelView DataContext="{Binding Panel}" Visibility="{Binding Visible, Converter={StaticResource Shown}}" DockPanel.Dock="Top"/>

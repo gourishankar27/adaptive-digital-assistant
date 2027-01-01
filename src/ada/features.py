@@ -470,6 +470,7 @@ def feature_router(service, current_user, errors):
     from ada.ideas import idea_routes
     from ada.initiative import routes
     from ada.lexicon import lexicon_routes
+    from ada.live_months import months_routes
     from ada.meanings import meaning_routes
     from ada.memory_changes import change_routes
     from ada.memory_checks import check_routes
@@ -501,6 +502,7 @@ def feature_router(service, current_user, errors):
     authorship_routes(api, service, auth)
     clock_routes(api, service, auth)
     workshop_routes(api, service, auth)
+    months_routes(api, service, auth)
     compare_routes(api, service, auth)
     opinion_routes(api, service, auth)
     method_routes(api, service, auth)

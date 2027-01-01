@@ -6764,3 +6764,7 @@ Ran 10 focused SQLite and PostgreSQL cases, including an HTTP walk through 100 s
 ## 2027-01-01 UTC · Windows W08 F38 · Blind policy comparisons
 
 37 passes across comparisons and existing evaluation checks including PostgreSQL. Synthetic reference passed the pinned key. Forced agreement and objection failed factual judgment, forged references failed citations and silence failed coverage. Both synthetic WPF passes exercised blind grade, reveal, removal, trial creation and progress. Reviewed the minimum pair render. The accelerated 14-day test used a virtual clock. Configured model and future owner observations held independently.
+
+## 2027-01-01 UTC · Windows W08 F39 · Three months of scripted history
+
+Added an in-memory scenario with migrated fixture tests on both engines, real memory operations, job leases, interruption and rollback cases, two separate seasonal time checks and dated ground truth. The initial creative reservation starved other lanes at low budgets. Added a failing one-slot regression and changed selection to rotate through available kinds. The first screenshot showed a stale warning after a successful simulation. Confined validation to the seed form and rechecked the view. The aggregate counters measure scripted work. Neither the scenario nor the intentionally poor comparison controls demonstrate real provider quality.

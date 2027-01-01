@@ -159,3 +159,15 @@ def test_manual_runner_resumes_after_backoff_without_stale_output(harness):
     assert written == ["FRESH"]
     with pytest.raises(ServiceError, match="already_completed"):
         run()
+
+
+def test_tiny_windows_give_every_available_lane_an_equal_turn():
+    from collections import Counter
+    from uuid import uuid4
+
+    from ada.idle_work import ROTATION, Unit, ordered
+
+    for lanes in [ROTATION, ("creative", "tests"), ("memory", "creative", "diary")]:
+        options = [Unit(name, "mind", str(uuid4()), 0, 10, 1) for name in lanes]
+        counts = Counter(ordered(options, 0, rotation=i, remaining=1)[0].kind for i in range(90))
+        assert set(counts) == set(lanes) and max(counts.values()) - min(counts.values()) <= 1

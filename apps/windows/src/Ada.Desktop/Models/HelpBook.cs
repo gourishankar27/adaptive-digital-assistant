@@ -31,7 +31,7 @@ public sealed class HelpBook : Observable
     };
     internal static readonly Dictionary<string,string> Grants = new()
     {
-        ["workshop"] = "Choose This went wrong on a normal chat answer. Only the fault type and fictional selections enter the case. Review it before saving. Run, export or retire in Workshop.",
+        ["workshop"] = "Choose This went wrong on a normal chat answer. Review fictional selections before saving. Run, export or retire in Workshop. Compare hides versions until rating. Live three months replays a fictional life from a seed.",
         ["opinions"] = "Use Your view on an answer to a typed argument. Open Positions in Mind for evidence, counterexamples and review. Withdraw a reason or drop a view there.",
         ["style"] = "Choose How did this help? on an ordinary typed reply. Use What I am trying in Mind to try a method, withdraw feedback or stop. Only upgraded memory-enabled chats can use a method.",
         ["own_promises"] = "Open Today → ADA owes you. An offer is separate from scheduling. Review reminders before confirming. A delivered inbox item or a verified check can prove completion. Withdraw unneeded offers.",

@@ -179,6 +179,8 @@ internal static class FixtureJourney
                         await CheckCases(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "workshop"))
                         await CheckCompare(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "workshop"))
+                        await CheckMonths(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -1682,6 +1684,31 @@ internal static class FixtureJourney
         await ToggleGrant(app,"workshop",sid,false);
         app.Page=Page.Chat;
         await Until(()=>!app.Chat.Loading,"After comparisons");
+    }
+
+    private static async Task CheckMonths(AppModel app, Window window, string directory)
+    {
+        var sid=app.Chat.ScopeId!.Value;
+        await ToggleGrant(app,"workshop",sid);
+        app.Page=Page.Workshop;
+        await Until(()=>app.Mind.CanChange,"Simulation space");
+        await InvokeVisible(window,"Live three months");
+        await PanelReady(app,"Review simulation");
+        Assert.Equal("81",app.Panel.Input);
+        app.Panel.Input="-1";
+        await InvokeVisible(window,"Start simulation");
+        await PanelReady(app,"Review simulation");
+        app.Panel.Input="81";
+        await InvokeVisible(window,"Start simulation");
+        for(int i=0;i<1800 && app.Panel.Busy;i++)await Task.Delay(100);
+        await PanelReady(app,"Simulation passed");
+        Assert.Contains(app.Panel.Items,i=>i.Title=="120 jobs · 0 waiting" && i.Detail.Contains("creative 24"));
+        Assert.Contains(app.Panel.Items,i=>i.Detail.Contains("Check removal"));
+        await CaptureSizes(window,directory,"months");
+        app.Panel.Clear();
+        await ToggleGrant(app,"workshop",sid,false);
+        app.Page=Page.Chat;
+        await Until(()=>!app.Chat.Loading,"After simulation");
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

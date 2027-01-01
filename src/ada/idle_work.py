@@ -21,7 +21,7 @@ from ada.records import (
     uid,
 )
 
-ROTATION = ("memory", "tests", "diary", "study", "creative")
+ROTATION = ("memory", "creative", "tests", "diary", "study")
 URGENT = ("backup", "repair")
 
 
@@ -60,16 +60,12 @@ def ordered(options, now, *, rotation, remaining):
     for unit in sorted(options, key=lambda u: u.due):
         if unit.due <= now < unit.deadline:
             due.setdefault(unit.kind, unit)
-    n = rotation % len(ROTATION)
     first = [due[k] for k in URGENT if k in due]
-    rest = [due[k] for k in ROTATION[n:] + ROTATION[:n] if k in due]
-    if (
-        remaining > len(first)
-        and "creative" in due
-        and due["creative"] not in rest[: remaining - len(first)]
-    ):
-        rest[remaining - len(first) - 1] = due["creative"]
-    return (first + rest)[: max(0, remaining)]
+    # A permanent creative reservation consumed every one-slot window.
+    # Rotate over ready kinds only. Missing kinds no longer skew the split.
+    ready = [due[k] for k in ROTATION if k in due]
+    n = rotation % max(1, len(ready))
+    return (first + ready[n:] + ready[:n])[: max(0, remaining)]
 
 
 class IdleWork:
