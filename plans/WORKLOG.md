@@ -6466,3 +6466,13 @@ documentation. No live configuration was changed.
   frame. PostgreSQL cases were skipped; nothing in the database changed.
 - Not checked: the owner's phone, Tailscale and mobile data, battery use, and how it sounds. While the Windows app is
   open as well, two copies of Breeze run and use 4.4 GB of graphics memory and about 6 GB of ordinary memory.
+
+## 2027-01-01 UTC · ADA goes on through notification sounds
+
+- On the owner's phone one spoken answer stayed silent and one recording was lost. Both times another app's
+  notification sounded in that moment. ADA treated that as an interruption and ended what she was doing.
+- Playback and recording now go on through such a sound. A call, another app that takes the sound for itself, and
+  a change of headset or speaker still end them, as before.
+- From the phone's own log of the same test: with the laptop's Breeze two answers of 20 and 26 seconds were played to the
+  end after the silent one.
+- Checks: 2 new tests with Android's real sound handling in the simulator, all 564 phone tests and lint.

@@ -179,7 +179,8 @@ source cards remain available visually and through accessibility.
 
 Only installed TTS voices reporting no network requirement are offered. Select
 voice and speed (0.75×, 1×, 1.25×, 1.5×). Playback requests transient foreground
-audio focus. Focus loss/duck, audio-device connection changes or noisy-output broadcasts,
+audio focus. Since 2027-01-01 a notification sound no longer stops playback or recording. A full or
+transient focus loss, audio-device connection changes or noisy-output broadcasts,
 leaving chat or backgrounding
 stop it without automatic resume. **Stop playback** affects only local playback;
 **Stop generation** remains the explicit owned Phase 16 server operation. Starting

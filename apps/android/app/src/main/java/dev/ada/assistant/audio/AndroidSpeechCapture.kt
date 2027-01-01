@@ -90,6 +90,12 @@ class AndroidSpeechCapture(private val context: Context) : SpeechCapture {
     override fun close() { cancel(); handler.removeCallbacksAndMessages(null) }
 }
 
+/**
+ * A notification sound or a spoken direction only asks others to be quieter for a moment, so ADA goes on.
+ * A call or an app that wants the sound for itself ends what she is doing.
+ */
+internal fun endsAudio(change: Int) = change < 0 && change != AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK
+
 /** Foreground-only transient audio focus. Route changes and focus loss never auto-resume. */
 internal class AudioSession(private val context: Context, private val diagnostic: ((String) -> Unit)? = null, private val interrupted: () -> Unit) {
     private val manager = context.getSystemService(AudioManager::class.java)
@@ -125,7 +131,7 @@ internal class AudioSession(private val context: Context, private val diagnostic
                         AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> "focus_transient_loss"
                         else -> "focus_duck_loss"
                     })
-                    interrupted()
+                    if (endsAudio(change)) interrupted()
                 }
             }, handler).setWillPauseWhenDucked(true).build()
         focus = request

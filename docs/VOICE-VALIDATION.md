@@ -43,7 +43,8 @@ For a separate-UID native audio focus probe:
    pause-stop so a lifecycle cleanup cannot masquerade as a native focus callback.
    Stop it explicitly after every observation; the runner force-stops it in cleanup.
 4. Repeat transient and duck focus separately, restarting only by explicit tap.
-   Confirm stopping, no automatic resume and late-completion suppression. Test the
+   Confirm that transient focus stops the sample without automatic resume and with
+   late-completion suppression, and that duck focus lets it go on. Test the
    production MainActivity's background stop independently. A passing public probe
    is not proof of real calls/headset routing or a resolved Samsung engine issue.
 5. Record device API/model, adapter state, focus outcome, timing and audible yes/no
