@@ -23,8 +23,11 @@ public sealed class AppModel : Observable
     private HashSet<Guid> announced = [];
     private bool remindersPrimed;
 
-    public AppModel(PreferenceFile file, string profile, Startup startup, IVoice? voice = null, IHearing? hearing = null, IBreeze? breeze = null)
+    public ServerAddress? Fixture { get; }
+
+    public AppModel(PreferenceFile file, string profile, Startup startup, IVoice? voice = null, IHearing? hearing = null, IBreeze? breeze = null, ServerAddress? fixture = null)
     {
+        Fixture = fixture;
         this.file = file;
         this.profile = profile;
         ui = Dispatcher.CurrentDispatcher;
@@ -112,6 +115,11 @@ public sealed class AppModel : Observable
     public async Task StartAsync()
     {
         beat.Start();
+        if (Fixture is not null)
+        {
+            SignIn.Address = Fixture.Text;
+            return;
+        }
         if (!ServerAddress.TryParse(Preferences.Server, out var address, out _))
         {
             await SignIn.FindAsync();
@@ -235,10 +243,12 @@ public sealed class AppModel : Observable
 
     private void Use(ServerAddress address)
     {
+        if (Fixture is not null && Fixture != address) throw new AdaException(Failure.Invalid);
         if (Server == address && Api is not null) return;
         http?.Dispose();
         http = new AdaHttp(address);
-        Attach(address, new AdaApi(http, new Session(http, new CredentialVault(address, profile))));
+        ICredentialVault vault = Fixture is null ? new CredentialVault(address, profile) : new FixtureVault();
+        Attach(address, new AdaApi(http, new Session(http, vault)));
     }
 
     internal void Attach(ServerAddress address, AdaApi client)

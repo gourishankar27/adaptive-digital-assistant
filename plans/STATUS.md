@@ -1,5 +1,13 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows S01 · Isolated Windows runner
+
+The optional test harness launches a separate WPF session with generated credentials.
+Two synthetic owners passed sign-in, navigation, app lock and restart with temporary SQLite.
+The initial Windows suite passed 102 tests, then 116 with isolation checks. Eight fixture tests
+passed with SQLite and disposable PostgreSQL 17 available. The full baseline remains in progress.
+No installed client, real audio device or daily database participated.
+
 ## 2027-01-01 UTC · Desktop and phone share one Breeze worker
 
 Implemented on `feature/shared-breeze` from `762d558`. The Windows app now streams the same authenticated

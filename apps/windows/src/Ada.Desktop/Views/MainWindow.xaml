@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:v="clr-namespace:Ada.Desktop.Views"
         xmlns:m="clr-namespace:Ada.Desktop.Models"
-        Title="ADA" Icon="/Assets/ada.ico" MinWidth="880" MinHeight="600"
+        Title="ADA" Icon="/ADA;component/Assets/ada.ico" MinWidth="880" MinHeight="600"
         WindowStartupLocation="CenterScreen" Background="{StaticResource Night}" Foreground="{StaticResource Text}" FontFamily="{StaticResource TextFont}" FontSize="14" UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Ideal">
     <WindowChrome.WindowChrome>

@@ -12,9 +12,10 @@ public partial class MainWindow : Window
     {
         this.app = app;
         DataContext = app;
-        Width = Math.Clamp(app.Preferences.Width, 880, SystemParameters.WorkArea.Width);
-        Height = Math.Clamp(app.Preferences.Height, 600, SystemParameters.WorkArea.Height);
+        Width = Math.Clamp(app.Preferences.Width, 880, Math.Max(880, SystemParameters.WorkArea.Width));
+        Height = Math.Clamp(app.Preferences.Height, 600, Math.Max(600, SystemParameters.WorkArea.Height));
         InitializeComponent();
+        if (app.Fixture is not null) Title = "ADA · Isolated test profile";
         StateChanged += (_, _) =>
         {
             if (WindowState == WindowState.Minimized) app.Listener.Finish(); // No microphone behind a hidden window.
@@ -31,6 +32,12 @@ public partial class MainWindow : Window
 
     protected override void OnClosing(CancelEventArgs e)
     {
+        if (app.Fixture is not null)
+        {
+            base.OnClosing(e);
+            Application.Current?.Shutdown();
+            return;
+        }
         e.Cancel = true; // The app keeps running by the clock.
         Remember();
         Hide();

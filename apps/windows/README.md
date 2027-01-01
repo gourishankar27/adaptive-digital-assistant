@@ -107,3 +107,19 @@ dist/windows/ADA.exe --profile test
 ```
 
 The username is `sam` and the address is `http://127.0.0.1:18770`.
+
+## Check the desktop in isolation
+
+After a locked .NET restore in apps/windows, use the repository Python environment
+at the root and run `python scripts/check_windows_fixture.py --output ../ada-check-01`.
+Choose a new output directory outside the checkout. This needs a Windows session.
+The command creates an off-screen WPF window, signs in with invented accounts, exercises
+the views, simulates an app lock, restarts the test server and repeats the checks.
+Only synthetic renders remain in the output directory. The database and credentials
+are temporary. A 192 DPI render checks drawing quality, not a live monitor transition.
+
+The isolated client accepts only its own loopback fixture, an alphanumeric
+`AdaTest` profile with a unique suffix and a matching server identity. The ordinary
+app still starts with no arguments or with `--tray`. The isolated path skips the
+daily window, startup registration, system tray, credential store and audio workers.
+No system lock, real voice, installed application or personal account is needed.

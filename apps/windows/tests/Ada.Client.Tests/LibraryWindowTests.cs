@@ -45,6 +45,8 @@ public sealed class LibraryWindowTests
                     app.Resources.Add("Shown", new Shown());
                     app.Resources.Add("Same", new Same());
                     await Exercise();
+                    if (Environment.GetEnvironmentVariable("ADA_WPF_FIXTURE_RUN") is { } profile)
+                        await FixtureJourney.CheckAsync(profile);
                     result.TrySetResult();
                 }
                 catch (Exception error) { result.TrySetException(error); }

@@ -19,7 +19,7 @@ public sealed record Preferences
     public double Height { get; init; } = 780;
 }
 
-public sealed class PreferenceFile(string profile)
+public sealed class PreferenceFile(string profile, bool transient = false)
 {
     private static readonly JsonSerializerOptions Format = new() { WriteIndented = true };
 
@@ -29,6 +29,7 @@ public sealed class PreferenceFile(string profile)
 
     public Preferences Load()
     {
+        if (transient) return new() { Notify = false, Shortcut = false, Breeze = false };
         try
         {
             return JsonSerializer.Deserialize<Preferences>(System.IO.File.ReadAllText(File)) ?? new();
@@ -41,6 +42,7 @@ public sealed class PreferenceFile(string profile)
 
     public void Save(Preferences value)
     {
+        if (transient) return;
         try
         {
             Directory.CreateDirectory(Folder);

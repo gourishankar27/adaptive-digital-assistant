@@ -25,6 +25,12 @@ public sealed class SignInModel : Observable
 
     public async Task FindAsync()
     {
+        if (app.Fixture is { } fixture)
+        {
+            Address = fixture.Text;
+            Hint = "Isolated ADA test server";
+            return;
+        }
         if (Working) return;
         Working = true;
         Problem = "";

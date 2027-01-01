@@ -1,0 +1,119 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using Ada.Desktop.Models;
+using Ada.Desktop.Shell;
+using Ada.Desktop.Views;
+using Page = Ada.Desktop.Models.Page;
+
+namespace Ada.Client.Tests;
+
+/// <summary>Opt-in real WPF journey using scripts/check_windows_fixture.py only.</summary>
+internal static class FixtureJourney
+{
+    private static string Required(string name) =>
+        Environment.GetEnvironmentVariable(name) ?? throw new InvalidOperationException(name);
+
+    private static async Task Until(Func<bool> condition, string step)
+    {
+        for (var i = 0; i < 400 && !condition(); i++) await Task.Delay(30);
+        Assert.True(condition(), step);
+    }
+
+    private static IEnumerable<T> All<T>(DependencyObject root) where T : DependencyObject
+    {
+        foreach (var child in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())
+        {
+            if (child is T result) yield return result;
+            foreach (var nested in All<T>(child)) yield return nested;
+        }
+    }
+
+    internal static async Task Capture(Window window, string directory, string name, int scale = 1)
+    {
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        var root = (FrameworkElement)window.Content;
+        root.UpdateLayout();
+        var bitmap = new RenderTargetBitmap((int)root.ActualWidth * scale, (int)root.ActualHeight * scale,
+            96 * scale, 96 * scale, PixelFormats.Pbgra32);
+        var background = new DrawingVisual();
+        using (var canvas = background.RenderOpen())
+            canvas.DrawRectangle(window.Background, null, new Rect(root.RenderSize));
+        bitmap.Render(background);
+        bitmap.Render(root);
+        var png = new PngBitmapEncoder();
+        png.Frames.Add(BitmapFrame.Create(bitmap));
+        using var stream = new FileStream(Path.Combine(directory, name + ".png"), FileMode.CreateNew);
+        png.Save(stream);
+    }
+
+    internal static async Task CheckAsync(string profile)
+    {
+        var run = Required("ADA_WINDOWS_FIXTURE_ID");
+        var destination = Required("ADA_WPF_FIXTURE_OUTPUT");
+        var plan = DesktopLaunch.Parse(["--profile", profile, "--fixture",
+            Required("ADA_WPF_FIXTURE_PORT")], run);
+        Assert.NotNull(plan);
+        Assert.NotNull(plan.Fixture);
+        Assert.True(await plan.VerifyAsync(), "Synthetic server identity");
+        var app = new AppModel(new PreferenceFile(profile, transient: true), profile,
+            new Startup(new FixtureStartup(), ""), fixture: plan.Fixture);
+        var window = new MainWindow(app)
+        {
+            ShowActivated = false, ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Left = -10000, Top = -10000
+        };
+        window.Show();
+        try
+        {
+            await app.StartAsync();
+            await Capture(window, destination, "signed-out");
+            foreach (var owner in new[] { "sam", "casey" })
+            {
+                app.SignIn.Username = owner;
+                All<PasswordBox>(window).Single(box => box.IsVisible).Password = Required("ADA_WINDOWS_TEST_PASSWORD");
+                var login = All<Button>(window).Single(b => b.IsVisible && Equals(b.Content, "Sign in"));
+                var peer = new ButtonAutomationPeer(login);
+                Assert.Equal("Sign in", peer.GetName());
+                ((IInvokeProvider)peer.GetPattern(PatternInterface.Invoke)!).Invoke();
+                await Until(() => app.Link == Link.Online && !app.SignIn.Working, "Fixture sign-in");
+                Assert.Equal(owner, app.OwnerName.ToLowerInvariant());
+                Assert.True(app.Chat.Conversations.Count >= 4);
+                if (owner == "sam")
+                {
+                    foreach (var row in All<RadioButton>(window).Where(b => b.IsVisible).ToArray())
+                    {
+                        if (row.Content is not string label || !Enum.TryParse<Page>(label, out var page)) continue;
+                        var nav = new RadioButtonAutomationPeer(row);
+                        Assert.False(string.IsNullOrWhiteSpace(nav.GetName()));
+                        ((ISelectionItemProvider)nav.GetPattern(PatternInterface.SelectionItem)!).Select();
+                        await Until(() => app.Page == page, "Navigation " + label);
+                        await Task.Delay(300);
+                        await Capture(window, destination, "page-" + page);
+                    }
+                    app.Page = Page.Chat;
+                    await Capture(window, destination, "normal");
+                    window.Width = window.MinWidth;
+                    window.Height = window.MinHeight;
+                    await Capture(window, destination, "minimum");
+                    await Capture(window, destination, "double", 2);
+                }
+                app.Chat.Draft = "Transient synthetic draft";
+                await app.LockAsync(true);
+                Assert.Empty(app.Chat.Draft);
+                Assert.Empty(app.Chat.Conversations);
+                Assert.Empty(app.Chat.Messages);
+                await app.LockAsync(false);
+                await app.SignOutAsync();
+                Assert.True(app.NeedsSignIn);
+            }
+        }
+        finally { window.Hide(); }
+    }
+}

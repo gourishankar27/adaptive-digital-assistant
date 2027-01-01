@@ -6534,3 +6534,13 @@ both endpoint paths. The phone stayed locked. No physical microphone, Samsung pl
 acoustics, Bluetooth, mobile network or Tailscale test was run. The existing standalone desktop and
 personal server stayed up. Adopting the shared worker requires running the updated server and desktop
 with the server's `ADA_BREEZE_FOLDER` configured. No Android protocol change or migration is needed.
+
+## 2027-01-01 UTC · Windows S01 · Isolated Windows runner
+
+Added a fail-closed profile parser and an identity check before constructing the test client.
+The test site uses a private temporary directory, scripted chat and extraction, a temporary
+wrapping key, a Private thread and an older prompt. No deployment or default feature activation.
+Locked restore and dotnet test passed. Ran pytest tests/test_windows_fixture.py and focused Ruff.
+Ran scripts/check_windows_fixture.py through both server lifetimes and reviewed synthetic Chat
+at normal size, minimum width and 192 DPI. Follow up with the broader baselines and add the
+opt-in feature manifest in S02. The lock here is simulated, and the DPI check is a render.

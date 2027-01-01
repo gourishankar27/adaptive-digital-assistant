@@ -23,17 +23,31 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        // A separate profile keeps its own settings and sign-in, so tests never touch the real one.
-        var at = Array.IndexOf(e.Args, "--profile");
-        var profile = at >= 0 && at + 1 < e.Args.Length && e.Args[at + 1].All(char.IsAsciiLetterOrDigit) ? e.Args[at + 1] : "owner";
+        var launch = DesktopLaunch.Parse(e.Args, Environment.GetEnvironmentVariable("ADA_WINDOWS_FIXTURE_ID"));
+        if (launch is null || !await launch.VerifyAsync())
+        {
+            Shutdown(2);
+            return;
+        }
+        var profile = launch.Profile;
         instance = new SingleInstance(profile, () => Dispatcher.BeginInvoke(ShowMain));
         if (!instance.IsFirst)
         {
-            Shutdown();
+            Shutdown(launch.Fixture is null ? 0 : 3);
             return;
         }
         // An app that never closes should not keep a graphics card awake for one small moving orb.
         RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
+
+        if (launch.Fixture is { } fixture)
+        {
+            app = new AppModel(new PreferenceFile(profile, transient: true), profile,
+                new Startup(new FixtureStartup(), ""), fixture: fixture);
+            desktop = new DesktopSession(app);
+            await app.StartAsync();
+            ShowMain();
+            return;
+        }
 
         app = new AppModel(new PreferenceFile(profile), profile, new Startup(new RunKey(), Environment.ProcessPath!),
             voice = new Brooklyn(BrooklynFiles.Default), hearing = new Parakeet(ParakeetFiles.Default));

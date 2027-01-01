@@ -10,7 +10,9 @@ import json
 import os
 import re
 import secrets
+import sys
 import tempfile
+import threading
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -41,6 +43,31 @@ ANSWERS = {
 }
 
 
+def fixture_folder(root: Path, instance: str) -> Path:
+    """Never adopt a database or settings from another installation."""
+    if not re.fullmatch("[a-f0-9]{32}", instance):
+        raise ValueError("Use the same newly generated run identifier for both test processes.")
+    if root.is_symlink() or root.is_junction():
+        raise ValueError("Refusing an indirect test folder.")
+    folder = root.resolve()
+    folder.mkdir(parents=True, exist_ok=True)
+    marker = folder / ".ada-windows-fixture"
+    for entry in folder.iterdir():
+        if (
+            entry.name.casefold() == ".env"
+            or entry.is_symlink()
+            or entry.is_junction()
+            or (entry.is_file() and entry.stat().st_nlink != 1)
+        ):
+            raise ValueError("Test storage cannot share settings or files.")
+    if not any(folder.iterdir()):
+        with marker.open("x", encoding="ascii") as target:
+            target.write(instance)
+    if not marker.is_file() or marker.read_text(encoding="ascii") != instance:
+        raise ValueError("Choose an empty throwaway folder or resume the same test run.")
+    return folder
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=18770)
@@ -49,6 +76,12 @@ def main():
     parser.add_argument("--breeze", type=Path, help="Breeze's folder, to offer the laptop's voice")
     args = parser.parse_args()
     password = os.environ.get("ADA_WINDOWS_TEST_PASSWORD", "")
+    instance = os.environ.get("ADA_WINDOWS_FIXTURE_ID")
+    wrap = os.environ.get("ADA_WINDOWS_TEST_WRAP")
+    if instance is not None and not re.fullmatch("[a-f0-9]{64}", wrap or ""):
+        parser.error("An isolated test run requires a fresh ADA_WINDOWS_TEST_WRAP.")
+    if instance is not None and args.breeze:
+        parser.error("The isolated fixture cannot start an audio worker.")
     if not 1024 <= args.port <= 65535 or args.port in (5432, 5433, 8000, 11434, 18764):
         parser.error("choose a loopback port that no real ADA service uses")
     if not 15 <= len(password) <= 200:
@@ -58,23 +91,32 @@ def main():
             del os.environ[name]
     breeze = str(args.breeze.resolve()) if args.breeze else None
     with tempfile.TemporaryDirectory(prefix="ada-windows-test-") as temporary:
-        folder = (args.data or Path(temporary)).resolve()
-        folder.mkdir(parents=True, exist_ok=True)
-        os.chdir(folder)  # Settings reads .env from here, so a real one is never found.
-        serve(folder, args.port, password, args.reminders, breeze)
+        try:
+            folder = fixture_folder(
+                args.data or Path(temporary), instance if instance is not None else "0" * 32
+            )
+        except (ValueError, OSError) as exc:
+            parser.error(str(exc))
+        original = Path.cwd()
+        try:
+            os.chdir(folder)  # Settings reads .env from here, so a real one is never found.
+            serve(folder, args.port, password, args.reminders, breeze, instance=instance, wrap=wrap)
+        finally:
+            os.chdir(original)
 
 
-def serve(folder, port, password, reminders, breeze=None):
+def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap=None):
     import uvicorn
     from alembic import command
     from alembic.config import Config
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
     from ada.api import create_app
     from ada.auth import token_hash
     from ada.config import Settings
     from ada.db import connect
     from ada.host_security import private_directory
-    from ada.models import User
+    from ada.models import Conversation, User
     from ada.providers import Completion, FakeProvider
 
     class ScriptedProvider(FakeProvider):
@@ -140,30 +182,63 @@ def serve(folder, port, password, reminders, breeze=None):
         outreach_context=True,
         outreach_focus=True,
         scheduler_enabled=reminders,
+        conversation_controls_enabled=instance is not None,
         breeze_folder=breeze,
         consolidation_worker_enabled=False,
     )
     app = create_app(settings, ScriptedProvider(), sessions)
+    if instance is not None:
+
+        class FixtureVault:
+            def protect(self, value, purpose):
+                nonce = os.urandom(12)
+                return nonce + AESGCM(bytes.fromhex(wrap)).encrypt(nonce, value, purpose)
+
+            def unprotect(self, value, purpose):
+                return AESGCM(bytes.fromhex(wrap)).decrypt(value[:12], value[12:], purpose)
+
+        app.state.private_history.history.vault = FixtureVault()
+
+        @app.get("/__test__/identity", include_in_schema=False)
+        def fixture_identity():
+            return {"kind": "ada-windows-test-v1", "instance": instance}
+
     app.state.proposals.provider = ScriptedExtractor()
     try:
         if fresh:
-            token = secrets.token_urlsafe(32)
-            with sessions.begin() as db:
-                user = User(name="Sam", token_hash=token_hash(token))
-                db.add(user)
-                db.flush()
-                owner = user.id
-            seed(app, token)
-            app.state.passwords.set_password(owner, LOGIN, password)
+            for name in ["Sam", "Casey"] if instance else ["Sam"]:
+                token = secrets.token_urlsafe(32)
+                with sessions.begin() as db:
+                    user = User(name=name, token_hash=token_hash(token))
+                    db.add(user)
+                    db.flush()
+                    owner = user.id
+                legacy = seed(app, token, restricted=instance is not None)
+                if instance:
+                    with sessions.begin() as db:
+                        row = db.get(Conversation, legacy)
+                        row.prompt_version = "ada-baseline-v2"
+                        row.system_prompt = "Synthetic legacy prompt for upgrade checks."
+                app.state.passwords.set_password(owner, name.lower(), password)
         print(f"Test ADA ready at http://127.0.0.1:{port} for {LOGIN}", flush=True)
-        uvicorn.run(
-            app, host="127.0.0.1", port=port, workers=1, access_log=False, log_level="error"
+        server = uvicorn.Server(
+            uvicorn.Config(
+                app, host="127.0.0.1", port=port, workers=1, access_log=False, log_level="error"
+            )
         )
+        if instance is not None and not sys.stdin.isatty():
+
+            def watch_parent():
+                os.read(sys.stdin.fileno(), 1)
+                server.should_exit = True
+
+            threading.Thread(target=watch_parent, daemon=True).start()
+        server.run()
     finally:
         engine.dispose()
 
 
-def seed(app, token):
+def seed(app, token, *, restricted=False):
     """Invented content only, written through the same API the apps use."""
     from fastapi.testclient import TestClient
 
@@ -176,7 +251,9 @@ def seed(app, token):
         return response.json()
 
     style = send("POST", "personalities", {"name": "ADA", "warmth": "warm", "detail": "balanced"})
-    home = send("POST", "scopes", {"kind": "project", "name": "Home"})["id"]
+    home = send(
+        "POST", "scopes", {"kind": "personal" if restricted else "project", "name": "Home"}
+    )["id"]
     work = send("POST", "scopes", {"kind": "project", "name": "Studio work"})["id"]
     talks = [
         ("Python lists", work, "How do I flatten a list of lists in Python?"),
@@ -184,12 +261,33 @@ def seed(app, token):
         ("Weeknight dinners", home, "Give me three easy weeknight dinners"),
         ("A calm Saturday", home, QUESTION),
     ]
+    legacy = None
     for title, scope, question in talks:
         body = {"personality_id": style["id"], "title": title, "scope_id": scope}
         talk = send("POST", "conversations", body)["id"]
+        legacy = legacy or talk
         message = {"request_id": str(uuid4()), "content": question, "use_memory": False}
         send("POST", f"conversations/{talk}/messages", message)
         time.sleep(0.01)
+
+    if restricted:
+        chat = send(
+            "POST",
+            "chat-library/new",
+            dict(
+                operation_id=str(uuid4()), mode="private", scope_id=home, personality_id=style["id"]
+            ),
+        )
+        send(
+            "POST",
+            "chat-library/private",
+            dict(
+                id=chat["id"],
+                request_id=str(uuid4()),
+                content="Synthetic private-only canary",
+                revision=0,
+            ),
+        )
 
     facts = [
         (home, "Sam", "favourite tea", "Jasmine green tea in the afternoon", "preference"),
@@ -248,6 +346,7 @@ def seed(app, token):
         }
         change["preview_hash"] = send("POST", path + "/preview", change)["preview_hash"]
         send("POST", path, change)
+    return legacy
 
 
 if __name__ == "__main__":
