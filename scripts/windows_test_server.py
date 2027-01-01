@@ -229,14 +229,24 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
                                     dict(
                                         key=k,
                                         subject="user",
-                                        predicate="favorite_color",
-                                        value=value[21:-1],
+                                        predicate="favorite_color"
+                                        if value.startswith("My favorite color is ")
+                                        else "aim",
+                                        value=value[21:-1]
+                                        if value.startswith("My favorite color is ")
+                                        else value.split(" to ")[-1][:-1],
                                         start=0,
                                         end=len(value),
                                         utterance="statement",
                                     )
                                     for k, value in options.items()
-                                    if value.startswith("My favorite color is ")
+                                    if value.startswith(
+                                        (
+                                            "My favorite color is ",
+                                            "I want to learn navigation.",
+                                            "I aim to study navigation.",
+                                        )
+                                    )
                                 ]
                             }
                         ),
@@ -263,6 +273,9 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
         from ada.models import now_ms as test_tick
 
         app.state.features.nights.clock = lambda: test_tick() + 31 * 60_000
+        app.state.features.patterns.event_time = lambda v: (
+            v.created_at - (2 if v.content == "I want to learn navigation." else 1) * 86_400_000
+        )
         app.state.features.health.read = lambda: dict(
             memory_available_percent=50, gpu_utilization=None, disk_free_bytes=2**32
         )

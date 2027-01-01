@@ -1,5 +1,11 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W07 F15 · Notice repeated intentions and routine windows
+
+Patterns now share the enrolled overnight pass. A separate grant permits completed work, explicit focus starts and reviewed practice. The authenticated Today panel shows at most one subject per day. Goal creation and reminder scheduling retain their respective confirmation flows.
+
+Combined regressions across SQLite and disposable PostgreSQL passed 88, two skipped. Scripted WPF both fresh and restart passed. No external model quality score, scheduled catch-up or live activation.
+
 ## 2027-01-01 UTC · Windows W06 F09 · Check selected facts without reinforcing them
 
 An owner can approve exact recall questions in Memory, inspect 14 UTC nights under Mind and retire a question with its results. Uses the real retrieval and streamed answer path with disposable context. No answers enter history. Results carry retrieval, selection, citation or meaning failures. A failed retry after two valid passes can surface one review in Today.

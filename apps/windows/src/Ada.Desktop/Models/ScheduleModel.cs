@@ -232,6 +232,13 @@ public sealed class ScheduleModel : Observable
             if (review?.Kind == "direct" && CanEdit) await Suggest(api, ct);
         });
 
+    internal async Task DraftAsync(Guid sid,string wording,Func<bool> current)
+    {
+        if(Busy || IsOpen){app.Notice="Finish the current reminder review first.";return;}
+        await LoadAsync(sid,visible:current);
+        if(IsOpen && sid==scope && current())Wording=wording;
+    }
+
     private static async Task<ScheduleRow[]> LoadRows(AdaApi api, Guid sid, CancellationToken ct)
     {
         var schedules = await api.ScheduledAsync(sid, ct);

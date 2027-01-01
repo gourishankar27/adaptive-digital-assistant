@@ -18,6 +18,8 @@ from ada.records import DAY
 
 
 class Reader:
+    match = staticmethod(parse_sentence)
+
     def __init__(self):
         self.calls = 0
         self.hook = None
@@ -35,7 +37,7 @@ class Reader:
             return Completion("{", "fixture")
         facts = []
         for k, item in items.items():
-            match = parse_sentence(item)
+            match = self.match(item)
             if match:
                 facts.append(
                     dict(

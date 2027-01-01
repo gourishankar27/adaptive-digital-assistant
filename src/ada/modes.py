@@ -332,6 +332,12 @@ class Modes(PrivateSources):
                         db, user, scope, op, "mode_receipt", {"binding": binding}, group=key
                     )
                     revision += 1
+                    if (
+                        isinstance(body, Focus)
+                        and body.minutes
+                        and (patterns := db.info.get("patterns"))
+                    ):
+                        patterns.capture(db, user, scope, "focus", op, key)
                     self.live = {k: v for k, v in self.live.items() if k[0] != owner}
                     self.contexts = {k: v for k, v in self.contexts.items() if k[0] != owner}
             elif isinstance(body, ContextHint):

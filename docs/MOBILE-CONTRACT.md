@@ -168,3 +168,5 @@ Authenticated Recall controls use GET and POST /v1/scopes/{scope_id}/memory/{ide
 Windows overnight learning is optional. GET and POST `/v1/scopes/{scope_id}/memory/ideas` and GET `/v1/me/nights` require current access. Source selection and automatic saving are separate. Undo consumes a reviewed signed preview. New claims use the existing memory contract. Android requests lacking explicit attribution cannot opt in by accident.
 
 Owner-only GET and POST `/v1/scopes/{scope_id}/memory/tests` are additive. Evaluations use a disposable context, never a conversation or replay record. Mobile clients need no changes.
+
+POST `/v1/scopes/{scope_id}/patterns` is an optional review using current epoch, feature revision and an operation ID. Acceptance returns a preview only. Existing work and schedule endpoints retain their own confirmation rules.

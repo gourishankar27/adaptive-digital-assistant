@@ -250,6 +250,7 @@ class Batch:
     revision: int
     checkpoint: str
     more: bool
+    zone: str | None
 
 
 def read_batch(f, s, cid, source, enrollment):
@@ -259,15 +260,16 @@ def read_batch(f, s, cid, source, enrollment):
     prior = s.open(old) if old else ReadCursor()
     if prior.outcome in ("done", "held") or prior.due > s.instant:
         return
-    all_spans = segments(f, s, source)
-    if not all_spans:
-        return
     refs = [Ref(kind="version", id=source.id, revision=source.version)]
     event = s.db.get(Event, source.id)
     annotation = s.find("said_by", event.request_id)
     if not annotation:
         return
     refs.append(Ref.record(annotation))
+    zone = f.patterns.selected_zone(s, annotation)
+    all_spans = segments(f, s, source, allow_patterns=bool(zone))
+    if not all_spans:
+        return
     checkpoint = s.address(
         "read_cursor",
         [
@@ -300,6 +302,7 @@ def read_batch(f, s, cid, source, enrollment):
             old.revision if old else 0,
             checkpoint,
             len(items) < len(available),
+            zone,
         )
 
 
@@ -405,7 +408,11 @@ def publish(f, s, state, batch, extraction):
     more = batch.more
     next_start = batch.spans[-1].end
     brake = False
-    for part in sorted(supported(extraction, batch.spans), key=lambda x: x.start):
+    confirmed = sorted(supported(extraction, batch.spans), key=lambda x: x.start)
+    observed = f.patterns.record(s, batch, confirmed) if batch.zone else False
+    for part in confirmed:
+        if part.support.predicate in ("aim", "routine"):
+            continue
         reason = review_reason(s, part, auto)
         if reason == "duplicate" or blocked(s, part.support):
             continue
@@ -446,7 +453,7 @@ def publish(f, s, state, batch, extraction):
                 anchor=anchor,
             )
             ideas += 1
-    retry = not (count or ideas or more or batch.cursor.tries or batch.cursor.offset)
+    retry = not (count or ideas or observed or more or batch.cursor.tries or batch.cursor.offset)
     cursor = ReadCursor(
         offset=0 if retry else next_start,
         tries=batch.cursor.tries + 1,

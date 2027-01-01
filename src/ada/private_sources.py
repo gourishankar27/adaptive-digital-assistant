@@ -168,7 +168,7 @@ class ReviewedSources(PrivateSources):
             db.scalars(
                 select(HistoryRecord).where(
                     HistoryRecord.owner_id == user.id,
-                    HistoryRecord.kind == "personal_receipt",
+                    HistoryRecord.kind.in_(("personal_receipt", "routine_event")),
                     HistoryRecord.group_id.in_([r.id for r in rows]),
                 )
             )

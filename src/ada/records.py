@@ -202,6 +202,18 @@ class Definition(Data):
     origin: Literal["editor", "import", "chat"]
 
 
+class Sighting(Data):
+    activity: Literal["practice", "focus"] | None = None
+    zone: str
+    points: list[list[int]] = Field(max_length=24)
+
+
+class PatternChoice(Data):
+    choice: Literal["offered", "no", "later", "shelved", "shelve_offer"]
+    day: int
+    wait: int = 0
+
+
 class MemoryQuestion(Data):
     question: str = Field(min_length=1, max_length=240)
     stamp: str
@@ -342,6 +354,7 @@ class LanguageChange(Data):
 
 
 class Authorship(Data):
+    pattern_zone: str | None = Field(default=None, max_length=96)
     spans: list[OriginSpan] = Field(min_length=1, max_length=1024)
     binding: str = Field(pattern=r"^[0-9a-f]{64}$")
     digest: str = Field(pattern=r"^[0-9a-f]{64}$")
@@ -427,6 +440,12 @@ class KeptIdea(Data):
 
 
 POLICIES = {
+    "routine_event": Policy(Sighting, "Explicit focus or reviewed practice event", days=28),
+    "pattern_observation": Policy(Sighting, "Approved opportunities and source offsets", days=91),
+    "pattern_choice": Policy(
+        PatternChoice, "Owner response and persistent suppression", backup="guard"
+    ),
+    "pattern_day": Policy(DecisionReceipt, "One daily question across all spaces", days=4),
     "memory_question": Policy(MemoryQuestion, "Owner-confirmed recall check"),
     "memory_result": Policy(MemoryResult, "Recall test stage and retry", days=90),
     "night_source": Policy(NightSource, "Ordinary chat selected for optional memory work"),

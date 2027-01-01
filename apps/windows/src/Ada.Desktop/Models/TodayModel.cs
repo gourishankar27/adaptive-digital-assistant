@@ -51,7 +51,7 @@ public sealed class TodayModel : SpacePage
     public string Due { get => due; set => Set(ref due, value); }
     public bool NewIsGoal { get => newIsGoal; set => Set(ref newIsGoal, value); }
     /// <summary>Where a new item is saved, chosen separately from what the list shows.</summary>
-    public Space? Target { get => target; set => Set(ref target, value); }
+    public Space? Target { get => target; set { if(Set(ref target, value) && App.Page==Page.Today)Panel.Clear(); } }
     public IEnumerable<Space> Targets => Spaces.Where(s => s.Id is not null);
     public bool IsEmpty => Groups.Count == 0 && !Loading && !Moves.Visible;
     public bool HasReminders => Reminders.Count > 0;

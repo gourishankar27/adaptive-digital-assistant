@@ -167,6 +167,8 @@ internal static class FixtureJourney
                         await CheckNights(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "memory_test"))
                         await CheckTrials(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "patterns"))
+                        await CheckPatterns(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -1358,6 +1360,58 @@ internal static class FixtureJourney
         Assert.False(app.Panel.Visible);
         app.Page=Page.Chat;
         await Until(()=>!app.Chat.Loading,"After recall");
+    }
+
+    private static async Task CheckPatterns(AppModel app,Window window,string directory)
+    {
+        var chat=app.Chat;
+        var api=app.Api!;
+        var sid=chat.ScopeId!.Value;
+        foreach(var key in new[]{"said_by","word_fixes","forget","memory_changes","night_memory","time_sense","patterns"})
+            await ToggleGrant(app,key,sid);
+        bool fresh=directory.EndsWith("fresh",StringComparison.OrdinalIgnoreCase);
+        if(fresh)
+        {
+            var selected=await api.CreateAsync("Goals over time",sid);
+            app.Page=Page.Chat;
+            await Until(()=>!chat.Loading,"Goal source");
+            await chat.LoadAsync();
+            chat.Selected=chat.Conversations.Single(x=>x.Id==selected.Id);
+            await Until(()=>!chat.Loading && chat.Selected?.Id==selected.Id,"Goal chat");
+            chat.UseMemory=true;
+            foreach(var text in new[]{"I want to learn navigation.","I aim to study navigation."})
+            {
+                chat.Draft="";
+                chat.Edit(text,0,0,text.Length,'T');
+                chat.Send.Execute(null);
+                await Until(()=>!app.Busy && !chat.Loading && chat.Draft=="" && chat.Messages.Count>=2,"Goal observation");
+            }
+            var state=await api.FeaturesAsync(sid,default);
+            var data=await api.NightsAsync(state,sid,default,chat:selected.Id);
+            await api.NightsAsync(state,sid,default,"allow",chat:selected.Id,stamp:data.Stamp);
+            for(int i=0;i<2;i++)Assert.Equal("reviewed",(await api.NightsAsync(state,sid,default,"run")).Result);
+        }
+        app.Page=Page.Today;
+        await Until(()=>!app.Today.Loading,"Open Today for patterns");
+        app.Today.Target=app.Today.Targets.Single(x=>x.Id==sid);
+        await InvokeVisible(window,"Possible routines");
+        await PanelReady(app,"Possible routines");
+        if(fresh)
+        {
+            Assert.Contains("navigation",app.Panel.Items.Single().Title);
+            await CaptureSizes(window,directory,"patterns");
+            await InvokeVisible(window,"Yes, review");
+            await PanelReady(app,"Create this goal?");
+            Assert.DoesNotContain(await api.WorkAsync(sid),x=>x.Fields.Description.Contains("navigation"));
+            await CaptureSizes(window,directory,"pattern-goal");
+            await InvokeVisible(window,"Confirm goal");
+            await Until(()=>!app.Panel.Visible && !app.Today.Loading,"Goal confirmation");
+        }
+        else Assert.Empty(app.Panel.Items);
+        Assert.Single(await api.WorkAsync(sid),x=>x.Fields.Description.Contains("navigation") && x.Fields.Kind=="goal");
+        await ToggleGrant(app,"patterns",sid,false);
+        app.Page=Page.Chat;
+        await Until(()=>!chat.Loading,"After patterns");
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

@@ -13,6 +13,29 @@ class Feature:
 
 
 CATALOG = {
+    "patterns": Feature(
+        "Notice repeated goals in approved overnight chats",
+        requires=(
+            "night_memory",
+            "forget",
+            "memory_changes",
+            "said_by",
+            "word_fixes",
+            "time_sense",
+        ),
+    ),
+    "routine_activity": Feature(
+        "Include study practice, focus starts and completed tasks",
+        requires=(
+            "patterns",
+            "time_sense",
+            "night_memory",
+            "forget",
+            "memory_changes",
+            "said_by",
+            "word_fixes",
+        ),
+    ),
     "memory_test": Feature("Test recall of selected facts", requires=("sureness", "forget")),
     "night_memory": Feature(
         "Review selected chats during quiet hours",

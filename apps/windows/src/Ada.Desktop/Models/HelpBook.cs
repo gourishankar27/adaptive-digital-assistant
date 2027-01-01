@@ -31,6 +31,8 @@ public sealed class HelpBook : Observable
     };
     internal static readonly Dictionary<string,string> Grants = new()
     {
+        ["patterns"] = "In Today choose Possible routines to review a repeated goal or habit. Later waits a week. No suppresses that subject. A preview does not schedule anything.",
+        ["routine_activity"] = "Add focus starts, study practice and completed work as routine signals. Turn off to use only approved chats.",
         ["memory_test"] = "Choose Test recall on a fact in Memory. Confirm the question and exact expected value. Mind → Memory checks shows fourteen UTC nights and explains a miss. Retire a question to erase its results.",
         ["night_memory"] = "Chat → Overnight review includes past and future eligible statements from this chat. Memory → Saved last night reviews exact support or undoes a night. Exclude a chat to stop collection.",
         ["auto_memory"]="Off by default. Save eligible statements automatically, up to 50 each UTC night. Review or undo them in Memory. Turn off here to require review again.",

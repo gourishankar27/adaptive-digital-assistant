@@ -92,7 +92,7 @@ class Span:
     support: Supported
 
 
-def segments(f, s, source):
+def segments(f, s, source, *, allow_patterns=False):
     if SENSITIVE.search(source.content):
         return []
     found = []
@@ -100,6 +100,10 @@ def segments(f, s, source):
         for match in re.finditer(r"\S.*?(?:[.?!](?=\s|$)|$)", part.text):
             raw = match[0]
             support = parse_sentence(raw)
+            if allow_patterns and not support:
+                from ada.patterns import parse
+
+                support = parse(raw)
             if not support:
                 continue
             if blocked(s, support):
@@ -191,7 +195,8 @@ def request(batch, stamp):
     return Input(
         "Choose only current, literal, personal assertions. Abstain on uncertainty. For each return key, subject user, predicate "
         "(preference for I prefer, likes, tool for I use, study, favorite_color, preferred_language, favorite_food, employer, home_city, name, play, project), "
-        "exact value without trailing punctuation, start 0, end in Unicode scalars for the entire sentence, utterance statement. Do not infer or paraphrase.",
+        "aim for explicit goals (the verb and object after 'to'), routine for just-completed actions (past verb and object after 'I just'). "
+        "Exact value without trailing punctuation, start 0, end in Unicode scalars for the entire sentence, utterance statement. Do not infer or paraphrase.",
         {str(i): x.text for i, x in enumerate(batch)},
         version=stamp,
     )

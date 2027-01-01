@@ -372,6 +372,8 @@ class Study(ReviewedSources):
                 d.update(streak=0, level=max(1, d["level"] - 1), due=now + 3600000)
                 result.clue = "Try the smallest case first. Then fill the gap again."
             d.update(outcome=b.action, due=min(d["due"], d["until"]))
+            if b.action in ("correct", "helped", "retry") and (patterns := db.info.get("patterns")):
+                patterns.capture(db, u, scope, "practice", str(b.operation_id), r.id)
             self.history.replace(db, u, scope, r, d)
             result.card = card(r, d, passage(db, u, scope, r, d, now))
             return result

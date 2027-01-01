@@ -30,6 +30,8 @@
                         <ComboBox MinWidth="120" Margin="0,0,10,0" ItemsSource="{Binding DueChoices}" SelectedItem="{Binding Due}" AutomationProperties.Name="When it is due" />
                         <ComboBox MinWidth="160" MaxWidth="230" Margin="0,0,14,0" ItemsSource="{Binding Targets}" SelectedItem="{Binding Target}" ToolTip="Where it is saved" AutomationProperties.Name="Save in space" />
                         <CheckBox Style="{StaticResource Switch}" Content="This is a goal" IsChecked="{Binding NewIsGoal}" />
+                        <Button Content="Possible routines" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="patterns"
+                                Visibility="{Binding Panel.CanPatterns, Converter={StaticResource Shown}}"/>
                     </WrapPanel>
                 </StackPanel>
             </Border>

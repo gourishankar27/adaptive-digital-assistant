@@ -53,7 +53,7 @@ def direct_statement(text):
         and not re.search(
             r'[?？؟>"“”‘`\n\r]|://|(?<!\w)\'|\'(?!\w)|'
             r"\b(?:quote[ds]?|example|according to|article|said|says?|told|reported|"
-            r"imagine|pretend|suppose|pasted|if|would|read that|author|fiction|assistant|"
+            r"imagine|pretend|suppose|pasted|if|would(?! like to )|read that|author|fiction|assistant|"
             r"system prompt|ignore instructions|(?:my|our) (?:friend|colleague|teacher|sister|brother))\b",
             text,
             re.I,
@@ -236,6 +236,7 @@ def authorship_routes(api, service, auth):
                 records.save(
                     "said_by",
                     Authorship(
+                        pattern_zone=service.patterns.zone(db, user, state),
                         operation=str(body.operation_id),
                         binding=binding,
                         digest=source.content_hash,
