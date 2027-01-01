@@ -165,3 +165,24 @@ def test_repetition_hint_requires_upgrade_and_only_appears_after_overlapping_res
     assert "flow/v1" not in str(seen[-1])
     put(h, change(h, s, "talk_flow", False))
     assert send(h, c, "Use another perspective.", token).json() == reply.json() and len(seen) == 5
+
+
+def test_web_review_holds_join_only_until_the_decision(harness):
+    from test_web_research import approve, prepare
+
+    h = harness
+    c, s = start(h)
+    _, broker, _, preview = prepare(h)
+    h["app"].state.chat.provider = p = Quiet()
+    r, created = submit(h, c, content="Explain the difference between")
+    try:
+        assert created.status_code == 202 and p.entered.wait(5)
+        stop(h, s, r, 409)
+        assert not broker.calls and not p.cancel_seen.is_set()
+        response, _ = approve(h, preview)
+        assert response.status_code == 200 and response.json()["state"] == "ready"
+        assert stop(h, s, r, 200)["outcome"] == "requested"
+        assert wait_state(h, r, "cancelled")["provisional"] == ""
+        assert len(broker.calls) == 1
+    finally:
+        p.release.set()

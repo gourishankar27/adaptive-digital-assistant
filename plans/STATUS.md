@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows I01 F25 F43 · Release the turn after a settled research lookup
+
+An outstanding decision still prevents joining and unsolicited offers. Settled research results that have no outstanding steps no longer count as waiting for approval. This applies to joined drafts, the companion, the coordinator and follow-ups.
+
 ## 2027-01-01 UTC · Windows I01 F12 · Validate dated prompt material before publication
 
 Clock notes now carry their original time basis. Revocation, changed clocks and revised work invalidate a pending result. Historical completed answers retain their exact snapshot. A prompt and its diagnostic consent share the same read before inference.

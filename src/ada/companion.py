@@ -4,7 +4,7 @@ import re
 
 from sqlalchemy import select
 
-from ada.agent_models import AgentRun
+from ada.approvals import awaiting_owner
 from ada.coach_feedback import receive_reply
 from ada.coach_feedback import tactic as select_tactic
 from ada.coaching_contracts import Companion, Offer
@@ -106,11 +106,7 @@ def _trusted_turn(db, user, request, conversation, body, at):
 def _allow_offer(db, owner, request, conversation):
     if any(mark in (request.response or "") for mark in "?？؟"):
         return False
-    if db.scalar(
-        select(AgentRun.id)
-        .where(AgentRun.owner_id == owner, AgentRun.status == "pending_approval")
-        .limit(1)
-    ):
+    if awaiting_owner(db, owner):
         return False
     if db.scalar(
         select(CuriosityQuestion.id).where(

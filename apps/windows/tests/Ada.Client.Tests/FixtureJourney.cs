@@ -1139,8 +1139,14 @@ internal static class FixtureJourney
         app.Page=Page.Mind;
         var mind=app.Mind;
         await Until(()=>mind.CanChange && mind.State!.ScopeId==sid, "Consent · "+key);
-        var row=mind.Options.Single(o=>o.Option.Feature==key);
-        if(row.Option.Enabled!=on) mind.Toggle.Execute(row);
+        OptionRow Current()=>mind.Options.Single(o=>o.Option.Feature==key);
+        if(Current().Option.Enabled!=on)
+        {
+            // A preceding async Toggle can still own CanExecute after its state has arrived.
+            await Until(()=>mind.CanChange && mind.Toggle.CanExecute(Current()),"Toggle available · "+key);
+            var row=Current();
+            if(row.Option.Enabled!=on)mind.Toggle.Execute(row);
+        }
         await Until(()=>mind.CanChange && mind.Enabled(key,sid)==on, "Changed · "+key);
     }
 
@@ -2722,7 +2728,19 @@ internal static class FixtureJourney
         await Until(()=>chat.OfferJoin,"Offer to join the next clause");
         await CaptureSizes(window,directory,"before-join");
         await InvokeVisible(window,"Join my thought");
-        await Until(()=>!app.Busy && chat.HasJoinedDraft && chat.CanSend,"Confirmed cancelled turn and combined draft");
+        try
+        {
+            await Until(()=>!app.Busy && chat.HasJoinedDraft && chat.CanSend,"Confirmed cancelled turn and combined draft");
+        }
+        catch (Xunit.Sdk.XunitException)
+        {
+            var observed=await app.Api.StatusAsync(rid);
+            throw new Xunit.Sdk.XunitException(
+                $"Join failed. Busy={app.Busy}, joined={chat.HasJoinedDraft}, send={chat.CanSend}, "+
+                $"flow={chat.Flow}, memory={chat.UseMemory}, row={chat.Messages.Last().State}, "+
+                $"stream={observed.StreamState}, cancelled={TalkFlow.Cancelled(observed,chat.Selected!.Id,rid)}, "+
+                $"pending={app.Api.Session.Pending!=null}, draft={chat.Draft.Length}");
+        }
         Assert.Equal(first+" "+next,chat.Draft);
         Assert.False(chat.Messages.Last().CanRetry);
         Assert.Equal(chat.Draft.Length,chat.Caret);
@@ -3068,7 +3086,7 @@ internal static class FixtureJourney
         app.Panel.Clear();
         await InvokeVisible(window,"Remember my place");
         await PanelReady(app,"Remember my place");
-        await CaptureSizes(window,directory,"positions");
+        await CaptureSizes(window,directory,"saved-playback");
         await InvokeVisible(window,"Review resume");
         await PanelReady(app,"Resume this recording?");
         await InvokeVisible(window,"Play from 00:12:04");

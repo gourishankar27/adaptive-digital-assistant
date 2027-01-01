@@ -5,9 +5,8 @@ import unicodedata
 from uuid import UUID
 
 from pydantic import Field
-from sqlalchemy import select
 
-from ada.agent_models import AgentRun
+from ada.approvals import awaiting_owner
 from ada.feature_generation import ContextLine
 from ada.features import require
 from ada.models import RetrievalTrace, now_ms
@@ -53,9 +52,7 @@ def authorize(f, db, user, b, conv, request, row):
         and trace.plan.get("time_mode") == "current"
         and not trace.plan.get("no_derivation")
         and not EFFECT.search(request.messages[-1]["content"])
-        and not db.scalar(
-            select(AgentRun.id).filter_by(owner_id=user.id, status="pending_approval").limit(1)
-        ),
+        and not awaiting_owner(db, user.id),
         409,
         "join_unavailable",
     )

@@ -6904,3 +6904,7 @@ Ran the scripted independence, open-brief and feature-cases datasets. Reference 
 ## 2027-01-01 UTC · Windows I01 F12 · Validate dated prompt material before publication
 
 Reproduced six stale responses during a paused fictional provider on SQLite and PostgreSQL. The initial correction compared a UUID with a string and omitted valid clock notes. Normalized the ID and checked unchanged output as a positive control. A separate pre-answer count test reproduced two grant reads and now verifies one without bypassing the later recheck. Ran tests/test_time_sense.py tests/test_feature_generation.py tests/test_second_look.py with both targets, 110 passed. No schema change or live provider.
+
+## 2027-01-01 UTC · Windows I01 F25 F43 · Release the turn after a settled research lookup
+
+The combined Windows run reproduced an HTTP 409 while joining two parts of a question after a completed fictional lookup. Added a regression that first rejects a join while authorization is required, then accepts it after one controlled result. It failed before the fix and passed on SQLite and PostgreSQL. The WPF rerun reached the later media page and hit a capture-name collision. Renamed that capture, added fixture-only outcome diagnostics and waited for grant commands to become enabled. The combined seven-file regression passed 103 tests, including lookup, turn, coordinator and notification checks. No broker credential or real request.

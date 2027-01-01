@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field, StrictBool
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
-from ada.agent_models import AgentRun
+from ada.approvals import awaiting_owner
 from ada.connected import actor
 from ada.errors import ServiceError
 from ada.features import FeatureWrite, fingerprint, require
@@ -548,12 +548,7 @@ class InvitationPolicy:
             return False
         if s.db.scalar(select(Request.id).filter_by(owner_id=s.user.id, status="running").limit(1)):
             return False
-        for run in s.db.scalars(
-            select(AgentRun).filter_by(owner_id=s.user.id, status="pending_approval")
-        ):
-            if (run.protocol_snapshot or {}).get("state", "pending_approval") == "pending_approval":
-                return False
-        return True
+        return not awaiting_owner(s.db, s.user.id)
 
     def eligible(self, s, r, x, m, cfg, now, t, *, speech=False):
         v = dict(

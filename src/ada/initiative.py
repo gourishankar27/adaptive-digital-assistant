@@ -9,7 +9,7 @@ from fastapi import Query
 from pydantic import BaseModel
 from sqlalchemy import select
 
-from ada.agent_models import AgentRun
+from ada.approvals import awaiting_owner
 from ada.curiosity_models import CuriosityQuestion
 from ada.errors import ServiceError
 from ada.features import FeatureWrite, fingerprint, lookup, require
@@ -183,9 +183,7 @@ class Initiative:
             .limit(1)
         ):
             return False
-        if db.scalar(
-            select(AgentRun.id).filter_by(owner_id=user.id, status="pending_approval").limit(1)
-        ):
+        if awaiting_owner(db, user.id):
             return False
         mode = db.scalar(select(HistoryRecord).filter_by(owner_id=user.id, kind="mode_control"))
         if mode:
