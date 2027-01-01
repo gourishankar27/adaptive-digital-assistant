@@ -16,6 +16,7 @@ public partial class MainWindow : Window
         Height = Math.Clamp(app.Preferences.Height, 600, Math.Max(600, SystemParameters.WorkArea.Height));
         InitializeComponent();
         app.Finder.Restore += Navigate;
+        Activated += (_, _) => app.Breeze.Interest();
         HelpWindow.Attach(this, app);
         IsVisibleChanged += (_, e) => { if (e.NewValue is false) app.Finder.Close(restore: false); };
         if (app.Fixture is not null) Title = "ADA · Isolated test profile";

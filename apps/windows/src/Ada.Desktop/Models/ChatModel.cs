@@ -264,6 +264,7 @@ public sealed class ChatModel : Observable
     internal void Edit(string text, int at, int removed, int added, char origin, bool undo = false, bool redo = false)
     {
         if (app.Locked || text == draft || app.Listener.On) return;
+        if (added > 0) app.Breeze.Interest();
         var changed = origins.Edit(text, at, removed, added, origin);
         Vocabulary.Edited();
         Replace(edits.Change(origins, changed, undo, redo), true);

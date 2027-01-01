@@ -60,7 +60,7 @@ public sealed class AppModel : Observable
         Help = new HelpBook(this);
         beat = new DispatcherTimer(TimeSpan.FromSeconds(30), DispatcherPriority.Background, async (_, _) =>
         {
-            _ = Breeze.KeepReadyAsync();
+            Breeze.Tick();
             await BeatAsync();
         }, ui);
         beat.Stop();
@@ -374,9 +374,9 @@ public sealed class AppModel : Observable
         Notice = "";
         Raise(nameof(OwnerName));
         Settings.Refresh();
-        _ = Breeze.KeepReadyAsync();
         await Chat.LoadAsync();
         await Mind.LoadAsync();
+        Breeze.Arrived();
         if (!CanOpen(Page)) Page = Page.Chat;
         await LoadPageAsync();
     }

@@ -10,10 +10,38 @@ public sealed class BreezeModel(AppModel app, IBreeze breeze) : Observable
     private int attempt, failures;
     private DateTime next;
     private bool resting;
+    internal Func<DateTime> Clock { get; set; }=()=>DateTime.UtcNow;
+    private DateTime prepared;
+    private long? generation;
+    internal void Tick()
+    {
+        if(stage==Stage.On && !app.Reader.Playing && (Clock()<prepared || Clock()-prepared>=TimeSpan.FromMinutes(5)))
+            Detach();
+    }
+
+    internal void Interest(bool microphone=false) =>
+        _=InterestAsync(app.Mind.Enabled("voice_ready",app.Mind.State?.ScopeId),microphone);
+
+    internal Task InterestAsync(bool enabled,bool microphone=false)
+    {
+        if(!enabled || !app.Preferences.ReadAloud && !(microphone && app.Preferences.AnswerSpoken))
+            return Task.CompletedTask;
+        Tick();
+        return KeepReadyAsync();
+    }
+
+    internal void Arrived()
+    {
+        // Older hosts can still start on sign-in. Only explicit interest renews the cache.
+        if(app.Mind.Options.Any(o=>o.Option.Feature=="voice_ready"))Interest();
+        else _=KeepReadyAsync();
+    }
     internal void Rest(Client.SharedVoice? report)
     {
         resting=report!=null && report.Reason!="available";
-        if(resting || report is { State: not "ready" } && stage==Stage.On) Detach();
+        bool replaced=report!=null && generation!=null && generation!=report.Generation;
+        generation=report?.Generation;
+        if(resting && stage!=Stage.Off || stage==Stage.On && (replaced || report is { State: not "ready" })) Detach();
         else Refresh();
     }
 
@@ -45,7 +73,7 @@ public sealed class BreezeModel(AppModel app, IBreeze breeze) : Observable
 
     public async Task KeepReadyAsync()
     {
-        if (resting || app.Locked || stage != Stage.Off || !Use || !Installed || DateTime.UtcNow < next) return;
+        if (resting || app.Locked || stage != Stage.Off || !Use || !Installed || Clock() < next) return;
         var mine = ++attempt;
         To(Stage.Starting);
         try
@@ -53,12 +81,13 @@ public sealed class BreezeModel(AppModel app, IBreeze breeze) : Observable
             await breeze.StartAsync();
             if (mine != attempt) return;
             failures = 0;
+            prepared=Clock();
             To(Stage.On);
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
             if (mine != attempt) return;
-            next = DateTime.UtcNow + Wait(++failures);
+            next = Clock() + Wait(++failures);
             To(Stage.Off);
             if (error is Client.AdaException { Failure: Client.Failure.SignedOut } refusal) app.Failed(refusal);
         }
@@ -77,6 +106,7 @@ public sealed class BreezeModel(AppModel app, IBreeze breeze) : Observable
     {
         app.Reader.Stop();
         resting=false;
+        generation=null;
         Detach();
     }
 

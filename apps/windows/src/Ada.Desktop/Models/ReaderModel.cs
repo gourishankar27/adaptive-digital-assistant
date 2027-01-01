@@ -67,6 +67,9 @@ public sealed class ReaderModel : Observable
 
     private async Task SpeakAsync(string text)
     {
+        app.Breeze.Tick();
+        if(!app.Locked && app.Breeze.Voice==null && app.Breeze.Use && app.Breeze.Installed)
+            _=app.Breeze.KeepReadyAsync();
         if (app.Locked || !Installed) { Stop(); return; }
         using var mine = turn = new CancellationTokenSource();
         Raise(nameof(Playing));

@@ -13,6 +13,9 @@ class Feature:
 
 
 CATALOG = {
+    "voice_ready": Feature(
+        "Prepare shared speech on demand", page="laptop", device="windows", discretionary=False
+    ),
     "step_aside": Feature(
         "Let this laptop rest Breeze", page="laptop", device="windows", discretionary=False
     ),

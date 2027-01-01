@@ -91,6 +91,8 @@ class LaptopVoice:
 
         self.pressure = Pressure()
         self.generation = 0
+        self.line = deque()
+        self.prepared_at = self.last_speech = None
         # The worker may have sent E while the HTTP consumer still has queued sound.
         self._current = None
 
@@ -167,10 +169,7 @@ class LaptopVoice:
         with self._lock:
             if self.pressure.held() or not self._process and not self.pressure.can_load():
                 return "off"
-            if self._process:
-                if self._ready:
-                    self._watch(self.idle)
-            elif not self._closed and time.monotonic() >= self._not_before:
+            if not self._process and not self._closed and time.monotonic() >= self._not_before:
                 self._not_before = time.monotonic() + self.retry
                 self._name = f"ada-shared-breeze-{time.time_ns()}"
                 try:
@@ -187,7 +186,7 @@ class LaptopVoice:
                 threading.Thread(target=self._read, args=(self._process,), daemon=True).start()
                 self._watch(self.loading)
                 self.generation += 1
-                self.pressure.last_use = self.pressure.clock()
+                self.prepared_at = self.last_speech = None
         return self.state()
 
     def _watch(self, seconds):
@@ -205,7 +204,7 @@ class LaptopVoice:
             if self._ready and (self._talks or self._current):
                 self._watch(self.idle)
                 return
-        self._end(process, idle=True)
+        self._end(process, idle=True, timer=threading.current_thread())
 
     def _read(self, process):
         """Hand out what Breeze sends. breeze_voice.py describes the frames."""
@@ -220,9 +219,10 @@ class LaptopVoice:
                         if 1 <= int(data) <= 131072:
                             self.pressure.measured = int(data)
                     elif kind == b"R":
-                        if data != str(RATE).encode():
+                        if self._ready or data != str(RATE).encode():
                             return
                         self._ready = True
+                        self.prepared_at = time.monotonic()
                         self._watch(self.idle)
                     elif kind == b"A" and self._talks:
                         if not self._talks[0].stopped:
@@ -238,9 +238,9 @@ class LaptopVoice:
         finally:
             self._end(process)
 
-    def _end(self, process, *, idle=False, pressure=False):
+    def _end(self, process, *, idle=False, pressure=False, timer=None):
         with self._lock:
-            if self._process is not process:
+            if self._process is not process or timer and self._timer is not timer:
                 return
             if idle and (self._talks or self._current):
                 return
@@ -295,7 +295,12 @@ class LaptopVoice:
                 break
         talk.sound.put(FAILED)
 
-    def speak(self, owner, text, *, client=None):
+    @property
+    def waiters(self):
+        with self._lock:
+            return len(self.line)
+
+    def speak(self, owner, text, *, client=None, ticket=None):
         """Only a newer request in the same authenticated session replaces speech."""
         if self.prepare() != "ready":
             raise ServiceError(503, "laptop_voice_not_ready")
@@ -305,6 +310,8 @@ class LaptopVoice:
                     raise ServiceError(503, "laptop_voice_not_ready")
                 process = self._process
                 earlier = self._current
+                if self.line and self.line[0] is not ticket and not earlier:
+                    raise ServiceError(503, "laptop_voice_busy")
                 if earlier and (earlier.owner, earlier.client) != (owner, client):
                     raise ServiceError(503, "laptop_voice_busy")
                 playing = earlier is not None and earlier in self._talks
@@ -312,6 +319,8 @@ class LaptopVoice:
                     self._cancel(earlier)
                 talk = self._current = Talk(owner, client, process)
                 self._talks.append(talk)
+                self.last_speech = time.monotonic()
+                self._watch(self.idle)
                 self.pressure.last_use = self.pressure.clock()
             try:
                 if playing:
@@ -339,6 +348,10 @@ class LaptopVoice:
                 raise ServiceError(503, "laptop_voice_stopped")
             if sound is FAILED or sound is None:
                 self._current = None
+                if sound is None:
+                    self.last_speech = time.monotonic()
+                    self.pressure.last_use = self.pressure.clock()
+                    self._watch(self.idle)
         if sound is FAILED or sound is None:
             self._yield()
         if sound is FAILED:
@@ -385,9 +398,11 @@ def laptop_voice_router(voice, current_user, error_responses):
             **error_responses(401, 422, 503),
         },
     )
-    def speech(body: SpeechInput, request: Request, owner: str = private):
+    async def speech(body: SpeechInput, request: Request, owner: str = private):
+        from ada.voice_ready import admit
+
         principal = request.scope["ada.principal"]
-        talk = voice.speak(owner, body.text, client=(principal.session_id, principal.credential_id))
+        talk = await admit(request, voice, owner, principal, body.text)
         security = request.app.state.security
 
         def piece(checked):

@@ -43,6 +43,7 @@ public sealed class ListenerModel : Observable
     {
         if (On || !Installed || app.Locked) return;
         app.Reader.Stop(); // ADA must not hear herself.
+        app.Breeze.Interest(microphone:true);
         app.Vocabulary.Clear();
         app.Notice = "";
         var before = app.Chat.Draft.TrimEnd();

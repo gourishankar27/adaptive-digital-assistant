@@ -132,6 +132,36 @@ public class BreezeTests
         }
     }
 
+    [Fact]
+    public Task A_quiet_tray_does_not_reload_and_interest_expires() => WithAsync(async file =>
+    {
+        var voice=new Voice([],"Breeze");
+        var app=App(file,new NoVoice(),voice);
+        var clock=DateTime.UtcNow;
+        app.Breeze.Clock=()=>clock;
+        voice.Loaded.SetResult();
+        await app.Breeze.InterestAsync(true);
+        Assert.Equal(0,voice.Started);
+        app.Update(p=>p with { ReadAloud=true });
+        await app.Breeze.InterestAsync(false);
+        Assert.Equal(0,voice.Started);
+        for(int i=0;i<10;i++)await app.Breeze.InterestAsync(true);
+        Assert.Equal(1,voice.Started);
+        for(int i=0;i<120;i++){clock=clock.AddSeconds(30);app.Breeze.Tick();}
+        Assert.Equal(1,voice.Started);
+        Assert.Null(app.Breeze.Voice);
+        app.Breeze.Rest(new(Guid.NewGuid(),1,"hold",null,"manual",false,"off",30,1820,1));
+        await app.Breeze.InterestAsync(true);
+        Assert.Equal(1,voice.Started);
+        app.Breeze.Rest(new(Guid.NewGuid(),2,"none",null,"available",false,"off",0,1820,1));
+        await app.Breeze.InterestAsync(true);
+        Assert.Equal(2,voice.Started);
+        app.Update(p=>p with { ReadAloud=false });
+        clock=clock.AddMinutes(5);
+        await app.Breeze.InterestAsync(true,true);
+        Assert.Equal(3,voice.Started);
+    });
+
     private sealed class Nothing : IStartupList
     {
         public string? Get(string name) => null;

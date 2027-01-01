@@ -187,6 +187,8 @@ internal static class FixtureJourney
                         await CheckFreeMemory(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "step_aside"))
                         await CheckBusy(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "voice_ready"))
+                        await CheckInterest(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -1786,6 +1788,17 @@ internal static class FixtureJourney
         await Until(()=>!app.Panel.Busy && app.Panel.Items.LastOrDefault()?.Title=="No manual pause here","Release");
         Assert.Equal(initial,app.Preferences.Breeze);
         await ToggleGrant(app,"step_aside",sid,false);
+    }
+
+    private static async Task CheckInterest(AppModel app,Window window,string directory)
+    {
+        var sid=app.Chat.ScopeId!.Value;
+        await ToggleGrant(app,"voice_ready",sid);
+        Assert.False(app.Breeze.Use);
+        for(int i=0;i<10;i++) app.Breeze.Interest();
+        Assert.Null(app.Breeze.Voice);
+        await CaptureSizes(window,directory,"ready-interest");
+        await ToggleGrant(app,"voice_ready",sid,false);
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)
