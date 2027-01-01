@@ -3,7 +3,7 @@
 ## 2027-01-01 UTC · Breeze can be tried in the Windows app
 
 The owner asked whether the laptop can run Breeze. It can: it makes speech twice as fast as it plays. A
-button in Settings swaps it for Brooklyn until ADA closes. Brooklyn stays the normal voice. See the
+button in Settings swaps it for Brooklyn until ADA closes. It now needs 4.5 GB of graphics memory, not 9.8. Brooklyn stays the normal voice. See the
 [work log](WORKLOG.md#2027-01-01-utc--breeze-as-a-trial-voice-on-the-laptop).
 
 ## 2026-12-31 UTC · The Windows app can listen

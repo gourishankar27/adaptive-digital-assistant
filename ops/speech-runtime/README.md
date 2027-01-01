@@ -99,7 +99,7 @@ after copying. The PC copy goes to `%LOCALAPPDATA%\ADA Desktop\voice`. Then clos
 ## Breeze on the laptop
 
 A trial voice for the Windows app only. The license of Breeze TTS 2 allows research and personal,
-non-commercial use. It needs an NVIDIA card with about 10 GB of free memory and Docker Desktop.
+non-commercial use. It needs an NVIDIA card with about 5 GB of free memory and Docker Desktop.
 
 The app starts a container without a network, without a log and with its files read-only. It sends the words
 through the container's input and plays the sound from its output. The container ends with the app.
@@ -113,8 +113,14 @@ through the container's input and plays the sound from its output. The container
    sample of the wanted voice and the text says its exact words. Use a voice that Breeze designed
    itself, never a real person's.
 
-`breeze_voice.py` prepares the model for one saved voice only. That takes 9.6 GB in place of 15, and the
-start takes about 24 seconds in place of 3 minutes.
+`breeze_voice.py` loads only what one saved voice needs. Breeze's own fast mode takes 15 GB and about 3
+minutes to start. This takes 4.5 GB and about 25 seconds:
+
+- A word table that Breeze never reads, and the codec parts that only read voices, are left out.
+- The other word table stays in ordinary memory.
+- The layers that read the text and choose the sound keep their weights in 8 bits. Scored on the same speech,
+  their choices overlap with the full model's by 99.5 percent. With 4 bits it was 97.6 percent, to save
+  only another 0.7 GB, so that was not used.
 
 Primary sources:
 

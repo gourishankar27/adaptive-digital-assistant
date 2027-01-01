@@ -53,3 +53,14 @@ def test_orders_are_read_while_speaking_and_a_closed_input_ends_it(breeze):
     assert closed.wait(5)
     assert orders.waiting.get(timeout=5) == "hello"
     assert orders.stop.is_set()
+
+
+def test_lighter_layers_keep_their_answers(breeze):
+    torch = pytest.importorskip("torch")
+    torch.manual_seed(1)
+    full = torch.nn.Sequential(torch.nn.Linear(64, 32), torch.nn.Sequential(torch.nn.Linear(32, 8)))
+    x = torch.randn(16, 64)
+    before = full(x)
+    breeze.lighten(full, "cpu")
+    assert {part.weight.dtype for part in (full[0], full[1][0])} == {torch.int8}
+    assert torch.allclose(full(x), before, atol=0.02)

@@ -40,7 +40,7 @@ entry for your Windows account and removes it again when you turn it off.
   ask something new. The voice runs on this PC. [Install her files](../../ops/speech-runtime/README.md#brooklyn-adas-voice)
   once; without them the button is hidden.
 - **Try Breeze** in Settings swaps Brooklyn for a larger voice until you go back or quit ADA. It needs Docker
-  and about 10 GB of graphics memory, and is ready after about half a minute. Brooklyn speaks meanwhile,
+  and about 5 GB of graphics memory, and is ready after about half a minute. Brooklyn speaks meanwhile,
   and again if Breeze fails. The button appears once [Breeze is prepared](../../ops/speech-runtime/README.md#breeze-on-the-laptop).
 - **Speak your message** is the microphone in the message box. Press it, talk, and the words appear while you
   speak. Press it again, press Enter, or stay quiet for five seconds to end. Nothing is sent until you

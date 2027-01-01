@@ -79,32 +79,102 @@ def speak(text, make, send, stop, rate):
             send(b"A", bytes(2 * int(rate * pause)))
 
 
+def lighten(layers, device):
+    """Keep the weights of every linear layer in 8 bits, with one scale for each output."""
+    import torch
+
+    class Light(torch.nn.Module):
+        def __init__(self, full):
+            super().__init__()
+            weight = full.weight.data.to(device).float()
+            scale = weight.abs().amax(1, keepdim=True).clamp_min(1e-9) / 127
+            self.register_buffer("weight", (weight / scale).round().to(torch.int8))
+            self.register_buffer("scale", scale.to(torch.bfloat16))
+            self.register_buffer("bias", None if full.bias is None else full.bias.data.to(device))
+
+        def forward(self, x):
+            weight = self.weight.to(x.dtype) * self.scale.to(x.dtype)
+            return torch.nn.functional.linear(x, weight, self.bias)
+
+    for name, part in list(layers.named_children()):
+        if isinstance(part, torch.nn.Linear):
+            setattr(layers, name, Light(part))
+        else:
+            lighten(part, device)
+
+
+def load_light_model(device):
+    """Load Breeze with only what one saved voice needs on the graphics card.
+
+    The full model takes 9.8 GB there and this one 4.5. Scored on the same speech, the chances that it
+    gives to the next sound overlap with the full model's by 99.5 percent.
+    """
+    import torch
+    from breeze_infer import runtime, templates
+    from models.breeze import BreezeForConditionalGeneration
+    from qwen_tts import Qwen3TTSTokenizer
+    from transformers import AutoTokenizer
+
+    class WordTable(torch.nn.Module):
+        """Stays in ordinary memory, because only a few rows are read for each text."""
+
+        def __init__(self, table):
+            super().__init__()
+            self.table = [table]  # In a list, so that moving the model leaves it here.
+
+        def forward(self, ids):
+            return self.table[0](ids.cpu()).to(device)
+
+    tokenizer = AutoTokenizer.from_pretrained(MODEL, fix_mistral_regex=False)
+    model = BreezeForConditionalGeneration.from_pretrained(
+        MODEL, dtype=torch.bfloat16, attn_implementation="eager"
+    )
+    # Breeze never reads this table when it has a text encoder, or this codec when it speaks.
+    model.embed_text_tokens = torch.nn.Embedding(1, 1, dtype=torch.bfloat16)
+    model.codec_model = torch.nn.Identity()
+    model.text_encoder.embed_tokens = WordTable(model.text_encoder.embed_tokens)
+    model.text_encoder.config._attn_implementation = "sdpa"
+    lighten(model.text_encoder.layers, device)
+    lighten(model.backbone_model.layers, device)
+    model.to(device).eval()
+    runtime.update_generation_config_for_breeze(model)
+
+    audio = Qwen3TTSTokenizer.from_pretrained(str(MODEL / "audio_tokenizer"), device_map=device)
+    # The voice is always the same, so it is read once and the part that reads voices can go.
+    voice = templates.encode_prompt_audio(audio, str(VOICE))
+    templates._encode_prompt_audio = lambda *_: voice
+    audio.model.encoder = None
+    torch.cuda.empty_cache()
+    return tokenizer, model, audio
+
+
 def load():
     sys.path.insert(0, str(CODE))
     import numpy as np
+    import torch
     from breeze_infer import runtime, templates
     from models.fast_streaming import FastBreezeStreamingRuntime, FastStreamingConfig
     from models.warmup_profile import load_warmup_profile
 
-    tokenizer, model, audio = runtime.load_runtime(
-        MODEL, device=runtime.resolve_device(), attn_implementation="eager"
-    )
-    runtime.update_generation_config_for_breeze(model)
+    tokenizer, model, audio = load_light_model(runtime.resolve_device())
     config = FastStreamingConfig(
-        max_new_tokens=600, max_seq_len=1024, repetition_penalty=1.1, fast_all=True
+        max_new_tokens=600,
+        max_seq_len=1024,
+        repetition_penalty=1.1,
+        fast_backbone_decode=True,
+        fast_depth_decoder=True,
+        fast_codec=True,
     )
     fast = FastBreezeStreamingRuntime(model, audio, config, tokenizer=tokenizer)
     print(f"model loaded after {time.monotonic() - START:.0f} s", flush=True)
-    # A saved voice needs no guidance, so half of the usual preparation and memory is not needed.
+    # A saved voice needs no guidance, so half of the usual preparation is not needed.
     profile = load_warmup_profile(CODE / "configs/fast.json")
     fast.warmup_from_profile(
         replace(
             profile,
             cfg_scales=(1.0,),
-            text_encoder_graphs=tuple(g for g in profile.text_encoder_graphs if g.batch_size == 1),
-            backbone_prefill_graphs=tuple(
-                g for g in profile.backbone_prefill_graphs if g.branch_batch_size == 1
-            ),
+            text_encoder_graphs=profile.text_encoder_graphs[:1],
+            backbone_prefill_graphs=profile.backbone_prefill_graphs[:1],
             backbone_decode_branch_batch_sizes=(1,),
             depth_decoder_batch_sizes=(1,),
             codec_chunk_frames=fast.codec_chunk_frames,
@@ -132,6 +202,7 @@ def load():
 
     for _ in make("Hello, I'm ready."):
         pass
+    torch.cuda.empty_cache()
     return make, fast.sample_rate
 
 

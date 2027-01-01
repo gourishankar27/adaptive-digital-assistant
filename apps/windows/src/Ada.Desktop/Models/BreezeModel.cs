@@ -26,8 +26,8 @@ public sealed class BreezeModel : Observable
     public string Status => stage switch
     {
         Stage.On => "Breeze is ADA's voice until you go back or quit ADA.",
-        Stage.Starting => "Breeze is starting. This can take a minute or two. Brooklyn speaks until then.",
-        _ => "Breeze is a larger voice that needs Docker and about 10 GB of this PC's graphics memory.",
+        Stage.Starting => "Breeze is starting. This takes about half a minute. Brooklyn speaks until then.",
+        _ => "Breeze is a larger voice that needs Docker and about 5 GB of this PC's graphics memory.",
     };
 
     public async Task StartAsync()

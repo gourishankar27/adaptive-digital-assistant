@@ -6375,3 +6375,21 @@ documentation. No live configuration was changed.
   the microphone's model share the PC but not the graphics card. The image was not rebuilt from the new Dockerfile,
   which records the versions of the one in use.
 - The phone keeps Brooklyn. Breeze is too large for it.
+
+## 2027-01-01 UTC · A lighter Breeze
+
+- The owner likes Breeze's expression, but almost 10 GB of graphics memory is too much. BreezeBlue has no smaller model.
+  Others published compressed copies. The owner's own files were compressed when loading instead, so nothing
+  was downloaded.
+- Each version scored the same 420 pieces of sound that the exact model had made from five invented sentences.
+  Overlap is how often both would choose the same next sound.
+
+| Version | Graphics memory | Overlap | Time for a second of speech | First sound |
+| --- | --- | --- | --- | --- |
+| Before | 9.8 GB | exact | 0.50 s | 0.1 to 0.25 s |
+| Exact, text reader on the processor | 5.1 GB | exact | 0.6 s | 0.7 to 1.1 s |
+| 8 bits, chosen | 4.5 GB | 99.5% | 0.63 s | 0.12 s |
+| 4 bits | 3.9 GB | 97.6% | 0.71 s | 0.13 s |
+
+- The container script's 4 tests passed inside the container, and the Windows tests passed. Ruff passed.
+- Overlap says that the choices stay the same. It does not replace listening, which is for the owner.
