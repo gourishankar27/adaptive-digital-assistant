@@ -86,14 +86,20 @@ def principal_access(service, current_user):
     return access
 
 
-def home_for(db, owner, preferred=None):
+def _homes(owner):
     """Never select a project or a group's shared memory as a settings home."""
     shared = select(ChatGroup.scope_id).where(
         ChatGroup.owner_id == owner, ChatGroup.scope_id.is_not(None)
     )
-    query = select(Scope.id).where(
-        Scope.owner_id == owner, Scope.kind == "personal", Scope.id.not_in(shared)
+    return (
+        select(Scope.id)
+        .where(Scope.owner_id == owner, Scope.kind == "personal", Scope.id.not_in(shared))
+        .correlate(None)
     )
+
+
+def home_for(db, owner, preferred=None):
+    query = _homes(owner)
     if preferred:
         query = query.where(Scope.id == preferred)
     return db.scalar(query.order_by(Scope.created_at, Scope.id).limit(1))
@@ -205,6 +211,7 @@ class FeatureService:
 
     def snapshot(self, db, user, scope=None):
         row = None
+        eligible = False
         if scope:
             # Fetch both envelopes with their wrapped key in one owner-scoped read.
             # Keep the ORM instances only through this snapshot. _contents still
@@ -213,20 +220,37 @@ class FeatureService:
                 and_(HistoryRecord.kind == "feature_control", HistoryRecord.anchor == user.id),
                 and_(HistoryRecord.kind == "feature_grants", HistoryRecord.anchor == Scope.id),
             )
+            homes = _homes(user.id)
             entries = db.execute(
-                select(Scope.id, HistoryRecord, HistoryKey)
+                select(
+                    Scope.id.in_(homes),
+                    HistoryRecord.scope_id.in_(homes),
+                    HistoryRecord,
+                    HistoryKey,
+                )
                 .select_from(Scope)
                 .outerjoin(HistoryRecord, and_(HistoryRecord.owner_id == Scope.owner_id, requested))
                 .outerjoin(HistoryKey, HistoryKey.owner_id == HistoryRecord.owner_id)
                 .where(Scope.owner_id == user.id, Scope.id == scope)
             ).all()
             require(entries, 404, "scope_not_found")
-            envelopes = {r.kind: r for _, r, _ in entries if r is not None}
+            eligible = entries[0][0]
+            envelopes = {r.kind: r for _, _, r, _ in entries if r is not None}
             control = envelopes.get("feature_control")
             row = envelopes.get("feature_grants")
+            if control:
+                # The owner's consent envelope and the requested space can differ.
+                # Validate both against the same group membership snapshot.
+                home = (
+                    control.scope_id
+                    if any(ok and r is control for _, ok, r, _ in entries)
+                    else None
+                )
+            else:
+                home = home_for(db, user.id)
         else:
             control = lookup(db, user, "feature_control", user.id)
-        home = home_for(db, user.id, control.scope_id if control else None)
+            home = home_for(db, user.id, control.scope_id if control else None)
         require(not control or home, 409, "feature_home_changed")
         values = self._contents(db, user, home, control)
         quarantine = bool(control and control.quarantined)
@@ -268,7 +292,7 @@ class FeatureService:
             revision=control.revision if control else 0,
             epoch=user.data_epoch,
             home_id=home,
-            can_be_home=bool(scope and scope != home and home_for(db, user.id, scope)),
+            can_be_home=bool(eligible and scope != home),
             scope_id=scope,
             pause_choices=choices,
             pause_background=background,

@@ -189,10 +189,45 @@ def test_scoped_state_reuses_envelopes_but_never_keeps_consent(harness):
         finally:
             event.remove(connection, "before_cursor_execute", counted)
         assert first.features[0].effective
-        assert len(reads) <= 4
+        assert len(reads) <= 3
+        assert str(first.home_id) == sid and not first.can_be_home
     put(h, change(h, sid, value=False))
     assert not read(h, sid)["features"][0]["effective"]
     read(h, sid, who="b", status=404)
+
+
+def test_home_eligibility_and_grants_share_the_current_membership_snapshot(harness):
+    from ada.chat_models import ChatGroup
+
+    h = harness
+    home = setup(h)
+    work = space(h)
+    candidate = space(h, "personal")
+    put(h, change(h, work))
+    assert read(h, work)["home_id"] == home
+    assert not read(h, work)["can_be_home"]
+    assert read(h, candidate)["can_be_home"]
+
+    def share(sid):
+        with h["sessions"].begin() as db:
+            db.add(
+                ChatGroup(
+                    owner_id=h["a_id"],
+                    id=str(uuid4()),
+                    name="Shared",
+                    shared=True,
+                    scope_id=sid,
+                    revision=1,
+                )
+            )
+
+    share(candidate)
+    assert not read(h, candidate)["can_be_home"]
+    assert read(h, work)["features"][0]["effective"]
+    share(home)
+    read(h, work, status=409)
+    read(h, home, status=409)
+    read(h, status=409)
 
 
 def test_revoke_each_grant_also_disables_indirect_dependants_and_restores_cleanly(harness):

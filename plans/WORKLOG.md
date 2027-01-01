@@ -6944,3 +6944,7 @@ Retained the exact request ID, complete date, place, name and synthetic badge ch
 ## 2027-01-01 UTC · Windows I01 · Keep cancelled turns clear and exercise enlarged Windows text
 
 The full synthetic WPF run passed both lifetimes in 5m50s and 7m54s. Inspection found that an offscreen animation clock could leave some labels unchanged. The optional --large-text check now saves original local sizes, asserts every rendered text label and text input reaches 200% before reflow and restores the defaults. The selected Memory, Today, Chat and Mind rerun passed both times. The full capture process gets room for hundreds of images. Per-action deadlines stay unchanged. Full candidate rerun and physical Windows scaling are separate checks.
+
+## 2027-01-01 UTC · Windows I03 · Validate the settings space within the consent read
+
+A 60-pair synthetic PostgreSQL run showed +11.86% acceptance and +11.16% first simulated audio at p95. The check for three or fewer scoped reads initially measured four. Including both personal-space checks in the permission query retains owner, group, quarantine, epoch, key and erasure checks. A second 60-pair run measured +4.85% acceptance, +8.50% first committed text and +5.24% simulated audio. These are scripted in-process measurements with fake audio. Final paired runs and real devices are tracked separately.
