@@ -44,6 +44,14 @@
                 <Grid>
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,18,12,14" Focusable="False">
                         <StackPanel>
+                            <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,6,14" DataContext="{Binding Weather}" Visibility="{Binding Enabled, Converter={StaticResource Shown}}">
+                                <StackPanel>
+                                    <TextBlock Text="Weather" Style="{StaticResource Heading}"/>
+                                    <TextBlock Text="{Binding Report}" Style="{StaticResource Quiet}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                                    <Button Content="Check weather" Style="{StaticResource Subtle}" HorizontalAlignment="Left" Command="{Binding Refresh}"/>
+                                    <TextBlock TextWrapping="Wrap" Style="{StaticResource Small}">GeoNames · <Hyperlink NavigateUri="https://open-meteo.com/" RequestNavigate="WeatherSource">Open-Meteo</Hyperlink> · CC BY 4.0</TextBlock>
+                                </StackPanel>
+                            </Border>
                             <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,6,14" DataContext="{Binding Moves}" Visibility="{Binding Visible, Converter={StaticResource Shown}}">
                                 <StackPanel>
                                     <DockPanel>

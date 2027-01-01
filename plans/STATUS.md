@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W15 F53 · Ask about a selected town without exporting chat
+
+Windows 229 passed, opt-in help passed after restoring the separate grant topic, isolated HTTP and WPF fresh/restart passed. Geocoding and forecasts used an injected transport throughout. Live service and commercial use held.
+
 ## 2027-01-01 UTC · Windows W15 F04 · Deliberate local commands and restart-safe timers
 
 Twelve families, 480 direct inputs plus negative and origin controls, number words and digits 0–120. Windows 226 passed. WPF and isolated HTTP fresh and restart passed. Warm p95 local clock intent + dispatch 0.211 and 0.283 ms over 100 iterations each. Mode, memory and grant checks passed 46 with one SQLite dialect skip. A separate catalog check initially failed and passed after adding all six microphone controls to help.

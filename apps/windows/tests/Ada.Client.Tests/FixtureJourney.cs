@@ -229,6 +229,8 @@ internal static class FixtureJourney
                         await CheckWake(app, window, destination,hearing);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "commands"))
                         await CheckCommands(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "weather"))
+                        await CheckWeather(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -253,6 +255,7 @@ internal static class FixtureJourney
                 Assert.Empty(app.Mind.EditZone);
                 Assert.False(app.Coach.Offered || app.Coach.IsOpen);
                 Assert.Empty(app.Coach.Goal);
+                Assert.Empty(app.Weather.Report);
                 Assert.False(app.Wake.Requested);Assert.False(app.Wake.Active);
                 Assert.False(app.Input.Busy);Assert.Empty(app.Input.Status);
                 Assert.Null(app.Panel.Plot);
@@ -2911,6 +2914,50 @@ internal static class FixtureJourney
         await Until(()=>app.Page==Page.Today,"Opened Today");
         await ToggleGrant(app,"commands",sid,false);
         Assert.False(app.Actions.Allowed(sid));
+    }
+
+    private static async Task CheckWeather(AppModel app,Window window,string directory)
+    {
+        var sid=app.Chat.ScopeId!.Value;
+        var weather=app.Weather;
+        var transport=new WeatherTests.Mock();
+        using var api=new OpenMeteo(transport);
+        weather.Now=()=>DateTimeOffset.Parse("2025-03-09T07:30:00Z");
+        weather.Provider=api;
+        await ToggleGrant(app,"weather",sid);
+        app.Page=Page.Settings;
+        Assert.Equal(0,transport.Count);
+        weather.TownText="Sample Town";
+        await InvokeVisible(window,"Look up town");
+        await Until(()=>weather.Places.Length==2 && !weather.Busy,"Two towns");
+        Assert.Null(weather.Selected);
+        weather.Selected=weather.Places[0];
+        await InvokeVisible(window,"Use selected town");
+        await Until(()=>weather.HasTown && !weather.Busy,"Saved location");
+        Assert.Equal(1,transport.Count);
+        app.Page=Page.Today;
+        await InvokeVisible(window,"Check weather");
+        await Until(()=>weather.Report.Contains("°C") && !weather.Busy,"Weather in Today");
+        await CaptureSizes(window,directory,"weather");
+        app.Page=Page.Chat;
+        await Until(()=>!app.Chat.Loading,"Ordinary chat");
+        var count=app.Chat.Messages.Count;
+        const string phrase="Will it rain tomorrow?";
+        app.Chat.Draft="";
+        app.Chat.Edit(phrase,0,0,phrase.Length,'T');
+        app.Chat.Send.Execute(null);
+        await Until(()=>app.Page==Page.Today && weather.Report.Contains("umbrella"),"Cached forecast through direct intent");
+        Assert.Equal(2,transport.Count);
+        Assert.Equal(count,app.Chat.Messages.Count);
+        app.Page=Page.Settings;
+        await InvokeVisible(window,"Forget town");
+        await Until(()=>!weather.HasTown,"Cleared location");
+        Assert.Null(app.Store<WeatherChoice>("weather",sid).Load());
+        await ToggleGrant(app,"weather",sid,false);
+        Assert.False(weather.Enabled);
+        Assert.False(weather.Refresh.CanExecute(null));
+        Assert.Equal(2,transport.Count);
+        weather.Provider=null;
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

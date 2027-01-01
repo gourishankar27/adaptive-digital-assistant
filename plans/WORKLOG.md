@@ -6864,3 +6864,7 @@ Initial gate missed 20/96. Re-decoding candidate greetings at a slower rate, nar
 ## 2027-01-01 UTC · Windows W15 F04 · Deliberate local commands and restart-safe timers
 
 Reused the mode, focus, note and search APIs and explicit review surface. Protected local timer deadlines and receipts with user-scoped DPAPI. Verified restart, duplicate suppression, clock changes, stale volume, unsupported seeking, switched player, read-back and unchanged chat count. Fixed an injected player that incorrectly paused while seeking. Real Windows controls and OS latency are held for a supervised test. Sleep timers can lose their target on restart. Commands need a current enabled space.
+
+## 2027-01-01 UTC · Windows W15 F53 · Ask about a selected town without exporting chat
+
+Verified region choice, one-decimal rounding, Fahrenheit, Celsius, stale-day suppression, ambiguous places, DST, precipitation threshold, cancellation, throttling and missing fields. A mismatched UTC fixture correctly rejected yesterday's forecast. Preserved that negative test and corrected the imperial positive. Cache and preferences are per-user protected. The Today source link can only open a fixed URL on deliberate interaction in a normal profile.

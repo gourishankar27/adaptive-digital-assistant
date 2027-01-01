@@ -593,3 +593,26 @@ To verify a real player, authorize a specific local test recording and output.
 Check player identity before controlling it. Switch tracks during a preview,
 change the volume manually before confirming, and verify that both stale changes
 are refused. Restore the original output manually after testing.
+
+### Weather for a chosen town
+
+For personal use, enable Weather in Mind and look up a town in Settings. Only the
+entered town and fixed response options go to [Open-Meteo geocoding](https://open-meteo.com/en/docs/geocoding-api).
+Select the right region and confirm units and an umbrella threshold. Today → Check
+weather or a direct question like **Will it rain tomorrow?** requests seven days
+from [Open-Meteo](https://open-meteo.com/en/docs). The request includes one-decimal
+coordinates, time zone, units and daily fields. The provider sees your network
+address. Neither request includes account, phone location, or conversation data.
+
+The protected Windows cache uses the selected town's local calendar and expires
+after 30 minutes. A stale same-day estimate is marked. Yesterday's numbers are
+withheld. The umbrella threshold uses maximum daily precipitation probability.
+The jacket suggestion uses a low of 15 °C or 59 °F. These are convenience hints.
+Forget town or disable Weather to cancel work and remove the saved choice and cache.
+The client limits calls to 6/minute, 30/hour and 120/day per process and respects
+provider backoff. These controls do not aggregate other clients on the same network.
+
+Weather by Open-Meteo, locations based on GeoNames, under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). ADA formats the data
+and adds the two threshold suggestions. The [free service terms](https://open-meteo.com/en/terms)
+are for non-commercial use. Commercial distribution requires a separate review.

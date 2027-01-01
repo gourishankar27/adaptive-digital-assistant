@@ -22,6 +22,7 @@ public sealed class TodayModel : SpacePage
     private SchedulePolicy? policy;
     private string newTask = "", due = "No date";
     private bool newIsGoal;
+    public WeatherModel Weather=>App.Weather;
     private Space? target;
 
     public TodayModel(AppModel app) : base(app)

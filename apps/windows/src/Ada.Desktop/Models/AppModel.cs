@@ -61,11 +61,12 @@ public sealed partial class AppModel : Observable
         Input=new InputModel(this,hearing as IInputTools);
         Wake=new WakeModel(this,hearing as IInputTools);
         Actions=new DesktopActions(this);
+        Weather=new WeatherModel(this);
         Help = new HelpBook(this);
         Follow = new FollowModel(this);
         Mind.PropertyChanged+=(_,e)=>
         {
-            if(e.PropertyName==nameof(Mind.Options)){Listener.OptionsChanged();Input.Options();Wake.Options();Actions.Options();}
+            if(e.PropertyName==nameof(Mind.Options)){Listener.OptionsChanged();Input.Options();Wake.Options();Actions.Options();Weather.Options();}
         };
         Chat.PropertyChanged+=(_,e)=>
         {
@@ -77,6 +78,7 @@ public sealed partial class AppModel : Observable
         {
             Breeze.Tick();
             await BeatAsync();
+            Weather.CheckAge();
         }, ui);
         beat.Stop();
         pressure = new DispatcherTimer(TimeSpan.FromSeconds(15), DispatcherPriority.Background,
@@ -113,6 +115,8 @@ public sealed partial class AppModel : Observable
     public EdgeModel Edge { get; }
     public SettingsModel Settings { get; }
     public InputModel Input {get;}
+    public WeatherModel Weather {get;}
+    internal bool Temporary=>file.Transient;
     public WakeModel Wake {get;}
     public HelpBook Help { get; }
     public Command Go { get; }
@@ -133,6 +137,7 @@ public sealed partial class AppModel : Observable
         {
             if (!Set(ref link, value, also: [nameof(LinkText), nameof(IsSignedIn), nameof(NeedsSignIn), nameof(IsOffline)])) return;
             if (value == Link.Online) return;
+            Weather.Clear();
             Actions.Clear();
             Wake.Clear();
             Input.Clear();
@@ -181,6 +186,7 @@ public sealed partial class AppModel : Observable
             if (!Set(ref page, value)) return;
             if(value!=Page.Chat) { Listener.Drop(); Reader.Stop(); }
             if(value!=Page.Settings)Input.Clear();
+            if(value==Page.Today)Weather.Today();
             if(value is not (Page.Chat or Page.Laptop))Wake.Interrupt();
             Coach.Clear();
             Ideas.Clear();
@@ -438,6 +444,7 @@ public sealed partial class AppModel : Observable
         remindersPrimed = false;
         Notice = "";
         Chat.Clear();
+        Weather.Clear();
         Actions.Clear();
         Wake.Clear();
         Input.Clear();

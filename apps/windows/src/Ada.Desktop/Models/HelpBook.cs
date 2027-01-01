@@ -31,6 +31,7 @@ public sealed class HelpBook : Observable
     };
     internal static readonly Dictionary<string,string> Grants = new()
     {
+        ["weather"] = "In Settings choose Weather, look up one town, then confirm its region and units. Request weather in Today or Chat. Forget town or disable the permission to clear the local cache. Personal use only.",
         ["commands"] = "In Chat type open Today, stop speaking or ten-minute timer. Review the exact timer, note, mode or player before applying it. Show timers to cancel. Disable in Mind to halt dispatch.",
         ["desktop_wake"] = "In Laptop choose Arm for this session after selecting a chat. A greeting starts an editable draft. Use Pause for an hour or Turn wake off in the window or tray. This never authenticates you.",
         ["mic_check"] = "Open Settings, choose Check my microphone, then Start input check. Only a selected device identifier can be saved. Closing or disabling stops capture. Choose Windows default to clear the preference.",
@@ -91,6 +92,12 @@ public sealed class HelpBook : Observable
     };
     internal static readonly Dictionary<string,(string Label, string Effect)> Commands = new()
     {
+        ["town_find"] = ("Look up town", "Send the typed town only to Open-Meteo geocoding. Select a region from the list."),
+        ["town_pick"] = ("Town and region", "Review the region and location before saving. No GPS is used."),
+        ["temperature"] = ("Fahrenheit", "Choose Fahrenheit or turn off for Celsius. Apply with Use selected town."),
+        ["umbrella"] = ("Umbrella threshold", "Choose the minimum displayed daily precipitation probability for an umbrella suggestion."),
+        ["town_keep"] = ("Use selected town", "Save one location and units in the protected Windows profile. Request its forecast from Today."),
+        ["town_erase"] = ("Forget town", "Remove the saved location and cached forecast and cancel any in-progress lookup."),
         ["input_list"] = ("Check my microphone", "List available recording devices locally. Capture starts only after a second action."),
         ["input_choose"] = ("Microphone input", "Choose an input for this check. Changing selection stops capture."),
         ["input_save"] = ("Use this input for dictation", "Save this device identifier only. Select Windows default and apply to reset."),

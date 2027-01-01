@@ -34,6 +34,23 @@
                         <TextBlock Text="{Binding Message}" Style="{StaticResource Quiet}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
                     </StackPanel>
                 </Border>
+                <Border Style="{StaticResource Card}" Margin="7" Padding="20" DataContext="{Binding Weather}"
+                        Visibility="{Binding Enabled, Converter={StaticResource Shown}}">
+                    <StackPanel>
+                        <TextBlock Text="Weather" Style="{StaticResource Heading}"/>
+                        <TextBlock Text="For personal use. Open-Meteo sees the town and network address. Forecast requests use rounded coordinates and local time zone. Chat stays here." TextWrapping="Wrap" Style="{StaticResource Quiet}" Margin="0,5"/>
+                        <TextBox Text="{Binding TownText,UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Town to look up" MaxLength="63"/>
+                        <Button Content="Look up town" Style="{StaticResource Subtle}" Command="{Binding Search}" HorizontalAlignment="Left"/>
+                        <ComboBox ItemsSource="{Binding Places}" SelectedItem="{Binding Selected}" AutomationProperties.Name="Town and region"/>
+                        <CheckBox Content="Fahrenheit" Style="{StaticResource Switch}" IsChecked="{Binding Fahrenheit}"/>
+                        <TextBlock Text="Suggest umbrella from this chance (%)" Style="{StaticResource Quiet}"/>
+                        <ComboBox ItemsSource="{Binding Thresholds}" SelectedItem="{Binding Threshold}" AutomationProperties.Name="Umbrella threshold"/>
+                        <WrapPanel Margin="0,6"><Button Content="Use selected town" Style="{StaticResource Primary}" Command="{Binding Use}"/>
+                            <Button Content="Forget town" Style="{StaticResource Subtle}" Command="{Binding Forget}"/></WrapPanel>
+                        <TextBlock Text="{Binding Setup}" AutomationProperties.LiveSetting="Polite" Style="{StaticResource Quiet}" TextWrapping="Wrap"/>
+                        <TextBlock Text="GeoNames · Open-Meteo · CC BY 4.0" Style="{StaticResource Small}"/>
+                    </StackPanel>
+                </Border>
                 <Border Style="{StaticResource Card}" Margin="7" Padding="20" DataContext="{Binding Input}"
                         Visibility="{Binding Enabled, Converter={StaticResource Shown}}">
                     <StackPanel>

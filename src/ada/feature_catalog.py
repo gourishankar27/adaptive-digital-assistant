@@ -13,6 +13,9 @@ class Feature:
 
 
 CATALOG = {
+    "weather": Feature(
+        "Weather for a chosen town", page="laptop", device="windows", discretionary=False
+    ),
     "commands": Feature(
         "Direct Windows commands and timers", page="laptop", device="windows", discretionary=False
     ),
