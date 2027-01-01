@@ -26,6 +26,7 @@ public sealed class TodayModel : SpacePage
 
     public TodayModel(AppModel app) : base(app)
     {
+        PropertyChanged+=(_,e)=>{if(e.PropertyName==nameof(Space) && app.Page==Page.Today)app.Panel.Clear();};
         Add = new Command(AddAsync, () => App.Link == Link.Online && !string.IsNullOrWhiteSpace(newTask) && target?.Id is not null);
         Finish = new Command(row => row is WorkRow work ? SetAsync(work, work.Done ? "planned" : "done") : Task.CompletedTask);
         CloseReminder = new Command(row => row is ReminderRow reminder ? CloseAsync(reminder) : Task.CompletedTask);
@@ -35,6 +36,7 @@ public sealed class TodayModel : SpacePage
     public Command Add { get; }
     public CoachModel Coach => App.Coach;
     public MoveModel Moves => App.Moves;
+    public ReviewPanel Panel => App.Panel;
     public ScheduleModel Schedules => App.Schedules;
     public Command Finish { get; }
     public Command CloseReminder { get; }

@@ -273,7 +273,9 @@ class Forget:
             scope_id=s.scope, epoch=state.epoch, revision=state.revision, items=items, blocks=blocks
         )
 
-    def review(self, s, k, body, *, automatic=False, principal=None, origin_change=None):
+    def review(
+        self, s, k, body, *, automatic=False, principal=None, origin_change=None, reviewed_peers=()
+    ):
         db, user, sid, store = s.db, s.user, s.scope, s.history
         action = body.action
         now = s.instant
@@ -321,6 +323,8 @@ class Forget:
                         and (other.valid_to is None or other.valid_to > row.valid_from)
                         and (row.valid_to is None or row.valid_to > other.valid_from)
                     ):
+                        if material(other) in meta.reviewed_peers:
+                            continue
                         blockers.append("review_newer_fact")
                         break
         if action in ("restore", "release"):
@@ -358,6 +362,7 @@ class Forget:
             [
                 action,
                 origin_change,
+                list(reviewed_peers),
                 op,
                 k,
                 state.epoch,
@@ -418,6 +423,7 @@ class Forget:
                     until=now + 30 * DAY,
                     fingerprint=signature,
                     at_hide=dependency_stamp(db, user, store, derived),
+                    reviewed_peers=list(reviewed_peers),
                 ),
             )
             proof = Exclusion(original=k)

@@ -4,6 +4,7 @@
              xmlns:v="clr-namespace:Ada.Desktop.Views">
     <DockPanel>
         <WrapPanel DockPanel.Dock="Top">
+            <Button Content="Small repairs" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="memory_checks" Visibility="{Binding Panel.CanScan, Converter={StaticResource Shown}}"/>
             <Button Content="What changed" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="memory_changes" Visibility="{Binding Panel.CanAudit, Converter={StaticResource Shown}}"/>
             <Button Content="Recently forgotten" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="forget"
                     Visibility="{Binding Panel.CanForget, Converter={StaticResource Shown}}"/>

@@ -239,6 +239,13 @@ class Changes:
                     )
                 except ServiceError:
                     pass
+        if event.cause == "repaired" and event.target_kind == "claim":
+            hidden = s.find("memory_hidden", event.target)
+            if hidden and not hidden.quarantined and hidden.id == event.reverses:
+                info = s.open(hidden)
+                if info.until > s.instant and info.fingerprint == event.stamp:
+                    undo = True
+                    detail = "A repair hid this fact. Review restoring it before recovery ends."
         if event.cause == "reversed":
             undo = False
         return MutationRow(
@@ -334,18 +341,25 @@ class Changes:
             if child.kind != "record_link":
                 counts[child.kind] = counts.get(child.kind, 0) + 1
         if event.target_kind == "claim":
-            action = ForgetAction(**body.model_dump(), action="forget")
+            restoring = event.cause == "repaired"
+            action = ForgetAction(**body.model_dump(), action="restore" if restoring else "forget")
             with recovery(s.db):
                 reviewed = self.f.forget.review(
                     s, event.target, action, principal=principal, origin_change=identity
                 )
             if not body.token:
+                require(not reviewed.blockers, 409, "review_conflicts")
                 return ReversePlan(
                     token=reviewed.token,
                     expires=reviewed.expires,
                     state="preview",
                     affects=counts,
-                    reason="Hide this addition now and erase after 30 days if safe. The original conversation stays. A matching block prevents relearning. Restore in Recently forgotten.",
+                    reason=(
+                        "Restore the following memory and its matching source. Earlier conflicting statements may both become visible again. "
+                        + reviewed.label
+                    )
+                    if restoring
+                    else "Hide this addition now and erase after 30 days if safe. The original conversation stays. A matching block prevents relearning. Restore in Recently forgotten.",
                 )
             with recovery(s.db):
                 target = get_claim(s.db, s.user.id, s.scope, event.target)

@@ -31,6 +31,7 @@ public sealed class HelpBook : Observable
     };
     internal static readonly Dictionary<string,string> Grants = new()
     {
+        ["memory_checks"] = "Open Memory → Small repairs. Scan up to 100 at a time. Dismiss unchanged concerns or preview hiding one memory with a recovery period. No automatic merges. Turn off here.",
         ["sureness"] = "Memory → Source age shows evidence. Still true records your dated confirmation. In Chat use How do you know? on any saved answer. Turn off here to stop these checks.",
         ["memory_changes"] = "In Memory open What changed for the selected space and day. In chat use Review this chat for attribution. Review undo shows dependencies and later edits. Unavailable evidence stays unavailable.",
         ["forget"] = "Use Memory with one selected space. Review the 30 day recovery window before hiding a fact. Recently forgotten offers restore or reviewed erasure. Old source words remain until separately removed. Release only an exclusion you want ADA to learn again.",

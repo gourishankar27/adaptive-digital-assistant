@@ -8,6 +8,7 @@
             <ColumnDefinition Width="320" />
         </Grid.ColumnDefinitions>
         <DockPanel Margin="0,0,16,0" Visibility="{Binding Coach.IsOpen, Converter={StaticResource Shown}, ConverterParameter=not}">
+            <v:PanelView DockPanel.Dock="Top" DataContext="{Binding Panel}" Visibility="{Binding Visible, Converter={StaticResource Shown}}"/>
             <DockPanel DockPanel.Dock="Top" Margin="6,0,0,16">
                 <ComboBox DockPanel.Dock="Right" MinWidth="170" MaxWidth="230" VerticalAlignment="Bottom" ItemsSource="{Binding Spaces}" SelectedItem="{Binding Space}" AutomationProperties.Name="Show tasks from" />
                 <StackPanel>

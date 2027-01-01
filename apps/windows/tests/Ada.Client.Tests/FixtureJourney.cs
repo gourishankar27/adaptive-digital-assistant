@@ -156,6 +156,8 @@ internal static class FixtureJourney
                         await CheckChanges(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "sureness"))
                         await CheckAge(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "memory_checks"))
+                        await CheckRepairs(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -1211,6 +1213,36 @@ internal static class FixtureJourney
         await ToggleGrant(app,"forget",sid,false);
         app.Page=Page.Chat;
         await Until(()=>!chat.Loading,"Chat ready");
+    }
+
+    private static async Task CheckRepairs(AppModel app, Window window,string directory)
+    {
+        Guid sid=app.Chat.ScopeId!.Value;
+        await ToggleGrant(app,"forget",sid);
+        await ToggleGrant(app,"memory_changes",sid);
+        await ToggleGrant(app,"memory_checks",sid);
+        string marker=Guid.NewGuid().ToString("N")[..7];
+        var id=await AddTestFact(app,sid,"test_date_"+marker,"2032-02-31 "+marker);
+        await SelectMemory(app,sid);
+        await InvokeVisible(window,"Small repairs");
+        await PanelReady(app,"Small repairs");
+        await InvokeVisible(window,"Check memories");
+        await Until(()=>!app.Panel.Busy && app.Panel.Items.Any(x=>x.Detail.Contains(marker)),"Invalid date discovered");
+        var entry=app.Panel.Items.Single(x=>x.Detail.Contains(marker));
+        await CaptureSizes(window,directory,"repairs");
+        await InvokeVisible(window,"Review hiding 1",entry.Actions[0]);
+        await PanelReady(app,"Hide this fact?");
+        await InvokeVisible(window,"Back");
+        await PanelReady(app,"Small repairs");
+        var current=app.Panel.Items.Single(x=>x.Detail.Contains(marker));
+        await InvokeVisible(window,"Dismiss finding",current.Actions.Last());
+        await Until(()=>!app.Panel.Busy && app.Panel.Items.All(x=>!x.Detail.Contains(marker)),"Dismissed");
+        Assert.Contains(await app.Api!.ClaimsAsync(sid),x=>x.Id==id);
+        await ToggleGrant(app,"memory_checks",sid,false);
+        await ToggleGrant(app,"memory_changes",sid,false);
+        await ToggleGrant(app,"forget",sid,false);
+        app.Page=Page.Chat;
+        await Until(()=>!app.Chat.Loading,"Chat ready");
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

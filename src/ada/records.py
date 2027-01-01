@@ -202,6 +202,24 @@ class Definition(Data):
     origin: Literal["editor", "import", "chat"]
 
 
+class MemoryCheck(Data):
+    code: str
+    signature: str
+    dismissed: bool = False
+
+
+class CheckCursor(Data):
+    cutoff: int
+    after: str
+    checked: int
+    grant: int
+    scanner: int = 1
+
+
+class DailyRepair(Data):
+    digest: str
+
+
 class MemoryNote(Data):
     stamp: str
     confirmed: int = Field(ge=0)
@@ -229,6 +247,7 @@ class MemoryHold(Data):
     agreed: int = 1
     fingerprint: str
     at_hide: str
+    reviewed_peers: list[str] = Field(default_factory=list, max_length=2)
 
 
 class Exclusion(Data):
@@ -347,6 +366,9 @@ class KeptIdea(Data):
 
 
 POLICIES = {
+    "memory_check": Policy(MemoryCheck, "Potential repair and owner dismissal"),
+    "check_cursor": Policy(CheckCursor, "Last consistent checked page"),
+    "daily_repair": Policy(DailyRepair, "Single daily review slot", days=3),
     "memory_note": Policy(MemoryNote, "Owner confirmed that an existing fact remains true"),
     "memory_receipt": Policy(Reversal, "Memory decision idempotency", limit=512),
     "memory_change": Policy(MemoryChange, "Source-bound reversible change history", days=365),

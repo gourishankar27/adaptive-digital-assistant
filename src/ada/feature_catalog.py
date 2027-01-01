@@ -13,6 +13,9 @@ class Feature:
 
 
 CATALOG = {
+    "memory_checks": Feature(
+        "Check for inconsistent memories", requires=("forget", "memory_changes")
+    ),
     "sureness": Feature(
         "Show source age and reconfirm facts", requires=("forget",), discretionary=False
     ),

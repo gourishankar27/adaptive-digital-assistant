@@ -6714,3 +6714,7 @@ Tested concurrent reverse, source disappearance, rollback, supersession, conflic
 ## 2027-01-01 UTC · Windows W06 F08 · Dated evidence in Memory and Chat
 
 Verified day boundaries, missing and wrong answers, disputes, exact sources, prompt opt-in, confirmed dates, deleted sources and immutable replay. The Windows matcher covers 42 variants plus positive and negative controls. Fixed a XAML closing tag before the passing run. The desktop fixture confirmed original wording, owner confirmation and answer inspection under automation. No live model or microphone used.
+
+## 2027-01-01 UTC · Windows W06 F33 · Review potential inconsistencies in bounded batches
+
+Replaced a large composite key expansion with a page subquery. Kept database timeouts unchanged. Confirmed 50 invalid dates amid healthy records, namesake controls, broken projections, replay, dismissal, stale approvals and repair reversal with matching peers. No automatic person merge. W09 adds the scheduled path. No live profile changes.

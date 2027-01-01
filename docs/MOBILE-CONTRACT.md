@@ -160,3 +160,5 @@ The optional Windows memory recovery API uses authenticated GET `/v1/scopes/{sco
 The optional memory_changes feature adds a day or conversation filter at GET /v1/me/memory-changes and scoped detail and preview/confirm reverse operations under /v1/scopes/{scope_id}/changes/{identity}. Existing message, retrieval and mobile memory payloads are unchanged.
 
 Optional authenticated sureness reads bind a claim to a space or a request to its original conversation and space. A scoped confirm-current POST requires the displayed stamp, policy revision, operation and epoch. The mobile claim and answer shapes are unchanged.
+
+Small repairs adds GET and POST /v1/scopes/{scope_id}/memory/checks. Reading uses offsets. An explicit scan uses a revision-bound cursor. Dismissal refers to the current finding. A hide operation binds both the finding and selected claim to the same recovery preview as Forget. No new phone fields are required.

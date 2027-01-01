@@ -27,12 +27,15 @@ public sealed partial class ReviewPanel : Observable
     public Command Open {get;}
     public Command Forget {get;}
     public bool CanForget=>Available("forget");
+    public bool CanScan=>Available("memory_checks");
     public bool CanAudit=>Available("memory_changes");
 
     public ReviewPanel(AppModel app)
     {
         this.app=app;
         Close=new Command(Clear);
+        app.Moves.Register("repair",(list,item,token)=>token.IsCancellationRequested?Task.CompletedTask:
+            Start("memory_checks",list.ScopeId,c=>Repairs(c,focus:item.Target)));
         Age=new Command(p=>p is MemoryRow {Id:Guid id,ScopeId:Guid sid} row && app.Memory.Facts.Contains(row)
             ? Start("sureness",sid,c=>Source(c,id)):Task.CompletedTask,_=>!Busy);
         How=new Command(p=>p is MessageRow row?Explain(row):Task.CompletedTask,_=>!Busy);
@@ -43,6 +46,7 @@ public sealed partial class ReviewPanel : Observable
         {
             if(e.PropertyName!=nameof(MindModel.Options))return;
             Raise(nameof(CanForget));
+            Raise(nameof(CanScan));
             Raise(nameof(CanAudit));
             Raise(nameof(CanAge));
             if(session!=null && !Live(session))Clear();
@@ -77,6 +81,7 @@ public sealed partial class ReviewPanel : Observable
         return key switch
         {
             "forget"=>Start(key,scope,ShowForgotten),
+            "memory_checks"=>Start(key,scope,c=>Repairs(c)),
             "memory_changes"=>Start(key,scope,c=>Changes(c,null,0)),
             _=>Task.CompletedTask
         };
