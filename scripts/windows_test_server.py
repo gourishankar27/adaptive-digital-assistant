@@ -203,6 +203,26 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
         consolidation_worker_enabled=False,
     )
     app = create_app(settings, ScriptedProvider(), sessions)
+    if instance and features:
+
+        class SampleGenerator:
+            def complete(self, messages, schema, *, cancel, timeout, temperature):
+                import json
+
+                if schema.get("title") == "Suggestion":
+                    packet = json.loads(messages[-1]["content"])["items"]
+                    question = (
+                        "Could we replay the smallest failing input with a deliberately shuffled clock?"
+                        if packet["avoid"]
+                        else "What if we drew the competing threads as intersecting train routes?"
+                    )
+                    return Completion(
+                        json.dumps({"proposal": {"source": "current", "text": question}}),
+                        "scripted",
+                    )
+                raise AssertionError("Unexpected synthetic schema")
+
+        app.state.features.generation.provider = SampleGenerator()
     if instance is not None:
 
         class FixtureVault:

@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W02 F27 · An idea outside the saved answer
+
+Added optional idea generation, abstention, guarded presentation, requested alternatives and explicit feedback. The isolated Windows journey passed fresh and after restart. The initial database selection passed 28 checks. Provider quality and later shelf review are outstanding.
+
 ## 2027-01-01 UTC · Windows W01 F26 · Goal coaching in the Windows client
 
 Implemented owner enrollment, offer presentation, feedback, corrections, step confirmation and durable holds on the optional branch. The SQLite/PostgreSQL coaching selection passed 106 cases. All 120 Windows tests passed. The isolated WPF journey passed fresh and after restart. The broader W01 suite is in progress. Provider quality is unverified.

@@ -160,6 +160,32 @@
             </DockPanel>
         </Border>
 
+        <Border x:Name="OptionalIdea" DockPanel.Dock="Bottom" DataContext="{Binding Ideas}" Style="{StaticResource Card}"
+                IsVisibleChanged="IdeaShown" Padding="16,8" MaxHeight="228" Margin="18,0,18,6"
+                Visibility="{Binding Offered, Converter={StaticResource Shown}}">
+            <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Subtle}" Content="Dismiss" Command="{Binding Apply}"
+                                CommandParameter="dismiss" AutomationProperties.Name="Dismiss idea" Padding="8,2" MinHeight="24" />
+                        <TextBlock Style="{StaticResource Overline}" Text="AN IDEA TO TRY" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <TextBlock Text="{Binding Line}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,4" AutomationProperties.LiveSetting="Polite" />
+                    <TextBlock Text="{Binding Why}" TextWrapping="Wrap" Style="{StaticResource Quiet}" Visibility="{Binding Why, Converter={StaticResource Shown}}" />
+                    <WrapPanel>
+                        <Button Style="{StaticResource Subtle}" Content="Why now" Command="{Binding Apply}" CommandParameter="why" Margin="0,2,6,2" />
+                        <Button Style="{StaticResource Subtle}" Content="Another idea" Command="{Binding Apply}" CommandParameter="another" Margin="0,2,6,2" />
+                        <Button Style="{StaticResource Primary}" Content="Keep" Command="{Binding Apply}" CommandParameter="keep" Margin="0,2,6,2" />
+                        <Button Style="{StaticResource Subtle}" Content="Just answer" Command="{Binding Apply}" CommandParameter="just_answer" Margin="0,2,6,2" />
+                        <Button Style="{StaticResource Subtle}" Content="Not today" Command="{Binding Apply}" CommandParameter="not_today" Margin="0,2,6,2" />
+                        <Button Style="{StaticResource Subtle}" Content="Helped" Command="{Binding Apply}" CommandParameter="helped" Margin="0,2,6,2" />
+                        <Button Style="{StaticResource Subtle}" Content="Didn't help" Command="{Binding Apply}" CommandParameter="ineffective" Margin="0,2,6,2" />
+                        <Button Style="{StaticResource Subtle}" Content="Bad timing" Command="{Binding Apply}" CommandParameter="bad_timing" Margin="0,2,6,2" />
+                        <Button Style="{StaticResource Subtle}" Content="Wrong" Command="{Binding Apply}" CommandParameter="wrong" Margin="0,2,6,2" />
+                    </WrapPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
         <v:CoachView x:Name="OptionalCoach" DockPanel.Dock="Bottom" DataContext="{Binding Coach}" MaxHeight="228" Margin="18,0,18,6"
                      Visibility="{Binding Offered, Converter={StaticResource Shown}}" />
         <DockPanel DockPanel.Dock="Top" x:Name="Header" Margin="26,18,20,10">

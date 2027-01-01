@@ -6628,3 +6628,7 @@ was connected or imported. Later contact and invitation checks remain open.
 ## 2027-01-01 UTC · Windows W01 F26 · Goal coaching in the Windows client
 
 Reused the coaching service and added receipt lookup for a visible, authorized offer. Require a typed origin for managed spaces. Verified a synthetic offer, feedback correction, explicit task creation and Not today after restart. Reviewed the narrow window rendering. The detached baseline PostgreSQL rerun passed 804 cases with 44 skips. No changes to the daily installation.
+
+## 2027-01-01 UTC · Windows W02 F27 · An idea outside the saved answer
+
+The W01 combined suite passed 193 tests with one skip. For W02, used a scripted provider to exercise invalid sources, timeout, cancellation, concurrent displays and a different requested method. Two synthetic next-turn checks passed at 73 ms and 108 ms. Moved Dismiss into the header after narrow-window review. Broader W02 run in progress. No target inference or activation.

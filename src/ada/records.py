@@ -219,7 +219,44 @@ class DecisionReceipt(Data):
     revision: int
 
 
+class IdeaOffer(Data):
+    text: str = Field(max_length=180)
+    topic: str
+    claim: str
+    revision: int
+    show_by: int
+    shown: bool = False
+    replaced: bool = False
+    previous: list[str] = Field(default_factory=list, max_length=8)
+
+
+class IdeaOutcome(Data):
+    topic: str
+    action: Literal[
+        "bad_timing",
+        "wrong",
+        "not_today",
+        "just_answer",
+        "helped",
+        "ineffective",
+        "keep",
+        "dismiss",
+    ]
+    until: int
+    method: str
+    binding: str
+    offer: str
+
+
+class KeptIdea(Data):
+    text: str = Field(max_length=180)
+    origin: Literal["ideas"] = "ideas"
+
+
 POLICIES = {
+    "idea_offer": Policy(IdeaOffer, "Temporary proposed method", days=1, limit=4096),
+    "idea_outcome": Policy(IdeaOutcome, "Selected feedback, no drafts", days=30, limit=2048),
+    "kept_idea": Policy(KeptIdea, "Owner selected shelf material", limit=2048),
     "owner_clock": Policy(
         LocalClock, "Explicit owner time zone", scope="home", limit=512, deletion="review"
     ),

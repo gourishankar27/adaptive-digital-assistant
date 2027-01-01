@@ -14,6 +14,9 @@ class Feature:
 
 CATALOG = {
     "mind": Feature("Keep a private record of optional decisions"),
+    "ideas": Feature(
+        "Let ADA offer an idea when there is an opening", requires=("mind", "said_by")
+    ),
     "time_sense": Feature("Use local time and dates in replies", discretionary=False),
     "said_by": Feature("Distinguish my words from pasted text", discretionary=False),
     "goal_coaching_v1": Feature(

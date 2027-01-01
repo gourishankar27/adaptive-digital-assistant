@@ -132,6 +132,7 @@ class ChatService:
         background = self.reflection.activity(owner) if self.reflection is not None else False
         if self.features and self.features.names:
             background = self.features.idle.activity(owner) or background
+            background = self.features.generation.cancel(owner, automatic_only=True) or background
         if self.capacity.acquire(blocking=False):
             return True
         # Preserve ordinary busy behavior; only a preempted idle unit gets a bounded handoff.

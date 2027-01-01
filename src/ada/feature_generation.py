@@ -127,11 +127,15 @@ class Generation:
         self._running = {}
         self._backoff = OrderedDict()
 
-    def cancel(self, owner, *, background_only=False):
+    def cancel(self, owner, *, background_only=False, automatic_only=False):
         with self._lock:
             found = False
-            for token, (key, background) in self._running.items():
-                if owner == key and (not background_only or background):
+            for token, (key, background, automatic) in self._running.items():
+                if (
+                    owner == key
+                    and (not background_only or background)
+                    and (not automatic_only or automatic)
+                ):
                     token.set()
                     found = True
             return found
@@ -150,6 +154,7 @@ class Generation:
         validate,
         owner=None,
         background=False,
+        automatic=False,
         creative=False,
         timeout=30,
         cap=8192,
@@ -174,7 +179,7 @@ class Generation:
                 raise ServiceError(503, "feature_backoff")
             if not self.capacity.acquire(blocking=False):
                 raise ServiceError(503, "generation_capacity_busy")
-            self._running[token] = (owner, background)
+            self._running[token] = (owner, background, automatic)
         try:
             check()
             with self.features.locked(principal, scope, owner=owner) as (db, user):

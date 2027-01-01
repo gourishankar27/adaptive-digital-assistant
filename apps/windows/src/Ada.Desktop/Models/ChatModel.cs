@@ -59,6 +59,7 @@ public sealed class ChatModel : Observable
     internal AppModel Host => app;
     public ReaderModel Reader => app.Reader;
     public CoachModel Coach => app.Coach;
+    public IdeaModel Ideas => app.Ideas;
     internal Func<bool> ExtrasVisible { get; set; } = () => false;
     public ListenerModel Listener => app.Listener;
     private readonly Dictionary<Guid,DraftOrigins> drafts = [];
@@ -74,6 +75,7 @@ public sealed class ChatModel : Observable
     private void SwitchDraft(Guid? destination)
     {
         Coach.Clear();
+        Ideas.Clear();
         app.Listener.Drop();
         var source = selected?.Id ?? Guid.Empty;
         if (Draft.Length > 0) drafts[source] = origins;
@@ -111,6 +113,7 @@ public sealed class ChatModel : Observable
                 removalRevision++;
                 app.Memory.ClearOrigin();
                 Coach.Clear();
+                Ideas.Clear();
                 var ids = change.Ids.ToHashSet();
                 var requests = change.Requests.ToHashSet();
                 if (api.Session.Pending is { } pending && (ids.Contains(pending.ConversationId) || requests.Contains(pending.RequestId)))
@@ -219,6 +222,7 @@ public sealed class ChatModel : Observable
         if (!edited) edits.Clear();
         if (string.IsNullOrWhiteSpace(value.Text)) spoken = false;
         origins = value;
+        if (value.Text.Length > 0 && Ideas.Offered) Ideas.Clear();
         Set(ref draft, value.Text, nameof(Draft), nameof(CanSend));
         Raise(nameof(CanReviewVoice));
         if (!edited) DraftReplaced?.Invoke();
@@ -383,6 +387,7 @@ public sealed class ChatModel : Observable
         var text = draft.Trim();
         if (!CanSend || text.Length is 0 or > AdaApi.MaxMessage) return;
         Coach.Clear();
+        Ideas.Clear();
         var aloud = spoken;
         var ranges = origins.Ranges();
         if (selected is null && !await CreateAsync(text)) return;
@@ -511,7 +516,12 @@ public sealed class ChatModel : Observable
             bool Visible() => Current() && app.Page == Page.Chat && ExtrasVisible() && !app.Listener.On &&
                 Draft.Length == 0 && mine.First && complete.Attempt == 1 && mine.Memory && !mine.Spoken &&
                 mine.Ranges.All(s => s.Origin == "typed");
-            if (Visible()) _ = Coach.AfterAsync(api, consent, mine.Conversation, mine.Request, Visible, mine.Stop.Token);
+            async Task AdditionsAsync()
+            {
+                if (await Coach.AfterAsync(api, consent, mine.Conversation, mine.Request, Visible, mine.Stop.Token)) return;
+                if (Visible()) await Ideas.AfterAsync(api, consent, mine.Request, Visible, mine.Stop.Token);
+            }
+            if (Visible()) _ = AdditionsAsync();
         }
         catch (AdaException error)
         {

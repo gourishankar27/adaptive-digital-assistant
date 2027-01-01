@@ -112,6 +112,8 @@ internal static class FixtureJourney
                         await CheckOrigin(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "time_sense"))
                         await CheckZone(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "ideas"))
+                        await CheckIdeas(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "goal_coaching_v1"))
                         await CheckCoach(app, window, destination);
                     await Capture(window, destination, "normal");
@@ -133,6 +135,7 @@ internal static class FixtureJourney
                 Assert.Empty(app.Mind.EditZone);
                 Assert.False(app.Coach.Offered || app.Coach.IsOpen);
                 Assert.Empty(app.Coach.Goal);
+                Assert.Empty(app.Ideas.Line);
                 await app.LockAsync(false);
                 await app.SignOutAsync();
                 Assert.True(app.NeedsSignIn);
@@ -228,6 +231,49 @@ internal static class FixtureJourney
         Assert.Equal("held", (await api.GoalAsync(choice.Item.Id, scope, default)).State);
         Assert.Equal(answer, chat.Messages.Last(m => !m.Mine).Text);
         Assert.Contains((await api.DecisionsAsync(scope, null, default)).Items, e => e.Producer == "goal" && e.Outcome == "rendered");
+    }
+
+    private static async Task CheckIdeas(AppModel app, Window window, string directory)
+    {
+        var mind = app.Mind;
+        var chat = app.Chat;
+        var scope = chat.ScopeId!.Value;
+        var ideas = app.Ideas;
+        Assert.False(ideas.Offered);
+        if (mind.Enabled("ideas", scope)) return;
+        app.Page = Page.Mind;
+        await Until(() => mind.CanChange, "Ready to enable ideas");
+        mind.Toggle.Execute(mind.Options.Single(row => row.Option.Feature == "ideas"));
+        await Until(() => mind.CanChange && mind.Enabled("ideas", scope), "Ideas enabled");
+        app.Page = Page.Chat;
+        await Until(() => !chat.Loading, "Chat for ideas");
+        chat.ExtrasVisible = () => app.Page == Page.Chat && window.IsVisible;
+        const string text = "I keep hitting a race in a new project and only have ten minutes left.";
+        chat.Edit(text, 0, 0, text.Length, 'T');
+        chat.Send.Execute(null);
+        await Until(() => ideas.Offered, "One idea without a goal");
+        Assert.DoesNotContain("threads", chat.Messages.Last(m => !m.Mine).Text);
+        ideas.Apply.Execute("why");
+        Assert.NotEmpty(ideas.Why);
+        await CaptureSizes(window, directory, "idea");
+        ideas.Apply.Execute("another");
+        await Until(() => ideas.Line.Contains("clock"), "Requested a different method");
+        await Until(() => ideas.Apply.CanExecute("bad_timing"), "Timing response");
+        ideas.Apply.Execute("bad_timing");
+        await Until(() => !ideas.Offered, "Timing acknowledged");
+        Assert.Empty(app.Notice);
+    }
+
+    private static async Task CaptureSizes(Window window, string directory, string label)
+    {
+        await Capture(window, directory, label);
+        var (width, height) = (window.Width, window.Height);
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        await Capture(window, directory, label + "-minimum");
+        await Capture(window, directory, label + "-double", 2);
+        window.Width = width;
+        window.Height = height;
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

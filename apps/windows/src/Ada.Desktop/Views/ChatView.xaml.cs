@@ -46,6 +46,13 @@ public partial class ChatView : UserControl
         });
     }
 
+    private async void IdeaShown(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (sender is not FrameworkElement { IsVisible: true, DataContext: IdeaModel ideas } box) return;
+        await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ContextIdle);
+        if (box.IsVisible && box.DataContext == ideas) await ideas.RenderedAsync();
+    }
+
     /// <summary>Tighter spacing for the quick panel.</summary>
     public bool Compact
     {
@@ -54,6 +61,7 @@ public partial class ChatView : UserControl
             if (!value) return;
             Header.Visibility = Visibility.Collapsed;
             OptionalCoach.Visibility = Visibility.Collapsed;
+            OptionalIdea.Visibility = Visibility.Collapsed;
             Scroll.Padding = new Thickness(18, 12, 10, 4);
             ComposerFrame.Margin = new Thickness(14, 0, 14, 14);
             BigOrb.Width = BigOrb.Height = 92;

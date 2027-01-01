@@ -110,3 +110,21 @@ topic digest, rejected draft or provider diagnostics.
 
 The integration fixture uses an injected writer and disposable accounts. A successful
 journey measures presentation and state transitions. Provider quality requires a separate run.
+
+## Optional ideas
+
+Enable Mind, Said by and Ideas in the same space. ADA can consider a new approach
+after the direct answer to an original typed turn. She has six seconds from answer
+completion, with one short generation attempt. Ordinary conversation never waits
+for it. No model response is a command, a measurement or a memory. Each proposed
+method must be a question supported by the current statement. An empty proposal
+is valid. The scripted provider used by tests does not measure originality.
+
+* Why now explains the source. Another idea is an explicit request and checks
+  against earlier alternatives in the current exchange.
+* Bad timing and Just answer quiet ideas for an hour. Not today lasts to midnight
+  in a confirmed zone, otherwise 24 hours. Wrong suspends the topic for 30 days.
+  A longer exclusion is available through the topic controls in Mind.
+* Keep saves a separate encrypted draft for the shelf. Closing the view never
+  implies feedback. Offers expire after five minutes. Approved feedback carries
+  a protected method identifier and the chosen outcome. It expires after 30 days.
