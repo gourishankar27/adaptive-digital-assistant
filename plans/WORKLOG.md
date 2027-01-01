@@ -6932,3 +6932,7 @@ Joined four features around real study evidence and another four around a delibe
 ## 2027-01-01 UTC · Windows I03 · Release the shared resource observer on early exits
 
 The original scheduler double failed twice on the sampled argument, then the new shutdown check failed on both databases. Ran supervisory inbox, joint sensor and foreground cases across schedule failures, background and foreground hosts. 16 passed, 72 deselected in 27.43 seconds. Both listener variants passed in 7.42 seconds on disposable PostgreSQL 18 with test sensors and synthetic provider. Ruff clean. No change to the daily launcher, running processes or startup.
+
+## 2027-01-01 UTC · Windows I03 · Revoke every prerequisite and check legacy clients
+
+The all-grants exercise found indirect access through resume, recovery, backup state and continuing a thought. The catalog now rejects cycles and missing edges, computes ordered prerequisite closures once and reports them with the same decision used for admission. The test withdraws each grant in turn, checks affected and unrelated decisions, restores it and disables the manifest. Reviewed the legacy route and component comparison and documented optional desktop previews. No migration or phone install.

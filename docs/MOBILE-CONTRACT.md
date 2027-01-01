@@ -243,3 +243,17 @@ Windows only. The scoped recovery GET and POST require an authenticated owner an
 ### F52
 
 The Windows-only demo flag is additive to optional feature discovery. All demo identity checks and sample data exist in a separate loopback child. No phone route or schema changes.
+
+### Windows initiative compatibility
+
+An existing mobile client can omit `desktop` on both `SchedulePreview` and
+`WorkReminderPreview`. The optional field accepts a `DesktopReview` or null.
+Omission leaves the existing mobile review path in place. A desktop proposal
+does not authorize the change. The current owner still confirms it.
+
+Additional Windows schemas give some components more specific names in the
+generated OpenAPI document. Code generators should resolve references in the
+same export. Journal page and review, library action, observations, outreach
+result, frame opening, check and trial components keep their original JSON
+fields. Existing paths and operation IDs remain stable. The desktop feature
+manifest can be empty and requires no Android setting or client migration.

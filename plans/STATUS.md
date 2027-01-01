@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows I03 · Revoke every prerequisite and check legacy clients
+
+A disabled prerequisite now gates indirect grants too. Optional schedule review fields and unchanged mobile request bodies are documented. On isolated SQLite and PostgreSQL, 55 switch, help, flow, time and checkup tests passed. Ruff passed after formatting one test.
+
 ## 2027-01-01 UTC · Windows I03 · Release the shared resource observer on early exits
 
 Updated the scheduler test double to accept the shared sensor snapshot. A new regression assertion then exposed a still-running resource observer on exit before the application lifespan. The foreground and supervised hosts now register cleanup before listener startup. Inbox delivery remains independent of model readiness and inference quiet time.

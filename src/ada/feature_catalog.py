@@ -1,6 +1,7 @@
 """Only implemented features can be advertised by a running installation."""
 
 from dataclasses import dataclass
+from graphlib import TopologicalSorter
 
 
 @dataclass(frozen=True)
@@ -218,6 +219,20 @@ CATALOG = {
         "Offer help with an agreed goal during chat", requires=("mind", "said_by")
     ),
 }
+
+
+def _prerequisites():
+    """Fail on a cycle or unknown dependency before any grant can be evaluated."""
+    resolved = {}
+    graph = {k: f.requires for k, f in CATALOG.items()}
+    for name in TopologicalSorter(graph).static_order():
+        direct = graph[name]
+        indirect = (ancestor for dep in direct for ancestor in resolved[dep])
+        resolved[name] = tuple(dict.fromkeys((*indirect, *direct)))
+    return resolved
+
+
+PREREQUISITES = _prerequisites()
 
 
 def manifest(raw: str) -> frozenset[str]:

@@ -10,7 +10,7 @@ from sqlalchemy import and_, or_, select
 
 from ada.chat_models import ChatGroup
 from ada.errors import ServiceError
-from ada.feature_catalog import CATALOG
+from ada.feature_catalog import CATALOG, PREREQUISITES
 from ada.history import canonical
 from ada.history_models import HistoryKey, HistoryRecord
 from ada.memory import owned_scope
@@ -246,7 +246,7 @@ class FeatureService:
                 reason = "choose_space"
             elif key not in active:
                 reason = "off"
-            elif not set(descriptor.requires).issubset(active):
+            elif not active.issuperset(PREREQUISITES[key]):
                 reason = "prerequisite"
             elif descriptor.discretionary and choices:
                 reason = "choices_paused"
@@ -258,7 +258,7 @@ class FeatureService:
                     label=descriptor.label,
                     page=descriptor.page,
                     device=descriptor.device,
-                    requires=list(descriptor.requires),
+                    requires=list(PREREQUISITES[key]),
                     enabled=key in active,
                     effective=reason == "ready",
                     reason=reason,

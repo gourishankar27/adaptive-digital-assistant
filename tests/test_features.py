@@ -193,3 +193,40 @@ def test_scoped_state_reuses_envelopes_but_never_keeps_consent(harness):
     put(h, change(h, sid, value=False))
     assert not read(h, sid)["features"][0]["effective"]
     read(h, sid, who="b", status=404)
+
+
+def test_revoke_each_grant_also_disables_indirect_dependants_and_restores_cleanly(harness):
+    from ada.feature_catalog import CATALOG
+
+    h = harness
+    h["settings"].coaching_enabled = h["settings"].outreach_enabled = True
+    sid = setup(h, ",".join(CATALOG))
+
+    def effective():
+        return {v["feature"] for v in read(h, sid)["features"] if v["effective"]}
+
+    assert not effective()
+    for name in CATALOG:
+        put(h, change(h, sid, name))
+    assert effective() == set(CATALOG)
+    mismatches = {}
+    # Walk the reverse graph independently of how the service calculates eligibility.
+    for name in CATALOG:
+        removed = {name}
+        while more := {
+            k for k, v in CATALOG.items() if k not in removed and removed.intersection(v.requires)
+        }:
+            removed |= more
+        put(h, change(h, sid, name, False))
+        if diff := (set(CATALOG) - removed) ^ effective():
+            mismatches[name] = sorted(diff)
+        put(h, change(h, sid, name))
+        assert effective() == set(CATALOG)
+    assert not mismatches
+    rows = {row["feature"]: row for row in read(h, sid)["features"]}
+    assert set(rows["recovery"]["requires"]) == {"status", "trace", "backup_state"}
+    assert set(rows["resume"]["requires"]) == {"commands", "music"}
+    h["settings"].features = "mind,music,resume"
+    assert effective() == {"mind"}
+    h["settings"].features = ""
+    read(h, sid, status=404)
