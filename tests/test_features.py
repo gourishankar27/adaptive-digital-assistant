@@ -164,3 +164,32 @@ def test_move_settings_without_transferring_a_grant(harness):
             r.scope_id == destination
             for r in db.scalars(select(HistoryRecord).filter_by(kind="feature_receipt"))
         )
+
+
+def test_scoped_state_reuses_envelopes_but_never_keeps_consent(harness):
+    from sqlalchemy import event
+
+    from ada.models import User
+
+    h = harness
+    sid = setup(h)
+    put(h, change(h, sid))
+    f = h["app"].state.features
+    with h["sessions"]() as db:
+        user = db.get(User, h["a_id"])
+        reads = []
+
+        def counted(*args):
+            reads.append(1)
+
+        connection = db.connection()
+        event.listen(connection, "before_cursor_execute", counted)
+        try:
+            first = f.snapshot(db, user, sid)
+        finally:
+            event.remove(connection, "before_cursor_execute", counted)
+        assert first.features[0].effective
+        assert len(reads) <= 4
+    put(h, change(h, sid, value=False))
+    assert not read(h, sid)["features"][0]["effective"]
+    read(h, sid, who="b", status=404)

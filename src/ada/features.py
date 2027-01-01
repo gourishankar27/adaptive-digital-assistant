@@ -6,13 +6,13 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 
 from ada.chat_models import ChatGroup
 from ada.errors import ServiceError
 from ada.feature_catalog import CATALOG
 from ada.history import canonical
-from ada.history_models import HistoryRecord
+from ada.history_models import HistoryKey, HistoryRecord
 from ada.memory import owned_scope
 from ada.models import Conversation, Scope, User
 from ada.personality import FEATURE_PROMPT_VERSION
@@ -204,20 +204,39 @@ class FeatureService:
         return {} if row.quarantined else data
 
     def snapshot(self, db, user, scope=None):
+        row = None
         if scope:
-            owned_scope(db, user.id, scope)
-        control = lookup(db, user, "feature_control", user.id)
+            # Fetch both envelopes with their wrapped key in one owner-scoped read.
+            # Keep the ORM instances only through this snapshot. _contents still
+            # checks scope, epoch, tombstones, seals and schema for each record.
+            requested = or_(
+                and_(HistoryRecord.kind == "feature_control", HistoryRecord.anchor == user.id),
+                and_(HistoryRecord.kind == "feature_grants", HistoryRecord.anchor == Scope.id),
+            )
+            entries = db.execute(
+                select(Scope.id, HistoryRecord, HistoryKey)
+                .select_from(Scope)
+                .outerjoin(HistoryRecord, and_(HistoryRecord.owner_id == Scope.owner_id, requested))
+                .outerjoin(HistoryKey, HistoryKey.owner_id == HistoryRecord.owner_id)
+                .where(Scope.owner_id == user.id, Scope.id == scope)
+            ).all()
+            require(entries, 404, "scope_not_found")
+            envelopes = {r.kind: r for _, r, _ in entries if r is not None}
+            control = envelopes.get("feature_control")
+            row = envelopes.get("feature_grants")
+        else:
+            control = lookup(db, user, "feature_control", user.id)
         home = home_for(db, user.id, control.scope_id if control else None)
         require(not control or home, 409, "feature_home_changed")
         values = self._contents(db, user, home, control)
         quarantine = bool(control and control.quarantined)
         choices = values.get("pause_choices", quarantine)
         background = values.get("pause_background", quarantine)
-        row = lookup(db, user, "feature_grants", scope) if scope else None
         grants = self._contents(db, user, scope, row).get("enabled", [])
-        active = set(grants).intersection(self.names) if control and not quarantine else set()
+        names = self.names
+        active = set(grants).intersection(names) if control and not quarantine else set()
         features = []
-        for key in sorted(self.names):
+        for key in sorted(names):
             descriptor = CATALOG[key]
             if not home:
                 reason = "personal_space_needed"

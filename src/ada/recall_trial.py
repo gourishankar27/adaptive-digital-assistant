@@ -307,7 +307,7 @@ class Trials:
                     current == item and user.data_epoch == state.epoch and s.instant // DAY == day
                 )
                 require(not s.find(R, address) and not lease.cancel.is_set())
-                messages, trace = chat._context(db, conv, q, None, True, prepared=prepared)
+                messages, trace, _ = chat._context(db, conv, q, None, True, prepared=prepared)
                 require(
                     not any(
                         c.get("conflict") for c in trace["selected"] if c["claim_id"] == fact.id

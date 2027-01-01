@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows I03 S02 · Read scoped settings together
+
+The scoped settings read now looks up both protected envelopes and the wrapped key through the owned scope. It still checks erasure, epoch, owner, authorized home, ciphertext and schema. No cross-request cache. The isolated recall test consumes the revised context helper without saving diagnostic metadata.
+
 ## 2027-01-01 UTC · Windows I01 F25 F43 · Release the turn after a settled research lookup
 
 An outstanding decision still prevents joining and unsolicited offers. Settled research results that have no outstanding steps no longer count as waiting for approval. This applies to joined drafts, the companion, the coordinator and follow-ups.

@@ -6908,3 +6908,7 @@ Reproduced six stale responses during a paused fictional provider on SQLite and 
 ## 2027-01-01 UTC · Windows I01 F25 F43 · Release the turn after a settled research lookup
 
 The combined Windows run reproduced an HTTP 409 while joining two parts of a question after a completed fictional lookup. Added a regression that first rejects a join while authorization is required, then accepts it after one controlled result. It failed before the fix and passed on SQLite and PostgreSQL. The WPF rerun reached the later media page and hit a capture-name collision. Renamed that capture, added fixture-only outcome diagnostics and waited for grant commands to become enabled. The combined seven-file regression passed 103 tests, including lookup, turn, coordinator and notification checks. No broker credential or real request.
+
+## 2027-01-01 UTC · Windows I03 S02 · Read scoped settings together
+
+Measured eight database statements in a same-space grant snapshot before the change. The test now enforces at most four, rechecks revocation and denies a second owner. Fixed recall_trial after the full WPF check exposed a third return value from the shared prompt builder. Ran tests/test_features.py, tests/test_recall_trial.py, tests/test_talk_flow.py, tests/test_initiative.py, tests/test_followups.py, tests/test_companion.py and tests/test_lookup.py with both databases where parametrized. 103 passed in 330.04 s, the same run as I01 F25. Ruff and formatting passed for 589 files. Final idle paired timing remains separate.
