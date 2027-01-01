@@ -47,10 +47,10 @@
                                                         <Button Style="{StaticResource IconButton}" Margin="-6,0,6,0" Command="{Binding DataContext.Finish, RelativeSource={RelativeSource AncestorType=v:TodayView}}" CommandParameter="{Binding}"
                                                                 ToolTip="Mark done or open again" AutomationProperties.Name="{Binding Text, StringFormat=Done: {0}}">
                                                             <Grid>
-                                                                <Ellipse Width="20" Height="20" Stroke="{StaticResource Accent}" StrokeThickness="1.6" Visibility="{Binding Done, Converter={StaticResource Shown}, ConverterParameter=not}" />
+                                                                <Ellipse Width="20" Height="20" Stroke="{DynamicResource Accent}" StrokeThickness="1.6" Visibility="{Binding Done, Converter={StaticResource Shown}, ConverterParameter=not}" />
                                                                 <Grid Visibility="{Binding Done, Converter={StaticResource Shown}}">
-                                                                    <Ellipse Width="20" Height="20" Fill="{StaticResource Accent}" />
-                                                                    <TextBlock FontFamily="{StaticResource IconFont}" FontSize="11" Text="&#xE73E;" Foreground="{StaticResource AccentInk}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                                    <Ellipse Width="20" Height="20" Fill="{DynamicResource Accent}" />
+                                                                    <TextBlock FontFamily="{StaticResource IconFont}" FontSize="11" Text="&#xE73E;" Foreground="{DynamicResource AccentInk}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                                                 </Grid>
                                                             </Grid>
                                                         </Button>
@@ -60,7 +60,7 @@
                                                                     <Style TargetType="TextBlock" BasedOn="{StaticResource Body}">
                                                                         <Style.Triggers>
                                                                             <DataTrigger Binding="{Binding Done}" Value="True">
-                                                                                <Setter Property="Foreground" Value="{StaticResource Faint}" />
+                                                                                <Setter Property="Foreground" Value="{DynamicResource Faint}" />
                                                                                 <Setter Property="TextDecorations" Value="Strikethrough" />
                                                                             </DataTrigger>
                                                                         </Style.Triggers>
@@ -72,7 +72,7 @@
                                                                     <Style TargetType="TextBlock" BasedOn="{StaticResource Small}">
                                                                         <Style.Triggers>
                                                                             <DataTrigger Binding="{Binding Late}" Value="True">
-                                                                                <Setter Property="Foreground" Value="{StaticResource Rose}" />
+                                                                                <Setter Property="Foreground" Value="{DynamicResource Rose}" />
                                                                             </DataTrigger>
                                                                         </Style.Triggers>
                                                                     </Style>

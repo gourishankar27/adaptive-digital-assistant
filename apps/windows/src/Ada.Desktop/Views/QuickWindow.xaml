@@ -3,12 +3,12 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:v="clr-namespace:Ada.Desktop.Views"
         Title="ADA quick ask" Width="440" Height="600" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
-        WindowStartupLocation="Manual" Background="{StaticResource Night}" Foreground="{StaticResource Text}" FontFamily="{StaticResource TextFont}" FontSize="14" UseLayoutRounding="True">
+        WindowStartupLocation="Manual" Background="{DynamicResource Night}" Foreground="{DynamicResource Text}" FontFamily="{StaticResource TextFont}" FontSize="14" UseLayoutRounding="True">
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="0" ResizeBorderThickness="0" GlassFrameThickness="0,0,0,1" CornerRadius="0" UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
     <Grid>
-        <Rectangle IsHitTestVisible="False">
+        <Rectangle IsHitTestVisible="False" Visibility="{DynamicResource Sky}">
             <Rectangle.Fill>
                 <RadialGradientBrush Center="0.2,0" GradientOrigin="0.2,0" RadiusX="1" RadiusY="0.7">
                     <GradientStop Color="#5A5B3FD0" Offset="0" />
@@ -26,15 +26,15 @@
                         <ToggleButton.Template>
                             <ControlTemplate TargetType="ToggleButton">
                                 <Border x:Name="Body" Width="36" Height="36" CornerRadius="14" Background="Transparent">
-                                    <TextBlock x:Name="Glyph" FontFamily="{StaticResource IconFont}" FontSize="15" Text="&#xE718;" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="Glyph" FontFamily="{StaticResource IconFont}" FontSize="15" Text="&#xE718;" Foreground="{DynamicResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Border>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Body" Property="Background" Value="{StaticResource Hover}" />
+                                        <Setter TargetName="Body" Property="Background" Value="{DynamicResource Hover}" />
                                     </Trigger>
                                     <Trigger Property="IsChecked" Value="True">
-                                        <Setter TargetName="Body" Property="Background" Value="{StaticResource Selected}" />
-                                        <Setter TargetName="Glyph" Property="Foreground" Value="{StaticResource Accent}" />
+                                        <Setter TargetName="Body" Property="Background" Value="{DynamicResource Selected}" />
+                                        <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource Accent}" />
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
@@ -44,7 +44,7 @@
                 </StackPanel>
                 <ComboBox Margin="8,0,6,0" VerticalAlignment="Center" ItemsSource="{Binding Chat.Conversations}" SelectedItem="{Binding Chat.Selected}" AutomationProperties.Name="Chat" />
             </DockPanel>
-            <TextBlock DockPanel.Dock="Top" Margin="20,4,20,0" Style="{StaticResource Quiet}" Foreground="{StaticResource Rose}" Text="ADA can't be reached. This keeps trying." Visibility="{Binding IsOffline, Converter={StaticResource Shown}}" />
+            <TextBlock DockPanel.Dock="Top" Margin="20,4,20,0" Style="{StaticResource Quiet}" Foreground="{DynamicResource Rose}" Text="ADA can't be reached. This keeps trying." Visibility="{Binding IsOffline, Converter={StaticResource Shown}}" />
             <TextBlock DockPanel.Dock="Top" Margin="20,4,20,0" Style="{StaticResource Quiet}" Text="{Binding Notice}" Visibility="{Binding HasNotice, Converter={StaticResource Shown}}" />
             <v:ChatView x:Name="Chat" DataContext="{Binding Chat}" Compact="True" />
         </DockPanel>

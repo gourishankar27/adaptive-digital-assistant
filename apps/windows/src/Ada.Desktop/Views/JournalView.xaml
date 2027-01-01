@@ -47,7 +47,7 @@
                         <DockPanel Visibility="{Binding IsReading, Converter={StaticResource Shown}}">
                             <TextBlock DockPanel.Dock="Top" Text="{Binding Entry.Day, FallbackValue=''}" Style="{StaticResource Heading}" Margin="0,0,0,12" />
                             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                                <v:RichText Source="{Binding Reading}" Plain="True" Foreground="{StaticResource Text}" FontFamily="{StaticResource TextFont}" FontSize="15" />
+                                <v:RichText Source="{Binding Reading}" Plain="True" Foreground="{DynamicResource Text}" FontFamily="{StaticResource TextFont}" FontSize="15" />
                             </ScrollViewer>
                         </DockPanel>
                         <Grid Visibility="{Binding IsWriting, Converter={StaticResource Shown}}">
@@ -55,7 +55,7 @@
                                 <TextBlock DockPanel.Dock="Top" Text="How was today?" Style="{StaticResource Heading}" Margin="0,0,0,12" />
                                 <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
                                     <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Check before saving" Command="{Binding Preview}" />
-                                    <TextBlock Text="{Binding Saved}" Style="{StaticResource Quiet}" Foreground="{StaticResource Good}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                                    <TextBlock Text="{Binding Saved}" Style="{StaticResource Quiet}" Foreground="{DynamicResource Good}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
                                 </DockPanel>
                                 <TextBox Style="{StaticResource Bare}" Tag="Write as much or as little as you like" Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" MaxLength="20000" AcceptsReturn="True" TextWrapping="Wrap"
                                          VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" SpellCheck.IsEnabled="True" FontSize="15" AutomationProperties.Name="Journal text" />
@@ -67,9 +67,9 @@
                                     <Button Content="Keep editing" Margin="0,0,10,0" Command="{Binding Edit}" />
                                     <Button Style="{StaticResource Primary}" Content="Save to journal" Command="{Binding Confirm}" />
                                 </StackPanel>
-                                <Border Background="{StaticResource Pane}" BorderBrush="{StaticResource Stroke}" BorderThickness="1" CornerRadius="14" Padding="16">
+                                <Border Background="{DynamicResource Pane}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1" CornerRadius="14" Padding="16">
                                     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                                        <v:RichText Source="{Binding ReviewText}" Plain="True" Foreground="{StaticResource Text}" FontFamily="{StaticResource TextFont}" FontSize="14" />
+                                        <v:RichText Source="{Binding ReviewText}" Plain="True" Foreground="{DynamicResource Text}" FontFamily="{StaticResource TextFont}" FontSize="14" />
                                     </ScrollViewer>
                                 </Border>
                             </DockPanel>

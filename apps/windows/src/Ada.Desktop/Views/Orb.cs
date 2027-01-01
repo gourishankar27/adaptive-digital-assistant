@@ -21,7 +21,8 @@ public sealed class Orb : FrameworkElement
     {
         IsHitTestVisible = false;
         IsVisibleChanged += (_, _) => Move();
-        Unloaded += (_, _) => Still();
+        Loaded += (_, _) => { DisplayOptions.Updated += Move; Move(); };
+        Unloaded += (_, _) => { DisplayOptions.Updated -= Move; Still(); };
     }
 
     /// <summary>Faster orbit while ADA is answering.</summary>
@@ -34,7 +35,7 @@ public sealed class Orb : FrameworkElement
 
     private void Move()
     {
-        if (!IsVisible || (Rests && !Active) || !SystemParameters.ClientAreaAnimation) { Still(); return; }
+        if (!IsVisible || (Rests && !Active) || !DisplayOptions.Motion) { Still(); return; }
         var from = (double)GetValue(AngleProperty) % 360;
         var orbit = new DoubleAnimation(from, from + 360, TimeSpan.FromSeconds(Active ? 2.4 : 18)) { RepeatBehavior = RepeatBehavior.Forever };
         var breath = new DoubleAnimation(0, 1, TimeSpan.FromSeconds(Active ? 0.9 : 3.6))

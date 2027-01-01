@@ -15,7 +15,7 @@
                         <TextBlock Text="When an answer is ready or a reminder is due. They never show your private text." Style="{StaticResource Small}" TextWrapping="Wrap" Margin="54,2,0,14" />
                         <CheckBox Style="{StaticResource Switch}" Content="Quick ask shortcut" IsChecked="{Binding UseShortcut}" />
                         <TextBlock Text="{Binding Shortcut, StringFormat={}{0} opens quick ask from any app.}" Style="{StaticResource Small}" TextWrapping="Wrap" Margin="54,2,0,0" />
-                        <TextBlock Text="Another app is already using this shortcut. Clicking the icon by the clock still works." Style="{StaticResource Small}" Foreground="{StaticResource Rose}" TextWrapping="Wrap" Margin="54,4,0,0" Visibility="{Binding ShortcutTaken, Converter={StaticResource Shown}}" />
+                        <TextBlock Text="Another app is already using this shortcut. Clicking the icon by the clock still works." Style="{StaticResource Small}" Foreground="{DynamicResource Rose}" TextWrapping="Wrap" Margin="54,4,0,0" Visibility="{Binding ShortcutTaken, Converter={StaticResource Shown}}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Card}" Margin="7" Padding="24">
@@ -30,8 +30,8 @@
                             <TextBlock Text="{Binding Breeze.Status}" Style="{StaticResource Small}" TextWrapping="Wrap" Margin="54,2,0,0" />
                         </StackPanel>
                         <Button Content="{Binding Reader.TryText}" HorizontalAlignment="Left" Command="{Binding Reader.Try}" Visibility="{Binding Reader.Installed, Converter={StaticResource Shown}}" />
-                        <TextBlock Text="No voice is ready. Install Brooklyn for offline playback or connect to a server with Breeze." Style="{StaticResource Small}" TextWrapping="Wrap" Foreground="{StaticResource Rose}" Visibility="{Binding Reader.Missing, Converter={StaticResource Shown}}" />
-                        <TextBlock Text="The listening model is not on this PC yet, so there is no microphone button." Style="{StaticResource Small}" Foreground="{StaticResource Rose}" TextWrapping="Wrap" Visibility="{Binding Listener.Missing, Converter={StaticResource Shown}}" />
+                        <TextBlock Text="No voice is ready. Install Brooklyn for offline playback or connect to a server with Breeze." Style="{StaticResource Small}" TextWrapping="Wrap" Foreground="{DynamicResource Rose}" Visibility="{Binding Reader.Missing, Converter={StaticResource Shown}}" />
+                        <TextBlock Text="The listening model is not on this PC yet, so there is no microphone button." Style="{StaticResource Small}" Foreground="{DynamicResource Rose}" TextWrapping="Wrap" Visibility="{Binding Listener.Missing, Converter={StaticResource Shown}}" />
                         <TextBlock Text="Speaking and listening run on this PC. Your recording is never sent or saved, and the microphone is on only after you press it." TextWrapping="Wrap" Style="{StaticResource Quiet}" Margin="0,14,0,0" />
                     </StackPanel>
                 </Border>
@@ -52,14 +52,14 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <DockPanel Margin="0,4">
-                                        <Border DockPanel.Dock="Right" CornerRadius="10" Padding="10,3" VerticalAlignment="Center" Background="{StaticResource Raised}">
+                                        <Border DockPanel.Dock="Right" CornerRadius="10" Padding="10,3" VerticalAlignment="Center" Background="{DynamicResource Raised}">
                                             <TextBlock Text="{Binding State}" FontSize="12" FontWeight="SemiBold">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock" BasedOn="{StaticResource Body}">
-                                                        <Setter Property="Foreground" Value="{StaticResource Faint}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource Faint}" />
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding On}" Value="True">
-                                                                <Setter Property="Foreground" Value="{StaticResource Good}" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource Good}" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>

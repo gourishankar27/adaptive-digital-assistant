@@ -1,5 +1,11 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows S07 · Shared language and visual checks
+
+Added 40 positive and 42 confusable quiet-signal cases plus a size
+check. All 83 passed. The Windows suite passed 116. The isolated WPF
+journey passed fresh and after restart. The combined W00 suite is running.
+
 ## 2027-01-01 UTC · Windows S06 · Manual idle work and retention
 
 Added a server-internal runner with expiring leases, checkpoint replay,

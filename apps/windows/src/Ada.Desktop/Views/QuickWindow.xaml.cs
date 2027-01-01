@@ -33,7 +33,7 @@ public partial class QuickWindow : Window
         Top = area.Bottom - Height - 12;
         Show();
         Activate();
-        if (SystemParameters.ClientAreaAnimation)
+        if (DisplayOptions.Motion)
         {
             var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
             var slide = new DoubleAnimation(Top + 26, Top, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease, FillBehavior = FillBehavior.Stop };

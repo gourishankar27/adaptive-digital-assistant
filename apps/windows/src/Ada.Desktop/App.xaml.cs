@@ -38,6 +38,7 @@ public partial class App : Application
         }
         // An app that never closes should not keep a graphics card awake for one small moving orb.
         RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
+        Views.DisplayOptions.Listen();
 
         if (launch.Fixture is { } fixture)
         {
@@ -94,6 +95,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        Views.DisplayOptions.Release();
         app?.Reader.Stop();
         app?.Listener.Drop();
         voice?.Dispose();

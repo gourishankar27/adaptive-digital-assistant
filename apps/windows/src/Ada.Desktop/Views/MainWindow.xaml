@@ -4,7 +4,7 @@
         xmlns:v="clr-namespace:Ada.Desktop.Views"
         xmlns:m="clr-namespace:Ada.Desktop.Models"
         Title="ADA" Icon="/ADA;component/Assets/ada.ico" MinWidth="880" MinHeight="600"
-        WindowStartupLocation="CenterScreen" Background="{StaticResource Night}" Foreground="{StaticResource Text}" FontFamily="{StaticResource TextFont}" FontSize="14" UseLayoutRounding="True"
+        WindowStartupLocation="CenterScreen" Background="{DynamicResource Night}" Foreground="{DynamicResource Text}" FontFamily="{StaticResource TextFont}" FontSize="14" UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Ideal">
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="44" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1" CornerRadius="0" UseAeroCaptionButtons="False" />
@@ -19,7 +19,7 @@
     </Window.InputBindings>
     <Grid x:Name="Root">
         <!-- Night sky: two soft glows behind the glass. -->
-        <Rectangle IsHitTestVisible="False">
+        <Rectangle IsHitTestVisible="False" Visibility="{DynamicResource Sky}">
             <Rectangle.Fill>
                 <RadialGradientBrush Center="0.12,0" GradientOrigin="0.12,0" RadiusX="0.65" RadiusY="0.75">
                     <GradientStop Color="#4D5B3FD0" Offset="0" />
@@ -28,7 +28,7 @@
                 </RadialGradientBrush>
             </Rectangle.Fill>
         </Rectangle>
-        <Rectangle IsHitTestVisible="False">
+        <Rectangle IsHitTestVisible="False" Visibility="{DynamicResource Sky}">
             <Rectangle.Fill>
                 <RadialGradientBrush Center="1,1" GradientOrigin="1,1" RadiusX="0.5" RadiusY="0.55">
                     <GradientStop Color="#1F68D8FF" Offset="0" />
@@ -82,7 +82,7 @@
                                 <TextBlock Style="{StaticResource Quiet}" VerticalAlignment="Center" Text="ADA can't be reached. Check that it is running and Tailscale is connected. This app keeps trying." />
                             </DockPanel>
                         </Border>
-                        <Border DockPanel.Dock="Top" Margin="0,0,0,12" Padding="16,8,8,8" CornerRadius="14" Background="{StaticResource Raised}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
+                        <Border DockPanel.Dock="Top" Margin="0,0,0,12" Padding="16,8,8,8" CornerRadius="14" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1"
                                 Visibility="{Binding HasNotice, Converter={StaticResource Shown}}">
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="30" Height="30" FontSize="11" Content="&#xE8BB;" Command="{Binding DismissNotice}" AutomationProperties.Name="Dismiss message" />
@@ -98,8 +98,8 @@
                                 <DockPanel Margin="0,0,16,0">
                                     <Button DockPanel.Dock="Top" Style="{StaticResource Primary}" Command="{Binding Chat.New}" ToolTip="Ctrl+N" AutomationProperties.Name="New chat">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock FontFamily="{StaticResource IconFont}" FontSize="13" Text="&#xE710;" Foreground="{StaticResource AccentInk}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                            <TextBlock Text="New chat" Foreground="{StaticResource AccentInk}" FontWeight="SemiBold" />
+                                            <TextBlock FontFamily="{StaticResource IconFont}" FontSize="13" Text="&#xE710;" Foreground="{DynamicResource AccentInk}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                            <TextBlock Text="New chat" Foreground="{DynamicResource AccentInk}" FontWeight="SemiBold" />
                                         </StackPanel>
                                     </Button>
                                     <TextBox DockPanel.Dock="Top" Margin="0,10,0,10" Tag="Find a chat" Text="{Binding Chat.Search, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Find a chat" />
@@ -131,7 +131,7 @@
             </Grid>
         </DockPanel>
 
-        <Border Background="{StaticResource Night}" Visibility="{Binding Locked, Converter={StaticResource Shown}}">
+        <Border Background="{DynamicResource Night}" Visibility="{Binding Locked, Converter={StaticResource Shown}}">
             <StackPanel VerticalAlignment="Center">
                 <v:Orb Width="110" Height="110" Dim="True" />
                 <TextBlock Text="Hidden while Windows is locked" Style="{StaticResource Quiet}" HorizontalAlignment="Center" Margin="0,16,0,0" />

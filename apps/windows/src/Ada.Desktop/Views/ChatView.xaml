@@ -7,11 +7,11 @@
             <Grid Margin="0,0,0,18">
                 <!-- The owner -->
                 <StackPanel HorizontalAlignment="Right" MaxWidth="620" Margin="56,0,0,0" Visibility="{Binding Mine, Converter={StaticResource Shown}}">
-                    <Border Background="{StaticResource Mine}" CornerRadius="20,20,6,20" Padding="16,11">
-                        <TextBox Style="{StaticResource Bare}" Text="{Binding Text, Mode=OneWay}" IsReadOnly="True" IsTabStop="False" TextWrapping="Wrap" Foreground="White" FontSize="14.5" MinHeight="0" Padding="0" AutomationProperties.Name="You said" />
+                    <Border Background="{DynamicResource Mine}" CornerRadius="20,20,6,20" Padding="16,11">
+                        <TextBox Style="{StaticResource Bare}" Text="{Binding Text, Mode=OneWay}" IsReadOnly="True" IsTabStop="False" TextWrapping="Wrap" Foreground="{DynamicResource Text}" FontSize="14.5" MinHeight="0" Padding="0" AutomationProperties.Name="You said" />
                     </Border>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,5,4,0">
-                        <TextBlock Text="Spoken, not checked  ·  " Style="{StaticResource Small}" Foreground="{StaticResource Rose}" Visibility="{Binding Unchecked, Converter={StaticResource Shown}}" />
+                        <TextBlock Text="Spoken, not checked  ·  " Style="{StaticResource Small}" Foreground="{DynamicResource Rose}" Visibility="{Binding Unchecked, Converter={StaticResource Shown}}" />
                         <TextBlock Text="{Binding Time}" Style="{StaticResource Small}" />
                     </StackPanel>
                 </StackPanel>
@@ -25,10 +25,10 @@
                     <v:Orb Width="34" Height="34" VerticalAlignment="Top" Margin="0,-3,10,0" Rests="True" Active="{Binding IsWriting}" />
                     <StackPanel Grid.Column="1" MinWidth="120">
                         <TextBlock Text="Thinking" Style="{StaticResource Quiet}" Margin="0,4,0,0" Visibility="{Binding IsThinking, Converter={StaticResource Shown}}" />
-                        <v:RichText Source="{Binding Text}" Foreground="{StaticResource Text}" FontFamily="{StaticResource TextFont}" FontSize="14.5" Margin="0,3,0,0"
+                        <v:RichText Source="{Binding Text}" Foreground="{DynamicResource Text}" FontFamily="{StaticResource TextFont}" FontSize="14.5" Margin="0,3,0,0"
                                     Visibility="{Binding HasText, Converter={StaticResource Shown}}" AutomationProperties.Name="ADA said" />
                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0" Visibility="{Binding HasProblem, Converter={StaticResource Shown}}">
-                            <TextBlock Text="{Binding Problem}" Style="{StaticResource Quiet}" Foreground="{StaticResource Rose}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Problem}" Style="{StaticResource Quiet}" Foreground="{DynamicResource Rose}" VerticalAlignment="Center" />
                             <Button Style="{StaticResource Subtle}" Content="Try again" Margin="6,0,0,0" Visibility="{Binding CanRetry, Converter={StaticResource Shown}}"
                                     Command="{Binding DataContext.Retry, RelativeSource={RelativeSource AncestorType=v:ChatView}}" CommandParameter="{Binding}" />
                             <Button Style="{StaticResource Subtle}" Content="Check now" Margin="6,0,0,0" Visibility="{Binding CanCheck, Converter={StaticResource Shown}}"
@@ -66,10 +66,10 @@
                         <ItemsControl ItemsSource="{Binding Sources}" Margin="0,6,0,0" Visibility="{Binding SourcesOpen, Converter={StaticResource Shown}}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Background="{StaticResource Pane}" BorderBrush="{StaticResource Stroke}" BorderThickness="1" CornerRadius="12" Padding="14,10" Margin="0,0,0,6">
+                                    <Border Background="{DynamicResource Pane}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1" CornerRadius="12" Padding="14,10" Margin="0,0,0,6">
                                         <StackPanel>
                                             <TextBlock TextWrapping="Wrap" FontSize="13">
-                                                <Run Text="{Binding Label, Mode=OneTime}" Foreground="{StaticResource Accent}" FontWeight="SemiBold" />
+                                                <Run Text="{Binding Label, Mode=OneTime}" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" />
                                                 <Run Text="{Binding Title, Mode=OneTime}" />
                                             </TextBlock>
                                             <TextBlock Text="{Binding Quote}" Style="{StaticResource Quiet}" MaxHeight="96" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"
@@ -87,7 +87,7 @@
 
     <DockPanel>
         <!-- Composer -->
-        <Border DockPanel.Dock="Bottom" x:Name="ComposerFrame" Margin="20,0,20,18" CornerRadius="20" Background="#F0141732" BorderBrush="{StaticResource Stroke}" BorderThickness="1">
+        <Border DockPanel.Dock="Bottom" x:Name="ComposerFrame" Margin="20,0,20,18" CornerRadius="20" Background="#F0141732" BorderBrush="{DynamicResource Stroke}" BorderThickness="1">
             <Border.Style>
                 <Style TargetType="Border">
                     <Style.Triggers>
@@ -106,11 +106,11 @@
                     <Grid DockPanel.Dock="Right" Margin="6,0,0,0">
                         <Button Style="{StaticResource Primary}" Width="44" MinHeight="38" Padding="0" Command="{Binding Send}" ToolTip="Send (Enter)" AutomationProperties.Name="Send"
                                 Visibility="{Binding DataContext.Busy, ElementName=Bridge, Converter={StaticResource Shown}, ConverterParameter=not}">
-                            <TextBlock FontFamily="{StaticResource IconFont}" FontSize="16" Text="&#xE724;" Foreground="{StaticResource AccentInk}" />
+                            <TextBlock FontFamily="{StaticResource IconFont}" FontSize="16" Text="&#xE724;" Foreground="{DynamicResource AccentInk}" />
                         </Button>
                         <Button Width="44" MinHeight="38" Padding="0" Command="{Binding StopAnswer}" ToolTip="Stop" AutomationProperties.Name="Stop answer"
                                 Visibility="{Binding DataContext.Busy, ElementName=Bridge, Converter={StaticResource Shown}}">
-                            <TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE71A;" Foreground="{StaticResource Rose}" />
+                            <TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE71A;" Foreground="{DynamicResource Rose}" />
                         </Button>
                     </Grid>
                     <Button DockPanel.Dock="Right" Width="44" MinHeight="38" Padding="0" FontSize="16" Command="{Binding Listener.Press}" Click="ToComposer"
@@ -123,7 +123,7 @@
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding Listener.On}" Value="True">
                                         <Setter Property="Content" Value="&#xE71A;" />
-                                        <Setter Property="Foreground" Value="{StaticResource Rose}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource Rose}" />
                                         <Setter Property="ToolTip" Value="Stop listening (Enter)" />
                                         <Setter Property="AutomationProperties.Name" Value="Stop listening" />
                                     </DataTrigger>
@@ -131,7 +131,7 @@
                             </Style>
                         </Button.Style>
                     </Button>
-                    <TextBlock DockPanel.Dock="Right" Text="Listening" Style="{StaticResource Small}" Foreground="{StaticResource Rose}" VerticalAlignment="Center" Margin="0,0,4,0"
+                    <TextBlock DockPanel.Dock="Right" Text="Listening" Style="{StaticResource Small}" Foreground="{DynamicResource Rose}" VerticalAlignment="Center" Margin="0,0,4,0"
                                AutomationProperties.LiveSetting="Assertive" Visibility="{Binding Listener.On, Converter={StaticResource Shown}}" />
                     <CheckBox Style="{StaticResource Switch}" Content="Use my memories" IsChecked="{Binding UseMemory}" ToolTip="When on, ADA may use facts you approved in this space." />
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,12,0" Visibility="{Binding IsNew, Converter={StaticResource Shown}}">

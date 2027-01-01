@@ -32,7 +32,7 @@
                                                 <Run Text="{Binding Subject, Mode=OneTime}" /><Run Text="  ·  " /><Run Text="{Binding Predicate, Mode=OneTime}" />
                                             </TextBlock>
                                             <TextBlock Text="{Binding Value}" TextWrapping="Wrap" FontSize="15" FontWeight="Medium" Margin="0,3,0,0" />
-                                            <TextBlock Text="{Binding Conflict}" Style="{StaticResource Quiet}" Foreground="{StaticResource Rose}" Margin="0,4,0,0" Visibility="{Binding HasConflict, Converter={StaticResource Shown}}" />
+                                            <TextBlock Text="{Binding Conflict}" Style="{StaticResource Quiet}" Foreground="{DynamicResource Rose}" Margin="0,4,0,0" Visibility="{Binding HasConflict, Converter={StaticResource Shown}}" />
                                         </StackPanel>
                                     </DockPanel>
                                 </Border>
@@ -52,7 +52,7 @@
                                 <DockPanel>
                                     <TextBlock DockPanel.Dock="Bottom" Text="{Binding Detail}" Style="{StaticResource Small}" Margin="0,10,0,0" TextTrimming="CharacterEllipsis" />
                                     <StackPanel>
-                                        <TextBlock Style="{StaticResource Small}" Foreground="{StaticResource Accent}" TextTrimming="CharacterEllipsis">
+                                        <TextBlock Style="{StaticResource Small}" Foreground="{DynamicResource Accent}" TextTrimming="CharacterEllipsis">
                                             <Run Text="{Binding Subject, Mode=OneTime}" /><Run Text="  ·  " /><Run Text="{Binding Predicate, Mode=OneTime}" />
                                         </TextBlock>
                                         <TextBlock Text="{Binding Value}" TextWrapping="Wrap" FontSize="15" FontWeight="Medium" MaxHeight="84" TextTrimming="CharacterEllipsis" Margin="0,5,0,0" />

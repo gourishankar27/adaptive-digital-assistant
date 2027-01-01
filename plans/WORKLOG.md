@@ -6595,3 +6595,12 @@ records, rollback, protected exclusions, retention and fair selection.
 Work is committed with its completion marker. Durable accounting counts the same
 source in one window once. W09 owns unattended scheduling, resource gates and
 legacy pressure tests. No host runtime was restarted.
+
+## 2027-01-01 UTC · Windows S07 · Shared language and visual checks
+
+Checked keyboard binding, automation invocation and labels, focus navigation,
+reduced motion, and synthetic contrast in an offscreen authenticated WPF window.
+Corrected a low-contrast navigation label and scrollbar and rechecked at minimum
+size and double rendering resolution. Display preferences follow Windows.
+This does not test a physical mouse, screen reader output, or a system DPI
+change. Per-feature cases and integrated candidate tests remain ongoing.

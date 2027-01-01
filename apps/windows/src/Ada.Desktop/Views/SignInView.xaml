@@ -21,7 +21,7 @@
                 <TextBlock Text="Password" Style="{StaticResource Small}" Margin="4,14,0,6" />
                 <PasswordBox x:Name="Password" IsEnabled="{Binding Ready}" KeyDown="OnKey" AutomationProperties.Name="Password" />
 
-                <TextBlock Text="{Binding Problem}" Style="{StaticResource Quiet}" Foreground="{StaticResource Danger}" Margin="4,14,0,0" Visibility="{Binding Problem, Converter={StaticResource Shown}}" AutomationProperties.LiveSetting="Assertive" />
+                <TextBlock Text="{Binding Problem}" Style="{StaticResource Quiet}" Foreground="{DynamicResource Danger}" Margin="4,14,0,0" Visibility="{Binding Problem, Converter={StaticResource Shown}}" AutomationProperties.LiveSetting="Assertive" />
                 <Button Style="{StaticResource Primary}" Content="Sign in" Margin="0,20,0,0" Click="Submit" IsEnabled="{Binding Ready}" />
                 <TextBlock Text="Your password goes only to your ADA server and is never saved on this PC." Style="{StaticResource Small}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,16,0,0" />
             </StackPanel>

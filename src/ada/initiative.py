@@ -30,12 +30,21 @@ from ada.voice_models import VoiceInput
 
 # This is a veto on optional delivery. It cannot be used as an action trigger.
 WITHHOLD = re.compile(
-    r"\b(?:just (?:answer|listen)|don['’]?t (?:ask|suggest|interrupt)|stop|not (?:today|now)|"
-    r"(?:good[ -]?)?bye|good ?night|see you|let me vent|(?:need|want) to vent|"
+    r"\b(?:j\s*ust (?:answer|listen)|(?:don['’]?t|do not) (?:ask|suggest|interrupt)|"
+    r"(?<!bus )stop|not (?:today|now)|(?:good[ -]?)?bye|good[ -]?night|see you|"
+    r"let me vent|(?:need|want) to vent|"
     r"emergency|danger|suicid\w*|hurt myself|panic|grieving|exhausted|leave me alone)\b",
     re.I,
 )
 PRIORITY = ("requested_return", "correction", "followup", "goal", "ideas", "curiosity", "other")
+
+
+def quiet_signal(text):
+    """Limited to withholding extras. Never alter preferences with a language match."""
+    if re.match(r"^\s*(?:>|[‘“\"`]|(?:copied|pasted)(?: message| text)?:)", text, re.I):
+        return False
+    unquoted = re.sub(r"“[^”]*”|\"[^\"]*\"|‘[^’]*’|(?<!\w)'[^']*'(?!\w)|`[^`]*`", "", text)
+    return bool(WITHHOLD.search(unquoted))
 
 
 @dataclass(frozen=True)
@@ -147,7 +156,8 @@ class Initiative:
         if (
             not event
             or event.content != request.messages[-1]["content"]
-            or WITHHOLD.search(event.content)
+            or quiet_signal(event.content)
+            or re.match(r"^\s*(?:copied|pasted)(?: message| text)?:", event.content, re.I)
             or "\n" in event.content
             or event.content.lstrip().startswith(('"', "“", ">", "`"))
         ):
