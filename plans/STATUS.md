@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W13 F46 · Weekly changes with dated causes
+
+One weekly report per space and due week with explicit day selection, up to eight revisions, protected links, source rechecks, suppression and leased latest-week drafting. 52 Python checks passed on both stores. Locked offline restore, 194 Windows tests, release build, Ruff across 570 files and the combined W13 fresh and restarted WPF journey passed. The API change is additive.
+
 ## 2027-01-01 UTC · Windows W13 F47 · Owner-welcomed customs
 
 Added explicit typed designations and Mind review, time-limited welcomes, optional exact-line callbacks and permanent topic retirement. The broad suite first had 88 passes, 2 failures and 2 skips. After aligning the simulated clocks, all 14 customs checks passed on SQLite and PostgreSQL. All 194 Windows tests and the fresh and restarted WPF journey passed. Only additive API changes.

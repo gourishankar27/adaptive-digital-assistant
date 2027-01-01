@@ -212,3 +212,5 @@ Shelf adds authenticated GET and POST at `/v1/scopes/{scope_id}/shelf` behind a 
 Drawing examples are a separate authenticated POST `/v1/scopes/{scope_id}/drawings`. Only the Windows consumer renders the bounded version-one presets. No attachment markup, controls or changes to the answer stream reach legacy clients.
 
 Authenticated GET and POST `/v1/scopes/{scope_id}/customs` provide an optional owner review and a separately authorized Windows callback. An offered ID never changes the saved assistant message or the phone's factual retrieval.
+
+The optional weekly review uses scoped GET and POST `/v1/scopes/{scope_id}/weekly`. It is independent of life recaps, diary and chat. Current phone requests do not opt in to weekly review.

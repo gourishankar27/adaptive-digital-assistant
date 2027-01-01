@@ -31,6 +31,7 @@ public sealed class HelpBook : Observable
     };
     internal static readonly Dictionary<string,string> Grants = new()
     {
+        ["weekly"] = "Choose What changed my mind in Mind after setting your time zone. Choose a due day, review a cause or remove a page. Quiet weeks can be blank.",
         ["customs"] = "Type My build joke is tiny boats follow the lamp in an ordinary chat with memory. Review Shared customs in Mind to keep or retire this topic. Rituals use the same form.",
         ["drawings"] = "Use Draw example on a normal answer, study note or creative edition. Adjust the sample locally, keep or remove it and review a raster copy before export.",
         ["shelf"] = "Mind → Shelf. Leave the brief empty for an open choice, or describe an idea. Keep in chat adds an idea here. Review each revision, put it away or remove it. Optional background creation runs at most every two days. Copy and save require a preview.",

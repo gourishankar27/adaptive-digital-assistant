@@ -213,6 +213,8 @@ internal static class FixtureJourney
                         await CheckDrawing(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "customs"))
                         await CheckCustoms(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "weekly"))
+                        await CheckWeekly(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -2592,6 +2594,37 @@ internal static class FixtureJourney
             await InvokeVisible(window,"Confirm retirement");
             await PanelReady(app,"Shared customs");
             Assert.Empty(app.Panel.Items);
+        }
+        app.Panel.Clear();
+    }
+
+    private static async Task CheckWeekly(AppModel app,Window window,string directory)
+    {
+        var sid=app.Chat.ScopeId!.Value;
+        await ToggleGrant(app,"weekly",sid);
+        await InvokeVisible(window,"What changed my mind");
+        await PanelReady(app,"What changed my mind");
+        if(directory.EndsWith("fresh",StringComparison.OrdinalIgnoreCase) && app.Mind.Enabled("shelf",sid))
+        {
+            await InvokeVisible(window,"Write this week");
+            await Until(()=>!app.Panel.Busy && app.Panel.Items.Any(i=>i.Title.Contains("Shelf")),"Dated creative source");
+            await CaptureSizes(window,directory,"week");
+            var source=app.Panel.Items.Last(i=>i.Title.Contains("Shelf"));
+            await InvokeVisible(window,"Review cause",source.Actions.Single());
+            await PanelReady(app,"Why this changed");
+            Assert.Contains("Edition",app.Panel.Items.Single().Detail);
+            await CaptureSizes(window,directory,"weekly-cause");
+            await InvokeVisible(window,"Back to week");
+            await PanelReady(app,"What changed my mind");
+        }
+        else if(!directory.EndsWith("fresh",StringComparison.OrdinalIgnoreCase) && app.Mind.Enabled("shelf",sid))
+        {
+            Assert.DoesNotContain(app.Panel.Items,i=>i.Title.Contains("Shelf"));
+            await InvokeVisible(window,"Remove week");
+            await PanelReady(app,"Remove this week?");
+            await InvokeVisible(window,"Confirm removal");
+            await PanelReady(app,"What changed my mind");
+            Assert.Contains("removed",app.Panel.Note);
         }
         app.Panel.Clear();
     }

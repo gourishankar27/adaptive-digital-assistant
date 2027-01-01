@@ -6840,3 +6840,7 @@ The first removal test exposed a leftover reverse link. Erasure now includes aut
 ## 2027-01-01 UTC · Windows W13 F47 · Owner-welcomed customs
 
 Selected the explicit owner route for jokes and rituals. No automatic inference from laughter. The provider can select or decline a line without writing it or touching facts. Compared saved reply and retrieval snapshots, checked a second window cannot reuse a retired turn, six-day return, withdrawal while choosing and 90-day expiry. The first travel fixture advanced request completion without advancing the protected record clock. Fixed the test only. Synthetic keyboard and callback, no configured provider quality claim. Context aliases are bounded English heuristics.
+
+## 2027-01-01 UTC · Windows W13 F46 · Weekly changes with dated causes
+
+The test initially counted an independent shelf call as a second report. Separated providers by schema and checked one of each. Exercised empty and missed periods, a 167-hour week, competing writers, fabricated claims, a prediction miss, contradictory measurements, retraction, hostile metadata and cause review. In WPF a shelf revision was linked to its changed audience and disappeared after source removal on restart. Older editions store only opaque source handles. Model quality and independent evaluation remain held.

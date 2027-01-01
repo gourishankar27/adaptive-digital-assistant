@@ -564,6 +564,23 @@ class ShelfPreference(Data):
     mentioned: bool = False
 
 
+class WeekPreference(Data):
+    weekday: int = Field(ge=0, le=6)
+
+
+class WeeklyEdition(Schema):
+    at: int
+    packet: str
+    selected: list[str] = Field(max_length=5)
+
+
+class WeeklyAccount(Data):
+    end: str
+    zone: str
+    editions: list[WeeklyEdition] = Field(default_factory=list, max_length=8)
+    removed: bool = False
+
+
 class DayAccount(Data):
     day: str
     zone: str
@@ -783,6 +800,10 @@ class KeptIdea(Data):
 
 
 POLICIES = {
+    "weekly_page": Policy(
+        WeeklyAccount, "Weekly presentation history of opaque supported line handles", limit=8192
+    ),
+    "weekly_due": Policy(WeekPreference, "Local weekday to close a week"),
     "custom": Policy(Custom, "Owner-designated phrase or ritual"),
     "custom_timing": Policy(CustomTiming, "Explicit welcome and earliest optional return"),
     "custom_stop": Policy(Data, "Opaque retired context or phrase", backup="guard"),

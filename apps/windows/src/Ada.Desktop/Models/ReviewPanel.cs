@@ -32,6 +32,7 @@ public sealed partial class ReviewPanel : Observable
     public Command Open {get;}
     public Command Forget {get;}
     public bool CanForget=>Available("forget");
+    public bool CanWeek=>Available("weekly");
     public bool CanCustom=>Available("customs");
     public bool CanDraw=>Available("drawings");
     public bool CanMake=>Available("shelf");
@@ -91,6 +92,7 @@ public sealed partial class ReviewPanel : Observable
         {
             if(e.PropertyName!=nameof(MindModel.Options))return;
             Raise(nameof(CanForget));
+            Raise(nameof(CanWeek));
             Raise(nameof(CanCustom));
             Raise(nameof(CanDraw));
             Raise(nameof(CanMake));
@@ -155,6 +157,7 @@ public sealed partial class ReviewPanel : Observable
         return key switch
         {
             "forget"=>Start(key,scope,ShowForgotten),
+            "weekly"=>Start(key,scope,c=>Week(c)),
             "customs"=>Start(key,scope,c=>CustomBoard(c)),
             "shelf"=>Start(key,scope,c=>CreativeShelf(c)),
             "diary"=>Start(key,scope,c=>Days(c)),
@@ -250,6 +253,7 @@ public sealed partial class ReviewPanel : Observable
             "local_zone_needed"=>"Set your local time zone in Mind to record dated outcomes.",
             "diary_clock"=>"Choose your time zone in Mind before opening Days.",
             "day_changed"=>"The date or supporting records changed. Open Days again.",
+            "week_changed" or "week_unavailable"=>"The week or its sources changed. Reopen What changed my mind." ,
             "drawing_unavailable"=>"Open an ordinary answer with memory or a current source. The original text stays available.",
             "shelf_changed"=>"The shelf changed. Reopen it to see the current version.",
             "too_similar"=>"That draft was too close to an existing piece. Try a different approach.",

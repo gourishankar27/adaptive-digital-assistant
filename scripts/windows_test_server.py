@@ -264,7 +264,7 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
                             citation=None,
                         )
                     return Completion(json.dumps(dict(piece=piece)), "fixture")
-                if schema.get("title") == "Account":
+                if schema.get("title") in ("Account", "Selection"):
                     data = json.loads(messages[-1]["content"])["items"]
                     return Completion(
                         json.dumps(
@@ -528,6 +528,8 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
 
         app.state.private_history.history.vault = FixtureVault()
         app.state.outreach.history = app.state.private_history.history
+        if features == "all" or "weekly" in features.split(","):
+            app.state.features.weekly.clock = lambda: test_tick() + 7 * 86400000
         if features == "all" or "diary" in features.split(","):
             app.state.features.diary.clock = lambda: test_tick() + 2 * 86400000
         if features == "all" or "followups" in features.split(","):

@@ -13,6 +13,7 @@ class Feature:
 
 
 CATALOG = {
+    "weekly": Feature("Review what changed my mind", requires=("mind", "time_sense")),
     "customs": Feature("Welcome shared customs", requires=("mind", "said_by")),
     "drawings": Feature("Draw interactive examples", discretionary=False),
     "shelf": Feature("Create and revise work on a shelf", requires=("mind",)),
