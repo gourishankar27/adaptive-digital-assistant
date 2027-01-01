@@ -177,6 +177,8 @@ internal static class FixtureJourney
                         await CheckPositions(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "workshop"))
                         await CheckCases(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "workshop"))
+                        await CheckCompare(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -1639,6 +1641,47 @@ internal static class FixtureJourney
         await ToggleGrant(app,"workshop",sid,false);
         app.Page=Page.Chat;
         await Until(()=>!chat.Loading,"After Workshop");
+    }
+
+    private static async Task CheckCompare(AppModel app, Window window, string directory)
+    {
+        var sid=app.Chat.ScopeId!.Value;
+        await ToggleGrant(app,"workshop",sid);
+        app.Page=Page.Workshop;
+        await Until(()=>app.Mind.CanChange,"Compare space");
+        await InvokeVisible(window,"Compare");
+        await PanelReady(app,"Compare");
+        await InvokeVisible(window,"Fixed evidence");
+        await PanelReady(app,"Blind comparison");
+        Assert.DoesNotContain(app.Panel.Items,x=>x.Detail.Contains("plain-v1"));
+        await CaptureSizes(window,directory,"blind");
+        await InvokeVisible(window,"Rate support");
+        await Until(()=>app.Panel.Items.Any(i=>i.Title=="Choose · support"),"Separate ratings");
+        await InvokeVisible(window,"Both fine");
+        await Until(()=>!app.Panel.Busy && app.Panel.Items.Any(i=>i.Title=="Choose · overall"),"Still blind");
+        await InvokeVisible(window,"Left");
+        await PanelReady(app,"Comparison result");
+        Assert.Contains(app.Panel.Items,i=>i.Detail.Contains("plain-v1"));
+        await CaptureSizes(window,directory,"revealed");
+        await InvokeVisible(window,"Remove comparison");
+        await PanelReady(app,"Confirm removal");
+        await InvokeVisible(window,"Remove evaluation");
+        await PanelReady(app,"Compare");
+        await InvokeVisible(window,"Trial control");
+        await PanelReady(app,"Optional observation");
+        app.Panel.Input="Complete one synthetic exercise";
+        await InvokeVisible(window,"Start observation");
+        await PanelReady(app,"Observation · day 1 · baseline");
+        await InvokeVisible(window,"Record progress");
+        await Until(()=>!app.Panel.Busy && app.Panel.Items.Any(i=>i.Detail.Contains("progress 1")),"Progress counted");
+        await InvokeVisible(window,"Remove observation");
+        await PanelReady(app,"Confirm removal");
+        await InvokeVisible(window,"Remove evaluation");
+        await PanelReady(app,"Compare");
+        app.Panel.Clear();
+        await ToggleGrant(app,"workshop",sid,false);
+        app.Page=Page.Chat;
+        await Until(()=>!app.Chat.Loading,"After comparisons");
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W08 F38 · Blind policy comparisons
+
+Workshop pairs mask both labels until grading. A frozen 120-presentation corpus, four failing controls, eight open-brief inputs and an optional self-report observation are available. Real inference quality and human originality scores are unmeasured. No active policy or goal changed.
+
 ## 2027-01-01 UTC · Windows W08 F37 · Fictional regression cases
 
 Opt-in Workshop creates independent or source-bound scenarios with owner approval, inert tool-free checks, local reviewed export and retirement. A closed scene vocabulary and separate authored key prevent a suggestion choosing its own oracle. Model selection of a setting is optional. Fixture only.

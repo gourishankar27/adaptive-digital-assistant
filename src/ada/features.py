@@ -463,6 +463,7 @@ class FeatureService:
 
 def feature_router(service, current_user, errors):
     from ada.activity import activity_routes
+    from ada.comparisons import compare_routes
     from ada.diagnostics import diagnostic_routes
     from ada.finder import finder_routes
     from ada.forget import forget_routes
@@ -500,6 +501,7 @@ def feature_router(service, current_user, errors):
     authorship_routes(api, service, auth)
     clock_routes(api, service, auth)
     workshop_routes(api, service, auth)
+    compare_routes(api, service, auth)
     opinion_routes(api, service, auth)
     method_routes(api, service, auth)
     commitment_routes(api, service, auth)

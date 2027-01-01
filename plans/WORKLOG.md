@@ -6760,3 +6760,7 @@ Added denial tests before writes. Nine focused passes include duplicate evidence
 ## 2027-01-01 UTC · Windows W08 F37 · Fictional regression cases
 
 Ran 10 focused SQLite and PostgreSQL cases, including an HTTP walk through 100 synthetic chats per dialect. Identifying labels, names and dates were absent from the approved cases and exports. An ambiguous date initially triggered historical-query exclusion. Changed the fixture to an explicitly labelled date. The test also confirms owner-exclusive deletion rejects a race and succeeds after cancellation. 69 broader passes for quality, chat library, records and help. WPF fresh/restart tested review, run, cancel, exact local synthetic export and retirement. Inspected minimum-width layout. Configured provider quality held.
+
+## 2027-01-01 UTC · Windows W08 F38 · Blind policy comparisons
+
+37 passes across comparisons and existing evaluation checks including PostgreSQL. Synthetic reference passed the pinned key. Forced agreement and objection failed factual judgment, forged references failed citations and silence failed coverage. Both synthetic WPF passes exercised blind grade, reveal, removal, trial creation and progress. Reviewed the minimum pair render. The accelerated 14-day test used a virtual clock. Configured model and future owner observations held independently.

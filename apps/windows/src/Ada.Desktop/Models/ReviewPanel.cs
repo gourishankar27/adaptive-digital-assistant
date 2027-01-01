@@ -106,6 +106,7 @@ public sealed partial class ReviewPanel : Observable
         {
             "forget"=>Start(key,scope,ShowForgotten),
             "workshop"=>Start(key,scope,c=>Cases(c)),
+            "compare"=>Start("workshop",scope,c=>Compare(c)),
             "opinions"=>Start(key,scope,c=>Positions(c)),
             "style"=>Start(key,scope,c=>Methods(c)),
             "own_promises"=>Start(key,scope,c=>Owed(c)),

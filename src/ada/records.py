@@ -263,6 +263,28 @@ class FixtureSpec(Schema):
     scene: Scene
 
 
+class CompareRun(Data):
+    index: int
+    mode: Literal["frozen", "ranked", "brief"]
+    seed: int
+    digest: str
+    provider: str
+    versions: list[str]
+    sides: list[str] = Field(min_length=2, max_length=2)
+    elapsed: list[int]
+    grades: dict[str, str] = Field(default_factory=dict)
+    scores: list[str]
+
+
+class GoalObservation(Data):
+    seed: int
+    outcome: str = Field(max_length=160)
+    ratings: dict[str, list[str]] = Field(default_factory=dict)
+    ended: bool = False
+    policy: str
+    last_day: int = 1
+
+
 class TestCaseData(Data):
     spec: FixtureSpec
     provenance: Literal["independent", "derived"]
@@ -520,6 +542,8 @@ class KeptIdea(Data):
 POLICIES = {
     "own_promise": Policy(OwnPromise, "Source-bound commitment and independent proof"),
     "test_case": Policy(TestCaseData, "Owner-approved fictional regression"),
+    "compare_run": Policy(CompareRun, "Blind synthetic policy pair", days=90),
+    "goal_observation": Policy(GoalObservation, "Optional coaching crossover log", days=90),
     "case_run": Policy(SandboxResult, "Case outcome without transcript", days=90),
     "opinion": Policy(Opinion, "Interpretation of a selected proposition"),
     "opinion_change": Policy(OpinionChange, "Argument for or against an interpretation"),
