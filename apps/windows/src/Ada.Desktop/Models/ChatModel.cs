@@ -584,6 +584,7 @@ public sealed class ChatModel : Observable
                 if (Visible() && !Ideas.Offered) await Panel.AskAfterAsync(api,consent,mine.Request,Visible,mine.Stop.Token);
                 if (Visible() && !Ideas.Offered) await Panel.ConnectAfterAsync(api,consent,mine.Request,Visible,mine.Stop.Token);
                 if (Visible() && !Ideas.Offered) await Panel.MentionAfterAsync(api,consent,mine.Request,Visible,mine.Stop.Token);
+                if (Visible() && !Ideas.Offered) await Panel.CallbackAsync(api,consent,mine.Request,Visible,mine.Stop.Token);
             }
             if (Visible()) _ = AdditionsAsync();
         }

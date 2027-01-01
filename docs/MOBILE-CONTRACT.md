@@ -210,3 +210,5 @@ F21 exposes optional authenticated GET and POST `/v1/scopes/{scope_id}/days` for
 Shelf adds authenticated GET and POST at `/v1/scopes/{scope_id}/shelf` behind a separate feature grant. Existing chat envelopes and phone rendering stay unchanged.
 
 Drawing examples are a separate authenticated POST `/v1/scopes/{scope_id}/drawings`. Only the Windows consumer renders the bounded version-one presets. No attachment markup, controls or changes to the answer stream reach legacy clients.
+
+Authenticated GET and POST `/v1/scopes/{scope_id}/customs` provide an optional owner review and a separately authorized Windows callback. An offered ID never changes the saved assistant message or the phone's factual retrieval.

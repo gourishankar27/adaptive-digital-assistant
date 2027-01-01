@@ -486,6 +486,7 @@ def feature_router(service, current_user, errors):
     from ada.background import background_routes
     from ada.books import routes as book_routes
     from ada.comparisons import compare_routes
+    from ada.customs import custom_routes
     from ada.diagnostics import diagnostic_routes
     from ada.diary import routes as diary_routes
     from ada.drawings import drawing_routes
@@ -533,6 +534,7 @@ def feature_router(service, current_user, errors):
     judgment_routes(api, service, auth)
     authorship_routes(api, service, auth)
     clock_routes(api, service, auth)
+    custom_routes(api, service, auth)
     drawing_routes(api, service, auth)
     shelf_routes(api, service, auth)
     diary_routes(api, service, auth)

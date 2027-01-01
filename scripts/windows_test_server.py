@@ -139,6 +139,8 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
 
         def answer(self, messages):
             asked = messages[-1]["content"].casefold()
+            if asked == "i am in a playful mood after the build.":
+                return "The paper studio is ready."
             if asked == "can we revisit the sample outline?":
                 return "I will remind you about the sample outline tomorrow."
             if asked == "can you make the sample call?":
@@ -240,6 +242,8 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
             def complete(self, messages, schema, *, cancel, timeout, temperature):
                 import json
 
+                if schema.get("title") == "CallbackChoice":
+                    return Completion(json.dumps({"choice": "0"}), "fixture")
                 if schema.get("title") == "Creation":
                     details = json.loads(messages[-1]["content"])["items"]
                     piece = dict(

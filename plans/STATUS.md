@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W13 F47 · Owner-welcomed customs
+
+Added explicit typed designations and Mind review, time-limited welcomes, optional exact-line callbacks and permanent topic retirement. The broad suite first had 88 passes, 2 failures and 2 skips. After aligning the simulated clocks, all 14 customs checks passed on SQLite and PostgreSQL. All 194 Windows tests and the fresh and restarted WPF journey passed. Only additive API changes.
+
 ## 2027-01-01 UTC · Windows W13 F45 · Interactive explanations
 
 Added seven named hypothetical comparisons for ordinary answers, study notes and shelf editions. Controls, descriptions and rendering are local. Saving a diagram requires an explicit choice. Copy and PNG export have frozen previews. 51 Python checks across both stores, 194 Windows tests and real fresh and restarted WPF profiles passed. The separate drawing API leaves existing schemas unchanged.

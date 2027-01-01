@@ -211,6 +211,8 @@ internal static class FixtureJourney
                         await CheckCreativeShelf(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "drawings"))
                         await CheckDrawing(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "customs"))
+                        await CheckCustoms(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -2542,6 +2544,56 @@ internal static class FixtureJourney
         await ToggleGrant(app,"drawings",sid,false);
         Assert.False(app.Mind.Enabled("drawings",sid));
         Assert.Null(app.Panel.Plot);
+    }
+
+    private static async Task CheckCustoms(AppModel app,Window window,string directory)
+    {
+        var chat=app.Chat;
+        var sid=chat.ScopeId!.Value;
+        foreach(var key in new[]{"said_by","customs"})await ToggleGrant(app,key,sid);
+        async Task Say(string line)
+        {
+            app.Page=Page.Chat;
+            await Until(()=>!chat.Loading && !app.Busy,"Customs chat");
+            chat.UseMemory=true;
+            chat.ExtrasVisible=()=>app.Page==Page.Chat && window.IsVisible;
+            chat.Draft="";
+            chat.Edit(line,0,0,line.Length,'T');
+            chat.Send.Execute(null);
+            await Until(()=>!chat.Loading && !app.Busy && chat.Draft=="","Customs turn");
+        }
+        bool fresh=directory.EndsWith("fresh",StringComparison.OrdinalIgnoreCase);
+        if(fresh)
+        {
+            await Say("My build joke is tiny boats follow the lamp.");
+            await ToggleGrant(app,"customs",sid);
+        }
+        await InvokeVisible(window,"Shared customs");
+        await PanelReady(app,"Shared customs");
+        if(fresh)
+        {
+            Assert.Contains(app.Panel.Items,i=>i.Title=="Review build joke");
+            await InvokeVisible(window,"Keep custom");
+            await Until(()=>!app.Panel.Busy && app.Panel.Items.Any(i=>i.Title=="build · joke"),"Welcomed line");
+            await CaptureSizes(window,directory,"customs");
+            app.Panel.Clear();
+            if(!app.Mind.Enabled("ideas",sid) && !app.Mind.Enabled("goal_coaching_v1",sid))
+            {
+                await Say("I am in a playful mood after the build.");
+                await PanelReady(app,"Shared custom");
+                Assert.Equal("tiny boats follow the lamp",app.Panel.Items.Single().Title);
+                await CaptureSizes(window,directory,"callback");
+            }
+        }
+        else
+        {
+            await InvokeVisible(window,"Retire");
+            await PanelReady(app,"Retire this custom?");
+            await InvokeVisible(window,"Confirm retirement");
+            await PanelReady(app,"Shared customs");
+            Assert.Empty(app.Panel.Items);
+        }
+        app.Panel.Clear();
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

@@ -449,3 +449,9 @@ Autonomous drafting needs the idle worker as well. It can try a blank brief once
 Enable drawings in Mind and choose Draw example on a completed ordinary answer with memory, an accessible study note or a shelf edition. The solid line is the reference. Use arrow keys, Page Up, Page Down or a click on the slider to change the dashed curve. The delay plot uses milliseconds. The others show one second of normalized output at a selected level in parts per thousand. Values are hypothetical. There is no attachment format for real measurements, custom commands, external resources or user-supplied points.
 
 Review text stays readable without the chart. Keep stores only the named comparison and slider value with a protected reference. It replaces that source's earlier example if you choose Replace. Removal leaves the source intact. Copy and PNG export show a separate static review. External copies are outside ADA's deletion boundary.
+
+### Shared customs
+
+In a normal conversation with memory, type a short line such as “My build joke is tiny boats follow the lamp.” Use a lowercase topic and phrase, with joke or ritual as the middle word. Review it under Mind → Shared customs. Recent designations expire after 30 days. There is no inferred welcome from a reaction, quoted line or generated phrase. One kept topic has one exact phrase. A model may decline even a matching playful moment. No more than one appearance in five days. Only an explicit welcome extends the 90-day clock.
+
+Retire removes the phrase and timing, leaves the original chat and records opaque exclusions for that topic and normalized phrase in this space. Topic families cover related wording such as build and compile. ADA cannot draft synonyms. These filters are conservative English heuristics. They cannot infer the intent of arbitrary paraphrases or detect all disguised references to other people. Use impersonal lines only.

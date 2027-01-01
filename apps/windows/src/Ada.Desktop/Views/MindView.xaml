@@ -8,6 +8,7 @@
             <Button Content="Study desk" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="self_study" Visibility="{Binding Panel.CanStudy, Converter={StaticResource Shown}}"/>
             <Button Content="Notebook" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="notebook" Visibility="{Binding Panel.CanNotebook, Converter={StaticResource Shown}}"/>
             <Button Content="Shelf" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="shelf" Visibility="{Binding Panel.CanMake, Converter={StaticResource Shown}}"/>
+            <Button Content="Shared customs" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="customs" Visibility="{Binding Panel.CanCustom, Converter={StaticResource Shown}}"/>
             <Button Content="Things I am curious about" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="curiosity_open" Visibility="{Binding Panel.CanQuestion, Converter={StaticResource Shown}}"/>
             <Button Content="My study cards" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="study_cards" Visibility="{Binding Panel.CanReviewLife, Converter={StaticResource Shown}}"/>
             <Button Content="Habit comparisons" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="trials" Visibility="{Binding Panel.CanReviewLife, Converter={StaticResource Shown}}"/>

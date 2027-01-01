@@ -6836,3 +6836,7 @@ Used scripted creations and hostile replies, a changed audience, withdrawal, a f
 ## 2027-01-01 UTC · Windows W13 F45 · Interactive explanations
 
 The first removal test exposed a leftover reverse link. Erasure now includes authenticated dependencies. Study fixtures must finish the exam first. Sixty generated comparisons, malformed input, finite ranges, zero and 250 ms, slider focus and keyboard commands, mouse track geometry, automation descriptions, minimum and double renders, disabled grants and byte-identical synthetic copies passed. A screenshot exposed a displaced axis. Moved axes with their curves and pinned the title and axis pixels. This is an example engine with no real measurement input. No physical pointer, screen reader or live clipboard was used.
+
+## 2027-01-01 UTC · Windows W13 F47 · Owner-welcomed customs
+
+Selected the explicit owner route for jokes and rituals. No automatic inference from laughter. The provider can select or decline a line without writing it or touching facts. Compared saved reply and retrieval snapshots, checked a second window cannot reuse a retired turn, six-day return, withdrawal while choosing and 90-day expiry. The first travel fixture advanced request completion without advancing the protected record clock. Fixed the test only. Synthetic keyboard and callback, no configured provider quality claim. Context aliases are bounded English heuristics.

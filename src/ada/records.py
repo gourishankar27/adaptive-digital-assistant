@@ -541,6 +541,16 @@ class Diagram(Data):
     level: int = Field(ge=0, le=1000)
 
 
+class Custom(Data):
+    topic: str = Field(max_length=36)
+    phrase: str = Field(max_length=90)
+    style: Literal["joke", "ritual"]
+
+
+class CustomTiming(Data):
+    earliest: int = Field(ge=0)
+
+
 class ShelfItem(Data):
     piece: CreativePiece
     audience: str = Field(max_length=80)
@@ -773,6 +783,9 @@ class KeptIdea(Data):
 
 
 POLICIES = {
+    "custom": Policy(Custom, "Owner-designated phrase or ritual"),
+    "custom_timing": Policy(CustomTiming, "Explicit welcome and earliest optional return"),
+    "custom_stop": Policy(Data, "Opaque retired context or phrase", backup="guard"),
     "drawing": Policy(Diagram, "One owner-kept hypothetical comparison per source"),
     "shelf_item": Policy(ShelfItem, "One immutable creative edition"),
     "shelf_status": Policy(ShelfPreference, "Explicit response and optional exposure"),
