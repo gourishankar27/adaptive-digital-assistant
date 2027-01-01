@@ -15,6 +15,7 @@
         <KeyBinding Gesture="Ctrl+D2" Command="{Binding Go}" CommandParameter="{x:Static m:Page.Today}" />
         <KeyBinding Gesture="Ctrl+D3" Command="{Binding Go}" CommandParameter="{x:Static m:Page.Memory}" />
         <KeyBinding Gesture="Ctrl+D4" Command="{Binding Go}" CommandParameter="{x:Static m:Page.Journal}" />
+        <KeyBinding Gesture="Ctrl+K" Command="{Binding Go}" CommandParameter="{x:Static m:Page.Mind}" />
     </Window.InputBindings>
     <Grid x:Name="Root">
         <!-- Night sky: two soft glows behind the glass. -->
@@ -53,16 +54,24 @@
                         <ColumnDefinition Width="84" />
                         <ColumnDefinition />
                     </Grid.ColumnDefinitions>
-                    <DockPanel Margin="12,0,0,16" LastChildFill="False">
+                    <DockPanel Margin="12,0,0,16">
                         <StackPanel DockPanel.Dock="Top" Margin="0,-28,0,18">
                             <v:Orb Width="58" Height="58" Active="{Binding Busy}" Dim="{Binding IsOffline}" />
                             <TextBlock Text="{Binding LinkText}" Style="{StaticResource Small}" FontSize="11" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
                         </StackPanel>
-                        <RadioButton DockPanel.Dock="Top" Style="{StaticResource Nav}" Tag="&#xE8BD;" Content="Chat" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Chat}" />
-                        <RadioButton DockPanel.Dock="Top" Style="{StaticResource Nav}" Tag="&#xE787;" Content="Today" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Today}" />
-                        <RadioButton DockPanel.Dock="Top" Style="{StaticResource Nav}" Tag="&#xE734;" Content="Memory" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Memory}" />
-                        <RadioButton DockPanel.Dock="Top" Style="{StaticResource Nav}" Tag="&#xE70B;" Content="Journal" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Journal}" />
-                        <RadioButton DockPanel.Dock="Bottom" Style="{StaticResource Nav}" Tag="&#xE713;" Content="Settings" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Settings}" />
+                        <RadioButton DockPanel.Dock="Bottom" Style="{StaticResource Nav}" Tag="&#xE713;" Content="Settings" GroupName="Section" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Settings}" />
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                        <StackPanel>
+                        <RadioButton Style="{StaticResource Nav}" Tag="&#xE8BD;" Content="Chat" GroupName="Section" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Chat}" />
+                        <RadioButton GroupName="Section" Style="{StaticResource Nav}" Tag="&#xE787;" Content="Today" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Today}" />
+                        <RadioButton GroupName="Section" Style="{StaticResource Nav}" Tag="&#xE734;" Content="Memory" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Memory}" />
+                        <RadioButton GroupName="Section" Style="{StaticResource Nav}" Tag="&#xE70B;" Content="Journal" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Journal}" />
+                        <RadioButton Style="{StaticResource Nav}" Tag="&#xE945;" Content="Mind" GroupName="Section" AutomationProperties.Name="Mind" ToolTip="Mind  Ctrl+K" Visibility="{Binding Mind.Available, Converter={StaticResource Shown}}" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Mind}" />
+                        <RadioButton Style="{StaticResource Nav}" Tag="&#xE8A5;" Content="Docs" GroupName="Section" AutomationProperties.Name="Documents" Visibility="{Binding Mind.DocumentsAvailable, Converter={StaticResource Shown}}" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Documents}" />
+                        <RadioButton Style="{StaticResource Nav}" Tag="&#xE7F8;" Content="Laptop" GroupName="Section" Visibility="{Binding Mind.LaptopAvailable, Converter={StaticResource Shown}}" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Laptop}" />
+                        <RadioButton Style="{StaticResource Nav}" Tag="&#xE90F;" Content="Workshop" GroupName="Section" Visibility="{Binding Mind.WorkshopAvailable, Converter={StaticResource Shown}}" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Workshop}" />
+                        </StackPanel>
+                        </ScrollViewer>
                     </DockPanel>
 
                     <DockPanel Grid.Column="1" Margin="8,0,16,16">
@@ -112,6 +121,7 @@
                             <v:TodayView DataContext="{Binding Today}" Visibility="{Binding DataContext.Page, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Shown}, ConverterParameter=Today}" />
                             <v:MemoryView DataContext="{Binding Memory}" Visibility="{Binding DataContext.Page, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Shown}, ConverterParameter=Memory}" />
                             <v:JournalView DataContext="{Binding Journal}" Visibility="{Binding DataContext.Page, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Shown}, ConverterParameter=Journal}" />
+                            <v:MindView DataContext="{Binding Mind}" Visibility="{Binding DataContext.Page, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Shown}, ConverterParameter=Mind}" />
                             <v:SettingsView DataContext="{Binding Settings}" Visibility="{Binding DataContext.Page, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Shown}, ConverterParameter=Settings}" />
                         </Grid>
                     </DockPanel>

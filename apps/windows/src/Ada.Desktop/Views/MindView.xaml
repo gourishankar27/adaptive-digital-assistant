@@ -1,0 +1,64 @@
+<UserControl x:Class="Ada.Desktop.Views.MindView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             AutomationProperties.Name="Mind" IsVisibleChanged="PageShown">
+    <DockPanel Margin="6,0,0,0">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,8,14">
+            <ComboBox x:Name="Area" DockPanel.Dock="Right" MinWidth="142" MaxWidth="198" VerticalAlignment="Center"
+                      ItemsSource="{Binding Spaces}" SelectedItem="{Binding Space}" IsEnabled="{Binding Idle}"
+                      AutomationProperties.Name="Space for decisions" />
+            <StackPanel>
+                <TextBlock Text="MIND" Style="{StaticResource Overline}" />
+                <TextBlock Text="What ADA did on her own" AutomationProperties.HeadingLevel="Level1"
+                           Style="{StaticResource Title}" TextWrapping="Wrap" Margin="0,4,8,0" />
+            </StackPanel>
+        </DockPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message}" AutomationProperties.LiveSetting="Polite"
+                   TextWrapping="Wrap" Margin="0,8,0,0" Style="{StaticResource Quiet}" />
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+            <StackPanel Margin="0,0,8,0">
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Command="{Binding Reload}" Content="Refresh" Style="{StaticResource Subtle}" />
+                            <TextBlock Text="Decisions in this space" Style="{StaticResource Heading}" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <TextBlock Style="{StaticResource Quiet}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                   Text="No decisions to display. Choose which activity ADA may keep below." />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Overline}" Text="ALL SPACES" />
+                        <WrapPanel Margin="0,10,0,6">
+                            <Button Content="{Binding ChoicesLabel}" Command="{Binding Choices}" Style="{StaticResource Subtle}" Margin="0,0,10,8" />
+                            <Button Content="{Binding BackgroundLabel}" Command="{Binding Background}" Style="{StaticResource Subtle}" Margin="0,0,0,8" />
+                        </WrapPanel>
+                        <TextBlock Text="Direct questions and scheduled reminders still work while paused."
+                                   TextWrapping="Wrap" Style="{StaticResource Quiet}" />
+                        <TextBlock Text="{Binding Storage}" TextWrapping="Wrap" Style="{StaticResource Small}" Margin="0,5,0,0" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="Permissions for this space" Style="{StaticResource Heading}" Margin="2,22,0,10" />
+                <ItemsControl ItemsSource="{Binding Options}" AutomationProperties.Name="Space permissions">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,10">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource Subtle}" Content="{Binding Action}"
+                                            Command="{Binding DataContext.Toggle, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}" AutomationProperties.HelpText="{Binding Name}"
+                                            VerticalAlignment="Center" />
+                                    <StackPanel Margin="0,0,16,0">
+                                        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding Description}" Style="{StaticResource Quiet}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

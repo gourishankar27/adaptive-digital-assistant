@@ -1,5 +1,13 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows S02 · Feature discovery and space consent
+
+Added opt-in host discovery, encrypted owner controls, per-space permission and Mind in WPF.
+The empty manifest keeps existing navigation. All 291 prior OpenAPI paths and 427 schemas
+match the baseline. The server and client suite passed 12 focused checks and 116 Windows
+tests. Both feature-on and feature-off WPF journeys passed across restart. Decision history,
+producer cancellation and background enforcement follow in the shared service work.
+
 ## 2027-01-01 UTC · Windows S01 · Isolated Windows runner
 
 The optional test harness launches a separate WPF session with generated credentials.

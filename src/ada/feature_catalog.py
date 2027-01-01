@@ -1,0 +1,26 @@
+"""Only implemented features can be advertised by a running installation."""
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Feature:
+    label: str
+    page: str = "mind"
+    requires: tuple[str, ...] = ()
+    discretionary: bool = True
+    device: str | None = None
+
+
+CATALOG = {
+    "mind": Feature("Keep a private record of optional decisions"),
+}
+
+
+def manifest(raw: str) -> frozenset[str]:
+    if not raw.strip():
+        return frozenset()
+    names = [name.strip() for name in raw.split(",")]
+    if len(set(names)) != len(names) or any(name not in CATALOG for name in names):
+        raise ValueError("ADA_FEATURES must list distinct supported names from ada.feature_catalog")
+    return frozenset(names) | {"mind"}

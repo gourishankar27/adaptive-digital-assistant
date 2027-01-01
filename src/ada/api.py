@@ -442,6 +442,10 @@ def create_app(settings=None, provider=None, sessions=None):
 
     app.state.private_history = PrivateHistory(app.state.scheduling, settings, app.state.journal)
     app.include_router(history_router(app.state.private_history, current_user, error_responses))
+    from ada.features import FeatureService, feature_router
+
+    app.state.features = FeatureService(app.state.private_history)
+    app.include_router(feature_router(app.state.features, current_user, error_responses))
     from ada.chat_library import router as chat_library_router
 
     app.include_router(chat_library_router(app, service, sessions, settings, current_user))

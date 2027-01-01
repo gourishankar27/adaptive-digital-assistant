@@ -45,6 +45,8 @@ def fixture(folder, options):
             str(ROOT / "scripts" / "windows_test_server.py"),
             "--data",
             str(folder),
+            "--features",
+            env["ADA_WPF_FEATURES"],
             "--port",
             str(port),
         ],
@@ -66,7 +68,7 @@ def fixture(folder, options):
                 "kind": "ada-windows-test-v1",
             }:
                 raise RuntimeError("Unrecognized target")
-            yield env
+            yield {k: v for k, v in env.items() if k != "ADA_WINDOWS_TEST_WRAP"}
             return
         raise TimeoutError("Synthetic server did not become ready")
     finally:
@@ -78,7 +80,9 @@ def fixture(folder, options):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
-    dest = parser.parse_args().output.resolve()
+    parser.add_argument("--features", default="")
+    args = parser.parse_args()
+    dest = args.output.resolve()
     if dest.is_relative_to(ROOT) or dest.exists():
         parser.error("Choose a new artifact directory outside this checkout.")
     dest.mkdir()
@@ -93,6 +97,7 @@ def main():
         ADA_WINDOWS_FIXTURE_ID=uuid4().hex,
         ADA_WINDOWS_TEST_WRAP=secrets.token_hex(32),
         ADA_WPF_FIXTURE_RUN="AdaTest" + uuid4().hex,
+        ADA_WPF_FEATURES=args.features,
         DOTNET_PROCESSOR_COUNT="2",
     )
     with tempfile.TemporaryDirectory(prefix="ada-journey-") as folder:

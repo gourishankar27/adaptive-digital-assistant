@@ -1,0 +1,176 @@
+using Ada.Client;
+
+namespace Ada.Desktop.Models;
+
+public sealed record OptionRow(FeatureOption Option)
+{
+    public string Name => Option.Label;
+    public string Action => (Option.Enabled ? "Turn off" : "Allow") + " in this space";
+    public string Description => Option.Reason switch
+    {
+        "ready" => Option.Device is null ? "Allowed" : "Allowed on supported devices",
+        "choices_paused" => "Paused across all spaces",
+        "prerequisite" => "Needs " + string.Join(", ", Option.Requires),
+        "restore_review" => "Restored settings need your review",
+        "personal_space_needed" => "Create a personal space first",
+        "off" => "Off",
+        _ => "Unavailable"
+    };
+}
+
+/// <summary>Scopes are deliberately separate. The server owns both pause switches.</summary>
+public sealed partial class MindModel : Observable
+{
+    private readonly AppModel app;
+    private FeatureState? state;
+    private CancellationTokenSource? request;
+    private bool working;
+    private Space? space;
+    private Space[] spaces = [];
+    private string message = "";
+
+    public MindModel(AppModel app)
+    {
+        this.app = app;
+        Reload = new Command(LoadAsync, () => !Working);
+        Toggle = new Command(p => p is OptionRow row
+            ? ChangeAsync(row.Option.Feature, !row.Option.Enabled, true)
+            : Task.CompletedTask, p => CanChange && p is OptionRow row && state!.Features.Contains(row.Option));
+        Choices = new Command(() => ChangeAsync("pause_choices", !state!.PauseChoices, false), () => CanChange);
+        Background = new Command(() => ChangeAsync("pause_background", !state!.PauseBackground, false), () => CanChange);
+    }
+
+    public Command Reload { get; }
+    public Command Toggle { get; }
+    public Command Choices { get; }
+    public Command Background { get; }
+    public bool Available => state is not null;
+    public bool DocumentsAvailable => Hosts("documents");
+    public bool LaptopAvailable => Hosts("laptop");
+    public bool WorkshopAvailable => Hosts("workshop");
+    public bool Working { get => working; private set => Set(ref working, value, also: [nameof(Idle)]); }
+    public bool Idle => !Working;
+    public string Message { get => message; private set => Set(ref message, value); }
+    public Space[] Spaces => spaces;
+    public Space? Space
+    {
+        get => space;
+        set
+        {
+            if (value is null || Working || !spaces.Contains(value) || !Set(ref space, value)) return;
+            _ = LoadAsync();
+        }
+    }
+
+    internal FeatureState? State => state;
+    public OptionRow[] Options => state?.Features.Select(f => new OptionRow(f)).ToArray() ?? [];
+    public string ChoicesLabel => state?.PauseChoices == true ? "Resume ADA’s own choices" : "Pause ADA’s own choices";
+    public string BackgroundLabel => state?.PauseBackground == true ? "Resume background work" : "Pause background work";
+    public string Storage => state?.HomeId is { } home
+        ? $"Settings are protected in {spaces.FirstOrDefault(s => s.Id == home)?.Name ?? "your personal space"}."
+        : "Start a chat in a new private space to create a home for settings.";
+    public bool CanChange => !Working && state?.HomeId is not null && state.ScopeId == space?.Id &&
+        !app.Locked && app.Link == Link.Online;
+    private bool Hosts(string name) => state?.Features.Any(f => f.Page == name) == true;
+    internal bool Enabled(string key, Guid? scope) => state?.ScopeId == scope && scope is not null &&
+        state!.Features.Any(f => f.Feature == key && f.Effective) && !app.Locked && app.Link == Link.Online;
+
+    private void Notify()
+    {
+        foreach (var member in new[] { nameof(Available), nameof(Options), nameof(Spaces), nameof(Space),
+            nameof(Storage), nameof(ChoicesLabel), nameof(BackgroundLabel), nameof(DocumentsAvailable),
+            nameof(LaptopAvailable), nameof(WorkshopAvailable), nameof(CanChange) }) Raise(member);
+    }
+
+    private CancellationTokenSource Start()
+    {
+        request?.Cancel();
+        request = new();
+        Working = true;
+        return request;
+    }
+
+    private bool Current(CancellationTokenSource mine, AdaApi api) =>
+        request == mine && !mine.IsCancellationRequested && app.Api == api &&
+        !app.Locked && app.Link == Link.Online && api.Session.Owner is not null;
+
+    public Task LoadAsync() => RefreshAsync(null);
+
+    private async Task ChangeAsync(string key, bool value, bool scoped)
+    {
+        if (!CanChange || state is null) return;
+        var change = new FeatureChange(Guid.NewGuid(), state.Revision, state.Epoch, state.HomeId,
+            scoped ? space?.Id : null, key, value);
+        await RefreshAsync(change);
+    }
+
+    private async Task RefreshAsync(FeatureChange? change)
+    {
+        if (app.Api is not { } api || app.Locked || app.Link != Link.Online) return;
+        var mine = Start();
+        Message = change is null ? "Checking your choices…" : "Saving your choice…";
+        try
+        {
+            var choices = app.Chat.Spaces.Where(s => s.Id.HasValue).ToArray();
+            var selected = choices.FirstOrDefault(s => s.Id == (space?.Id ?? app.Chat.ScopeId)) ?? choices.FirstOrDefault();
+            var minimum = state?.Revision ?? 0;
+            var note = "";
+            if (change is not null)
+            {
+                try
+                {
+                    var receipt = await api.ChangeFeatureAsync(change, mine.Token);
+                    minimum = receipt.Revision;
+                    note = "Saved";
+                }
+                catch (AdaException ex) when (ex.Failure is Failure.Uncertain or Failure.Changed)
+                {
+                    note = "The setting may have changed. Check the latest value below.";
+                }
+                if (!Current(mine, api)) return;
+            }
+            var next = await api.FeaturesAsync(selected?.Id, mine.Token);
+            if (!Current(mine, api)) return;
+            if (next.Revision < minimum) throw new AdaException(Failure.Changed);
+            state = next;
+            spaces = choices;
+            space = selected;
+            Message = next.Reason == "restore_review" ? "Review your restored choices before resuming." : note;
+            Notify();
+        }
+        catch (OperationCanceledException) when (mine.IsCancellationRequested) { }
+        catch (AdaException error)
+        {
+            if (request == mine && app.Api == api && error.Failure == Failure.SignedOut)
+            {
+                app.Failed(error);
+                return;
+            }
+            if (!Current(mine, api)) return;
+            var visible = Available;
+            Clear();
+            if (visible && app.Page is Page.Mind or Page.Documents or Page.Laptop or Page.Workshop)
+            {
+                app.Page = Page.Chat;
+                app.Notice = error.Friendly;
+            }
+        }
+        finally
+        {
+            if (request == mine) { request = null; Working = false; }
+            mine.Dispose();
+        }
+    }
+
+    internal void Clear()
+    {
+        request?.Cancel();
+        request = null;
+        state = null;
+        space = null;
+        spaces = [];
+        Working = false;
+        Message = "";
+        Notify();
+    }
+}

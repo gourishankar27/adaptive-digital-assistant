@@ -85,16 +85,23 @@ internal static class FixtureJourney
                 await Until(() => app.Link == Link.Online && !app.SignIn.Working, "Fixture sign-in");
                 Assert.Equal(owner, app.OwnerName.ToLowerInvariant());
                 Assert.True(app.Chat.Conversations.Count >= 4);
+                var features = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ADA_WPF_FEATURES"));
+                Assert.Equal(features, app.Mind.Available);
+                if (features && owner == "casey") Assert.Equal(0, app.Mind.State!.Revision);
                 if (owner == "sam")
                 {
                     foreach (var row in All<RadioButton>(window).Where(b => b.IsVisible).ToArray())
                     {
-                        if (row.Content is not string label || !Enum.TryParse<Page>(label, out var page)) continue;
+                        if (row.Content is not string label || !Enum.TryParse<Page>(label == "Docs" ? "Documents" : label, out var page)) continue;
                         var nav = new RadioButtonAutomationPeer(row);
                         Assert.False(string.IsNullOrWhiteSpace(nav.GetName()));
                         ((ISelectionItemProvider)nav.GetPattern(PatternInterface.SelectionItem)!).Select();
                         await Until(() => app.Page == page, "Navigation " + label);
                         await Task.Delay(300);
+                        if (page == Page.Mind)
+                        {
+                            await CheckMind(app, window, destination);
+                        }
                         await Capture(window, destination, "page-" + page);
                     }
                     app.Page = Page.Chat;
@@ -109,11 +116,46 @@ internal static class FixtureJourney
                 Assert.Empty(app.Chat.Draft);
                 Assert.Empty(app.Chat.Conversations);
                 Assert.Empty(app.Chat.Messages);
+                Assert.False(app.Mind.Available);
+                Assert.Empty(app.Mind.Spaces);
+                Assert.Empty(app.Mind.Options);
                 await app.LockAsync(false);
                 await app.SignOutAsync();
                 Assert.True(app.NeedsSignIn);
             }
         }
         finally { window.Hide(); }
+    }
+
+    private static async Task CheckMind(AppModel app, Window window, string directory)
+    {
+        await Until(() => app.Mind.CanChange, "Mind loaded");
+        var mind = app.Mind;
+        var start = mind.State!.Revision;
+        Assert.False(mind.State.PauseChoices);
+        var option = mind.Options.Single(row => row.Option.Feature == "mind");
+        if (start == 0)
+        {
+            Assert.False(option.Option.Enabled);
+            Assert.True(mind.Toggle.CanExecute(option));
+            mind.Toggle.Execute(option);
+            await Until(() => mind.State?.Revision == 1 && mind.CanChange, "Space consent");
+        }
+        Assert.True(mind.Options.Single(row => row.Option.Feature == "mind").Option.Effective);
+        var button = All<Button>(window).Single(b => b.IsVisible && b.Command == mind.Choices);
+        var peer = new ButtonAutomationPeer(button);
+        Assert.StartsWith("Pause", peer.GetName());
+        ((IInvokeProvider)peer.GetPattern(PatternInterface.Invoke)!).Invoke();
+        await Until(() => mind.State?.PauseChoices == true && mind.CanChange, "Pause reached server");
+        Assert.False(mind.Options.Single(row => row.Option.Feature == "mind").Option.Effective);
+        var (width, height) = (window.Width, window.Height);
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        await Capture(window, directory, "mind-minimum");
+        await Capture(window, directory, "mind-double", 2);
+        window.Width = width;
+        window.Height = height;
+        mind.Choices.Execute(null);
+        await Until(() => mind.State?.PauseChoices == false && mind.CanChange, "Choices resumed");
     }
 }

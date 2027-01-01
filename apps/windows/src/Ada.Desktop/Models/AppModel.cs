@@ -6,7 +6,7 @@ using Ada.Desktop.Voice;
 namespace Ada.Desktop.Models;
 
 public enum Link { SignedOut, Connecting, Online, Offline }
-public enum Page { Chat, Today, Memory, Journal, Settings }
+public enum Page { Chat, Today, Memory, Journal, Settings, Mind, Documents, Laptop, Workshop }
 
 /// <summary>The whole app's state, on the UI thread. Windows only show it.</summary>
 public sealed class AppModel : Observable
@@ -40,6 +40,7 @@ public sealed class AppModel : Observable
         Today = new TodayModel(this);
         Memory = new MemoryModel(this);
         Journal = new JournalModel(this);
+        Mind = new MindModel(this);
         Settings = new SettingsModel(this, startup);
         beat = new DispatcherTimer(TimeSpan.FromSeconds(30), DispatcherPriority.Background, async (_, _) =>
         {
@@ -60,6 +61,7 @@ public sealed class AppModel : Observable
     public TodayModel Today { get; }
     public MemoryModel Memory { get; }
     public JournalModel Journal { get; }
+    public MindModel Mind { get; }
     public SettingsModel Settings { get; }
     public Command Go { get; }
     public Command DismissNotice { get; }
@@ -75,7 +77,13 @@ public sealed class AppModel : Observable
     public Link Link
     {
         get => link;
-        private set => Set(ref link, value, also: [nameof(LinkText), nameof(IsSignedIn), nameof(NeedsSignIn), nameof(IsOffline)]);
+        private set
+        {
+            if (!Set(ref link, value, also: [nameof(LinkText), nameof(IsSignedIn), nameof(NeedsSignIn), nameof(IsOffline)])) return;
+            if (value == Link.Online) return;
+            Mind.Clear();
+            if (!CanOpen(Page)) Page = Page.Chat;
+        }
     }
     public string LinkText => link switch
     {
@@ -99,11 +107,21 @@ public sealed class AppModel : Observable
         get => page;
         set
         {
+            if (!CanOpen(value)) return;
             if (!Set(ref page, value)) return;
             Notice = ""; // It belonged to the page being left.
             _ = LoadPageAsync();
         }
     }
+
+    private bool CanOpen(Page target) => target switch
+    {
+        Page.Mind => Mind.Available,
+        Page.Documents => Mind.DocumentsAvailable,
+        Page.Laptop => Mind.LaptopAvailable,
+        Page.Workshop => Mind.WorkshopAvailable,
+        _ => true
+    };
 
     public void Update(Func<Preferences, Preferences> change)
     {
@@ -212,7 +230,12 @@ public sealed class AppModel : Observable
             arriving |= Link != Link.Online;
             Link = Link.Online;
             if (arriving) await ArriveAsync();
-            else await Chat.SyncRemovedAsync(api);
+            else
+            {
+                await Chat.SyncRemovedAsync(api);
+                if (Mind.Available && !Mind.Working && Page is Page.Mind or Page.Laptop or Page.Workshop or Page.Documents)
+                    await Mind.LoadAsync();
+            }
             await RemindersAsync(api);
         }
         catch (AdaException error) when (error.Failure == Failure.SignedOut) { Leave(); }
@@ -267,6 +290,8 @@ public sealed class AppModel : Observable
         Settings.Refresh();
         _ = Breeze.KeepReadyAsync();
         await Chat.LoadAsync();
+        await Mind.LoadAsync();
+        if (!CanOpen(Page)) Page = Page.Chat;
         await LoadPageAsync();
     }
 
@@ -287,6 +312,8 @@ public sealed class AppModel : Observable
         Today.Clear();
         Memory.Clear();
         Journal.Clear();
+        Mind.Clear();
+        if (!CanOpen(Page)) Page = Page.Chat;
     }
 
     private Task LoadPageAsync() => Link != Link.Online || Locked ? Task.CompletedTask : Page switch
@@ -294,6 +321,7 @@ public sealed class AppModel : Observable
         Page.Today => Today.LoadAsync(),
         Page.Memory => Memory.LoadAsync(),
         Page.Journal => Journal.LoadAsync(),
+        Page.Mind or Page.Documents or Page.Laptop or Page.Workshop => Mind.LoadAsync(),
         _ => Task.CompletedTask,
     };
 }

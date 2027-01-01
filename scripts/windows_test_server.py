@@ -71,12 +71,15 @@ def fixture_folder(root: Path, instance: str) -> Path:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=18770)
+    parser.add_argument("--features", default="", help="optional synthetic manifest, or all")
     parser.add_argument("--data", type=Path, help="keep the throwaway data here between runs")
     parser.add_argument("--reminders", action="store_true", help="also switch on the scheduler")
     parser.add_argument("--breeze", type=Path, help="Breeze's folder, to offer the laptop's voice")
     args = parser.parse_args()
     password = os.environ.get("ADA_WINDOWS_TEST_PASSWORD", "")
     instance = os.environ.get("ADA_WINDOWS_FIXTURE_ID")
+    if args.features and not instance:
+        parser.error("Only the isolated launcher can enable test features.")
     wrap = os.environ.get("ADA_WINDOWS_TEST_WRAP")
     if instance is not None and not re.fullmatch("[a-f0-9]{64}", wrap or ""):
         parser.error("An isolated test run requires a fresh ADA_WINDOWS_TEST_WRAP.")
@@ -100,12 +103,21 @@ def main():
         original = Path.cwd()
         try:
             os.chdir(folder)  # Settings reads .env from here, so a real one is never found.
-            serve(folder, args.port, password, args.reminders, breeze, instance=instance, wrap=wrap)
+            serve(
+                folder,
+                args.port,
+                password,
+                args.reminders,
+                breeze,
+                instance=instance,
+                wrap=wrap,
+                features=args.features,
+            )
         finally:
             os.chdir(original)
 
 
-def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap=None):
+def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap=None, features=""):
     import uvicorn
     from alembic import command
     from alembic.config import Config
@@ -115,6 +127,7 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
     from ada.auth import token_hash
     from ada.config import Settings
     from ada.db import connect
+    from ada.feature_catalog import CATALOG
     from ada.host_security import private_directory
     from ada.models import Conversation, User
     from ada.providers import Completion, FakeProvider
@@ -175,6 +188,7 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
         else:
             journal.mkdir(mode=0o700)
     settings = Settings(
+        features=",".join(CATALOG) if features == "all" else features,
         database_url=url,
         provider="fake",
         journal_root=str(journal),

@@ -1,10 +1,26 @@
 from typing import Literal
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    features: str = ""
+
+    @field_validator("features")
+    @classmethod
+    def validate_features(cls, value):
+        from ada.feature_catalog import manifest
+
+        manifest(value)
+        return value.strip()
+
+    @property
+    def feature_names(self):
+        from ada.feature_catalog import manifest
+
+        return manifest(self.features)
+
     model_config = SettingsConfigDict(
         env_prefix="ADA_", env_file=".env", extra="ignore", hide_input_in_errors=True
     )

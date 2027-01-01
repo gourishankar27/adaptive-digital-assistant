@@ -61,6 +61,7 @@ def harness(request, tmp_path, monkeypatch):
         consolidation_worker_enabled=False,
         scheduler_enabled=False,
         # Owner .env opt-ins must never activate real optional boundaries in fixtures.
+        features="",
         web_research_enabled=False,
         pdf_ingestion_enabled=False,
         edge_draft_sync_enabled=False,

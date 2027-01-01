@@ -6544,3 +6544,13 @@ Locked restore and dotnet test passed. Ran pytest tests/test_windows_fixture.py 
 Ran scripts/check_windows_fixture.py through both server lifetimes and reviewed synthetic Chat
 at normal size, minimum width and 192 DPI. Follow up with the broader baselines and add the
 opt-in feature manifest in S02. The lock here is simulated, and the DPI check is a render.
+
+## 2027-01-01 UTC · Windows S02 · Feature discovery and space consent
+
+Opt-in flags and controls are isolated. Two concurrent writes with the same revision returned
+one success and one conflict in SQLite and disposable PostgreSQL. Other-owner reads, invalid
+changes, exact retry, sign-out, lock and restart were exercised. The temporary host runtime
+was absent from both worktrees. All four affected host tests failed again at the starting
+revision and passed there and here after creating isolated Python launchers referencing the
+existing dependencies. No change to the installed runtime. See docs/WINDOWS-FEATURES.md.
+Hardware, operating-system display changes and activation remain outside this run.
