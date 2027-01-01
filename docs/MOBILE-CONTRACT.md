@@ -174,3 +174,5 @@ POST `/v1/scopes/{scope_id}/patterns` is an optional review using current epoch,
 Optional owner routes GET `/v1/me/commitments`, POST `/v1/me/commitments/{identity}/actions` and POST `/v1/requests/{request_id}/commitment-correction` support desktop review. Desktop reminder previews can carry an accepted commitment ID. Omitting it preserves the previous preview digest. Ordinary reminder confirmation and delivery remain separate.
 
 GET and POST `/v1/scopes/{scope_id}/methods` are additive owner operations. The optional request query selects a completed feedback target. Writes require the entry stamp, operation, policy revision and epoch. They return the current experiment list, including dated votes. Old prompt versions and profile defaults are unchanged.
+
+Owner GET and POST `/v1/scopes/{scope_id}/positions` support evidence review, consideration, withdrawal and retirement in Windows. Writes use an operation ID, epoch, policy revision and a source-bound stamp. Absent or disabled sources return 404. Stale or duplicate grounds conflict. No opinion becomes a claim or owner profile setting.

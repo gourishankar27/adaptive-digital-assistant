@@ -5,6 +5,7 @@
              AutomationProperties.Name="Mind" IsVisibleChanged="PageShown">
     <DockPanel Margin="6,0,0,0">
         <WrapPanel DockPanel.Dock="Top" Margin="0,0,8,4">
+            <Button Content="Positions" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="opinions" Visibility="{Binding Panel.CanPositions, Converter={StaticResource Shown}}"/>
             <Button Content="What I am trying" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="style"
                     Visibility="{Binding Panel.CanStyle, Converter={StaticResource Shown}}"/>
         </WrapPanel>

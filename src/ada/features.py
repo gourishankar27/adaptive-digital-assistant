@@ -474,6 +474,7 @@ def feature_router(service, current_user, errors):
     from ada.memory_checks import check_routes
     from ada.moves import move_routes
     from ada.night_memory import night_routes
+    from ada.opinions import opinion_routes
     from ada.own_promises import commitment_routes
     from ada.patterns import pattern_routes
     from ada.recall import recall_routes
@@ -497,6 +498,7 @@ def feature_router(service, current_user, errors):
     judgment_routes(api, service, auth)
     authorship_routes(api, service, auth)
     clock_routes(api, service, auth)
+    opinion_routes(api, service, auth)
     method_routes(api, service, auth)
     commitment_routes(api, service, auth)
     pattern_routes(api, service, auth)

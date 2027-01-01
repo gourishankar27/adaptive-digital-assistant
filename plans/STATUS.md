@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W07 F19 · Revisable interpretations
+
+Opt-in Positions in Mind and Your view in Chat use a selected technical argument or design preference. The model assesses each eligible ground independently. Withdrawing or losing it recomputes the display. Dropping a proposition suppresses re-entry. Scope is deliberately narrow. Configured model quality, study and notebook evidence integrations remain outstanding.
+
 ## 2027-01-01 UTC · Windows W07 F36 · Teaching experiments
 
 Opt-in per-space feedback, method selection, automatic retirement, reversal and context guards are in the Windows fixture. Methods use a finite vocabulary of teaching techniques. They affect expression only in explicitly upgraded memory-enabled conversations. Quality with a configured model remains unmeasured.

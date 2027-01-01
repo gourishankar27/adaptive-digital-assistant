@@ -112,6 +112,7 @@ class Changes:
             "memory_note": "sureness",
             "recall_rule": "recall",
             "style_trial": "style",
+            "opinion_change": "opinions",
             "style_vote": "style",
             "style_choice": "style",
         }
@@ -119,6 +120,7 @@ class Changes:
         self.handlers["memory_note"] = lambda value, old: ("confirmed", "owner")
         self.handlers["recall_rule"] = lambda value, old: (value.action, "owner")
         self.handlers["style_trial"] = lambda value, old: ("proposed", "automatic")
+        self.handlers["opinion_change"] = lambda value, old: ("proposed", "automatic")
         self.handlers["style_vote"] = lambda value, old: (value.signal, "owner")
         self.handlers["style_choice"] = lambda value, old: (value.decision, "owner")
 

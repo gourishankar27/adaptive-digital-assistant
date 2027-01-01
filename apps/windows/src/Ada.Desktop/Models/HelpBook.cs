@@ -31,6 +31,7 @@ public sealed class HelpBook : Observable
     };
     internal static readonly Dictionary<string,string> Grants = new()
     {
+        ["opinions"] = "Use Your view on an answer to a typed argument. Open Positions in Mind for evidence, counterexamples and review. Withdraw a reason or drop a view there.",
         ["style"] = "Choose How did this help? on an ordinary typed reply. Use What I am trying in Mind to try a method, withdraw feedback or stop. Only upgraded memory-enabled chats can use a method.",
         ["own_promises"] = "Open Today → ADA owes you. An offer is separate from scheduling. Review reminders before confirming. A delivered inbox item or a verified check can prove completion. Withdraw unneeded offers.",
         ["patterns"] = "In Today choose Possible routines to review a repeated goal or habit. Later waits a week. No suppresses that subject. A preview does not schedule anything.",

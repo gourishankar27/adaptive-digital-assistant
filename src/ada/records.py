@@ -235,6 +235,25 @@ class StyleChoice(Data):
     block: str
 
 
+class Opinion(Data):
+    category: Literal["taste", "empirical"]
+
+
+class OpinionChange(Data):
+    origin: str
+    before: int
+    after: int
+    position: Literal["supports", "challenges", "unresolved"]
+    weight: Literal["direct", "indirect"]
+    limitation: str = Field(min_length=8, max_length=160)
+    test: str = Field(min_length=8, max_length=160)
+    resolver: str = "argument"
+
+
+class OpinionBlock(Data):
+    active: Literal[True] = True
+
+
 class OwnPromise(Data):
     start: int
     end: int
@@ -479,6 +498,9 @@ class KeptIdea(Data):
 
 POLICIES = {
     "own_promise": Policy(OwnPromise, "Source-bound commitment and independent proof"),
+    "opinion": Policy(Opinion, "Interpretation of a selected proposition"),
+    "opinion_change": Policy(OpinionChange, "Argument for or against an interpretation"),
+    "opinion_block": Policy(OpinionBlock, "Discarded proposition or cause", backup="guard"),
     "style_trial": Policy(StyleTrial, "Teaching experiment tied to its original cue"),
     "style_vote": Policy(StyleVote, "Explicit outcome on a completed turn"),
     "style_choice": Policy(

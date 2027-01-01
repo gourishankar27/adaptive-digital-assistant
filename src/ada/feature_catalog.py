@@ -13,6 +13,9 @@ class Feature:
 
 
 CATALOG = {
+    "opinions": Feature(
+        "Form views from arguments you select", requires=("said_by", "memory_changes", "forget")
+    ),
     "style": Feature(
         "Try teaching methods from explicit feedback",
         requires=("forget", "memory_changes", "said_by", "time_sense"),

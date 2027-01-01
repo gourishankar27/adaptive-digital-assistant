@@ -173,6 +173,8 @@ internal static class FixtureJourney
                         await CheckOwed(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "style"))
                         await CheckMethods(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "opinions"))
+                        await CheckPositions(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -1522,6 +1524,62 @@ internal static class FixtureJourney
         await ToggleGrant(app,"style",sid,false);
         app.Page=Page.Chat;
         await Until(()=>!chat.Loading,"After methods");
+    }
+
+    private static async Task CheckPositions(AppModel app, Window window, string directory)
+    {
+        var chat=app.Chat;
+        var sid=chat.ScopeId!.Value;
+        foreach(var key in new[]{"said_by","forget","memory_changes","opinions"})await ToggleGrant(app,key,sid);
+        app.Page=Page.Chat;
+        await Until(()=>!chat.Loading,"Position chat");
+        chat.UseMemory=true;
+        chat.ExtrasVisible=()=>app.Page==Page.Chat && window.IsVisible;
+        bool fresh=directory.EndsWith("fresh",StringComparison.OrdinalIgnoreCase);
+        var argument="Claim: Frame delay is below 40 ms. Measurement: Frame delay was 32 ms.";
+        chat.Draft="";
+        chat.Edit(argument,0,0,argument.Length,'T');
+        chat.Send.Execute(null);
+        await Until(()=>!app.Busy && !chat.Loading && chat.Draft=="","Argument sent");
+        if(!fresh)
+        {
+            var features=await app.Api!.FeaturesAsync(sid,default);
+            var blocked=await Assert.ThrowsAsync<AdaException>(()=>app.Api.PositionsAsync(features,sid,default,chat.Messages.Last().RequestId));
+            Assert.Equal("view_dropped",blocked.Code);
+            argument=argument.Replace("40 ms","42 ms");
+            chat.Edit(argument,0,0,argument.Length,'T');
+            chat.Send.Execute(null);
+            await Until(()=>!app.Busy && !chat.Loading && chat.Draft=="","Fresh argument");
+        }
+        await InvokeVisible(window,"Your view",chat.Messages.Last());
+        await PanelReady(app,"Your view");
+        await InvokeVisible(window,"Consider this evidence");
+        await PanelReady(app,"Positions");
+        Assert.Contains("leaning",Assert.Single(app.Panel.Items).Title);
+        app.Panel.Clear();
+        app.Page=Page.Mind;
+        await Until(()=>app.Mind.CanChange,"Opinions space");
+        await InvokeVisible(window,"Positions");
+        await PanelReady(app,"Positions");
+        await InvokeVisible(window,"I see it differently");
+        await PanelReady(app,"What would change my view?");
+        await InvokeVisible(window,"Back to positions");
+        await PanelReady(app,"Positions");
+        await InvokeVisible(window,"View history");
+        await PanelReady(app,"Position history");
+        Assert.Contains("32 ms",app.Panel.Items[0].Detail);
+        await CaptureSizes(window,directory,"positions");
+        await InvokeVisible(window,"Back to positions");
+        await PanelReady(app,"Positions");
+        await InvokeVisible(window,"Drop this view");
+        await PanelReady(app,"Confirm removal");
+        await InvokeVisible(window,"Confirm removal");
+        await PanelReady(app,"Positions");
+        Assert.Empty(app.Panel.Items);
+        app.Panel.Clear();
+        await ToggleGrant(app,"opinions",sid,false);
+        app.Page=Page.Chat;
+        await Until(()=>!chat.Loading,"After views");
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

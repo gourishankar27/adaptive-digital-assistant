@@ -6752,3 +6752,7 @@ Built answered-turn capture, scoped withdrawal, stale review checks and independ
 ## 2027-01-01 UTC · Windows W07 F36 · Teaching experiments
 
 Wrote denial checks before the route. A changed grant cancels pending generation with 409. Checked revoked votes, independent task progress, six-signal review, distinct day/task matching, a ten-week gap, three failures, replacement, pressure, prompt races and timing. 48 passes in method, learning, trials, feedback and help suites including disposable PostgreSQL. Fresh and restarted WPF exercised feedback, proposal, stop, undo and withdrawal. Inspected minimum layout. Background work waits for the quiet-window coordinator. No provider or production profile accessed.
+
+## 2027-01-01 UTC · Windows W07 F19 · Revisable interpretations
+
+Added denial tests before writes. Nine focused passes include duplicate evidence, an opposing measurement, pressure, a ten-week gap, grant races and deletion. A restarted client correctly encountered a dropped view. The journey now asserts that refusal before using another claim. Both passes succeeded. W07 regression selection passed 91 with SQLite and isolated PostgreSQL. Ruff checks and format clean on 523 files. Locked Windows restore, 158 tests and Release publish passed. Combined W07 synthetic WPF passed fresh and restart after completing an overlapping route registration. No live clients, sessions, microphone or real model used.

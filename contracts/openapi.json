@@ -15607,6 +15607,328 @@
         }
       }
     },
+    "/v1/scopes/{scope_id}/positions": {
+      "get": {
+        "tags": [
+          "Optional features"
+        ],
+        "summary": "Read Positions",
+        "operationId": "read_positions_v1_scopes__scope_id__positions_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Scope Id"
+            }
+          },
+          {
+            "name": "request",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Request"
+            }
+          },
+          {
+            "name": "resolver",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "argument",
+                "study",
+                "notebook"
+              ],
+              "type": "string",
+              "default": "argument",
+              "title": "Resolver"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ada__opinions__Page"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sanitized validation issues or error code; input is omitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorOutput"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Optional features"
+        ],
+        "summary": "Write Position",
+        "operationId": "write_position_v1_scopes__scope_id__positions_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Scope Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ada__opinions__Action"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ada__opinions__Page"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sanitized validation issues or error code; input is omitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorOutput"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/scopes/{scope_id}/methods": {
       "get": {
         "tags": [
@@ -59887,7 +60209,7 @@
           "draft": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Draft-Output"
+                "$ref": "#/components/schemas/ada__recall_trial__Draft"
               },
               {
                 "type": "null"
@@ -63634,41 +63956,6 @@
           "upload"
         ],
         "title": "DocumentVersionOutput"
-      },
-      "Draft-Output": {
-        "properties": {
-          "claim": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Claim"
-          },
-          "stamp": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Stamp"
-          },
-          "question": {
-            "type": "string",
-            "title": "Question"
-          },
-          "expected": {
-            "type": "string",
-            "title": "Expected"
-          },
-          "quote": {
-            "type": "string",
-            "title": "Quote"
-          }
-        },
-        "type": "object",
-        "required": [
-          "claim",
-          "stamp",
-          "question",
-          "expected",
-          "quote"
-        ],
-        "title": "Draft"
       },
       "EdgeDeviceOutput": {
         "properties": {
@@ -68898,7 +69185,7 @@
           },
           "items": {
             "items": {
-              "$ref": "#/components/schemas/View"
+              "$ref": "#/components/schemas/ada__own_promises__View"
             },
             "type": "array",
             "title": "Items"
@@ -78498,6 +78785,75 @@
         ],
         "title": "Status"
       },
+      "Step": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "at": {
+            "type": "integer",
+            "title": "At"
+          },
+          "dated": {
+            "type": "integer",
+            "title": "Dated"
+          },
+          "origin": {
+            "type": "string",
+            "title": "Origin"
+          },
+          "before": {
+            "type": "integer",
+            "title": "Before"
+          },
+          "after": {
+            "type": "integer",
+            "title": "After"
+          },
+          "basis": {
+            "type": "string",
+            "title": "Basis"
+          },
+          "position": {
+            "type": "string",
+            "title": "Position"
+          },
+          "strength": {
+            "type": "string",
+            "title": "Strength"
+          },
+          "limitation": {
+            "type": "string",
+            "title": "Limitation"
+          },
+          "test": {
+            "type": "string",
+            "title": "Test"
+          },
+          "weight": {
+            "type": "string",
+            "title": "Weight"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "dated",
+          "origin",
+          "before",
+          "after",
+          "basis",
+          "position",
+          "strength",
+          "limitation",
+          "test",
+          "weight"
+        ],
+        "title": "Step"
+      },
       "StillTrue": {
         "properties": {
           "operation_id": {
@@ -80519,105 +80875,6 @@
           "msg"
         ],
         "title": "ValidationIssueOutput"
-      },
-      "View": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "stamp": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Stamp"
-          },
-          "request": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Request"
-          },
-          "quote": {
-            "type": "string",
-            "title": "Quote"
-          },
-          "capability": {
-            "type": "string",
-            "title": "Capability"
-          },
-          "state": {
-            "type": "string",
-            "title": "State"
-          },
-          "created": {
-            "type": "integer",
-            "title": "Created"
-          },
-          "deadline": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Deadline"
-          },
-          "schedule": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Schedule"
-          },
-          "proof": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Proof"
-          },
-          "reason": {
-            "type": "string",
-            "title": "Reason"
-          },
-          "can_accept": {
-            "type": "boolean",
-            "title": "Can Accept"
-          },
-          "can_withdraw": {
-            "type": "boolean",
-            "title": "Can Withdraw"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "stamp",
-          "request",
-          "quote",
-          "capability",
-          "state",
-          "created",
-          "deadline",
-          "schedule",
-          "proof",
-          "reason",
-          "can_accept",
-          "can_withdraw"
-        ],
-        "title": "View"
       },
       "VoiceLineageOutput": {
         "properties": {
@@ -84121,6 +84378,198 @@
         ],
         "title": "Review"
       },
+      "ada__opinions__Action": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Revision"
+          },
+          "epoch": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Epoch"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "consider",
+              "withdraw",
+              "drop"
+            ],
+            "title": "Action"
+          },
+          "target": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Target"
+          },
+          "stamp": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Stamp"
+          },
+          "resolver": {
+            "type": "string",
+            "enum": [
+              "argument",
+              "study",
+              "notebook"
+            ],
+            "title": "Resolver",
+            "default": "argument"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "expected_revision",
+          "epoch",
+          "action",
+          "target",
+          "stamp"
+        ],
+        "title": "Action"
+      },
+      "ada__opinions__Draft": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "stamp": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Stamp"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "claim": {
+            "type": "string",
+            "title": "Claim"
+          },
+          "basis": {
+            "type": "string",
+            "title": "Basis"
+          },
+          "duplicate": {
+            "type": "boolean",
+            "title": "Duplicate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "stamp",
+          "category",
+          "claim",
+          "basis",
+          "duplicate"
+        ],
+        "title": "Draft"
+      },
+      "ada__opinions__Page": {
+        "properties": {
+          "scope_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Scope Id"
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ada__opinions__Draft"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ada__opinions__View"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scope_id",
+          "items"
+        ],
+        "title": "Page"
+      },
+      "ada__opinions__View": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "stamp": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Stamp"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "claim": {
+            "type": "string",
+            "title": "Claim"
+          },
+          "position": {
+            "type": "string",
+            "title": "Position"
+          },
+          "strength": {
+            "type": "string",
+            "title": "Strength"
+          },
+          "counter": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counter"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/Step"
+            },
+            "type": "array",
+            "title": "Changes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "stamp",
+          "category",
+          "claim",
+          "position",
+          "strength",
+          "counter",
+          "changes"
+        ],
+        "title": "View"
+      },
       "ada__outreach__Entry": {
         "properties": {
           "id": {
@@ -84333,6 +84782,105 @@
           "scope_id"
         ],
         "title": "Opening"
+      },
+      "ada__own_promises__View": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "stamp": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Stamp"
+          },
+          "request": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request"
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote"
+          },
+          "capability": {
+            "type": "string",
+            "title": "Capability"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          },
+          "deadline": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline"
+          },
+          "schedule": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schedule"
+          },
+          "proof": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proof"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "can_accept": {
+            "type": "boolean",
+            "title": "Can Accept"
+          },
+          "can_withdraw": {
+            "type": "boolean",
+            "title": "Can Withdraw"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "stamp",
+          "request",
+          "quote",
+          "capability",
+          "state",
+          "created",
+          "deadline",
+          "schedule",
+          "proof",
+          "reason",
+          "can_accept",
+          "can_withdraw"
+        ],
+        "title": "View"
       },
       "ada__patterns__Action": {
         "properties": {
@@ -84724,6 +85272,41 @@
           "revision"
         ],
         "title": "Observation"
+      },
+      "ada__recall_trial__Draft": {
+        "properties": {
+          "claim": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Claim"
+          },
+          "stamp": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Stamp"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "expected": {
+            "type": "string",
+            "title": "Expected"
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote"
+          }
+        },
+        "type": "object",
+        "required": [
+          "claim",
+          "stamp",
+          "question",
+          "expected",
+          "quote"
+        ],
+        "title": "Draft"
       },
       "ada__recap__Change": {
         "properties": {

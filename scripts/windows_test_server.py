@@ -224,6 +224,19 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
             def complete(self, messages, schema, *, cancel, timeout, temperature):
                 import json
 
+                if schema.get("title") == "Evaluation":
+                    return Completion(
+                        json.dumps(
+                            dict(
+                                position="supports",
+                                reference="basis",
+                                weight="direct",
+                                limitation="This observation covers a single frame.",
+                                test="Repeat the measurement under full load.",
+                            )
+                        ),
+                        "sample",
+                    )
                 if schema.get("title") == "PickMethod":
                     methods = json.loads(messages[-1]["content"])["items"]["methods"]
                     return Completion(json.dumps({"method": next(iter(methods))}), "sample")
