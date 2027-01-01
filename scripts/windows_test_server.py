@@ -251,6 +251,21 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
                         ),
                         "fixture",
                     )
+                if schema.get("title") == "ChapterReading":
+                    return Completion(
+                        json.dumps(
+                            dict(
+                                speaker="Arin",
+                                layer="letter",
+                                quote="I saw the amber lantern.",
+                                vantage="reported",
+                                observation="A lantern was described.",
+                                interpretation="The letter cannot verify the sighting.",
+                                correction=None,
+                            )
+                        ),
+                        "fixture",
+                    )
                 if schema.get("title") == "Reading":
                     return Completion(
                         json.dumps(

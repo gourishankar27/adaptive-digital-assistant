@@ -1,5 +1,11 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows W10 F41 · Ordered book imports and cited readings
+
+Windows can project text, Markdown and restricted text-only EPUB editions into bounded uploads. Only a complete edition opens chapter one. Reviewed progress gates retrieval and interpretation, including for an index rebuild. The original file stays on disk. Removal reviews the entire edition and linked readings. Optional configuration remains off.
+
+SQLite and isolated PostgreSQL document regressions initially had 133 passes, four interrupted-upload failures and three skips. After restoring ordinary publication dispatch, 82 passed with two SQLite skips in the book, storage, upgrade and native recovery set on SQLite and disposable PostgreSQL 18. Locked Windows restore, 191 tests, release build, Ruff and both fresh and restarted W10 synthetic journeys passed. Model accuracy on real books remains unverified.
+
 ## 2027-01-01 UTC · Windows W10 F17 · ADA independently studies approved versions
 
 Study desk separates owner practice from ADA’s predictions, exact source notes and assessments. Each stage shares leased execution, revision fencing and durable progress. Weekly reviews do not delay work. Study promises require a subsequent verified pass. A technical argument must come from the cited original to influence Positions.

@@ -166,8 +166,10 @@ public sealed partial class ReviewPanel
         var operationId=Guid.NewGuid();
         var review=await c.Api.LibraryAsync<FileRemoval>("preview",new{operationId,documentId=source},c.Stop);
         if(review.OperationId!=operationId || review.Token==Guid.Empty || review.Ids.Length!=0 || review.DocumentVersions.Length==0 ||
-            review.DocumentVersions.Any(v=>v.SourceId!=source))throw new AdaException(Failure.Changed);
+            !review.DocumentVersions.Any(v=>v.SourceId==source))throw new AdaException(Failure.Changed);
+        var sources=review.DocumentVersions.Select(v=>v.SourceId).ToHashSet();
         var rows=review.DocumentVersions.Select(v=>new PanelItem(v.Filename,"Remove version "+v.Version)).ToList();
+        if(sources.Count>1)rows.Insert(0,new("Remove the whole book",$"All {sources.Count} uploaded parts, their versions and linked readings will be removed together."));
         if(review.Blockers.Length!=0)
             rows.Add(new("Resolve linked items first",string.Join(", ",review.Blockers.Select(x=>x.Replace('_',' ')))));
         else rows.Add(new("Permanent removal","Remove all versions and the listed ADA records. The original file on your computer is unchanged.",
@@ -180,13 +182,13 @@ public sealed partial class ReviewPanel
                     if(Live(c))app.Notice="A request is still active. Wait for it to finish and confirm removal again.";
                     return;
                 }
-                if(receipt.OperationId!=operationId||receipt.Documents.Length!=1||receipt.Documents[0]!=source)
+                if(receipt.OperationId!=operationId||receipt.Documents.Length!=sources.Count||!sources.SetEquals(receipt.Documents))
                     throw new AdaException(Failure.Changed);
                 if(!Live(c))return;
                 app.Notice=$"Removal complete · receipt {receipt.Sequence}";
                 await c.Api.ShelfAsync(c.State,c.Scope,c.Stop);
                 var files=await c.Api.DocumentsAsync(c.Scope,c.Stop);
-                if(files.Any(x=>x.SourceId==source))throw new AdaException(Failure.Changed);
+                if(files.Any(x=>sources.Contains(x.SourceId)))throw new AdaException(Failure.Changed);
                 await MyFiles(c);
             })));
         Show(c,"Review file removal",SpaceName(c)+" · "+string.Join(" · ",review.Counts.OrderBy(x=>x.Key).Select(x=>$"{x.Value} {x.Key.Replace('_',' ')}")),rows);

@@ -197,6 +197,8 @@ internal static class FixtureJourney
                         await CheckCuriosity(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "self_study"))
                         await CheckDesk(app, window, destination);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "books"))
+                        await CheckBooks(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -2080,6 +2082,52 @@ internal static class FixtureJourney
         Assert.Single(app.Panel.Items);
         await ToggleGrant(app,"self_study",sid,false);
         await ToggleGrant(app,"documents",sid,false);
+    }
+
+    private static async Task CheckBooks(AppModel app,Window window,string directory)
+    {
+        var sid=app.Chat.ScopeId!.Value;
+        await ToggleGrant(app,"documents",sid);
+        await ToggleGrant(app,"books",sid);
+        var path=Path.GetFullPath(Path.Combine(directory,"synthetic-volume.md"));
+        await File.WriteAllTextAsync(path,"# Preface\nNo facts.\n# First\nArin wrote: “I saw the amber lantern.”\n# Second\nBea mentioned a comet.");
+        app.Panel.FixtureFile=()=>path;
+        app.Page=Page.Documents;
+        await Until(()=>app.Mind.CanChange,"Book shelf");
+        async Task Go(string label,string heading)
+        {
+            await InvokeVisible(window,label);
+            await PanelReady(app,heading);
+        }
+        if(directory.EndsWith("fresh",StringComparison.OrdinalIgnoreCase))
+        {
+            await Go("Import book","Review book");
+            Assert.Equal("Front matter",app.Panel.Items[1].Title);
+            await CaptureSizes(window,directory,"book-preview");
+            await Go("Import and publish","Reading boundary");
+            app.Panel.Input="Who reported the lantern?";
+            await Go("Ask about the book","Reading boundary");
+            await Until(()=>app.Panel.Items.Any(n=>n.Title.Contains("Arin")),"Book reading");
+            await CaptureSizes(window,directory,"book-note");
+            await Go("Verify passage","File passages");
+            Assert.Contains("amber lantern",app.Panel.Items.First().Detail);
+        }
+        else
+        {
+            await Go("Books","Books");
+            await Go("Open book","Reading boundary");
+            Assert.Contains("Through chapter 1",app.Panel.Items.First().Detail);
+            Assert.Contains(app.Panel.Items,n=>n.Title.Contains("Arin"));
+            await Go("Allow chapter 2","Reading boundary");
+            await Until(()=>app.Panel.Items.First().Detail.Contains("Through chapter 2"),"Next chapter");
+            await Go("Review book removal","Review file removal");
+            Assert.Contains("3 uploaded parts",app.Panel.Items.First().Detail);
+            await Go("Confirm removal","My files");
+            await Go("Books","Books");
+            Assert.Equal("No books yet",app.Panel.Items.First().Title);
+        }
+        Assert.True(File.Exists(path));
+        app.Panel.FixtureFile=null;
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

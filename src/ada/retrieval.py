@@ -375,6 +375,8 @@ def _citation(claim, source, *, conflict):
 
 
 def _document_base_query(owner, scope_id, at):
+    from ada.documents import MAX_TIME
+
     # Select a source's latest available published version BEFORE checking expiry.
     # An expired replacement cannot silently reveal an older version again.
     newer = aliased(DocumentUpload)
@@ -424,6 +426,7 @@ def _document_base_query(owner, scope_id, at):
         .where(
             DocumentChunk.owner_id == owner,
             DocumentChunk.scope_id == scope_id,
+            DocumentUpload.available_from != MAX_TIME,
             DocumentUpload.state == "ready",
             DocumentUpload.published_at <= at
             if at is not None

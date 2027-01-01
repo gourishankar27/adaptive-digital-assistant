@@ -425,7 +425,11 @@ def _inspect_selection(db, user, choice, store):
     roots.update(("claim", key) for key in claims)
     roots.update(("work", key) for key in work_ids)
     roots.update(("version", r["id"]) for r in picked["source_versions"])
-    derived = dependent_rows(db, user, store, roots, space=choice.get("space_id"))
+    from ada.space_controls import book_removal
+
+    book = book_removal(db, user, choice)
+    roots.update(("record", row.id) for row in book)
+    derived = dependent_rows(db, user, store, roots, space=choice.get("space_id")) + book
     if any(r.kind == "feature_control" for r in derived):
         if db.scalar(
             select(HistoryRecord.id)

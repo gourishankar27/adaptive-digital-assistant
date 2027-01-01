@@ -15607,6 +15607,296 @@
         }
       }
     },
+    "/v1/scopes/{scope_id}/books": {
+      "get": {
+        "tags": [
+          "Optional features"
+        ],
+        "summary": "Books",
+        "operationId": "books_v1_scopes__scope_id__books_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Scope Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Shelf"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sanitized validation issues or error code; input is omitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorOutput"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Optional features"
+        ],
+        "summary": "Update Book",
+        "operationId": "update_book_v1_scopes__scope_id__books_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Scope Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanBook"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VolumeView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sanitized validation issues or error code; input is omitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorOutput"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Sanitized error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/scopes/{scope_id}/interests": {
       "get": {
         "tags": [
@@ -69422,38 +69712,6 @@
         ],
         "title": "FindEvidence"
       },
-      "Finding": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "code": {
-            "type": "string",
-            "title": "Code"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "facts": {
-            "items": {
-              "$ref": "#/components/schemas/CheckFact"
-            },
-            "type": "array",
-            "title": "Facts"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "code",
-          "title",
-          "facts"
-        ],
-        "title": "Finding"
-      },
       "FixtureSpec": {
         "properties": {
           "version": {
@@ -74160,6 +74418,42 @@
         ],
         "title": "Pair"
       },
+      "PartInfo": {
+        "properties": {
+          "chapter": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Chapter"
+          },
+          "size": {
+            "type": "integer",
+            "exclusiveMaximum": 204800.0,
+            "minimum": 1.0,
+            "title": "Size"
+          },
+          "offset": {
+            "type": "integer",
+            "maximum": 20971520.0,
+            "minimum": 0.0,
+            "title": "Offset"
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Digest"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "chapter",
+          "size",
+          "offset",
+          "digest"
+        ],
+        "title": "PartInfo"
+      },
       "Passage": {
         "properties": {
           "source_id": {
@@ -74694,6 +74988,142 @@
           "notes"
         ],
         "title": "Plan"
+      },
+      "PlanBook": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Revision"
+          },
+          "epoch": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Epoch"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "prepare",
+              "part",
+              "publish",
+              "advance",
+              "discard",
+              "question"
+            ],
+            "title": "Action"
+          },
+          "book_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Book Id"
+          },
+          "stamp": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stamp"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/PartInfo"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Parts"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "index": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMaximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 204799,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "chapter": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter"
+          },
+          "query": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 240
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Query"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "expected_revision",
+          "epoch",
+          "action"
+        ],
+        "title": "PlanBook"
       },
       "Plans": {
         "properties": {
@@ -77679,7 +78109,7 @@
           },
           "items": {
             "items": {
-              "$ref": "#/components/schemas/Finding"
+              "$ref": "#/components/schemas/ada__memory_checks__Finding"
             },
             "type": "array",
             "title": "Items"
@@ -81267,6 +81697,22 @@
         ],
         "title": "SetClock"
       },
+      "Shelf": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VolumeView"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "Shelf"
+      },
       "Signal": {
         "properties": {
           "route": {
@@ -84139,6 +84585,120 @@
         ],
         "title": "VoiceLineageOutput"
       },
+      "VolumePart": {
+        "properties": {
+          "chapter": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Chapter"
+          },
+          "size": {
+            "type": "integer",
+            "exclusiveMaximum": 204800.0,
+            "minimum": 1.0,
+            "title": "Size"
+          },
+          "offset": {
+            "type": "integer",
+            "maximum": 20971520.0,
+            "minimum": 0.0,
+            "title": "Offset"
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Digest"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "upload": {
+            "type": "string",
+            "title": "Upload"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "chapter",
+          "size",
+          "offset",
+          "digest",
+          "source",
+          "upload",
+          "version",
+          "state"
+        ],
+        "title": "VolumePart"
+      },
+      "VolumeView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "stamp": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Stamp"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "boundary": {
+            "type": "integer",
+            "title": "Boundary"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/VolumePart"
+            },
+            "type": "array",
+            "title": "Parts"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/ada__books__Finding"
+            },
+            "type": "array",
+            "title": "Findings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "stamp",
+          "title",
+          "boundary",
+          "status",
+          "parts",
+          "findings"
+        ],
+        "title": "VolumeView"
+      },
       "WakeHold": {
         "properties": {
           "lease_id": {
@@ -85884,6 +86444,117 @@
         ],
         "title": "State"
       },
+      "ada__books__Finding": {
+        "properties": {
+          "speaker": {
+            "type": "string",
+            "maxLength": 55,
+            "minLength": 1,
+            "title": "Speaker"
+          },
+          "layer": {
+            "type": "string",
+            "enum": [
+              "narrator",
+              "letter",
+              "dialogue",
+              "quotation",
+              "method",
+              "claim",
+              "measurement",
+              "interpretation"
+            ],
+            "title": "Layer"
+          },
+          "vantage": {
+            "type": "string",
+            "enum": [
+              "witness",
+              "reported",
+              "inferred",
+              "unknown",
+              "measured"
+            ],
+            "title": "Vantage"
+          },
+          "quote": {
+            "type": "string",
+            "maxLength": 220,
+            "minLength": 1,
+            "title": "Quote"
+          },
+          "observation": {
+            "type": "string",
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Observation"
+          },
+          "interpretation": {
+            "type": "string",
+            "maxLength": 320,
+            "minLength": 1,
+            "title": "Interpretation"
+          },
+          "correction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correction"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "chapter": {
+            "type": "integer",
+            "title": "Chapter"
+          },
+          "document": {
+            "type": "string",
+            "title": "Document"
+          },
+          "ordinal": {
+            "type": "integer",
+            "title": "Ordinal"
+          },
+          "start": {
+            "type": "integer",
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "title": "End"
+          },
+          "withdrawn": {
+            "type": "boolean",
+            "title": "Withdrawn"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "speaker",
+          "layer",
+          "vantage",
+          "quote",
+          "observation",
+          "interpretation",
+          "correction",
+          "id",
+          "chapter",
+          "document",
+          "ordinal",
+          "start",
+          "end",
+          "withdrawn"
+        ],
+        "title": "Finding"
+      },
       "ada__chat_library__Action": {
         "properties": {
           "operation_id": {
@@ -87421,6 +88092,38 @@
           "day"
         ],
         "title": "Result"
+      },
+      "ada__memory_checks__Finding": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/CheckFact"
+            },
+            "type": "array",
+            "title": "Facts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "title",
+          "facts"
+        ],
+        "title": "Finding"
       },
       "ada__modes__Change": {
         "properties": {

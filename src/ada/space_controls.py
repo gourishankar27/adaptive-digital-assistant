@@ -6,7 +6,44 @@ from sqlalchemy import select
 
 from ada.chat_library import require
 from ada.chat_models import ChatEntry, ChatRemoval
+from ada.history_models import HistoryRecord
 from ada.models import Conversation, DocumentUpload, Scope
+
+
+def member(db, owner, source):
+    from ada.chat_library import available
+
+    if not available(db, False):
+        return None
+    return db.scalar(
+        select(HistoryRecord).filter_by(owner_id=owner, kind="book_part", anchor=source)
+    )
+
+
+def book_group(db, owner, source):
+    part = member(db, owner, source) if source else None
+    if part is None:
+        return []
+    return list(
+        db.scalars(
+            select(HistoryRecord).filter_by(
+                owner_id=owner, scope_id=part.scope_id, kind="book_part", group_id=part.group_id
+            )
+        )
+    )
+
+
+def book_removal(db, user, choice):
+    group = book_group(db, user.id, choice.get("document_id"))
+    if not group:
+        return []
+    manifest = db.get(HistoryRecord, (user.id, group[0].group_id))
+    require(
+        manifest and manifest.kind == "volume" and manifest.scope_id == group[0].scope_id,
+        409,
+        "book_changed",
+    )
+    return [manifest, *group]
 
 
 def targets(db, owner, sid, document):
@@ -21,7 +58,11 @@ def targets(db, owner, sid, document):
                 db.scalars(select(model.id).filter_by(owner_id=owner, scope_id=sid))
             )
     query = select(DocumentUpload.source_id, DocumentUpload.id).filter_by(owner_id=owner)
-    query = query.filter_by(scope_id=sid) if sid else query.filter_by(source_id=document)
+    group = book_group(db, owner, document)
+    members = {x.anchor for x in group} or {document}
+    query = (
+        query.filter_by(scope_id=sid) if sid else query.where(DocumentUpload.source_id.in_(members))
+    )
     uploads = list(db.execute(query))
     require(sid or uploads, 404, "document_not_found")
     require(len(conversations) + len(uploads) <= 500, 422, "select_1_to_500")

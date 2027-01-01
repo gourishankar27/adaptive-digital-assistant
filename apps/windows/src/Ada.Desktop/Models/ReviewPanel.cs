@@ -32,6 +32,7 @@ public sealed partial class ReviewPanel : Observable
     public Command Open {get;}
     public Command Forget {get;}
     public bool CanForget=>Available("forget");
+    public bool CanBooks=>Available("books");
     public bool CanStudy=>Available("self_study");
     public bool CanQuestion=>Available("curiosity_open");
     public bool CanReviewLife=>Available("life");
@@ -82,6 +83,7 @@ public sealed partial class ReviewPanel : Observable
         {
             if(e.PropertyName!=nameof(MindModel.Options))return;
             Raise(nameof(CanForget));
+            Raise(nameof(CanBooks));
             Raise(nameof(CanStudy));
             Raise(nameof(CanQuestion));
             Raise(nameof(CanReviewLife));
@@ -137,6 +139,7 @@ public sealed partial class ReviewPanel : Observable
         return key switch
         {
             "forget"=>Start(key,scope,ShowForgotten),
+            "books"=>Start(key,scope,c=>Books(c)),
             "self_study"=>Start(key,scope,c=>StudyDesk(c)),
             "curiosity_open"=>Start(key,scope,Questions),
             "life"=>Start(key,scope,Recaps),
@@ -146,6 +149,7 @@ public sealed partial class ReviewPanel : Observable
             "bedtime"=>app.Link==Link.Online?Start("life",scope,Bedtime):Goodnight(),
             "observations"=>Start("life",scope,Observations),
             "new_file"=>Start("documents",scope,c=>ChooseFile(c,null)),
+            "import_book"=>Start("books",scope,c=>PickBook(c,null)),
             "look_up"=>Start("documents",scope,Research),
             "step_aside"=>Start(key,scope,VoiceRest),
             "free_memory"=>Start(key,scope,Processes),

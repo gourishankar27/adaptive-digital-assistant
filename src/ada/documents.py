@@ -199,6 +199,11 @@ def _owned_upload(db, owner, scope_id, *, upload_id=None, source_version_id=None
     row = db.scalar(query)
     if row is None:
         raise ServiceError(404, "document_not_found")
+    if source_version_id is not None and row.available_from == MAX_TIME:
+        from ada.space_controls import member
+
+        if member(db, owner, row.source_id):
+            raise ServiceError(404, "document_not_found")
     owned_scope(db, owner, row.scope_id)
     return row
 
@@ -263,6 +268,7 @@ class DocumentService:
         media_type,
         available_from=None,
         available_to=None,
+        authorize=None,
     ):
         # Every durable read/write starts with an authenticated owner and owned scope.
         with self.sessions() as db:
@@ -302,6 +308,7 @@ class DocumentService:
                 media_type,
                 available_from,
                 available_to,
+                authorize=authorize,
             )
         except IntegrityError as error:
             raise ServiceError(409, "document_conflict") from error
@@ -312,7 +319,12 @@ class DocumentService:
             # No DB transaction or network/provider work occurs while parsing.
             text, chunks = self._parse(raw)
             _validate_parsed(raw, text, chunks)
-            self._publish(owner, scope_id, upload_id, attempt, text, chunks)
+            if authorize is not None:
+                self._publish(
+                    owner, scope_id, upload_id, attempt, text, chunks, authorize=authorize
+                )
+            else:
+                self._publish(owner, scope_id, upload_id, attempt, text, chunks)
         except ServiceError as error:
             allowed = {
                 "document_invalid_encoding",
@@ -361,6 +373,16 @@ class DocumentService:
             from ada.space_controls import check_import
 
             check_import(db, owner, source_id, upload_id)
+            from ada.space_controls import member
+
+            part = member(db, owner, source_id)
+            if part:
+                # A staged book is unreadable through legacy evidence selectors as well.
+                if scope_id != part.scope_id or (part.id == upload_id and authorize is None):
+                    raise ServiceError(409, "book_changed")
+                if upload_id != part.id and not db.get(DocumentUpload, (owner, part.id)):
+                    raise ServiceError(409, "book_changed")
+                available_from, available_to = MAX_TIME, None
             timestamp = now_ms()
             existing = db.get(DocumentUpload, (owner, upload_id))
             if existing is not None:
@@ -511,6 +533,19 @@ class DocumentService:
                 )
             db.flush()
             row.state, row.published_at, row.chunk_count = "ready", timestamp, len(chunks)
+            if row.version > 1 and row.available_from == MAX_TIME:
+                from ada.space_controls import member
+
+                if member(db, owner, row.source_id):
+                    for old in db.scalars(
+                        select(DocumentUpload)
+                        .filter_by(owner_id=owner, source_id=row.source_id)
+                        .where(DocumentUpload.version < row.version)
+                    ):
+                        if old.available_from < timestamp:
+                            old.available_to = timestamp
+                        else:
+                            old.available_from = MAX_TIME
 
     def _fail(self, owner, scope_id, upload_id, attempt, error_code):
         with self.sessions.begin() as db:

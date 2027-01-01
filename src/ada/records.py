@@ -515,6 +515,36 @@ class DecisionReceipt(Data):
     revision: int
 
 
+class BookPart(Schema):
+    chapter: int
+    source: str
+    size: int
+    offset: int
+    digest: str
+
+
+class Volume(Data):
+    title: str
+    parts: list[BookPart]
+    boundary: int = 0
+    identity: str
+
+
+class Attribution(Data):
+    speaker: str
+    layer: str
+    quote: str
+    vantage: str
+    observation: str
+    interpretation: str
+    correction: str | None
+    chapter: int
+    document: str
+    ordinal: int
+    start: int
+    end: int
+
+
 class ReadingPlan(Data):
     topic: str | None = None
     cursors: list[int]
@@ -608,6 +638,9 @@ class KeptIdea(Data):
 
 
 POLICIES = {
+    "volume": Policy(Volume, "Ordered versioned chapter manifest and reading progress"),
+    "book_part": Policy(Data, "Server-assigned part identity and grouping", backup="guard"),
+    "attribution": Policy(Attribution, "Source-linked narrative and report interpretations"),
     "study_plan": Policy(ReadingPlan, "Approved document set and ADA reading checkpoint"),
     "study_note": Policy(
         StudyNote, "Cited interpretation and blind exam outcomes, never owner grades"
