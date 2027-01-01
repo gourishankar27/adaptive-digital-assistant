@@ -1,6 +1,7 @@
 import importlib.util
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -12,7 +13,10 @@ evaluation = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(evaluation)
 
 
-def test_hybrid_comparison_is_measured_and_keeps_authorized_exact_evidence(harness):
+def test_hybrid_comparison_is_measured_and_keeps_authorized_exact_evidence(harness, monkeypatch):
+    # Running the benchmark after its historical cutoff must still exercise ambiguous aliases.
+    future = SimpleNamespace(time_ns=lambda: 2_051_222_400_000_000_000)  # 2035-01-01 UTC
+    monkeypatch.setattr("ada.models.time", future)
     report = evaluation.run_benchmark(harness["sessions"])
     lexical, hybrid = report["results"]["lexical"], report["results"]["hybrid"]
     assert hybrid["recall_at_5"] > lexical["recall_at_5"]

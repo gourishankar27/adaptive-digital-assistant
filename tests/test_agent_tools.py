@@ -1,3 +1,4 @@
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -59,14 +60,17 @@ def approve(h, run):
     return result.json(), h["client"].get(f"/v1/agent-runs/{run['id']}", headers=h["a"]).json()
 
 
-@pytest.mark.parametrize(
-    "available",
-    [
-        {"available_from": "2027-01-01T00:00:00Z"},
-        {"available_from": "2025-01-01T00:00:00Z", "available_to": "2026-01-01T00:00:00Z"},
-    ],
-)
-def test_imported_exact_lookup_enforces_availability_before_model_context(harness, available):
+@pytest.mark.parametrize("window", ["future", "expired"])
+def test_imported_exact_lookup_enforces_availability_before_model_context(harness, window):
+    today = datetime.now(UTC).date()
+    available = (
+        {"available_from": f"{today + timedelta(days=2)}T00:00:00Z"}
+        if window == "future"
+        else {
+            "available_from": f"{today - timedelta(days=2)}T00:00:00Z",
+            "available_to": f"{today - timedelta(days=1)}T00:00:00Z",
+        }
+    )
     h = harness
     conversation, _ = make_conversation(h)
     scope = h["client"].get(f"/v1/conversations/{conversation}", headers=h["a"]).json()["scope_id"]

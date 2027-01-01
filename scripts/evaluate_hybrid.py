@@ -14,6 +14,7 @@ import time
 import tracemalloc
 from datetime import datetime
 from pathlib import Path
+from unittest.mock import patch
 from uuid import UUID, uuid4, uuid5
 
 from alembic import command
@@ -74,46 +75,53 @@ def run_benchmark(sessions, mode="fixture"):
             db.flush()
             scopes[key] = (principal, scope.id)
     memory, entities, logical, claims = MemoryService(sessions), EntityService(sessions), {}, {}
-    for item in data["claims"]:
-        principal, scope = scopes[item.get("scope", "main")]
-        evidence, _ = memory.note(
-            principal, scope, NoteInput(source_id=uuid4(), content=item["quote"])
-        )
-        common = {
-            "claim_id": evaluation_id("claim:" + item["key"], run_suffix),
-            "source_version_id": evidence["id"],
-            "span_start": 0,
-            "span_end": len(item["quote"]),
-            "value": item["value"],
-        }
-        if item.get("entity"):
-            receipt, _ = entities.create(
-                principal,
-                scope,
-                EntityInput(
-                    operation_id=uuid4(), entity_id=uuid4(), label=item["entity"], kind="person"
-                ),
+    # Assign synthetic dates to the evidence, identities, claims and their links together.
+    # Only the fixture writer uses this clock. Retrieval still applies its real as-of filters.
+    with patch("ada.models.time") as clock:
+        for item in data["claims"]:
+            principal, scope = scopes[item.get("scope", "main")]
+            valid_from = item.get("valid_from", "2025-01-01T00:00:00Z")
+            clock.time_ns.return_value = (
+                int(datetime.fromisoformat(valid_from).timestamp()) * 1_000_000_000
             )
-            common["subject_entity_id"] = receipt["entity"]["id"]
-        if "supersedes" in item:
-            result, _ = memory.supersede(
-                principal,
-                claims[item["supersedes"]],
-                SupersedeInput(**common, effective_at=item["valid_from"]),
+            evidence, _ = memory.note(
+                principal, scope, NoteInput(source_id=uuid4(), content=item["quote"])
             )
-        else:
-            result, _ = memory.add(
-                principal,
-                scope,
-                ClaimInput(
-                    **common,
-                    subject=item["subject"],
-                    predicate=item["predicate"],
-                    valid_from=item.get("valid_from", "2025-01-01T00:00:00Z"),
-                ),
-            )
-        claims[item["key"]] = result["id"]
-        logical[result["id"]] = item["key"]
+            common = {
+                "claim_id": evaluation_id("claim:" + item["key"], run_suffix),
+                "source_version_id": evidence["id"],
+                "span_start": 0,
+                "span_end": len(item["quote"]),
+                "value": item["value"],
+            }
+            if item.get("entity"):
+                receipt, _ = entities.create(
+                    principal,
+                    scope,
+                    EntityInput(
+                        operation_id=uuid4(), entity_id=uuid4(), label=item["entity"], kind="person"
+                    ),
+                )
+                common["subject_entity_id"] = receipt["entity"]["id"]
+            if "supersedes" in item:
+                result, _ = memory.supersede(
+                    principal,
+                    claims[item["supersedes"]],
+                    SupersedeInput(**common, effective_at=item["valid_from"]),
+                )
+            else:
+                result, _ = memory.add(
+                    principal,
+                    scope,
+                    ClaimInput(
+                        **common,
+                        subject=item["subject"],
+                        predicate=item["predicate"],
+                        valid_from=valid_from,
+                    ),
+                )
+            claims[item["key"]] = result["id"]
+            logical[result["id"]] = item["key"]
     for item in data["documents"]:
         principal, scope = scopes[item.get("scope", "main")]
         sid, vid, uid, cid = [str(uuid4()) for _ in range(4)]
