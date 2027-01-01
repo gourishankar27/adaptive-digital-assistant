@@ -89,6 +89,11 @@ class ReceiptData(Schema):
     revision: int = Field(ge=1)
 
 
+class PromptReceipt(Data):
+    binding: str = Field(pattern=r"^[0-9a-f]{64}$")
+    revision: int = Field(ge=1)
+
+
 @dataclass(frozen=True)
 class Policy:
     schema: type[Schema]
@@ -121,6 +126,7 @@ class Policy:
 
 
 POLICIES = {
+    "feature_prompt_op": Policy(PromptReceipt, "Prompt upgrade replay", limit=1024, backup="guard"),
     "feature_control": Policy(Controls, "Owner pauses", limit=512, scope="home", deletion="review"),
     "feature_grants": Policy(Grants, "Space consent", limit=8192),
     "feature_receipt": Policy(

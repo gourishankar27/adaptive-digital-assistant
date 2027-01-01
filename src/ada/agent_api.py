@@ -29,7 +29,7 @@ def agent_router(service, current_user, error_responses):
 
     @router.get("/v1/agent-protocols", response_model=list[ProtocolOutput], responses=errors)
     def protocols(owner: principal):
-        return [protocol()]
+        return [protocol(service.optional_prompt)]
 
     @router.post(
         "/v1/conversations/{conversation_id}/agent-runs",

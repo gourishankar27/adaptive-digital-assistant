@@ -1,5 +1,11 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows S04 · Optional context and guarded inference
+
+The separate ada-optional-v1 prompt is owner-selected and audited per ordinary chat.
+Provider calls are deadline-bound and cancellable. Publication revalidates scope, source selection
+and pause state. Original responses and legacy defaults remain unchanged. No live provider call.
+
 ## 2027-01-01 UTC · Windows S03 · Record dependencies and recovery
 
 The encrypted record registry checks scope, sources, versions and lifetime. Chat, space and

@@ -14,8 +14,9 @@ from ada.feature_catalog import CATALOG
 from ada.history import canonical
 from ada.history_models import HistoryRecord
 from ada.memory import owned_scope
-from ada.models import Scope
-from ada.records import protected_value
+from ada.models import Conversation, Scope, User
+from ada.personality import FEATURE_PROMPT_VERSION
+from ada.records import PromptReceipt, Records, Ref, protected_value
 
 PAUSES = {"pause_choices", "pause_background"}
 
@@ -37,6 +38,13 @@ class FeatureChoice(FeatureWrite):
 class FeatureReceipt(BaseModel):
     operation_id: UUID
     revision: int
+
+
+class FeaturePromptState(BaseModel):
+    conversation_id: UUID
+    epoch: int
+    revision: int
+    enabled: bool
 
 
 class FeatureAvailability(BaseModel):
@@ -100,11 +108,16 @@ def fingerprint(user, path, body):
 
 
 class FeatureService:
-    def __init__(self, private):
+    def __init__(self, private, chat):
+        from ada.feature_generation import Generation
+
         self.private = private
         self.history = private.history
         self.settings = private.settings
         self.sessions = private.sessions
+        self.generation = Generation(self, chat)
+        self.chat = chat
+        self.context_producers = {}
 
     @property
     def names(self):
@@ -198,6 +211,72 @@ class FeatureService:
         require(revision is None or revision == state.revision)
         require(not background or not state.pause_background, 409, "background_paused")
         return state
+
+    def compose(self, db, conversation, messages, use_memory):
+        from ada.feature_generation import compose
+
+        if not self.context_producers:
+            return messages
+        user = db.get(User, conversation.owner_id)
+        if not user or user.deletion_job_id:
+            return messages
+        try:
+            state = self.snapshot(db, user, conversation.scope_id)
+            lines = []
+            for item in state.features:
+                producer = self.context_producers.get(item.feature)
+                if item.effective and producer and (use_memory or item.feature == "time_sense"):
+                    lines.extend(producer(db, user, conversation))
+            return compose(messages, lines, self.settings.prompt_bytes)
+        except ServiceError:
+            # Optional encrypted material may be locked. Never drop the requested turn.
+            return messages
+
+    def prompt(self, principal, cid, body=None):
+        with self.locked(principal) as (db, user):
+            row = db.scalar(
+                select(Conversation).filter_by(owner_id=user.id, id=cid).with_for_update()
+            )
+            require(row, 404, "conversation_not_found")
+            scope = row.scope_id
+            owned_scope(db, user.id, scope, lock=True)
+            revision = row.revision
+            if body is not None:
+                require(user.data_epoch == body.epoch)
+                operation = str(body.operation_id)
+                binding = fingerprint(user, "feature-prompt/" + cid, body)
+                prior = lookup(db, user, "feature_prompt_op", operation)
+                if prior:
+                    saved = protected_value(self.history, db, user, prior)
+                    require(saved.binding == binding, 409, "operation_reused")
+                    revision = saved.revision
+                else:
+                    require(body.expected_revision == revision)
+                    require(
+                        any(f.enabled for f in self.snapshot(db, user, scope).features),
+                        409,
+                        "choose_space_permissions",
+                    )
+                    self.chat.upgrade_prompt(
+                        user.id, cid, target=FEATURE_PROMPT_VERSION, transaction=db
+                    )
+                    db.flush()
+                    revision = row.revision
+                    Records(self.history, db, user, scope).save(
+                        "feature_prompt_op",
+                        PromptReceipt(
+                            binding=binding,
+                            revision=revision,
+                            sources=[Ref(kind="conversation", id=cid, revision=revision)],
+                        ),
+                        anchor=operation,
+                    )
+            return FeaturePromptState(
+                conversation_id=cid,
+                epoch=user.data_epoch,
+                revision=revision,
+                enabled=row.prompt_version == FEATURE_PROMPT_VERSION,
+            )
 
     def _move_home(self, db, user, old, new, control):
         """Re-encrypt only pauses and inert deduplication receipts, never source data."""
@@ -303,8 +382,25 @@ def feature_router(service, current_user, errors):
         with service.locked(principal, scope) as (db, user):
             return service.snapshot(db, user, scope)
 
+    path = "/v1/conversations/{conversation_id}/feature-prompt"
+
+    @api.get(path, response_model=FeaturePromptState)
+    def read_feature_prompt(conversation_id: UUID, principal=auth):
+        return service.prompt(principal, str(conversation_id))
+
+    @api.put(path, response_model=FeaturePromptState)
+    def enable_feature_prompt(conversation_id: UUID, body: FeatureWrite, principal=auth):
+        return service.prompt(principal, str(conversation_id), body)
+
     @api.put("/v1/me/features", response_model=FeatureReceipt)
     def put_feature(body: FeatureChoice, principal=auth):
-        return service.change(principal, body)
+        result = service.change(principal, body)
+        if (body.feature in PAUSES and body.enabled) or (
+            body.feature not in PAUSES and not body.enabled
+        ):
+            service.generation.cancel(
+                principal.owner, background_only=body.feature == "pause_background"
+            )
+        return result
 
     return api

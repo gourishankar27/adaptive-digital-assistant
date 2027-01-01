@@ -45,6 +45,16 @@
                     </StackPanel>
                 </Border>
                 <TextBlock Text="Permissions for this space" Style="{StaticResource Heading}" Margin="2,22,0,10" />
+                <Border Style="{StaticResource Card}" Margin="0,0,0,10" Visibility="{Binding CanUpgrade, Converter={StaticResource Shown}}">
+                    <StackPanel>
+                        <TextBlock Text="Only future replies change. Earlier answers stay as saved. Turn permissions off below at any time."
+                                   Style="{StaticResource Quiet}" TextWrapping="Wrap" />
+                        <Button Style="{StaticResource Subtle}" Command="{Binding Upgrade}" Margin="0,6,0,0" HorizontalAlignment="Left"
+                                AutomationProperties.Name="{Binding UpgradeTitle}">
+                            <TextBlock Text="{Binding UpgradeTitle}" MaxWidth="510" TextWrapping="Wrap" />
+                        </Button>
+                    </StackPanel>
+                </Border>
                 <ItemsControl ItemsSource="{Binding Options}" AutomationProperties.Name="Space permissions">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>

@@ -54,3 +54,25 @@ confirmation is bound to their exact versions. Unknown records block space delet
 Confirmation erases the selected records and dependent copies. Keeping an explicitly
 reviewed quote uses the existing separate quote policy. Restored permissions are off.
 Deleting the entire account still clears all content tables and increments its epoch.
+
+## Optional context and generation
+
+After allowing features, open the intended ordinary chat and choose its space in Mind.
+The upgrade button names the chat. It changes future turns only. A household device
+without this UI can keep using the same conversation API. History and completed replay
+keep their original prompts. A feature can be disabled without rewriting an audit record.
+
+* GET and PUT `/v1/conversations/{conversation_id}/feature-prompt` return the conversation,
+  prompt revision, owner epoch and whether the optional prompt is enabled. PUT supplies
+  the UUID operation, epoch and expected conversation revision. Stale or busy conversations
+  require a refresh. A write needs at least one opted-in feature for that space. The
+  operation receipt follows the conversation when reviewed deletion removes the chat.
+* `ada-optional-v1` gives evidence and recent conversation first use of the byte budget.
+  Its new policy and optional JSON together fit within 900 UTF-8 bytes. Each additional
+  item either fits with its source intact or is omitted. Private and temporary paths
+  never request these additions. A revoked grant prevents the next contribution.
+* The structured worker uses the configured server provider, releases its database lock
+  before generation, then repeats the authorization check and source selection. A pause,
+  stale input, timeout, invalid schema or unknown source prevents publication. Failed
+  routes back off independently. Tests use an injected synthetic provider and mock
+  transports. No client has provider access.

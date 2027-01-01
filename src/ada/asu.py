@@ -376,14 +376,14 @@ class AsuConsolidator(AsuProvider):
         super().__init__(settings, transport)
         self.model = STRUCTURED
 
-    def complete(self, messages, schema, *, cancel=None, timeout=60):
+    def complete(self, messages, schema, *, cancel=None, timeout=60, temperature=0):
         fmt = {"type": "json_schema", "json_schema": {"name": "ada_result", "schema": schema}}
         return self.answer(
             dict(
                 model=self.model,
                 messages=messages,
                 reasoning_effort="none",
-                temperature=0,
+                temperature=temperature,
                 max_tokens=2048,
                 response_format=fmt,
             ),

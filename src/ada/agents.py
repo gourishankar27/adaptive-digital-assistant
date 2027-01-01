@@ -44,10 +44,15 @@ def stable(owner, run, suffix):
     return str(uuid5(NAMESPACE_URL, "ada-agent-v1/" + owner + "/" + run + "/" + suffix))
 
 
-def protocol():
+def protocol(optional=False):
+    from ada.personality import FEATURE_PROMPT_VERSION
+
     return {
         "version": PROTOCOL_VERSION,
-        "compatible_chat_prompts": list(COMPATIBLE_CHAT_PROMPTS),
+        "compatible_chat_prompts": [
+            *COMPATIBLE_CHAT_PROMPTS,
+            *([FEATURE_PROMPT_VERSION] if optional else []),
+        ],
         "max_steps": MAX_STEPS,
         "context_bytes": CONTEXT_BYTES,
         "elapsed_seconds": ELAPSED_MS // 1000,
@@ -66,6 +71,7 @@ class UnavailableAgentProvider:
 
 class AgentService:
     def __init__(self, sessions, provider, capacity, clock=now_ms):
+        self.optional_prompt = False
         self.sessions, self.provider, self.capacity, self.clock = (
             sessions,
             provider,
@@ -231,7 +237,7 @@ class AgentService:
             )
             if conv is None:
                 raise ServiceError(404, "conversation_not_found")
-            if conv.prompt_version not in COMPATIBLE_CHAT_PROMPTS:
+            if conv.prompt_version not in protocol(self.optional_prompt)["compatible_chat_prompts"]:
                 raise ServiceError(409, "agent_prompt_upgrade_required")
         if not self.capacity.acquire(blocking=False):
             raise ServiceError(503, "generation_capacity_busy")
@@ -251,7 +257,10 @@ class AgentService:
                     if old.input_hash != fingerprint:
                         raise ServiceError(409, "agent_run_id_reused")
                     return self._output(db, old), False
-                if conv.prompt_version not in COMPATIBLE_CHAT_PROMPTS:
+                if (
+                    conv.prompt_version
+                    not in protocol(self.optional_prompt)["compatible_chat_prompts"]
+                ):
                     raise ServiceError(409, "agent_prompt_upgrade_required")
                 if (
                     db.scalar(
@@ -272,7 +281,7 @@ class AgentService:
                     input=payload,
                     protocol_version=body.protocol_version,
                     protocol_snapshot={
-                        "protocol": protocol(),
+                        "protocol": protocol(self.optional_prompt),
                         "chat_prompt": conv.prompt_version,
                         "tools": {name: REGISTRY[name].public() for name in body.allowed_tools},
                     },

@@ -6565,3 +6565,12 @@ cases skipped on PostgreSQL. A further 23 checks passed after edge reuse. These 
 The Windows suite passed 116 tests. The first WPF run reached a disabled button during
 command requery. Waiting for the real button enabled state passed on both server lifetimes.
 No deployment. Retest the registry for each additional producer.
+
+## 2027-01-01 UTC · Windows S04 · Optional context and guarded inference
+
+The first feature suite passed 21 cases. The provider and API set passed 71, skipping six
+live ASU probes. A quality regression exposed the reserved baseline v7 name. Used an independent
+version and repeated the generation, quality and agent checks with 43 passes on both dialects
+where applicable. WPF enabled the prompt on a synthetic chat and verified it over restart.
+The static feature rule and whole additional items share the 900-byte allocation. Provider
+transport and replay checks used fixtures. No model quality or live device claim.

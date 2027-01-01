@@ -26,6 +26,7 @@ public sealed partial class MindModel : Observable
     private CancellationTokenSource? request;
     private bool working;
     private Space? space;
+    private PromptState? prompt;
     private Space[] spaces = [];
     private string message = "";
 
@@ -39,6 +40,7 @@ public sealed partial class MindModel : Observable
         Choices = new Command(() => ChangeAsync("pause_choices", !state!.PauseChoices, false), () => CanChange);
         Background = new Command(() => ChangeAsync("pause_background", !state!.PauseBackground, false), () => CanChange);
         Move = new Command(() => ChangeAsync("settings_home", true, true), () => CanChange && CanBeHome);
+        Upgrade = new Command(UpgradeAsync, () => CanChange && CanUpgrade);
     }
 
     public Command Reload { get; }
@@ -46,6 +48,10 @@ public sealed partial class MindModel : Observable
     public Command Choices { get; }
     public Command Background { get; }
     public Command Move { get; }
+    public Command Upgrade { get; }
+    public bool CanUpgrade => prompt is { Enabled: false } && app.Chat.Selected?.Id == prompt.ConversationId &&
+        app.Chat.ScopeId == space?.Id && state?.Features.Any(f => f.Enabled) == true;
+    public string UpgradeTitle => CanUpgrade ? $"Use optional context in “{app.Chat.Selected?.Title}”" : "";
     public bool CanBeHome => state?.CanBeHome is true;
     public string HomeTarget => $"Move pause settings and save receipts to {Space?.Name}";
     public bool Available => state is not null;
@@ -84,7 +90,7 @@ public sealed partial class MindModel : Observable
         foreach (var member in new[] { nameof(Available), nameof(Options), nameof(Spaces), nameof(Space),
             nameof(Storage), nameof(ChoicesLabel), nameof(BackgroundLabel), nameof(DocumentsAvailable),
             nameof(LaptopAvailable), nameof(WorkshopAvailable), nameof(CanChange), nameof(CanBeHome),
-            nameof(HomeTarget) }) Raise(member);
+            nameof(HomeTarget), nameof(CanUpgrade), nameof(UpgradeTitle) }) Raise(member);
     }
 
     private CancellationTokenSource Start()
@@ -100,6 +106,30 @@ public sealed partial class MindModel : Observable
         !app.Locked && app.Link == Link.Online && api.Session.Owner is not null;
 
     public Task LoadAsync() => RefreshAsync(null);
+
+    private async Task UpgradeAsync()
+    {
+        if (app.Api is not { } api || !CanUpgrade || prompt is not { } offered) return;
+        var mine = Start();
+        try
+        {
+            var result = await api.PromptAsync(offered.ConversationId, offered, mine.Token);
+            if (!Current(mine, api) || app.Chat.Selected?.Id != result.ConversationId) return;
+            prompt = result;
+            Message = "Future replies in this chat can use the context you allow.";
+            Notify();
+        }
+        catch (OperationCanceledException) when (mine.IsCancellationRequested) { }
+        catch (AdaException ex)
+        {
+            if (Current(mine, api)) { prompt = null; Message = ex.Friendly; Notify(); }
+        }
+        finally
+        {
+            if (request == mine) { request = null; Working = false; }
+            mine.Dispose();
+        }
+    }
 
     private async Task ChangeAsync(string key, bool value, bool scoped)
     {
@@ -137,6 +167,15 @@ public sealed partial class MindModel : Observable
             var next = await api.FeaturesAsync(selected?.Id, mine.Token);
             if (!Current(mine, api)) return;
             if (next.Revision < minimum) throw new AdaException(Failure.Changed);
+            PromptState? offer = null;
+            if (app.Page == Page.Mind && app.Chat.Selected is { } current &&
+                current.ScopeId == selected?.Id && next.Features.Any(f => f.Enabled))
+            {
+                try { offer = await api.PromptAsync(current.Id, null, mine.Token); }
+                catch (AdaException error) when (error.Failure == Failure.Hidden) { }
+                if (!Current(mine, api)) return;
+            }
+            prompt = offer;
             state = next;
             spaces = choices;
             space = selected;
@@ -172,6 +211,7 @@ public sealed partial class MindModel : Observable
         request?.Cancel();
         request = null;
         state = null;
+        prompt = null;
         space = null;
         spaces = [];
         Working = false;

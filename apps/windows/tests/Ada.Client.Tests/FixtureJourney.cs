@@ -142,6 +142,14 @@ internal static class FixtureJourney
             await Until(() => mind.State?.Revision == 1 && mind.CanChange, "Space consent");
         }
         Assert.True(mind.Options.Single(row => row.Option.Feature == "mind").Option.Effective);
+        if (start == 0)
+        {
+            Assert.True(mind.CanUpgrade);
+            mind.Upgrade.Execute(null);
+            await Until(() => !mind.CanUpgrade && mind.CanChange, "Feature prompt enabled");
+            Assert.True((await app.Api!.PromptAsync(app.Chat.Selected!.Id, null, default)).Enabled);
+        }
+        else Assert.False(mind.CanUpgrade);
         var button = All<Button>(window).Single(b => b.IsVisible && b.Command == mind.Choices);
         await Until(() => button.IsEnabled, "Pause command finished requerying");
         var peer = new ButtonAutomationPeer(button);

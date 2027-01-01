@@ -301,6 +301,7 @@ def create_app(settings=None, provider=None, sessions=None):
         extractor, consolidator = provider, UnavailableConsolidator()
     app.state.proposals = ProposalService(sessions, extractor, service.capacity)
     app.state.agents = AgentService(sessions, agent_provider(settings), service.capacity)
+    app.state.agents.optional_prompt = bool(settings.feature_names)
     app.state.consolidation = ConsolidationService(
         sessions,
         consolidator,
@@ -444,7 +445,8 @@ def create_app(settings=None, provider=None, sessions=None):
     app.include_router(history_router(app.state.private_history, current_user, error_responses))
     from ada.features import FeatureService, feature_router
 
-    app.state.features = FeatureService(app.state.private_history)
+    app.state.features = FeatureService(app.state.private_history, service)
+    service.features = app.state.features
     app.include_router(feature_router(app.state.features, current_user, error_responses))
     from ada.chat_library import router as chat_library_router
 

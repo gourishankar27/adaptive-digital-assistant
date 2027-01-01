@@ -1,6 +1,7 @@
 import hashlib
 import json
 import re
+from contextlib import nullcontext
 
 from sqlalchemy import select, true, update
 from sqlalchemy.exc import IntegrityError
@@ -14,6 +15,7 @@ from ada.memory import time_ms
 from ada.models import Conversation, Event, PromptChange, Request, RetrievalTrace, now_ms
 from ada.personality import (
     DOCUMENT_PROMPT_VERSIONS,
+    FEATURE_PROMPT_VERSION,
     IDENTITY_PROMPT_VERSION,
     PROMPT_VERSION,
     QUALITY_PROMPT_VERSION,
@@ -124,6 +126,7 @@ class ChatService:
         self.learning = None  # Wired to the same proposal/consolidation services by create_app.
         self.curiosity = None  # Optional versioned navigation, never a factual evidence channel.
         self.reflection = None
+        self.features = None
 
     def acquire_foreground(self, owner):
         background = self.reflection.activity(owner) if self.reflection is not None else False
@@ -287,6 +290,14 @@ class ChatService:
                     result["budget"]["curiosity_context"] = "ada-curiosity-v1"
                 else:
                     result["budget"]["curiosity_context"] = "omitted_budget"
+        if (
+            self.features is not None
+            and self.settings.feature_names
+            and not spoken
+            and conversation.prompt_version == FEATURE_PROMPT_VERSION
+            and as_of is None
+        ):
+            messages = self.features.compose(db, conversation, messages, use_memory)
         result["budget"].update(
             prompt_limit_bytes=self.settings.prompt_bytes,
             prompt_used_bytes=sum(message_cost(m) for m in messages),
@@ -536,10 +547,12 @@ class ChatService:
             raise ServiceError(409, "request_conflict") from exc
         return attempt, messages, None
 
-    def upgrade_prompt(self, owner, conversation_id, *, target=PROMPT_VERSION):
+    def upgrade_prompt(self, owner, conversation_id, *, target=PROMPT_VERSION, transaction=None):
         if target not in (PROMPT_VERSION, *QUALITY_PROMPT_VERSIONS):
             raise ServiceError(409, "unsupported_prompt_upgrade")
-        with self.sessions.begin() as db:
+        if target == FEATURE_PROMPT_VERSION and transaction is None:
+            raise ServiceError(409, "unsupported_prompt_upgrade")
+        with nullcontext(transaction) if transaction is not None else self.sessions.begin() as db:
             conversation = db.scalar(
                 select(Conversation)
                 .where(Conversation.id == conversation_id, Conversation.owner_id == owner)
@@ -560,8 +573,10 @@ class ChatService:
             )
             if target in QUALITY_PROMPT_VERSIONS:
                 supported += (PROMPT_VERSION,)
-            if target == IDENTITY_PROMPT_VERSION:
+            if target in (IDENTITY_PROMPT_VERSION, FEATURE_PROMPT_VERSION):
                 supported += (QUALITY_PROMPT_VERSION,)
+            if target == FEATURE_PROMPT_VERSION:
+                supported += (IDENTITY_PROMPT_VERSION,)
             if conversation.prompt_version not in supported:
                 raise ServiceError(409, "unsupported_prompt_upgrade")
             active = db.scalar(
