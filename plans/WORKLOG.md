@@ -6924,3 +6924,7 @@ Reproduced the old replay failure, then used a transaction-scoped schema check i
 ## 2027-01-01 UTC · Windows I03 · Cover the full supported replay upgrade chain
 
 The original 0020 comparison failed on both databases. Ran populated, missing_history and upgrade cases in reflection storage, work storage, PDF edge recovery, long voice, history, spoken and chat library. 16 passed in 54.57 seconds, 97 deselected. The two separately configured archive restores were skipped on this run. The manifest used local synthetic PDF extraction. Format, lint and whitespace clean.
+
+## 2027-01-01 UTC · Windows I01 · Test study, diary and simulation boundaries together
+
+Joined four features around real study evidence and another four around a deliberately defective case and the seeded 90-day run. Fixed a test setup mismatch by binding personal study to the same synthetic history vault as the other services. Each pair passed alone and all 19 journey cases passed together. Ruff lint and format checks passed for 589 files. No live inference or desktop input.

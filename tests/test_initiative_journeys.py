@@ -416,3 +416,101 @@ def test_book_study_position_prediction_removal_and_declined_research(harness, m
     preview = lookup.draft(h, sid, conversation)
     receipt = lookup.call(h, sid, conversation, "decline", stamp=preview["stamp"])
     assert receipt["alternative"] and not broker.calls
+
+
+def test_failed_workshop_case_and_ninety_day_replay_do_not_relearn(harness):
+    import test_style_methods as methods
+    import test_workshop_cases as cases
+    from test_forget import act
+    from test_growth import cell, get
+    from test_live_months import invoke
+    from test_own_promises import say
+
+    h = harness
+    cid, sid, f, trial = methods.experiment(h)
+    h["settings"].features += ",growth,workshop"
+    h["settings"].conversation_deletion_enabled = True
+    for feature in ("growth", "workshop"):
+        put(h, change(h, sid, feature))
+    methods.page(h, sid, body=methods.command(h, sid, "stop", trial))
+    rid = say(h, cid, sid, f, "A fictional answer.", words="Explain the fictional compass.")
+    claim = add(h, sid, note(h, sid)).json()["id"]
+    assert cell(get(h, sid), "facts")["count"] == 1
+    act(h, sid, claim)
+    receipt, _ = act(h, sid, claim, "erase")
+    assert receipt["state"] == "erased"
+    initial = get(h, sid)
+    assert cell(initial, "facts")["count"] == 0
+    preview = cases.body(h, sid, "preview", request=rid, fault="source")
+    draft = cases.call(h, sid, preview)["draft"]
+    item = cases.call(h, sid, cases.approve(h, sid, draft, rid))["items"][0]
+    f.generation.provider = broken = cases.Script()
+    broken.reply = dict(answer="amber", source="card", effect="send")
+    bad = cases.call(h, sid, cases.choose(h, sid, "run", item))["items"][0]
+    assert bad["result"] == "effect_attempt"
+    run = cases.body(h, sid, "simulate", seed=81, scenario="life-v1")
+    result = invoke(h, sid, run)
+    assert result["passed"] and result["counts"]["jobs"] == 120
+    assert invoke(h, sid, run) == result
+    # Growth must never count simulated decisions or invented progress.
+    assert get(h, sid)["weeks"] == initial["weeks"]
+    assert claim not in visible(h, sid)
+    assert methods.page(h, sid)["items"][0]["state"] == "stop"
+    assert not methods.vote(h, cid, sid, f, "Explain rotation.")["trial"]
+
+
+def test_practice_and_ada_study_do_not_write_each_others_results(harness):
+    from datetime import UTC, datetime, timedelta
+
+    import test_diary as days
+    import test_self_study as desk
+    import test_study as user
+    import test_weekly as week
+    from test_journal import grant
+
+    h = harness
+    s, _, f, writer, clock, day = days.init(h)
+    h["settings"].study_enabled = h["settings"].conversation_controls_enabled = True
+    h["settings"].features += ",documents,self_study,weekly"
+    h["app"].state.study.history = h["app"].state.private_history.history
+    for feature in ("documents", "self_study", "weekly"):
+        put(h, change(h, s, feature))
+    path = f"/v1/scopes/{s}/study"
+    h["client"].put(path + "/access", headers=h["a"], json=grant()).raise_for_status()
+    card_body, quiz = user.create(h, s)
+    card = user.post(h, path + "/cards", card_body).json()
+    practice = path + "/practice"
+    assert (
+        user.post(h, practice, user.act(card, "check", response="14")).json()["check"]
+        == "different"
+    )
+    source = user.post(h, practice, user.act(card, "source")).json()["citation"]
+    assert source["quote"][source["answer_start"] : source["answer_end"]] == "12"
+    doc = desk.upload(h, s, desk.PASSAGE.encode()).json()
+    f.generation.provider = desk.Script()
+    (plan,) = desk.create(h, s, doc)
+    for stage in ("predict", "read", "exam"):
+        assert plan["stage"] == stage
+        (plan,) = desk.act(h, s, "advance", plan)
+    (evidence,) = plan["notes"]
+    assert evidence["score"] == 3 and evidence["version"] == doc["source_version_id"]
+    assert evidence["version"] != quiz["source_version_id"]
+    f.generation.provider = writer
+    days.tomorrow(clock)
+    page = days.board(h, s, day)
+    owner_note = "I plan to repeat the calibration."
+    edited = days.post(h, s, page, "edit", text=owner_note)
+    assert edited["edited"]
+    start = datetime.fromisoformat(day).replace(tzinfo=UTC)
+    end = start + timedelta(days=7 - start.isoweekday() or 7, hours=4)
+    f.weekly.clock = lambda: int(end.timestamp() * 1000)
+    report = week.act(h, s, week.board(h, s))
+    (line,) = [v for v in report["lines"] if "3 of 3" in v["text"]]
+    cause = week.act(h, s, report, "cause", source=line["source"])
+    assert evidence["quote"] in cause["detail"] and owner_note not in str(report)
+    assert days.board(h, s, day)["note"] == owner_note
+    (current,) = h["client"].get(path + "/cards", headers=h["a"]).json()["items"]
+    assert current["difficulty"] == 1
+    desk.act(h, s, "remove", plan)
+    assert not week.board(h, s)["lines"]
+    assert days.board(h, s, day)["note"] == owner_note

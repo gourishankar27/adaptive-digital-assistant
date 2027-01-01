@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows I01 · Test study, diary and simulation boundaries together
+
+All 19 cases in test_initiative_journeys passed on SQLite and isolated PostgreSQL in 102 seconds. A wrong quiz answer leaves ADA's independent score unchanged. The separate diary and weekly evidence survive edits or retract on source withdrawal. A failed experimental policy stays confined to Workshop, and replay cannot restore an erased fact or resume a stopped method.
+
 ## 2027-01-01 UTC · Windows I03 · Cover the full supported replay upgrade chain
 
 A second replay check identified the same dependency in 0020, also present in the 0018 and 0019 upgrade scenarios. The allowlist now covers the five pre-history upgrade fixtures from 0018 through 0022. No fallback applies on current layouts. All 16 focused SQLite and PostgreSQL checks passed.
