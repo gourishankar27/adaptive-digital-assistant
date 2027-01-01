@@ -13,6 +13,9 @@ class Feature:
 
 
 CATALOG = {
+    "commands": Feature(
+        "Direct Windows commands and timers", page="laptop", device="windows", discretionary=False
+    ),
     "desktop_wake": Feature(
         "Wake by voice on this PC", page="laptop", device="windows", discretionary=False
     ),

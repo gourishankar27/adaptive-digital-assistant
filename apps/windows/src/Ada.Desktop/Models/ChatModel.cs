@@ -449,6 +449,7 @@ public sealed partial class ChatModel : Observable
     {
         var text = draft.Trim();
         if (!CanSend || text.Length is 0 or > AdaApi.MaxMessage) return;
+        if(!fromWake && !HasJoinedDraft && await app.Actions.Submit(origins,ScopeId??NewSpace?.Id))return;
         var explicitSeparate=separately;
         separately=false;
         if(!explicitSeparate && app.Listener.CanExtend && turn is {Answer.State:RowState.Settled} last &&

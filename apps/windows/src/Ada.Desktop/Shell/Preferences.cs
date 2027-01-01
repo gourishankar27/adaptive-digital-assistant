@@ -30,6 +30,7 @@ public sealed record Preferences
 public sealed class PreferenceFile(string profile, bool transient = false)
 {
     private static readonly JsonSerializerOptions Format = new() { WriteIndented = true };
+    internal bool Transient=>transient;
 
     public string Folder { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ADA Desktop", profile);

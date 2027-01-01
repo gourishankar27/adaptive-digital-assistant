@@ -31,6 +31,7 @@ public sealed class HelpBook : Observable
     };
     internal static readonly Dictionary<string,string> Grants = new()
     {
+        ["commands"] = "In Chat type open Today, stop speaking or ten-minute timer. Review the exact timer, note, mode or player before applying it. Show timers to cancel. Disable in Mind to halt dispatch.",
         ["desktop_wake"] = "In Laptop choose Arm for this session after selecting a chat. A greeting starts an editable draft. Use Pause for an hour or Turn wake off in the window or tray. This never authenticates you.",
         ["mic_check"] = "Open Settings, choose Check my microphone, then Start input check. Only a selected device identifier can be saved. Closing or disabling stops capture. Choose Windows default to clear the preference.",
         ["continue_thought"] = "In Chat use Continuous draft for longer pauses, Continue my thought to edit or Go on reading to resume. Press the mic again to finish. Nothing sends automatically. Disable to discard the checkpoint.",
@@ -90,6 +91,12 @@ public sealed class HelpBook : Observable
     };
     internal static readonly Dictionary<string,(string Label, string Effect)> Commands = new()
     {
+        ["input_list"] = ("Check my microphone", "List available recording devices locally. Capture starts only after a second action."),
+        ["input_choose"] = ("Microphone input", "Choose an input for this check. Changing selection stops capture."),
+        ["input_save"] = ("Use this input for dictation", "Save this device identifier only. Select Windows default and apply to reset."),
+        ["input_sentence"] = ("Also check recognition", "Compare the fixed sentence with a local decode. No transcript persists."),
+        ["input_run"] = ("Start input check", "Measure seven seconds on this PC. Stop to clear earlier."),
+        ["input_stop"] = ("Stop and clear", "Release the input and clear the signal report. The saved input stays selected."),
         ["toggle"] = ("Show or hide", "Show or hide the edge panel. The active chat and its draft stay in place."),
         ["inspect"] = ("Check now", "Requires answer diagnostics. Runs independent local checks. Refresh readings by running it again."),
         ["probe"] = ("Test model", "After you choose this, a fixed synthetic request goes to the configured model. No chat text is included."),

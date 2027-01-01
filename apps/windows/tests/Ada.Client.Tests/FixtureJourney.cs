@@ -77,6 +77,9 @@ internal static class FixtureJourney
         var hearing=new ScriptedHearing();
         var app = new AppModel(new PreferenceFile(profile, transient: true), profile,
             new Startup(new FixtureStartup(), ""), voice: new SilentPlayer(), hearing: hearing, fixture: plan.Fixture);
+            app.TestStorage=Path.Combine(destination,"profile");
+        app.Actions.Players=new(new TransportTests.Player());
+        app.Actions.Output=new TransportTests.StubOutput();
         var window = new MainWindow(app)
         {
             ShowActivated = false, ShowInTaskbar = false,
@@ -224,6 +227,8 @@ internal static class FixtureJourney
                         await CheckInputs(app, window, destination);
                     if (features && app.Mind.Options.Any(o => o.Option.Feature == "desktop_wake"))
                         await CheckWake(app, window, destination,hearing);
+                    if (features && app.Mind.Options.Any(o => o.Option.Feature == "commands"))
+                        await CheckCommands(app, window, destination);
                     await Capture(window, destination, "normal");
                     window.Width = window.MinWidth;
                     window.Height = window.MinHeight;
@@ -2841,6 +2846,71 @@ internal static class FixtureJourney
         hearing.Wake=false;
         await ToggleGrant(app,"desktop_wake",sid,false);
         Assert.False(wake.Available);
+    }
+
+    private static async Task CheckCommands(AppModel app,Window window,string directory)
+    {
+        var chat=app.Chat;
+        var sid=chat.ScopeId!.Value;
+        await ToggleGrant(app,"commands",sid);
+        app.Page=Page.Chat;
+        await Until(()=>!chat.Loading,"Commands loaded");
+        var times=new List<double>();
+        for(int n=0;n<101;n++)
+        {
+            var text=n%2==0?"What time is it?":"Today's date";
+            chat.Edit(text,0,0,text.Length,'T');
+            var sw=System.Diagnostics.Stopwatch.StartNew();
+            Assert.True(await app.Actions.Submit(DraftOrigins.From(text,'T'),sid));
+            times.Add(sw.Elapsed.TotalMilliseconds);
+            Assert.Empty(chat.Draft);
+        }
+        var warm=times.Skip(1).Order().ToArray();
+        Assert.True(warm[94]<100);
+        await File.WriteAllTextAsync(Path.Combine(directory,"command-latency.txt"),
+            FormattableString.Invariant($"100 warm WPF classifications and local dispatch in ms. Cold {times[0]:F3}, p50 {warm[49]:F3}, p95 {warm[94]:F3}, max {warm[^1]:F3}."));
+        int count=chat.Messages.Count;
+        async Task Direct(string body,string expected)
+        {
+            chat.Draft="";
+            chat.Edit(body,0,0,body.Length,'T');
+            await Until(()=>chat.Send.CanExecute(null),"User command ready");
+            chat.Send.Execute(null);
+            await PanelReady(app,expected);
+            Assert.Empty(chat.Draft);
+            Assert.Equal(count,chat.Messages.Count);
+        }
+        await Direct("Please set a timer for 30 seconds called tea.","tea");
+        await CaptureSizes(window,directory,"timer");
+        Assert.Empty(app.Actions.Book(sid).List(DesktopActions.Now,DesktopActions.Tick));
+        await InvokeVisible(window,"Start this timer");
+        await Until(()=>app.Notice.StartsWith("Timer started"),"Timer confirmed");
+        Assert.Single(app.Actions.Book(sid).List(DesktopActions.Now,DesktopActions.Tick));
+        await Direct("Show timers","Timers");
+        await InvokeVisible(window,"Cancel this timer");
+        await Until(()=>app.Notice=="Timer cancelled.","Cancelled once");
+        await Direct("Go back thirty seconds","Playback");
+        await InvokeVisible(window,"Seek to 00:09:30");
+        await Until(()=>app.Notice.Contains("verified"),"Synthetic player observation");
+        await Direct("Volume 30","Windows output");
+        await InvokeVisible(window,"Apply volume");
+        await Until(()=>app.Notice=="Volume verified.","Synthetic volume read back");
+        var before=await app.Api!.ModeAsync(sid);
+        await Direct("Work mode","Change shared settings?");
+        await InvokeVisible(window,"Apply shared change");
+        await Until(()=>app.Notice.StartsWith("Verified"),"Mode reconciliation");
+        var mode=await app.Api.ModeAsync(sid);
+        Assert.Equal("work",mode.Selected);
+        await app.Api.SetModeAsync(mode,before.Selected);
+        await Direct("Note calibrate the camera","Save a note?");
+        await InvokeVisible(window,"Save this note");
+        await Until(()=>app.Notice.StartsWith("Note saved"),"Note receipt");
+        Assert.Equal(count,chat.Messages.Count);
+        chat.Edit("open Today",0,0,10,'T');
+        chat.Send.Execute(null);
+        await Until(()=>app.Page==Page.Today,"Opened Today");
+        await ToggleGrant(app,"commands",sid,false);
+        Assert.False(app.Actions.Allowed(sid));
     }
 
     private static async Task CheckZone(AppModel app, Window window, string directory)

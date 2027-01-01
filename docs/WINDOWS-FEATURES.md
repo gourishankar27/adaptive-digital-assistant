@@ -557,3 +557,39 @@ With separate permission check actual onset, joined commands, a normal and
 fast greeting near each microphone, TV and playback negatives, mains versus
 battery, suspend and lock. Record actual CPU and false activations over a
 supervised period separately. End with wake off and an empty test draft.
+
+### Direct Windows commands and timers
+
+Enable direct commands in Mind for the chat space. Type or deliberately submit a
+dictated request in ordinary Chat. Text from a paste, suggestion, restored reply,
+quoted passage or wake draft cannot invoke the router. An ambiguous sentence
+remains chat. Recognized commands stay out of chat evidence. Only an explicitly
+confirmed personal note creates a new source through the existing notes API.
+
+- Try **open Today**, **show memories**, **search for cameras**, **read aloud**,
+  **stop speaking**, **I'm busy**, **what time is it** or **today's date**.
+- Try **work mode**, **focus for 25 minutes**, **quiet mode** or **note check the lens**.
+  Confirm the shared change. The desktop reads the resulting mode back.
+- Try **ten-minute timer called tea**, **show timers**, **cancel timer tea** or
+  **timer at quarter past six**. Times without AM or PM use 24-hour time.
+  Timer deadlines use elapsed time until the process exits. After restart they use
+  the UTC deadline capped at the original duration. A crossed deadline is consumed
+  before the generic alert. A crash in between can lose an alert, without repeating it.
+  Checking pauses while locked, disconnected, opted out or using another space.
+  It resumes when that space is active. The nearest timer also appears in the edge panel.
+- Try **what's playing**, **show position**, **go back thirty seconds**, **pause music**,
+  **volume 30**, **mute**, **stop music in ten minutes** or **stop after this item**.
+  Pick a specific displayed player and confirm. Sleep pauses require the same live
+  session and recording. Changing items or restarting can invalidate the scheduled
+  effect. A system volume change affects all apps on that output. No keystroke fallback,
+  silent unmute or restoration overrides subsequent changes.
+
+The local vault uses [Windows user data protection](https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata)
+with separate server, owner, purpose and space bindings. A corrupted record is
+unavailable. Tests use an isolated profile. Media support depends on observable
+[Windows media sessions](https://learn.microsoft.com/en-us/uwp/api/windows.media.control.globalsystemmediatransportcontrolssessionmanager?view=winrt-26100)
+and [endpoint volume](https://learn.microsoft.com/en-us/windows/win32/api/endpointvolume/nn-endpointvolume-iaudioendpointvolume).
+To verify a real player, authorize a specific local test recording and output.
+Check player identity before controlling it. Switch tracks during a preview,
+change the volume manually before confirming, and verify that both stale changes
+are refused. Restore the original output manually after testing.

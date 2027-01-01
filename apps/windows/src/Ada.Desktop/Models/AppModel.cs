@@ -9,7 +9,7 @@ public enum Link { SignedOut, Connecting, Online, Offline }
 public enum Page { Chat, Today, Memory, Journal, Settings, Mind, Documents, Laptop, Workshop }
 
 /// <summary>The whole app's state, on the UI thread. Windows only show it.</summary>
-public sealed class AppModel : Observable
+public sealed partial class AppModel : Observable
 {
     private readonly PreferenceFile file;
     private readonly string profile;
@@ -60,11 +60,12 @@ public sealed class AppModel : Observable
         Settings = new SettingsModel(this, startup);
         Input=new InputModel(this,hearing as IInputTools);
         Wake=new WakeModel(this,hearing as IInputTools);
+        Actions=new DesktopActions(this);
         Help = new HelpBook(this);
         Follow = new FollowModel(this);
         Mind.PropertyChanged+=(_,e)=>
         {
-            if(e.PropertyName==nameof(Mind.Options)){Listener.OptionsChanged();Input.Options();Wake.Options();}
+            if(e.PropertyName==nameof(Mind.Options)){Listener.OptionsChanged();Input.Options();Wake.Options();Actions.Options();}
         };
         Chat.PropertyChanged+=(_,e)=>
         {
@@ -132,6 +133,7 @@ public sealed class AppModel : Observable
         {
             if (!Set(ref link, value, also: [nameof(LinkText), nameof(IsSignedIn), nameof(NeedsSignIn), nameof(IsOffline)])) return;
             if (value == Link.Online) return;
+            Actions.Clear();
             Wake.Clear();
             Input.Clear();
             Reader.Stop();
@@ -436,6 +438,7 @@ public sealed class AppModel : Observable
         remindersPrimed = false;
         Notice = "";
         Chat.Clear();
+        Actions.Clear();
         Wake.Clear();
         Input.Clear();
         Notices.Clear();
