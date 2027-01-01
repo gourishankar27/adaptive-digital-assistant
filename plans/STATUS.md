@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-01 UTC · Windows I03 · Cover the full supported replay upgrade chain
+
+A second replay check identified the same dependency in 0020, also present in the 0018 and 0019 upgrade scenarios. The allowlist now covers the five pre-history upgrade fixtures from 0018 through 0022. No fallback applies on current layouts. All 16 focused SQLite and PostgreSQL checks passed.
+
 ## 2027-01-01 UTC · Windows I03 · Restore populated legacy voice replay
 
 The first detached run exposed an HTTP 503 at revision 0021 before the history tables exist. Only verified 0021/0022 layouts without history metadata may use the earlier lookup. A current schema missing the table fails closed. No migration changed. Both databases passed the four focused checks and 40 related cases. The candidate-wide rerun is pending.

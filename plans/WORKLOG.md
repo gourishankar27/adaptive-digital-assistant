@@ -6920,3 +6920,7 @@ Ran tests/test_initiative_journeys.py on the SQLite and verified disposable Post
 ## 2027-01-01 UTC · Windows I03 · Restore populated legacy voice replay
 
 Reproduced the old replay failure, then used a transaction-scoped schema check in memory visibility and chat history. Added a missing-table test with guaranteed restoration. Ran the upgrade and missing-history pair on SQLite and disposable PostgreSQL, then selected replay, upgrade, downgrade, hidden, private, rollback, retrieval, quarantine, guard, table and correction cases across long voice, forget, feature records, history and chat library. 40 passed, 70 deselected in 128.70 seconds. Ruff check, format check (589 files) and whitespace passed. The initial candidate results remain in the run ledger.
+
+## 2027-01-01 UTC · Windows I03 · Cover the full supported replay upgrade chain
+
+The original 0020 comparison failed on both databases. Ran populated, missing_history and upgrade cases in reflection storage, work storage, PDF edge recovery, long voice, history, spoken and chat library. 16 passed in 54.57 seconds, 97 deselected. The two separately configured archive restores were skipped on this run. The manifest used local synthetic PDF extraction. Format, lint and whitespace clean.

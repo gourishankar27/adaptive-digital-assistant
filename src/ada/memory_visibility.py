@@ -22,7 +22,7 @@ def visible(owner, identity, kind, column=Row.group_id):
 
 
 def predates_history(db):
-    """Only the two verified pre-history voice schemas have no erasure records.
+    """Allow replay only on known upgrade layouts predating private history.
 
     Never infer an old database from a missing table or a disabled feature.
     Keep the check within one transaction so an upgrade immediately restores
@@ -37,7 +37,7 @@ def predates_history(db):
     legacy = not schema.has_table(Row.__tablename__)
     if legacy:
         revision = conn.exec_driver_sql("SELECT version_num FROM alembic_version").scalar_one()
-        if revision not in ("0021", "0022") or any(
+        if revision not in ("0018", "0019", "0020", "0021", "0022") or any(
             schema.has_table(name) for name in ("history_keys", "history_erasures")
         ):
             raise ServiceError(503, "history_unavailable")
