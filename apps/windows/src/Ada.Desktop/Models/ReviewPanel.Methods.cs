@@ -35,7 +35,7 @@ public sealed partial class ReviewPanel
         var page=result??await c.Api.MethodsAsync(c.State,c.Scope,c.Stop);
         var lines=new List<PanelItem>();
         foreach(var entry in page.Suggestions)
-            lines.Add(new("A different way to "+entry.Setting,"Suggested by "+entry.Origin+". Try a new approach in chats with the optional prompt.",
+            lines.Add(new("A different way to "+entry.Setting,"Suggested by "+entry.Origin+". Try this approach in chats where memory is on.",
                 Button(c,"Try a method",()=>MethodAction(c,entry,"propose"))));
         foreach(var item in page.Items.Reverse())
         {

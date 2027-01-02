@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows freedom P5 Windows review · Show the automatic clock and check the actual diary
+
+Settings shows the current time zone. Help and review cards use plain language. A test-only observer lets the accelerated Windows journey finish post-reply work before jumping to a simulated night without blocking new messages.
+
 ## 2027-01-02 UTC · Windows freedom P2 first word · Skip empty dictionary work on ordinary turns
 
 Check for local or eligible shared definitions before materializing an empty dictionary. Unknown abbreviations keep the original path. Nonempty results still receive the normal owner, scope, source, time and bilateral grant checks. No cross-request cache.

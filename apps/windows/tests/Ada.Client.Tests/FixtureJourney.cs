@@ -63,7 +63,7 @@ internal static class FixtureJourney
         png.Frames.Add(BitmapFrame.Create(bitmap));
         using var stream = new FileStream(Path.Combine(directory, name + ".png"), FileMode.CreateNew);
         png.Save(stream);
-        if(scale==1 && (name.StartsWith("page-",StringComparison.Ordinal) || name is "choice-diary" or "growth" or "idea" or "answer-tools"))
+        if(scale==1 && (name.StartsWith("page-",StringComparison.Ordinal) || name is "choice-diary" or "choice-diary-with-view" or "growth" or "idea" or "answer-tools"))
         {
             await Capture(window,directory,name+"-150",1.5,target);
         }
@@ -1562,6 +1562,7 @@ internal static class FixtureJourney
         chat.Edit(line,0,0,line.Length,'T');
         chat.Send.Execute(null);
         await Until(()=>!app.Busy && !chat.Loading && chat.Draft=="" && chat.Messages.Count>=2,"Test fact sent");
+        await chat.AfterReply.WaitAsync(TimeSpan.FromSeconds(15));
         var message=(await api.HistoryAsync(selected.Id)).Single(e=>e.Content==line && e.Role=="user");
         Assert.True((await api.OriginsAsync(message.Id,default)).Spans.Single().Eligible);
         await InvokeVisible(window,"Overnight review");
@@ -1607,7 +1608,10 @@ internal static class FixtureJourney
         await InvokeVisible(window,"Memory checks");
         await PanelReady(app,"Memory checks");
         await InvokeVisible(window,"Check now");
-        await Until(()=>!app.Panel.Busy && app.Panel.Items.Any(i=>i.Detail.Contains("Correct answer and source")),"Test result");
+        await Until(()=>!app.Panel.Busy && (!app.Panel.Visible ||
+            app.Panel.Items.Any(i=>i.Detail.Contains("Last check"))),"Recall check settled");
+        Assert.True(app.Panel.Visible,$"Recall panel closed · notice={app.HasNotice}, online={app.Link==Link.Online}");
+        Assert.Contains("Correct answer and source",Assert.Single(app.Panel.Items).Detail);
         await CaptureSizes(window,directory,"memory-tests");
         await InvokeVisible(window,"Inspect nights");
         await PanelReady(app,"Recall history");
@@ -1662,6 +1666,7 @@ internal static class FixtureJourney
                         $"unsent={chat.Draft.Length>0} state={chat.Messages.LastOrDefault()?.State}");
                 }
                 Assert.Equal(RowState.Settled,chat.Messages.Last().State);
+                await chat.AfterReply.WaitAsync(TimeSpan.FromSeconds(15));
             }
             var state=await api.FeaturesAsync(sid,default);
             var data=await api.NightsAsync(state,sid,default,chat:selected.Id);
@@ -1773,6 +1778,7 @@ internal static class FixtureJourney
         chat.Edit(text,0,0,text.Length,'T');
         chat.Send.Execute(null);
         await Until(()=>!app.Busy && !chat.Loading && chat.Draft=="","Teaching turn");
+        await chat.AfterReply.WaitAsync(TimeSpan.FromSeconds(15));
         var answer=chat.Messages.Last();
         await InvokeVisible(window,"How did this help?",answer);
         await PanelReady(app,"How did this help?");
@@ -1788,7 +1794,11 @@ internal static class FixtureJourney
         await Until(()=>!app.Panel.Busy && app.Panel.Items.Any(i=>i.Title.StartsWith("testing")),"Proposed tactic");
         await CaptureSizes(window,directory,"teaching");
         await InvokeVisible(window,"Stop this");
-        await Until(()=>!app.Panel.Busy && app.Panel.Items.Any(i=>i.Title.StartsWith("stop")),"Stopped tactic");
+        await Until(()=>!app.Panel.Busy,"Teaching choice settled");
+        var server = await app.Api!.MethodsAsync(app.Mind.State!,sid,default);
+        Assert.Contains(server.Items,i=>i.State=="stop" && i.Decision=="stop" && i.CanUndo);
+        Assert.True(app.Panel.Visible,$"Method panel closed · online={app.Link==Link.Online}, notice={app.HasNotice}");
+        Assert.Contains(app.Panel.Items,i=>i.Title.StartsWith("stop"));
         await InvokeVisible(window,"Undo decision");
         await Until(()=>!app.Panel.Busy && app.Panel.Items.Any(i=>i.Title.StartsWith("testing")),"Reversed decision");
         await InvokeVisible(window,"Withdraw feedback");
@@ -1828,10 +1838,15 @@ internal static class FixtureJourney
         await PanelReady(app,"Your view");
         await InvokeVisible(window,"Consider this evidence");
         await PanelReady(app,"Positions");
-        Assert.Contains("leaning",Assert.Single(app.Panel.Items).Title);
+        Assert.Equal("My interpretation · I lean toward this",Assert.Single(app.Panel.Items).Title);
         app.Panel.Clear();
         app.Page=Page.Mind;
         await Until(()=>app.Mind.CanChange,"Opinions space");
+        await InvokeVisible(window,"What ADA did");
+        await PanelReady(app,"What ADA did");
+        Assert.Contains(app.Panel.Items, item => item.Title.StartsWith("A point of view") && item.Detail.Contains("32 ms"));
+        await Capture(window,directory,"choice-diary-with-view");
+        app.Panel.Clear();
         await InvokeVisible(window,"What I think");
         await PanelReady(app,"Positions");
         await InvokeVisible(window,"I see it differently");
@@ -2272,7 +2287,7 @@ internal static class FixtureJourney
             var original=chat.Selected!.Id;
             var created=await app.Api.CreateAsync("Paper geometry",sid);
             var prompt=await app.Api.PromptAsync(created.Id,null,default);
-            if(!prompt.Enabled)await app.Api.PromptAsync(created.Id,prompt,default);
+            Assert.True(prompt.Enabled, "A new Windows chat can use its notes from the first turn.");
             app.Page=Page.Chat;
             await chat.LoadAsync();
             chat.Selected=chat.Conversations.Single(x=>x.Id==created.Id);
@@ -3451,7 +3466,14 @@ internal static class FixtureJourney
         var cell=app.Panel.Items.Single(x=>x.Title.StartsWith("Kept facts"));
         await InvokeVisible(window,"See evidence",cell.Actions.Single());
         await PanelReady(app,"Growth evidence");
-        Assert.Contains(app.Panel.Items,x=>x.Detail.Contains(id.ToString()));
+        var weekData=now.Weeks.First();
+        var evidence=await app.Api.GrowthAsync(sid,default,now.Stamp,weekData.Start,weekData.Cells[0].Metric,0);
+        var index=Array.FindIndex(evidence.Items,x=>x.Id==id && x.Included);
+        Assert.True(index>=0);
+        var visible=app.Panel.Items[index+1];
+        Assert.EndsWith(evidence.Items[index].Label,visible.Title);
+        Assert.Equal("Counted this week",visible.Detail);
+        Assert.DoesNotContain(id.ToString(),visible.Title+visible.Detail);
         await AddTestFact(app,sid,"training_"+Guid.NewGuid().ToString("N")[..8],"carbon");
         await app.Panel.RecheckAsync(app.Api);
         Assert.False(app.Panel.Visible);

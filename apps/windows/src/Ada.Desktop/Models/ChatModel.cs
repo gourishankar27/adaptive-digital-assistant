@@ -186,6 +186,9 @@ public sealed partial class ChatModel : Observable
     private bool loading, hasEarlier, placed, spoken;
     private int version, shown = Shown;
     private Turn? turn;
+    // The reply is already visible. Only a simulated jump straight to night needs to
+    // wait for the optional work. Sending the next message must remain independent.
+    internal Task AfterReply => turn?.Additions ?? Task.CompletedTask;
 
     private sealed class Turn(Guid conversation, Guid request, string question, bool memory, MessageRow answer, bool spoken = false)
     {
@@ -206,6 +209,7 @@ public sealed partial class ChatModel : Observable
         public JoinMark? Joined {get;init;}
         public bool SawText {get;set;}
         public TaskCompletionSource Ended {get;}=new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public Task Additions { get; set; } = Task.CompletedTask;
         public CancellationTokenSource Stop { get; set; } = new();
         public bool Active { get; set; }
     }
@@ -657,7 +661,7 @@ public sealed partial class ChatModel : Observable
                 if (Visible() && !Ideas.Offered) await Panel.MentionAfterAsync(api,consent,mine.Request,Visible,mine.Stop.Token);
                 if (Visible() && !Ideas.Offered) await Panel.CallbackAsync(api,consent,mine.Request,Visible,mine.Stop.Token);
             }
-            if (Visible()) _ = AdditionsAsync();
+            if (Visible()) mine.Additions = AdditionsAsync();
         }
         catch (AdaException error)
         {

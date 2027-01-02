@@ -47,8 +47,17 @@ def test_mind_groups_and_plain_words():
         "Allowed once · display unconfirmed",
         "Display confirmed by the app",
         "unrecognized citations",
+        "require the optional prompt",
+        "chats with the optional prompt",
+        "Only upgraded memory-enabled chats",
     ):
         assert label not in text
+
+
+def test_current_zone_is_visible_from_settings():
+    clock = named(view("Settings"), "SettingsClock")
+    assert clock is not None
+    assert "Mind.CurrentTimeZone" in clock.get("Text")
 
 
 def test_memory_cards_date_the_original_words(harness):

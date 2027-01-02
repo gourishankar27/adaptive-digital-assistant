@@ -401,6 +401,11 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
                         "fixture",
                     )
                 if schema.get("title") == "Thought":
+                    # The desktop journey has exactly one scripted curiosity exchange.
+                    # Earlier unrelated turns can now reach this fixture by default.
+                    turn = json.loads(messages[-1]["content"])["items"]["turn"]
+                    if turn != "I have started experimenting with origami structures this term.":
+                        return Completion(json.dumps({"choice": None}), "fixture")
                     return Completion(
                         json.dumps(
                             {

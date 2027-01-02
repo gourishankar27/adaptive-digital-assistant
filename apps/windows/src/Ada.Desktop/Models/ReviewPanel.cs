@@ -274,7 +274,7 @@ public sealed partial class ReviewPanel : Observable
             "case_unavailable"=>"This source is unavailable. Use a saved ordinary conversation with memory or author an independent case.",
             "workshop_capacity"=>"Retire an old case before saving another.",
             "case_overlap"=>"The fictional draft overlaps the source. Choose a different category.",
-            "no_argument"=>"Select a typed technical claim or design preference with evidence. See Positions in Mind for an example.",
+            "no_argument"=>"Choose a typed message with a reason or observation I can weigh. You can see my views in Mind.",
             "view_dropped"=>"This view was dropped.",
             "invalid_feature_output"=>"I could not verify that response. Nothing was saved.",
             "feedback_unavailable" or "no_method_context"=>"Rate an original typed request beginning with Explain, Debug or Plan in a chat with memory enabled.",

@@ -19,7 +19,7 @@ public sealed partial class ReviewPanel
     {
         if(app.Page!=Page.Chat || !app.Mind.Enabled("sureness",app.Chat.ScopeId) || !AsksForSource(text))return false;
         if(app.Chat.Messages.LastOrDefault() is {Mine:false,State:RowState.Settled} row)await Explain(row);
-        else app.Notice="Open a saved answer and choose How do you know?";
+        else app.Notice="Under a saved answer, open More and choose How sure.";
         return true;
     }
 
