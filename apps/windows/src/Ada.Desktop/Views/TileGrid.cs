@@ -15,7 +15,7 @@ public sealed class TileGrid : Panel
         var width = double.IsInfinity(available.Width) ? MinTileWidth : available.Width;
         var columns = Columns(width);
         foreach (UIElement child in InternalChildren) child.Measure(new Size(width / columns, double.PositiveInfinity));
-        return new Size(width, Rows(columns).Sum());
+        return new Size(width, Rows(columns).Sum(HeightOfRow));
     }
 
     protected override Size ArrangeOverride(Size size)
@@ -23,16 +23,18 @@ public sealed class TileGrid : Panel
         var columns = Columns(size.Width);
         var tile = size.Width / columns;
         double top = 0;
-        var at = 0;
-        foreach (var height in Rows(columns))
+        foreach (var row in Rows(columns))
         {
-            for (var column = 0; column < columns && at < InternalChildren.Count; column++, at++)
-                InternalChildren[at].Arrange(new Rect(column * tile, top, tile, height));
+            var height = HeightOfRow(row);
+            for (var column = 0; column < row.Length; column++)
+                row[column].Arrange(new Rect(column * tile, top, tile, height));
             top += height;
         }
         return size;
     }
 
-    private IEnumerable<double> Rows(int columns) =>
-        InternalChildren.Cast<UIElement>().Chunk(columns).Select(row => row.Max(child => child.DesiredSize.Height));
+    private IEnumerable<UIElement[]> Rows(int columns) =>
+        InternalChildren.Cast<UIElement>().Where(c => c.Visibility != Visibility.Collapsed).Chunk(columns);
+
+    private static double HeightOfRow(UIElement[] row) => row.Max(c => c.DesiredSize.Height);
 }

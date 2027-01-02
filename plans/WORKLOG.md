@@ -7046,3 +7046,9 @@ Before implementation, three SQLite scenarios failed on the missing route and th
 Local implementation in the isolated Windows checkout. Added one More disclosure for each settled answer and memory. Second look targets the selected turn. Idea feedback leads with Good idea and Not now. Mind now puts the diary and four destinations above grouped controls. Laptop and Workshop have themed actions. Weekly progress labels the bars and handles empty data. Memory cards use the original source date where available. The list response adds that date without changing claim mutation or replay payloads.
 
 Three screen contract and source-date failures reproduced before the change. 37 memory and UI checks passed with one SQLite-only skip for a PostgreSQL lock. After resolving a test harness name collision, all 259 Windows tests passed. Changed Python files passed Ruff. The separate visual walkthrough and full regression runs are pending. No production service or database changes, Android edits, migrations, installation or publication.
+
+## 2027-01-02 UTC · Windows freedom P5 follow-up · Keep the freedom switch, defaults and card layout in sync
+
+A missing first-run bookmark folder is empty. Other filesystem errors still surface. The master switch tracks server state. Settings compares each feature with its server default, puts the list behind a disclosure and closes the gaps left by hidden cards. The meaning journey tests a default-on option before choosing review and restoring it.
+
+The missing-folder and default tests failed first. The UI journey caught the old permission and switch assumptions. A new two-column layout check failed at 140 instead of 80 before the fix. Seven targeted Windows tests and two SQLite and disposable PostgreSQL default checks passed. The corrections journey passed on fresh and restarted profiles. The full visual rerun remains pending.

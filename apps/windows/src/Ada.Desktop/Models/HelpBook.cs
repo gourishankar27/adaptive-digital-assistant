@@ -162,7 +162,7 @@ public sealed class HelpBook : Observable
     }
 
     public Command Acknowledge { get; }
-    public string Changes => string.Join("\n", Topics().Where(t => t.Changed).Select(t => t.Change).DefaultIfEmpty("No overrides in the available controls."));
+    public string Changes => string.Join("\n", Topics().Where(t => t.Changed).Select(t => t.Change).DefaultIfEmpty("Everything here is at its usual setting."));
     public string Compatibility => Versions(app.Settings.Version, app.Link == Link.Online ? app.Api?.Session.Capabilities.ApiVersion : null,
         app.Mind.Options.Any(o => !Grants.ContainsKey(o.Option.Feature)));
     public string Summary => Release();
@@ -208,10 +208,12 @@ public sealed class HelpBook : Observable
                     "This client has no instructions for this server feature. Leave it off and check for an update.", Page.Mind);
                 continue;
             }
-            var prerequisites = option.Requires.Length == 0 ? "" : " Needs " + string.Join(", ", option.Requires) + ".";
+            var prerequisites = option.Requires.Length == 0 ? "" : " Needs " + string.Join(", ",
+                option.Requires.Select(key => app.Mind.Options.FirstOrDefault(x => x.Option.Feature == key)?.Name
+                    ?? key.Replace('_', ' '))) + ".";
             yield return new("grant." + option.Feature, "Permission · " + option.Feature.Replace('_', ' '),
-                "Server · selected space. " + effect + prerequisites + " Disable it in Mind to stop future use. Stored information is managed separately.",
-                Page.Mind, option.Label, "Off", option.Enabled ? "On" : "Off");
+                "In this space. " + effect + prerequisites + " Disable it in Mind to stop future use. Stored information is managed separately.",
+                Page.Mind, option.Label, option.DefaultEnabled ? "On" : "Off", option.Enabled ? "On" : "Off");
         }
         if (app.Mind.State is { } state)
         {

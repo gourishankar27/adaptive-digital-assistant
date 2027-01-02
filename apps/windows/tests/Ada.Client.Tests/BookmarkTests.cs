@@ -5,6 +5,13 @@ namespace Ada.Client.Tests;
 
 public sealed class BookmarkTests
 {
+    [Fact]
+    public void First_start_can_clear_absent_places_without_creating_a_profile()
+    {
+        var missing=Path.Combine(Path.GetTempPath(),"ada-empty-"+Guid.NewGuid().ToString("N"));
+        new Vault<Places>(missing,"recording-places","local",Guid.NewGuid(),Guid.NewGuid()).Clear();
+        Assert.False(Directory.Exists(missing));
+    }
     private static readonly Track Item=FakeCatalog.Lecture;
     private static readonly DateTimeOffset Now=DateTimeOffset.Parse("2026-03-01T10:00:00Z");
     private static readonly Playing Session=ControlledRecording.State(Item) with {Position=493};

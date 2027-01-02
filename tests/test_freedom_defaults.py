@@ -29,7 +29,9 @@ def test_fresh_space_and_owner_switch(harness):
         "edge_panel",
         "workshop",
     }
+    initial = offered(sid)
     put(h, change(h, sid, "ideas", False))
+    assert {i["feature"]: i["default_enabled"] for i in read(h, sid)["features"]} == initial
     put(h, change(h, other, "weather"))
     off = change(h, name="freedom", value=False)
     response = put(h, off)

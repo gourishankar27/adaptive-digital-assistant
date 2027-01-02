@@ -26,6 +26,31 @@ public sealed class LibraryWindowTests
         public void Remove(string name) => throw new InvalidOperationException();
     }
 
+    private static void CheckTiles()
+    {
+        var grid = new TileGrid { MinTileWidth = 400 };
+        var first = new Border { Height = 80 };
+        var hidden = new Border { Height = 140, Visibility = Visibility.Collapsed };
+        var last = new Border { Height = 60 };
+        grid.Children.Add(first);
+        grid.Children.Add(hidden);
+        grid.Children.Add(last);
+        void Layout(double height)
+        {
+            grid.Measure(new Size(800, double.PositiveInfinity));
+            Assert.Equal(height, grid.DesiredSize.Height);
+            grid.Arrange(new Rect(grid.DesiredSize));
+        }
+        Layout(80);
+        Assert.Equal(400, last.TranslatePoint(new Point(),grid).X);
+        hidden.Visibility = Visibility.Visible;
+        Layout(200);
+        Assert.Equal(0, last.TranslatePoint(new Point(),grid).X);
+        hidden.Visibility = Visibility.Collapsed;
+        Layout(80);
+        Assert.Equal(400, last.TranslatePoint(new Point(),grid).X);
+    }
+
     [Fact]
     public async Task Library_lock_clears_temporary_turns_and_rechecks_deletions()
     {
@@ -44,6 +69,7 @@ public sealed class LibraryWindowTests
                     });
                     app.Resources.Add("Shown", new Shown());
                     app.Resources.Add("Same", new Same());
+                    CheckTiles();
                     await Exercise();
                     if (Environment.GetEnvironmentVariable("ADA_WPF_FIXTURE_RUN") is { } profile)
                         await FixtureJourney.CheckAsync(profile);

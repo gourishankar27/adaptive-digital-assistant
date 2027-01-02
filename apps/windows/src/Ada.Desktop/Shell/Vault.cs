@@ -65,5 +65,10 @@ internal sealed class Vault<T> where T:class
             if(mine)File.Delete(temp);
         }
     }
-    public void Clear(){Verify();File.Delete(path);}
+    public void Clear()
+    {
+        Verify();
+        try { File.Delete(path); }
+        catch(DirectoryNotFoundException) when(!Directory.Exists(root)) { } // No profile on first start.
+    }
 }

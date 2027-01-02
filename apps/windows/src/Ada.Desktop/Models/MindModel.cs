@@ -73,7 +73,16 @@ public sealed partial class MindModel : Observable
     public Command Reload { get; }
     public Command Toggle { get; }
     public Command Freedom { get; }
-    public bool FreedomOn => state?.Freedom == true;
+    public bool FreedomOn
+    {
+        get=>state?.Freedom==true;
+        set
+        {
+            if(value==FreedomOn)return;
+            if(Freedom.CanExecute(null))Freedom.Execute(null);
+            else Raise(nameof(FreedomOn));
+        }
+    }
     public IEnumerable<IGrouping<string, OptionRow>> PermissionGroups =>
         Options.GroupBy(o => o.Group).OrderBy(g => g.Key);
     public Command Choices { get; }
@@ -97,7 +106,7 @@ public sealed partial class MindModel : Observable
     public bool DocumentsAvailable => Hosts("documents");
     public bool LaptopAvailable => Hosts("laptop");
     public bool WorkshopAvailable => Hosts("workshop");
-    public bool Working { get => working; private set => Set(ref working, value, also: [nameof(Idle)]); }
+    public bool Working { get => working; private set => Set(ref working, value, also: [nameof(Idle),nameof(CanChange)]); }
     public bool Idle => !Working;
     public string Message { get => message; private set => Set(ref message, value); }
     public Space[] Spaces => spaces;

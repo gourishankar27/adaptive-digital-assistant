@@ -883,6 +883,11 @@ internal static class FixtureJourney
         KeyOn(help, Key.Escape);
         Assert.Empty(window.OwnedWindows.OfType<HelpWindow>());
         var row = app.Help.Topics().Single(x => x.Key == "setting.notify");
+        var permissions = app.Help.Topics().Where(x=>x.Key.StartsWith("grant.")).ToDictionary(x=>x.Key);
+        if (permissions.TryGetValue("grant.ideas",out var ideas)) Assert.Equal("On", ideas.Default);
+        if (permissions.TryGetValue("grant.weather",out var weather)) Assert.Equal("Off", weather.Default);
+        if (permissions.TryGetValue("grant.auto_meanings",out var auto))
+            Assert.DoesNotContain("auto_meanings", auto.Description);
         var before = app.Chat.Messages.Count;
         app.Chat.Draft = "held synthetic text";
         Assert.False(app.Help.PrepareQuestion(row));
@@ -1153,6 +1158,13 @@ internal static class FixtureJourney
             mind.Toggle.Execute(mind.Options.Single(o => o.Option.Feature == "corrections"));
             await Until(() => mind.CanChange && mind.Enabled("corrections", sid), "Meaning review");
         }
+        // Check the new default, then deliberately exercise review before approval.
+        var autoAvailable = mind.Options.Any(row => row.Option.Feature == "auto_meanings");
+        if (autoAvailable)
+        {
+            Assert.True(mind.Enabled("auto_meanings",sid));
+            await ToggleGrant(app,"auto_meanings",sid,false);
+        }
         Assert.False(mind.Enabled("auto_meanings",sid));
         app.Page = Page.Chat;
         await Until(() => !chat.Loading, "Chat for corrections");
@@ -1204,6 +1216,9 @@ internal static class FixtureJourney
         Assert.True(m.ReviewingStyle);
         m.Close.Execute(null);
         Assert.Equal(before, await app.Api.StyleAsync(chat.Selected!.Id,default));
+        if (autoAvailable) await ToggleGrant(app,"auto_meanings",sid);
+        app.Page = Page.Chat;
+        await Until(() => !chat.Loading, "Chat after restoring automatic meanings");
     }
 
     private static async Task ToggleGrant(AppModel app, string key, Guid sid, bool on=true)
@@ -3548,10 +3563,14 @@ internal static class FixtureJourney
         }
         Assert.True(mind.ClockChanged);
         Assert.Contains("Europe/Paris", mind.CurrentTimeZone);
+        var group=All<Expander>(window).Single(x=>x.IsVisible && Equals(x.Header,"Time and pauses"));
+        group.IsExpanded=true;
+        window.UpdateLayout();
         var input = All<TextBox>(window).Single(box => box.IsVisible &&
             new TextBoxAutomationPeer(box).GetName() == "IANA time zone");
         input.BringIntoView();
         await Capture(window, directory, "clock");
+        group.IsExpanded=false;
         if (!fresh)
         {
             mind.FollowZone.Execute(null);
@@ -3629,15 +3648,27 @@ internal static class FixtureJourney
         var mind = app.Mind;
         Assert.False(mind.State!.PauseChoices);
         Assert.True(mind.FreedomOn);
+        Assert.DoesNotContain("Could not clear saved places",app.Notice);
         Assert.True(mind.Options.Single(row => row.Option.Feature == "mind").Option.Effective);
         Assert.InRange(mind.PermissionGroups.Count(), 1, 8);
         if (directory.EndsWith("fresh", StringComparison.OrdinalIgnoreCase))
         {
-            mind.Freedom.Execute(null);
-            await Until(() => mind.CanChange && !mind.FreedomOn, "Freedom paused");
+            var master=All<CheckBox>(window).Single(box=>box.IsVisible && box.Content is "ADA’s freedom");
+            var switcher=(IToggleProvider)new CheckBoxAutomationPeer(master).GetPattern(PatternInterface.Toggle)!;
+            await Until(()=>master.IsEnabled && mind.Freedom.CanExecute(null),"Freedom ready");
+            async Task Switch(bool on)
+            {
+                switcher.Toggle();
+                await Until(()=>master.IsChecked==on,"Freedom visual state");
+                await Until(()=>mind.CanChange && mind.FreedomOn==on,"Server freedom="+on);
+                await Until(()=>mind.Freedom.CanExecute(null),"Freedom command settled");
+                CommandManager.InvalidateRequerySuggested();
+                await Until(()=>master.IsEnabled,"Freedom re-enabled");
+                Assert.Equal(on,(await app.Api!.FeaturesAsync(mind.State!.ScopeId)).Freedom);
+            }
+            await Switch(false);
             Assert.All(mind.Options, row => Assert.False(row.Option.Effective));
-            mind.Freedom.Execute(null);
-            await Until(() => mind.CanChange && mind.FreedomOn, "Freedom resumed");
+            await Switch(true);
             if (mind.CanUpgrade)
             {
                 mind.Upgrade.Execute(null);

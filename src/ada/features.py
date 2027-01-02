@@ -56,6 +56,7 @@ class FeatureAvailability(BaseModel):
     requires: list[str]
     device: str | None
     enabled: bool
+    default_enabled: bool
     effective: bool
     reason: str
 
@@ -301,6 +302,7 @@ class FeatureService:
                     device=descriptor.device,
                     requires=list(PREREQUISITES[key]),
                     enabled=key in active,
+                    default_enabled=key not in OPT_IN,
                     effective=reason == "ready",
                     reason=reason,
                 )
