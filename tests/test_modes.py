@@ -139,3 +139,35 @@ def test_private_space_never_overrides_veto_or_stale_presence(harness):
 
     with pytest.raises(ServiceError):
         s.mode(h["a_id"], path.split("/")[3], replace(p, epoch=4))
+
+
+def test_temporary_quiet_window_ends_without_overwriting_manual_settings(harness):
+    from ada.modes import quiet
+
+    h = harness
+    path, service = ready(h)
+    owner = h["a"]
+    assert h["client"].put(path + "/mode", headers=owner, json=choose()).is_success
+    url = path + "/quiet"
+    body = dict(operation_id=str(uuid4()), expected_epoch=0, expected_revision=1, minutes=60)
+    assert h["client"].post(url, json=body).status_code == 401
+    assert h["client"].post(url, headers=h["b"], json=body).status_code == 404
+    r = h["client"].post(url, headers=owner, json=body)
+    assert r.is_success, r.text
+    assert r.json()["until"] == NOON + 3600000
+    assert h["client"].post(url, headers=owner, json=body).json() == r.json()
+    assert (
+        h["client"].post(url, headers=owner, json=body | {"operation_id": str(uuid4())}).status_code
+        == 409
+    )
+    with h["sessions"]() as db:
+        from sqlalchemy import select
+
+        from ada.history_models import HistoryRecord
+        from ada.models import User
+
+        u = db.get(User, h["a_id"])
+        r = db.scalar(select(HistoryRecord).filter_by(owner_id=u.id, kind="mode_control"))
+        cfg = service.history.read(db, u, r.scope_id, r)
+        assert quiet(cfg, NOON + 3599999) and not quiet(cfg, NOON + 3600000)
+        assert cfg["selected"] == "home" and not cfg["paused"] and not cfg["focus_until"]

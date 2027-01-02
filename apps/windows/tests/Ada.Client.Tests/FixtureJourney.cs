@@ -1968,8 +1968,9 @@ internal static class FixtureJourney
         await InvokeVisible(window,"Memory");
         await PanelReady(app,"Laptop memory");
         await CaptureSizes(window,directory,"free-memory");
-        await InvokeVisible(window,"Select",app.Panel.Items.Single(i=>i.Title.StartsWith("firefox")).Actions[0]);
-        await Until(()=>!app.Panel.Busy && app.Panel.Items[0].Actions.Length==2,"Selection");
+        Assert.Empty(os.Sent);
+        await InvokeVisible(window,"Unselect",app.Panel.Items.Single(i=>i.Title.StartsWith("vlc")).Actions[0]);
+        await Until(()=>!app.Panel.Busy && app.Panel.Items[0].Title.Contains("1 selected"),"Selection");
         await InvokeVisible(window,"Free up");
         await PanelReady(app,"Review windows");
         Assert.Empty(os.Sent);
@@ -3052,9 +3053,11 @@ internal static class FixtureJourney
         }
         await Direct("Please set a timer for 30 seconds called tea.","tea");
         await CaptureSizes(window,directory,"timer");
+        Assert.Single(app.Actions.Book(sid).List(DesktopActions.Now,DesktopActions.Tick));
+        await InvokeVisible(window,"Undo timer");
+        await Until(()=>app.Notice=="Timer cancelled.","Undo exact timer");
         Assert.Empty(app.Actions.Book(sid).List(DesktopActions.Now,DesktopActions.Tick));
-        await InvokeVisible(window,"Start this timer");
-        await Until(()=>app.Notice.StartsWith("Timer started"),"Timer confirmed");
+        await Direct("Start a 5 minute timer called tea","tea");
         Assert.Single(app.Actions.Book(sid).List(DesktopActions.Now,DesktopActions.Tick));
         await Direct("Show timers","Timers");
         await InvokeVisible(window,"Cancel this timer");

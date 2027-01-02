@@ -120,10 +120,69 @@ internal sealed class WindowsProcesses : IProcesses
 
     private static bool ForegroundNow(int pid)=>GetWindowThreadProcessId(GetForegroundWindow(),out var current)==0 || current==pid;
 
+    [DllImport("kernel32",SetLastError=true)] private static extern SafeFileHandle CreateToolhelp32Snapshot(uint flags,uint pid);
+    [DllImport("kernel32",CharSet=CharSet.Unicode,SetLastError=true)] private static extern bool Process32FirstW(SafeFileHandle snapshot,ref ProcessEntry entry);
+    [DllImport("kernel32",CharSet=CharSet.Unicode,SetLastError=true)] private static extern bool Process32NextW(SafeFileHandle snapshot,ref ProcessEntry entry);
+    [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]
+    private struct ProcessEntry
+    {
+        public uint Size,Usage;
+        public int Pid;
+        public nuint Heap;
+        public uint Module,Threads;
+        public int Parent,Priority;
+        public uint Flags;
+        [MarshalAs(UnmanagedType.ByValTStr,SizeConst=260)] public string Image;
+    }
+
+    internal static HashSet<int> BuildHosts(IReadOnlyDictionary<int,(int Parent,string Image)> table)
+    {
+        var hosts=new HashSet<int>();
+        foreach(var (pid,item) in table)
+        {
+            var name=Path.GetFileNameWithoutExtension(item.Image).ToLowerInvariant();
+            if(name is not ("ada" or "uvicorn" or "python" or "pythonw" or "node" or "java" or "javaw" or
+                "dotnet" or "msbuild" or "ninja" or "cargo" or "gradle" or "cmake" or "rustc" or "cl" or "link" or
+                "gcc" or "g++" or "clang" or "make" or "postgres" or "ollama") && !name.StartsWith("python3",StringComparison.Ordinal))
+                continue;
+            var current=pid;
+            while(table.TryGetValue(current,out var parent) && current>0 &&
+                  !string.Equals(parent.Image,"explorer.exe",StringComparison.OrdinalIgnoreCase) && hosts.Add(current))
+                current=parent.Parent;
+        }
+        return hosts;
+    }
+    private static HashSet<int> ProtectedHosts()
+    {
+        using var snapshot=CreateToolhelp32Snapshot(2,0);
+        var entry=new ProcessEntry{Size=(uint)Marshal.SizeOf<ProcessEntry>(),Image=""};
+        if(snapshot.IsInvalid || !Process32FirstW(snapshot,ref entry))throw new InvalidOperationException();
+        var table=new Dictionary<int,(int,string)>();
+        do { table[entry.Pid]=(entry.Parent,entry.Image); } while(Process32NextW(snapshot,ref entry));
+        if(Marshal.GetLastWin32Error()!=18)throw new InvalidOperationException();
+        return BuildHosts(table);
+    }
+
+    private static bool OrdinaryImage(string image)
+    {
+        if(!Path.IsPathFullyQualified(image) || image.StartsWith(@"\\",StringComparison.Ordinal))return false;
+        var windows=Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        if(windows.Length==0 || image.StartsWith(windows+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))return false;
+        var product=FileVersionInfo.GetVersionInfo(image);
+        var name=Path.GetFileNameWithoutExtension(product.OriginalFilename);
+        if(!string.IsNullOrEmpty(name) && !FreeMemory.Recognized(name))return false;
+        var identity=string.Join(' ',product.ProductName,product.FileDescription,image);
+        return !new[]{"Windows Security","Windows Defender","antivirus","antimalware","anti-malware","endpoint security",
+            "endpoint protection","firewall","CrowdStrike","McAfee","Malwarebytes","Bitdefender","Sophos","Kaspersky",
+            "SentinelOne","Microsoft Windows Operating System","Windows Terminal","OpenConsole","Terminal Emulator",
+            "Adaptive Digital Assistant"}.Any(x=>identity.Contains(x,StringComparison.OrdinalIgnoreCase));
+    }
+
     public ProcessList Read()
     {
         if(stopped || !presence.Unlocked || owner==null)return new(-1,false,[]);
         var windows=Visible();
+        var protectedHosts=ProtectedHosts();
         var gpu=graphics.Measure();
         var audio=RenderSessions.Playing();
         var result=new List<AppWindow>();
@@ -131,16 +190,14 @@ internal sealed class WindowsProcesses : IProcesses
         {
             try
             {
+                if(protectedHosts.Contains(pid))continue;
                 using var handle=OpenProcess(0x1000,false,pid); // query limited information
                 if(handle.IsInvalid || !MediumOwner(handle,owner))continue;
                 using var app=Process.GetProcessById(pid);
                 var name=app.ProcessName;
                 if(app.SessionId!=session || !FreeMemory.Recognized(name))continue;
                 var image=app.MainModule?.FileName;
-                if(image==null || !Path.IsPathFullyQualified(image) ||
-                    !new[]{Environment.SpecialFolder.ProgramFiles,Environment.SpecialFolder.ProgramFilesX86}
-                        .Select(Environment.GetFolderPath).Any(root=>root.Length>0 &&
-                            image.StartsWith(root+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)))continue;
+                if(image==null || !OrdinaryImage(image))continue;
                 var active=ForegroundNow(pid);
                 long now=Environment.TickCount64;
                 if(active || hook==0)away[pid]=now;
@@ -167,6 +224,8 @@ internal sealed class WindowsProcesses : IProcesses
         token.ThrowIfCancellationRequested();
         if(stopped || !presence.Unlocked || ForegroundNow(id.Pid) || !Ordinary(id.Handle) ||
             GetWindowThreadProcessId(id.Handle,out var before)==0 || before!=id.Pid)return CloseResult.Changed;
+        if(!Visible().TryGetValue(id.Pid,out var known) || !known.Contains(id.Handle) || known.Any(h=>!Ordinary(h)))
+            return CloseResult.Changed;
         if(!PostMessageW(id.Handle,0x0010,0,0))return CloseResult.Declined;
         long end=Environment.TickCount64+10000;
         while(Environment.TickCount64<end)
@@ -175,8 +234,8 @@ internal sealed class WindowsProcesses : IProcesses
             if(stopped || !presence.Unlocked)return CloseResult.Changed;
             var remaining=Visible();
             if(!remaining.TryGetValue(id.Pid,out var group))return CloseResult.Closed;
-            if(group.Count!=1 || group[0]!=id.Handle || !IsWindowEnabled(id.Handle))
-                return CloseResult.Dialog;
+            if(group.Any(h=>!known.Contains(h)||!Ordinary(h)))return CloseResult.Dialog;
+            if(!group.Contains(id.Handle))return CloseResult.Closed;
         }
         return CloseResult.Timeout;
     }

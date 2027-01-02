@@ -23,6 +23,9 @@ MIN = 60_000
 PROBES = {
     "GET": frozenset(
         (
+            "/v1/scopes/{scope_id}/words",
+            "/v1/scopes/{scope_id}/dictionary",
+            "/v1/work/{item_id}/coaching",
             "/v1/me/features",
             "/v1/me/activity",
             "/v1/me/moves",
@@ -41,6 +44,7 @@ PROBES = {
     "POST": frozenset(
         (
             "/v1/chat-library/changes",
+            "/v1/me/search",
             "/v1/chat-library/ack",
             "/v1/chat-library/status",
             "/v1/laptop-voice/local-proof",

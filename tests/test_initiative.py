@@ -165,3 +165,35 @@ def test_coordinator_orders_candidates_without_requiring_delivery():
     ]
     assert choose(possibilities) == possibilities[2]
     assert choose([possibilities[1]]) is None
+
+
+def test_only_a_final_question_suppresses_the_text_extra(harness):
+    h = harness
+    scope, rid, _ = start(h)
+    f = h["app"].state.features
+    with f.locked(None, scope, owner=h["a_id"]) as (db, user):
+        row = db.get(Request, (user.id, rid))
+        row.response = "The line was ‘What now?’ and the answer was north."
+        assert f.initiative._eligible(db, user, row, scope, f.initiative.clock())
+        row.response = "And now?   "
+        assert not f.initiative._eligible(db, user, row, scope, f.initiative.clock())
+
+
+def test_spoken_input_may_have_one_visual_extra_but_no_new_memory(harness):
+    from ada.models import Event, RetrievalTrace, SourceVersion
+
+    h = harness
+    scope, rid, _ = start(h)
+    f = h["app"].state.features
+    with f.locked(None, scope, owner=h["a_id"]) as (db, user):
+        row = db.get(Request, (user.id, rid))
+        event = db.scalar(select(Event).filter_by(owner_id=user.id, request_id=rid, role="user"))
+        trace = db.get(RetrievalTrace, (user.id, rid))
+        row.spoken_input = {"transcript_id": rid}
+        event.trust_class = db.get(SourceVersion, event.id).trust_class = "spoken_unreviewed"
+        trace.plan = trace.plan | {"input_trust": "spoken_unreviewed"}
+        db.flush()
+        assert f.initiative._eligible(db, user, row, scope, f.initiative.clock())
+        from ada.said_by import statements
+
+        assert not statements(f, db, user, event.id)

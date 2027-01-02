@@ -61,6 +61,17 @@ public sealed partial class ReviewPanel
         finally { sampling=false; }
     }
 
+    internal Task ReleaseReview(Guid scope)=>Start("step_aside",scope,async c=>
+    {
+        var v=await QueryVoice(c,"check",0);
+        if(!Live(c))return;
+        if(v.Manual=="none"){Result(c,"There’s no manual pause to release.");return;}
+        Show(c,"Resume background work?","ADA will still wait for enough free memory.",[
+            new("This laptop","You can pause again from Laptop.",Button(c,"Release pause",async ()=>
+            {
+                if(await CurrentGrant(c,"step_aside"))await VoiceRest(c,"release",v.PolicyRevision);
+            }))]);
+    });
     private Task VoiceRest(ReviewSession c)=>VoiceRest(c,"check",0);
     private async Task VoiceRest(ReviewSession c,string action,long revision)
     {

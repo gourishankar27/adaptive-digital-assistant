@@ -48,6 +48,18 @@ class Focus(Expected):
     allow_due: StrictBool = False
 
 
+class TimedQuiet(Expected):
+    operation_id: UUID
+    minutes: int = Field(strict=True, ge=0, le=1440)
+
+
+class QuietReceipt(WorkInput):
+    until: int
+    revision: int
+    scope_id: UUID
+    epoch: int
+
+
 class ContextHint(Expected):
     operation_id: UUID
     observed_at: int = Field(strict=True, ge=0, json_schema_extra={"format": "int64"})
@@ -121,6 +133,8 @@ def local(now, name):
 
 
 def quiet(config, now):
+    if config.get("quiet_until", 0) > now:
+        return True
     here = local(now, config["zone"])
     minute = here.hour * 60 + here.minute
     a, b = config["quiet_start"], config["quiet_end"]
@@ -283,10 +297,10 @@ class Modes(PrivateSources):
     def mode(self, owner, scope, p, body=None):
         with self.authority(owner, scope, p) as (db, user, key, row, cfg):
             revision = row.revision if row else 0
-            if isinstance(body, (Change, Focus)):
+            if isinstance(body, (Change, Focus, TimedQuiet)):
                 now = self.clock()
-                if isinstance(body, Focus):
-                    if not self.settings.outreach_focus:
+                if isinstance(body, (Focus, TimedQuiet)):
+                    if isinstance(body, Focus) and not self.settings.outreach_focus:
                         raise ServiceError(409, "outreach_disabled")
                     if row and row.quarantined:
                         conflict()
@@ -306,7 +320,10 @@ class Modes(PrivateSources):
                         conflict()
                 else:
                     compare(user, revision, body)
-                    if isinstance(body, Focus):
+                    if isinstance(body, TimedQuiet):
+                        values = cfg.copy()
+                        cfg["quiet_until"] = now + body.minutes * MINUTE if body.minutes else 0
+                    elif isinstance(body, Focus):
                         cfg.update(
                             focus_until=now + body.minutes * MINUTE if body.minutes else 0,
                             focus_due=bool(body.minutes and body.allow_due),
@@ -315,6 +332,7 @@ class Modes(PrivateSources):
                     else:
                         values = body.model_dump(include=set(Preferences.model_fields))
                     cfg = values | {
+                        "quiet_until": cfg.get("quiet_until", 0),
                         "focus_until": cfg.get("focus_until", 0),
                         "focus_due": cfg.get("focus_due", False),
                         "op": op,
@@ -340,6 +358,13 @@ class Modes(PrivateSources):
                         patterns.capture(db, user, scope, "focus", op, key)
                     self.live = {k: v for k, v in self.live.items() if k[0] != owner}
                     self.contexts = {k: v for k, v in self.contexts.items() if k[0] != owner}
+                if isinstance(body, TimedQuiet):
+                    return QuietReceipt(
+                        until=cfg.get("quiet_until", 0),
+                        revision=revision,
+                        scope_id=scope,
+                        epoch=user.data_epoch,
+                    )
             elif isinstance(body, ContextHint):
                 if not self.settings.outreach_context:
                     raise ServiceError(409, "outreach_disabled")
@@ -387,6 +412,12 @@ def mode_router(service, current_user, errors):
     @r.put("/mode", response_model=Panel)
     def change_mode(
         scope_id: UUID, request: Request, body: Change, owner: str = Depends(current_user)
+    ):
+        return service.mode(owner, str(scope_id), request.scope["ada.principal"], body)
+
+    @r.post("/quiet", response_model=QuietReceipt)
+    def timed_quiet(
+        scope_id: UUID, request: Request, body: TimedQuiet, owner: str = Depends(current_user)
     ):
         return service.mode(owner, str(scope_id), request.scope["ada.principal"], body)
 

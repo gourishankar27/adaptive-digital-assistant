@@ -74,13 +74,26 @@ internal sealed record LocalIntent(string Family,string Action,string Text="",in
             case "stop speaking":case "stop reading":case "stop talking":return new("ada","silence");
             case "read aloud":case "read that aloud":case "read the last answer":return new("ada","speak");
             case "stop":return new("ada","choose");
+            case "pause it":return new("ada","choose-pause");
+            case "i'm free":case "i am free":return new("ada","free");
+            case "weekday":case "what weekday is it":return new("clock","weekday");
+            case "new chat":return new("navigate","new");
+            case "open the memory list":case "open memory list":return new("navigate","processes");
+            case "read my notes":return new("content","notes");
+            case "play":return new("transport","play");
+            case "next":case "skip this song":return new("transport","next");
+            case "previous":return new("transport","previous");
+            case "louder":case "turn it up":return new("sound","volume up");
+            case "quieter":case "turn it down":return new("sound","volume down");
+            case "stop quiet":return new("mode","quiet-stop");
+            case "home":case "work":case "public":return new("mode",key);
             case "i'm busy":case "i am busy":return new("ada","busy");
             case "stop after this item":case "stop after this song":case "stop after this track":return new("later","end");
             case "time":case "what time is it":case "what's the time":case "tell me the time":return new("clock","time");
             case "date":case "today's date":case "what day is it":case "what is the date":return new("clock","date");
             case "show memories":case "list my memories":return new("content","memories");
-            case "time remaining":case "show timers":case "list timers":case "timer remaining":case "how much time is left":return new("remaining","list");
-            case "cancel timer":return new("remaining","cancel");
+            case "how long left":case "time remaining":case "show timers":case "list timers":case "timer remaining":case "how much time is left":return new("remaining","list");
+            case "cancel the timer":case "cancel timer":return new("remaining","cancel");
             case "pause music":case "pause playback":case "pause":return new("transport","pause");
             case "stop music":case "stop playback":return new("transport","stop");
             case "resume music":case "play music":case "resume playback":return new("transport","play");
@@ -95,6 +108,21 @@ internal sealed record LocalIntent(string Family,string Action,string Text="",in
             case "end focus":return new("mode","focus",Size:0);
         }
         Match M(string pattern)=>Regex.Match(key,"^"+pattern+"$");
+        if(M(@"quiet for (.+)") is {Success:true} duration && CommandNumbers.Duration(duration.Groups[1].Value) is int quiet &&
+            quiet%60==0 && quiet<=86400)return new("mode","quiet-for",Size:quiet/60);
+        if(M(@"quiet until (.+)") is {Success:true} until && CommandNumbers.At(until.Groups[1].Value) is int wall)
+            return new("mode","quiet-until",Size:wall);
+        if(M(@"go to (\d{1,3}):([0-5]\d)") is {Success:true} position)
+            return new("seek","absolute",Size:int.Parse(position.Groups[1].Value,CultureInfo.InvariantCulture)*60+
+                int.Parse(position.Groups[2].Value,CultureInfo.InvariantCulture));
+        if(key.StartsWith("timer for ",StringComparison.Ordinal) && CommandNumbers.Duration(key[10..])==null &&
+           !Regex.IsMatch(key,@"\b(and|or|but|instead)\b"))
+        {
+            for(int split=key.IndexOf(' ',10);split is >10 and <=50;split=key.IndexOf(' ',split+1))
+                if(CommandNumbers.Duration(key[(split+1)..]) is int run &&
+                   Regex.IsMatch(key[10..split],@"^\p{L}[\p{L}\d -]*$"))
+                    return new("timer","after",body[10..split],run);
+        }
         if(M(@"stop(?: music| playback| playing)? (in|at) (.+)") is {Success:true} later)
         {
             var at=later.Groups[1].Value=="at";
@@ -103,25 +131,25 @@ internal sealed record LocalIntent(string Family,string Action,string Text="",in
         }
         if(M(@"(?:set |start )?(?:a )?timer at (.+)") is {Success:true} when &&
             CommandNumbers.At(when.Groups[1].Value) is int time)return new("timer","at",Size:time);
-        if(M(@"(?:(?:(?:set|start) )?(?:a )?timer for (.+?)|(?:set (?:a )?)?(.+?) timer)(?: (?:named|called) ([\p{L}\d -]{1,40}))?") is {Success:true} timer &&
+        if(M(@"(?:(?:(?:set|start) )?(?:a )?timer for (.+?)|(?:(?:start|set) (?:a )?)?(.+?) timer)(?: (?:named|called) ([\p{L}\d -]{1,40}))?") is {Success:true} timer &&
             CommandNumbers.Duration(timer.Groups[1].Value+timer.Groups[2].Value) is int length)
-            return new("timer","after",timer.Groups[3].Value,length);
+            return new("timer","after",timer.Groups[3].Success?body.Substring(timer.Groups[3].Index,timer.Groups[3].Length):"",length);
         if(M(@"(show|cancel) timer ([\p{L}\d -]{1,40})") is {Success:true} named)
             return new("remaining",named.Groups[1].Value=="show"?"list":"cancel",named.Groups[2].Value);
-        if(M(@"(rewind|go back|skip ahead|go forward|forward|seek to) (.+)") is {Success:true} seek &&
+        if(M(@"(rewind|back|go back|skip ahead|go forward|forward|seek to) (.+)") is {Success:true} seek &&
             CommandNumbers.Duration(seek.Groups[2].Value) is int amount)
-            return new("seek",seek.Groups[1].Value=="seek to"?"absolute":"relative",Size:seek.Groups[1].Value is "rewind" or "go back"?-amount:amount);
-        if(M(@"(?:set )?volume (?:to )?(.+?)(?: percent|%)?") is {Success:true} sound &&
+            return new("seek",seek.Groups[1].Value=="seek to"?"absolute":"relative",Size:seek.Groups[1].Value is "rewind" or "go back" or "back"?-amount:amount);
+        if(M(@"(?:set (?:the )?)?volume (?:to )?(.+?)(?: percent|%)?") is {Success:true} sound &&
             CommandNumbers.Number(sound.Groups[1].Value) is int volume && volume<=100)
             return new("sound","level",Size:volume);
         if(M(@"(?:switch to |turn on )?(home|public|auto|work) mode") is {Success:true} mode)return new("mode",mode.Groups[1].Value);
-        if(M(@"focus for (.+)") is {Success:true} focus && CommandNumbers.Duration(focus.Groups[1].Value) is int seconds &&
+        if(M(@"focus (?:for )?(.+)") is {Success:true} focus && CommandNumbers.Duration(focus.Groups[1].Value) is int seconds &&
             seconds<=10800 && seconds%60==0)return new("mode","focus",Size:seconds/60);
         if(M(@"(?:open|go to|show) (chat|today|journal|memory|settings|documents|mind|laptop|workshop)") is {Success:true} page)
             return new("navigate",page.Groups[1].Value);
-        if(M(@"(take a note|note|save a note|search my notes for|search for|find) ([\p{L}\p{N}' -]{1,220})") is {Success:true} payload &&
+        if(M(@"(take a note|note:?|save a note|search my notes for|search for|find) ([\p{L}\p{N}' -]{1,220})") is {Success:true} payload &&
             !Regex.IsMatch(key,@"\b(and|or|but|instead)\b"))
-            return new("content",payload.Groups[1].Value.EndsWith("note")?"note":"search",body[payload.Groups[2].Index..]);
+            return new("content",payload.Groups[1].Value.TrimEnd(':').EndsWith("note",StringComparison.Ordinal)?"note":"search",body[payload.Groups[2].Index..]);
         return null;
     }
 }

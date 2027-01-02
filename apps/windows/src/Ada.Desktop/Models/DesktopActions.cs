@@ -157,7 +157,18 @@ internal sealed partial class DesktopActions
         switch(cmd)
         {
             case {Family:"clock"}:
-                app.Notice=cmd.Action=="date"?DateTime.Now.ToLongDateString():DateTime.Now.ToShortTimeString();
+                app.Notice=cmd.Action switch {
+                    "date"=>DateTime.Now.ToLongDateString(),
+                    "weekday"=>DateTime.Now.ToString("dddd"),
+                    _=>DateTime.Now.ToShortTimeString()
+                };
+                break;
+            case {Family:"navigate",Action:"new"}:
+                if(app.Chat.New.CanExecute(null))app.Chat.New.Execute(null);
+                break;
+            case {Family:"navigate",Action:"processes"}:
+                if(app.Panel.CanInspect){app.Page=Page.Laptop;app.Panel.Open.Execute("free_memory");}
+                else app.Notice="Enable laptop memory in Mind first.";
                 break;
             case {Family:"navigate"}:
                 var destination=Enum.Parse<Page>(cmd.Action,true);
@@ -169,6 +180,10 @@ internal sealed partial class DesktopActions
                 if(app.Chat.Messages.LastOrDefault(x=>!x.Mine && x.State==RowState.Settled) is {} answer && app.Reader.Installed)
                     _=app.Reader.ReadAsync(answer);
                 else app.Notice="No readable answer or speech engine.";
+                break;
+            case {Action:"free"}:
+                if(app.Panel.CanYield)await app.Panel.ReleaseReview(id);
+                else app.Notice="Heavy work isn’t paused here.";
                 break;
             case {Action:"busy"}:
                 if(app.Panel.CanYield){app.Page=Page.Laptop;app.Panel.Open.Execute("step_aside");}

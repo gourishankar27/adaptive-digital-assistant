@@ -370,3 +370,36 @@ def test_unavailable_reader_never_saves_or_replays(harness):
         s = Records(f.history, db, user, sid)
         assert f.readings.open(s, rid).state == "held"
     assert "night_fact" not in records(h, sid)
+
+
+def test_dictation_gets_a_screen_suggestion_but_is_never_auto_saved(harness):
+    h = harness
+    cid, sid, f, m = session(h)
+    text = "I make furniture and my clamps are tangled."
+    m.findings = [
+        finding("fact", text),
+        finding("idea", text, "workshop", "Your pegboard could hold hooks."),
+    ]
+    rid = post(h, cid, sid, text, "dictated")
+    assert f.readings.wait(h["a_id"], rid, 12)
+    assert set(m.seen[-1]["available"]) == {"idea", "challenge"}
+    with f.locked(None, sid, owner=h["a_id"]) as (db, user):
+        s = Records(f.history, db, user, sid)
+        assert f.readings.open(s, rid).idea.startswith("Your pegboard")
+    assert "night_fact" not in records(h, sid)
+    assert "memory_idea" not in records(h, sid)
+
+
+def test_read_notes_command_returns_only_explicit_space_notes(harness):
+    h = harness
+    cid, sid, f, m = session(h)
+    url = f"/v1/scopes/{sid}/notes"
+    h["client"].post(
+        url, json={"source_id": str(uuid4()), "content": "Buy cardboard."}, headers=h["a"]
+    ).raise_for_status()
+    turn(h, cid, "This is a chat, not a note.")
+    assert h["client"].get(url).status_code == 401
+    assert h["client"].get(url, headers=h["b"]).status_code == 404
+    r = h["client"].get(url, headers=h["a"])
+    assert r.is_success, r.text
+    assert [v["content"] for v in r.json()] == ["Buy cardboard."]

@@ -21,25 +21,41 @@ internal sealed class FreeMemory(IProcesses os,Func<CancellationToken,Task>? set
     private ClosePreview? pending;
     private static readonly HashSet<string> Browsers=new(StringComparer.OrdinalIgnoreCase)
         {"chrome","msedge","firefox","brave","opera","vivaldi"};
-    internal static bool Recognized(string name)=>Browsers.Contains(name)||
-        name.ToLowerInvariant() is "vlc" or "spotify" or "mpv" or "acrord32" or "foxitpdfreader";
-
-    internal static IEnumerable<AppWindow> Eligible(ProcessList list)
+    // Names are a second check. WindowsProcesses also checks the image path, owner,
+    // desktop, protection level and the ancestry of build and service processes.
+    private static readonly HashSet<string> Protected=new(StringComparer.OrdinalIgnoreCase)
     {
-        if(!list.Unlocked || list.FreeBytes<0)yield break;
-        foreach(var group in list.Windows.GroupBy(x=>x.Id.Image,StringComparer.OrdinalIgnoreCase))
-        {
-            // A second visible window may be a dialog or another signed-in profile.
-            if(group.Count()!=1)continue;
-            var a=group.Single();
-            if(!a.Trusted || a.Foreground || a.Dialog || a.Playing==true || a.PrivateBytes<=0 ||
-                a.Id.Pid<=0 || a.Id.Handle==0 || a.Id.Start<=0 || a.Id.Session<=0 ||
-                a.Id.Integrity!=8192 || string.IsNullOrEmpty(a.Id.Owner) || !Recognized(a.Name) ||
-                !string.Equals(System.IO.Path.GetFileNameWithoutExtension(a.Id.Image),a.Name,StringComparison.OrdinalIgnoreCase))
-                continue;
-            yield return a;
-        }
+        "ada","ada.desktop","ada.server","ada.client","ada.preview","ada-host","ada-tray","python","pythonw","py","uv","uvicorn",
+        "ollama","ollama app","postgres","pg_ctl","node","java","javaw","dotnet","msbuild","gradle","ninja","cmake",
+        "wsl","wslhost","docker","docker desktop","codex","claude","cmd","powershell","powershell_ise","pwsh",
+        "windowsterminal","windowsterminalpreview","openconsole","conhost","wezterm-gui","mintty","alacritty","bash",
+        "wt","putty","hyper","tabby","conemu","conemu64","ssh","mstsc","explorer","sihost","ctfmon","svchost",
+        "shellexperiencehost","startmenuexperiencehost","applicationframehost","runtimebroker","taskmgr","dwm",
+        "searchhost","searchapp","textinputhost","systemsettings","lockapp","system","winlogon","lsass",
+        "msmpeng","smartscreen","securityhealthsystray","sechealthui","mpcmdrun","mssecurityapp","sense",
+        "avp","avpui","egui","mbamtray","mcuihost","avgui","avastui","nortonsecurity","keepass","1password","bitwarden",
+        "tailscale-ipn","tailscale","nordvpn","unknown"
+    };
+    internal static bool Recognized(string name)=>!string.IsNullOrWhiteSpace(name) &&
+        !Protected.Contains(name) && !name.StartsWith("ada.",StringComparison.OrdinalIgnoreCase) &&
+        !name.StartsWith("ada-",StringComparison.OrdinalIgnoreCase) &&
+        !name.StartsWith("python3",StringComparison.OrdinalIgnoreCase) &&
+        !name.StartsWith("securityhealth",StringComparison.OrdinalIgnoreCase);
+
+    internal static IEnumerable<AppWindow> Ordinary(ProcessList list)
+    {
+        if(!list.Unlocked || list.FreeBytes<0)return [];
+        return list.Windows.GroupBy(x=>x.Id.Pid)
+            .Where(g=>g.All(a=>a.Trusted && !a.Dialog && a.PrivateBytes>0 && a.Id.Pid>0 &&
+                a.Id.Handle!=0 && a.Id.Start>0 && a.Id.Session>0 && a.Id.Integrity==8192 &&
+                !string.IsNullOrEmpty(a.Id.Owner) && Recognized(a.Name) &&
+                string.Equals(System.IO.Path.GetFileNameWithoutExtension(a.Id.Image),a.Name,StringComparison.OrdinalIgnoreCase))
+                && g.All(a=>a.Id with {Handle=g.First().Id.Handle}==g.First().Id)
+                && g.DistinctBy(a=>a.Id.Handle).Count()==g.Count())
+            .SelectMany(g=>g).OrderByDescending(a=>a.PrivateBytes).ThenBy(a=>a.Name).ThenBy(a=>a.Id.Handle);
     }
+    internal static IEnumerable<AppWindow> Eligible(ProcessList list)=>
+        Ordinary(list).Where(a=>!a.Foreground && a.Playing!=true);
 
     internal static bool Recommend(AppWindow app,bool approved)=>approved && app.Trusted &&
         !app.Dialog && !app.Foreground && app.Playing==false && app.PrivateBytes>300L*1024*1024 &&

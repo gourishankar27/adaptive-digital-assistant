@@ -615,9 +615,10 @@ public sealed partial class ChatModel : Observable
             if (Current() && mine.First && mine.Memory && mine.Correction is { } fix)
                 await Vocabulary.OfferAsync(api, scope, fix, origin, mine.Stop.Token);
             bool Visible() => Current() && app.Page == Page.Chat && ExtrasVisible() && !app.Listener.On &&
-                Draft.Length == 0 && mine.First && complete.Attempt == 1 && mine.Memory && !mine.Spoken &&
-                mine.Ranges.All(s => s.Origin == "typed");
-            if (Visible() && mine.Question.Length <= 8000) Review.Offer(consent, mine.Request);
+                Draft.Length == 0 && mine.First && complete.Attempt == 1 && mine.Memory &&
+                mine.Ranges.All(s => s.Origin is "typed" or "reviewed_voice" or "dictated");
+            bool uncheckedSpeech = mine.Ranges.Any(s=>s.Origin=="dictated");
+            if (!uncheckedSpeech && Visible() && mine.Question.Length <= 8000) Review.Offer(consent, mine.Request);
             async Task AdditionsAsync()
             {
                 try
@@ -638,7 +639,7 @@ public sealed partial class ChatModel : Observable
                         await Ideas.AfterAsync(api,consent,mine.Request,Visible,mine.Stop.Token);
                         if (!Visible() || Ideas.Offered) return;
                     }
-                    await RemainingAsync(reading.Result == "unavailable");
+                    if (!uncheckedSpeech) await RemainingAsync(reading.Result == "unavailable");
                 }
                 catch(OperationCanceledException) { }
                 catch(AdaException error) { if (Current() && error.Failure == Failure.SignedOut) app.Failed(error); }

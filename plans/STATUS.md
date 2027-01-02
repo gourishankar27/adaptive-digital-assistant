@@ -1,5 +1,11 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows freedom P4 · Handle local commands and protect quiet time and active programs
+
+The desktop recognizes the 38 planned commands and the requested variants, starts timers with undo, and honors quiet time across spaces. Only a final question withholds the answer extra. Dictation can receive a text suggestion without becoming trusted memory. Passive panel refreshes leave the idle clock alone. Memory review groups ordinary windows by program, protects sensitive and busy processes, and recommends large idle programs while keeping manual confirmation and cooperative close.
+
+Observed four and then two focused server test failures and two Windows grammar failures before implementation. The first wider Windows run exposed a named timer parsing issue. After the fix, 46 focused server tests passed, including disposable PostgreSQL cases, and 258 Windows tests passed. Changed Python files passed Ruff. Real program closing and microphone checks remain held.
+
 ## 2027-01-02 UTC · Windows freedom P1 · Read each attributed turn once after the reply
 
 One preemptible worker handles structured findings, verbatim owner and answer ranges, a single optional idea or challenge, date resolution, corrections, view history, study and curiosity, with authorization and source checks at publication. No provider work occurs inside a transaction. New pictures use bounded shapes drawn by Windows. Existing marked arguments, old stored proposals and provider-free fixture paths remain readable. A model label is fallible. It never permits a tool or an external change.

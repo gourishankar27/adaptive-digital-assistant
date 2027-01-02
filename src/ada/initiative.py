@@ -14,7 +14,6 @@ from ada.curiosity_models import CuriosityQuestion
 from ada.errors import ServiceError
 from ada.features import FeatureWrite, fingerprint, lookup, require
 from ada.history_models import HistoryRecord
-from ada.long_voice import LongVoiceInput
 from ada.models import Conversation, Event, Request, RetrievalTrace, now_ms
 from ada.records import (
     Decision,
@@ -27,7 +26,6 @@ from ada.records import (
     StopTopic,
     protected_value,
 )
-from ada.voice_models import VoiceInput
 
 # This is a veto on optional delivery. It cannot be used as an action trigger.
 WITHHOLD = re.compile(
@@ -136,9 +134,7 @@ class Initiative:
             or not request.finished_at
             or not 0 <= now - request.finished_at <= 90_000
             or not request.response
-            or any(mark in request.response for mark in "?？؟")
-            or db.get(LongVoiceInput, key)
-            or db.get(VoiceInput, key)
+            or request.response.rstrip().endswith(("?", "？", "؟"))
         ):
             return False
         conv = db.scalar(
@@ -164,7 +160,9 @@ class Initiative:
                 conversation_id=conv.id,
                 request_id=request.id,
                 role="user",
-                trust_class="user_explicit",
+                trust_class="spoken_unreviewed"
+                if trace.plan.get("input_trust") == "spoken_unreviewed" and request.spoken_input
+                else "user_explicit",
             )
         )
         if (
@@ -187,7 +185,7 @@ class Initiative:
         mode = db.scalar(select(HistoryRecord).filter_by(owner_id=user.id, kind="mode_control"))
         if mode:
             cfg = self.features.history.read(db, user, mode.scope_id, mode)
-            if mode.quarantined or cfg.get("focus_until", 0) > now:
+            if mode.quarantined or max(cfg.get("quiet_until", 0), cfg.get("focus_until", 0)) > now:
                 return False
         values, origins, _ = self.features.chat.expression.effective(db, conv)
         return values["verbosity"] != "concise" and not (

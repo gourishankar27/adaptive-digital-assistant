@@ -283,10 +283,17 @@ def capture(f, s, rid, state):
             not after or part.endswith((".", "!", "。", "！"))
         ):
             spans.append([x.start, x.end])
+    # Dictation is eligible for a text response only. Do not use it as testimony.
+    dictated = any(x.origin == "dictated" for x in data.spans)
+    if dictated:
+        require(all(x.origin in ("typed", "reviewed_voice", "dictated") for x in data.spans))
+        spans = [[0, len(version.content)]]
     require(spans and len(version.content) <= 8000)
     names = {x.feature for x in state.features if x.effective}
     enabled = {kind for kind, name in FEATURES.items() if name in names}
     require(enabled)
+    if dictated:
+        enabled.intersection_update({"challenge", "idea"})
     areas = []
     if "curiosity" in enabled:
         from ada.interests import permissions

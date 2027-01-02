@@ -32,8 +32,11 @@ public sealed class FreeMemoryTests
     [Theory]
     [InlineData("explorer")]
     [InlineData("securityhealthsystray")]
-    [InlineData("notepad")]
-    [InlineData("Code")]
+    [InlineData("pwsh")]
+    [InlineData("MsMpEng")]
+    [InlineData("gradle")]
+    [InlineData("dotnet")]
+    [InlineData("cmd")]
     [InlineData("docker")]
     [InlineData("wsl")]
     [InlineData("ctfmon")]
@@ -42,11 +45,31 @@ public sealed class FreeMemoryTests
     [InlineData("Claude")]
     [InlineData("codex")]
     [InlineData("svchost")]
-    [InlineData("Unknown")]
+    [InlineData("OpenConsole")]
     public void RestrictTargets(string name)
     {
         var app=SampleApps.App(42,name);
         Assert.Empty(FreeMemory.Eligible(new(0,true,[app])));
+    }
+    [Fact]
+    public void MultipleOrdinaryWindowsAppearInOrderAndAreIndividuallyVerified()
+    {
+        var a=SampleApps.App(42,"notepad");
+        var b=a with {Id=a.Id with {Handle=4000}};
+        var c=SampleApps.App(71,"PhotoEditor") with {PrivateBytes=800L*1024*1024};
+        var values=FreeMemory.Eligible(new(5,true,[a,b,c])).ToArray();
+        Assert.Equal(3,values.Length);
+        Assert.Equal(c.Id,values.First().Id);
+        Assert.Empty(FreeMemory.Eligible(new(1,true,[a,b with {Dialog=true}])));
+    }
+
+    [Fact]
+    public void BuildAndServiceParentsAreNeverSuggested()
+    {
+        var table=new Dictionary<int,(int,string)>{{1,(0,"explorer.exe")},{2,(1,"Code.exe")},{3,(2,"pwsh.exe")},
+            {4,(3,"MSBuild.exe")},{5,(1,"Music.exe")},{6,(1,"DevTools.exe")},{7,(6,"python.exe")}};
+        var hidden=WindowsProcesses.BuildHosts(table);
+        Assert.True(hidden.SetEquals([2,3,4,6,7]));
     }
     [Fact]
     public void RecommendationsNeedClearEvidence()

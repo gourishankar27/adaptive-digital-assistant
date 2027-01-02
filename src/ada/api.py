@@ -1073,6 +1073,32 @@ def create_app(settings=None, provider=None, sessions=None):
     def rebuild_semantic_index(scope_id: UUID, owner: str = Depends(current_user)):
         return service.semantic.rebuild(owner, str(scope_id))
 
+    @app.get("/v1/scopes/{scope_id}/notes", response_model=list[SourceVersionOutput])
+    def list_notes(scope_id: UUID, request: HttpRequest, owner: str = Depends(current_user)):
+        from ada.models import Source, now_ms
+
+        f = app.state.features
+        sid = str(scope_id)
+        with f.locked(request.scope["ada.principal"], sid) as (db, user):
+            f.require(db, user, sid, "commands")
+            rows = db.scalars(
+                select(SourceVersion)
+                .join(Source, Source.id == SourceVersion.source_id)
+                .where(
+                    Source.owner_id == owner,
+                    Source.scope_id == sid,
+                    Source.kind == "user_note",
+                    SourceVersion.owner_id == owner,
+                    SourceVersion.scope_id == sid,
+                    SourceVersion.trust_class == "user_explicit",
+                    SourceVersion.endorses_id.is_(None),
+                    SourceVersion.created_at <= now_ms(),
+                )
+                .order_by(SourceVersion.created_at.desc(), SourceVersion.id)
+                .limit(20)
+            )
+            return [public_source_version(row) for row in rows]
+
     @app.post(
         "/v1/scopes/{scope_id}/notes",
         status_code=201,

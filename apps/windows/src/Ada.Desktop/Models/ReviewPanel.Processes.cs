@@ -15,7 +15,8 @@ public sealed partial class ReviewPanel
         c.Stop.Register(os.Dispose);
         var flow=new FreeMemory(os,app.Fixture==null?null:_=>Task.CompletedTask);
         var selected=new HashSet<WindowIdentity>();
-        var approved=new HashSet<WindowIdentity>();
+        var touched=new HashSet<WindowIdentity>();
+        var captions=new Dictionary<WindowIdentity,string>();
         static string Size(long bytes)=>$"{bytes/1048576.0:0.0} MiB";
         bool Pinned(string name)=>app.Preferences.ProtectedApps?.Contains(name,StringComparer.OrdinalIgnoreCase)==true;
         async Task<bool> Current()
@@ -47,28 +48,36 @@ public sealed partial class ReviewPanel
             var snapshot=await Task.Run(os.Read,c.Stop);
             if(!Live(c))return;
             if(!snapshot.Unlocked || snapshot.FreeBytes<0)throw new InvalidOperationException();
-            var apps=FreeMemory.Eligible(snapshot).OrderByDescending(x=>x.PrivateBytes).ToArray();
-            selected.IntersectWith(apps.Where(x=>!Pinned(x.Name)).Select(x=>x.Id));
+            var apps=FreeMemory.Ordinary(snapshot).ToArray();
+            var eligible=FreeMemory.Eligible(snapshot).Where(x=>!Pinned(x.Name)).ToArray();
+            selected.IntersectWith(eligible.Select(x=>x.Id));
+            foreach(var target in eligible)
+            {
+                if(selected.Count>=10)break;
+                if(!touched.Contains(target.Id) && FreeMemory.Recommend(target,true))selected.Add(target.Id);
+            }
+            captions.Clear();
+            foreach(var group in apps.GroupBy(x=>x.Name))
+            {
+                int number=0;
+                foreach(var x in group)captions[x.Id]=group.Count()>1?$"{x.Name} · window {++number}":x.Name;
+            }
             var actions=new List<PanelButton>{Button(c,"Measure again",Load)};
             if(selected.Count>0)actions.Add(Button(c,"Free up",Review));
             var items=new List<PanelItem>{
                 new($"{Size(snapshot.FreeBytes)} free · {selected.Count} selected",
-                    "Only supported single windows are listed. System apps, editors, terminals and ADA stay open.",actions.ToArray())};
+                    "Large apps left idle for 15 minutes are selected for review. Nothing closes until you confirm.",actions.ToArray())};
             foreach(var target in apps)
             {
                 var id=target.Id;
                 var pinned=Pinned(target.Name);
                 var tools=new List<PanelButton>();
-                if(!pinned)
+                if(!pinned && eligible.Any(x=>x.Id==id))
                 {
                     tools.Add(Button(c,selected.Contains(id)?"Unselect":"Select",async ()=>
                     {
+                        touched.Add(id);
                         if(!selected.Remove(id) && selected.Count<10)selected.Add(id);
-                        await Load();
-                    }));
-                    tools.Add(Button(c,approved.Contains(id)?"Stop suggesting":"Allow suggestions",async ()=>
-                    {
-                        if(!approved.Remove(id))approved.Add(id);
                         await Load();
                     }));
                 }
@@ -79,25 +88,25 @@ public sealed partial class ReviewPanel
                         (p.ProtectedApps??[]).Where(n=>!string.Equals(n,target.Name,StringComparison.OrdinalIgnoreCase)).ToArray():
                         [..p.ProtectedApps??[],target.Name]});
                     selected.Remove(id);
-                    approved.Remove(id);
+                    touched.Add(id);
                     await Load();
                 }));
                 string gpu=target.GraphicsBytes.HasValue?Size(target.GraphicsBytes.Value):"unavailable";
-                var note=pinned?"Protected on this laptop":FreeMemory.Recommend(target,approved.Contains(id))?
+                var note=pinned?"Protected on this laptop":target.Foreground?"In use":target.Playing==true?"Playback is active":
+                    FreeMemory.Recommend(target,true)?
                     "Suggested · idle for 15 minutes":target.Playing==null?"Audio unknown · check playback first":
                     "Save any work first";
-                items.Add(new($"{target.Name} · PID {id.Pid}",$"{Size(target.PrivateBytes)} private · GPU {gpu} · {note}",tools.ToArray()));
+                items.Add(new(captions[id],$"{Size(target.PrivateBytes)} for this app · Graphics {gpu} · {note}",tools.ToArray()));
             }
             if(apps.Length==0)items.Add(new("No eligible window","Audio, multiple windows, active dialogs or missing measurements can keep an app out of this list."));
-            Show(c,"Laptop memory","App details stay here. Suggestions apply only while this panel is open.",items);
+            Show(c,"Laptop memory","App details stay on this laptop. Windows of the same app may share memory.",items);
         });
         Task Review()=>Guard(async ()=>
         {
             if(!await Current())return;
             var targets=selected.ToArray();
             var plan=await Task.Run(()=>flow.Preview(targets),c.Stop);
-            var details=string.Join(Environment.NewLine,plan.Targets.Select(id=>
-                $"{System.IO.Path.GetFileName(id.Image)} · PID {id.Pid} · window {id.Handle:X}"));
+            var details=string.Join(Environment.NewLine,plan.Targets.Select(id=>captions[id]));
             Show(c,"Review windows",plan.Browser?"Browser tabs or forms may close. Save unsaved work first.":"Save your work. A close request may open a save dialog.",
                 [new("Only these windows",details,
                  Button(c,"Keep open",Load),

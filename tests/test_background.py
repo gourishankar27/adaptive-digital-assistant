@@ -283,3 +283,24 @@ def test_retention_and_deletion_share_dispatch(harness):
         assert not db.scalar(select(Row.id).filter_by(id=entry))
         assert not db.scalar(select(Claim.id).filter_by(id=k))
     assert not b.tick()
+
+
+def test_four_open_panels_do_not_prevent_quiet_hours():
+    from types import SimpleNamespace
+
+    from ada.background import interactive
+
+    def active(verb, path):
+        return interactive(
+            SimpleNamespace(scope={"route": SimpleNamespace(path=path)}, method=verb)
+        )
+
+    for url in (
+        "/v1/scopes/{scope_id}/words",
+        "/v1/scopes/{scope_id}/dictionary",
+        "/v1/work/{item_id}/coaching",
+    ):
+        assert not active("GET", url)
+        assert active("PUT", url)
+    assert not active("POST", "/v1/me/search")
+    assert active("POST", "/v1/requests/{request_id}/coaching")

@@ -8,6 +8,40 @@ namespace Ada.Client.Tests;
 
 public sealed class CommandTests
 {
+    [Fact]
+    public void AllNamedCommandsReachOnlyTheirLocalFamily()
+    {
+        var phrases=new Dictionary<string,string[]>{
+            ["transport"]=["play","pause","next","previous","skip this song"],
+            ["seek"]=["back 30 seconds","forward 30 seconds","go to 2:15"],
+            ["position"]=["what's playing"],["later"]=["stop in 20 minutes"],
+            ["sound"]=["volume 30","louder","quieter","mute","unmute","turn it up","set the volume to 40 percent"],
+            ["timer"]=["ten minute timer","timer for pasta 9 minutes","start a 5 minute timer called tea"],
+            ["remaining"]=["how long left","cancel the timer"],
+            ["clock"]=["time","date","weekday","what time is it"],
+            ["mode"]=["quiet for an hour","quiet until six","stop quiet","focus 25 minutes","home","work","public"],
+            ["content"]=["note: buy milk","read my notes","search for a kite"],
+            ["navigate"]=["new chat","open today","open memory","open the memory list"],
+            ["ada"]=["read that aloud","stop reading","I'm busy","I'm free"]
+        };
+        foreach(var (family,lines) in phrases)
+            foreach(var line in lines)
+                foreach(var variant in new[]{line,"Ada, "+line+", please.",line+" please"})
+                {
+                    Assert.True(LocalIntent.Read(DraftOrigins.From(variant,'T'))?.Family==family,variant);
+                    Assert.Null(LocalIntent.Read(DraftOrigins.From(variant,'P')));
+                }
+        static LocalIntent? Read(string line)=>LocalIntent.Read(DraftOrigins.From(line,'T'));
+        Assert.Equal(new LocalIntent("timer","after","tea",300),Read("Start a 5 minute timer called tea"));
+        Assert.Equal(new LocalIntent("timer","after","pasta",540),Read("timer for pasta 9 minutes"));
+        Assert.Equal(135,Read("go to 2:15")?.Size);
+        Assert.Equal(-30,Read("back 30 seconds")?.Size);
+        Assert.Equal("Buy Milk",Read("Note: Buy Milk, please.")?.Text);
+        Assert.Equal(40,Read("Set the volume to 40 percent")?.Size);
+        foreach(var text in new[]{"go to 2:60","play when I get home","louder and then next","Should I pause my studies?",
+            "I plan to work","close the largest program","set the volume to 101 percent","quiet until 25:00","start a timer tomorrow"})
+            Assert.Null(Read(text));
+    }
     private static readonly (string Family,string[] Cases)[] Groups=[
         ("transport",["pause music","play music","stop playback","next track","previous song","skip track","pause playback","resume music"]),
         ("seek",["go back thirty seconds","skip ahead 5 seconds","seek to 45 seconds","rewind 2 minutes","go forward 1 minute","go back a minute","forward twenty seconds","go back 10 seconds"]),

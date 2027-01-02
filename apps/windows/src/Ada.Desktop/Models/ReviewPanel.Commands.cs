@@ -43,6 +43,13 @@ public sealed partial class ReviewPanel
     private async Task CommandPreview(ReviewSession c,LocalIntent cmd)
     {
         var actions=app.Actions;
+        if(cmd.Action=="notes")
+        {
+            var notes=await c.Api.RecentNotesAsync(c.Scope,c.Stop);
+            if(Live(c))Show(c,"Your notes",notes.Length==0?"No notes in this space yet.":"Most recent in this space",
+                notes.Select((n,i)=>new PanelItem($"Note {i+1}",n)).ToList());
+            return;
+        }
         if(cmd.Action=="note")
         {
             var id=Guid.NewGuid();
@@ -57,6 +64,30 @@ public sealed partial class ReviewPanel
         if(cmd.Family=="mode")
         {
             var before=await c.Api.ModeAsync(c.Scope,c.Stop);
+            if(cmd.Action is "quiet-for" or "quiet-until" or "quiet-stop")
+            {
+                var now=DateTimeOffset.Now;
+                var due=now.AddMinutes(cmd.Size);
+                if(cmd.Action=="quiet-until")
+                {
+                    var local=now.LocalDateTime.Date.AddMinutes(cmd.Size);
+                    if(local<=now.LocalDateTime)local=local.AddDays(1);
+                    if(TimeZoneInfo.Local.IsInvalidTime(local)||TimeZoneInfo.Local.IsAmbiguousTime(local))
+                    {Result(c,"The clock changes then. Try a duration instead.");return;}
+                    due=new DateTimeOffset(local);
+                }
+                var stop=cmd.Action=="quiet-stop";
+                var detail=stop?"End this temporary pause. Other quiet settings stay in place.":$"Hold outreach until {due.LocalDateTime:g} on all devices.";
+                Show(c,"Quiet time",detail,[new("Shared by your devices","Your usual quiet hours stay the same.",
+                    CheckedAction(c,stop?"End quiet time":"Start quiet time",async ()=>
+                    {
+                        int minutes=stop?0:cmd.Action=="quiet-for"?cmd.Size:(int)Math.Ceiling((due-DateTimeOffset.Now).TotalMinutes);
+                        if(!stop && minutes is <=0 or >1440){Result(c,"That time is no longer available.");return;}
+                        var end=await c.Api.QuietWindowAsync(before,minutes,c.Stop);
+                        Result(c,stop?"Temporary quiet time ended.":$"Quiet until {DateTimeOffset.FromUnixTimeMilliseconds(end).LocalDateTime:g}.");
+                    }))]);
+                return;
+            }
             var description=cmd.Action switch
             {
                 "focus"=>cmd.Size==0?"End focus":$"Focus for {cmd.Size} minutes",
@@ -102,9 +133,9 @@ public sealed partial class ReviewPanel
         }
         if(cmd.Family=="timer"){PlanTimer(c,cmd,null);return;}
         List<PanelItem> rows=[];
-        if(cmd.Family=="remaining" || cmd.Action=="choose")
+        if(cmd.Family=="remaining" || cmd.Action is "choose" or "choose-pause")
         {
-            foreach(var x in actions.Book(c.Scope).List(DesktopActions.Now,DesktopActions.Tick))
+            if(cmd.Action!="choose-pause") foreach(var x in actions.Book(c.Scope).List(DesktopActions.Now,DesktopActions.Tick))
             {
                 var timer=x.Timer;
                 if(cmd.Text!="" && timer.Name!=cmd.Text)continue;
@@ -124,7 +155,7 @@ public sealed partial class ReviewPanel
             {
                 app.Reader.Stop();Result(c,"Reading stopped.");return Task.CompletedTask;
             })));
-            cmd=new("transport","stop");
+            cmd=new("transport",cmd.Action=="choose-pause"?"pause":"stop");
         }
         using var deadline=CancellationTokenSource.CreateLinkedTokenSource(c.Stop);
         deadline.CancelAfter(4000);
@@ -201,8 +232,23 @@ public sealed partial class ReviewPanel
         }
         if(seconds is <=0 or >432000){Result(c,"Choose a shorter timer.");return;}
         var id=Guid.NewGuid();
-        var summary=item==null?"A single local timer":"Pause this recording only · "+item.Display;
-        var label=cmd.Text==""?(item==null?"Timer":"Sleep timer"):cmd.Text;
+        if(item==null)
+        {
+            var name=cmd.Text==""?"Timer":cmd.Text;
+            var book=app.Actions.Book(c.Scope);
+            if(!Live(c) || !book.Add(id,name,DesktopActions.Now,DesktopActions.Tick,seconds))
+            {Result(c,"Unable to start the timer.");return;}
+            Show(c,name,"Timer started · "+Duration(seconds),[
+                new("Ends at "+now.AddSeconds(seconds).ToString("T"),"On this laptop",
+                    CheckedAction(c,"Undo timer",()=>
+                    {
+                        Result(c,book.Remove(id)?"Timer cancelled.":"This timer already ended.");
+                        return Task.CompletedTask;
+                    }))]);
+            return;
+        }
+        var summary="Pause this recording only · "+item.Display;
+        var label=cmd.Text==""?"Sleep timer":cmd.Text;
         Show(c,label,summary,[new(Duration(seconds),cmd.Action=="at"?"Next occurrence at "+now.AddSeconds(seconds).ToString("g"):
             cmd.Action=="end"?"Near its current end. Seeking may change timing.":"From confirmation.",
             CheckedAction(c,"Start this timer",async ()=>
