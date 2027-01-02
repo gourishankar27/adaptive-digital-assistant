@@ -352,6 +352,9 @@ def test_small_budget_preserves_the_whole_message_and_verbatim_proof():
     assert not read("personal_disclosure", durable=False)
     assert not read("personal_disclosure", value="I design buildings.")
     assert not read("personal_disclosure", quote=words.upper())
+    # Shortening a fact must not drop a qualification or turn a denial into a claim.
+    assert read("personal_disclosure", value="designer")[0][0].value == words
+    assert not read("personal_disclosure", date="lighting")
 
 
 def test_unavailable_reader_never_saves_or_replays(harness):

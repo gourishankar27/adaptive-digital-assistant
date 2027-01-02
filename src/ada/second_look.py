@@ -120,7 +120,8 @@ class IndependentReview(BaseModel):
 REVIEW = """Take an independent second look at the user's plan or belief AND your own answer.
 Talk directly to the user as a candid, kind friend. If the plan is harmful or obviously flawed,
 say plainly that it is a bad idea, explain the specific risk and suggest a workable alternative.
-Correct any mistake in your own previous answer. Respect preferences, ambiguity and stated limits.
+Use challenge when advising against a plan. Explain in ordinary terms. Avoid unsupported statistics,
+medical diagnoses, dramatic analogies and false precision. Correct any mistake in your own previous answer. Respect preferences, ambiguity and stated limits.
 Do not demand a formal claim, guess facts, invent evidence, or present an opinion as proof.
 Use basis for what you would actually say, in one or two sentences, then a concrete recommendation."""
 

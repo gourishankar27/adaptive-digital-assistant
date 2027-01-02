@@ -1,5 +1,11 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows freedom P1 follow-up · Keep complete factual clauses and check ADA’s own commitments independently
+
+Preserve the full supported clause in memory when a proposed shorter value would drop qualifiers. Reject contradictory date fields. Ask the reader to inspect both speakers before classifying the exchange, and the independent review to avoid invented statistics.
+
+One new qualification test failed before the fix, then 90 reading and second-look tests passed including temporary PostgreSQL. Changed Python files passed Ruff. On 180 invented ASU exchanges, the earlier purpose-first instruction retained 11 of 20 facts, 10 of 20 idea openings and none of 20 commitments. Those are preliminary extraction counts only. Final quality is measured separately.
+
 ## 2027-01-02 UTC · Windows freedom P4 · Handle local commands and protect quiet time and active programs
 
 The desktop recognizes the 38 planned commands and the requested variants, starts timers with undo, and honors quiet time across spaces. Only a final question withholds the answer extra. Dictation can receive a text suggestion without becoming trusted memory. Passive panel refreshes leave the idle clock alone. Memory review groups ordinary windows by program, protects sensitive and busy processes, and recommends large idle programs while keeping manual confirmation and cooperative close.
