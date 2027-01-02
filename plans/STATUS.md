@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows freedom P2 first word · Skip empty dictionary work on ordinary turns
+
+Check for local or eligible shared definitions before materializing an empty dictionary. Unknown abbreviations keep the original path. Nonempty results still receive the normal owner, scope, source, time and bilateral grant checks. No cross-request cache.
+
 ## 2027-01-02 UTC · Windows freedom P2 capability · Distinguish the chat answer from later server memory review
 
 A short server-status note can accompany other notes after prior review activity when the feature is active and the chat remains eligible. It contains no user content and confirms no save. Historical system prompts remain unchanged.

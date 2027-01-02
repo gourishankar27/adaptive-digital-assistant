@@ -91,6 +91,40 @@ def test_auth_stale_interrupted(harness):
     assert not fetch(h, s)["items"]
 
 
+def test_empty_prompt_dictionary_skips_materialization_without_caching(harness, monkeypatch):
+    from types import SimpleNamespace
+
+    from ada import lexicon
+    from ada.models import User
+
+    h = harness
+    setup(h, ALL)
+    home = read(h)["home_id"]
+    sid = space(h)
+    f = h["app"].state.features
+
+    def context(message):
+        with h["sessions"].begin() as db:
+            user = db.get(User, h["a_id"])
+            state = f.snapshot(db, user, sid)
+            return lexicon.vocabulary(f, db, user, SimpleNamespace(scope_id=sid), message, state)
+
+    with monkeypatch.context() as m:
+
+        def unused(*args):
+            raise AssertionError("Empty vocabulary should have no books to materialize.")
+
+        m.setattr(lexicon, "Library", unused)
+        assert context("How does a windmill work?") == []
+    assert "Undefined" in context("Tune KF")[0].value
+    commit(h, home, terms(meaning="Key frame"), shared=True)
+    assert "Key frame" in context("Explain KF.")[0].value
+    put(h, change(h, home, "global_dictionary", False))
+    assert not context("Explain KF.")
+    commit(h, sid, terms())
+    assert "Kalman filter" in context("Explain KF.")[0].value
+
+
 def test_dictionary_separation_and_two_way_consent(harness):
     from ada.lexicon import Library
     from ada.models import User

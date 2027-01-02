@@ -7102,3 +7102,7 @@ Repeated unsuccessful creative jobs in an invented fortnight led to a reproducib
 ## 2027-01-02 UTC · Windows freedom P2 capability · Distinguish the chat answer from later server memory review
 
 The first 14-day ASU trial incorrectly described separate memory review as impossible. A scoped note test failed first, then passed on SQLite, including chat exclusion and feature withdrawal. It shares the four-note limit, byte budget, recheck and Why projection. Targeted Ruff checks passed.
+
+## 2027-01-02 UTC · Windows freedom P2 first word · Skip empty dictionary work on ordinary turns
+
+A first-delta comparison exposed a slowdown. A new empty-dictionary regression failed before this change. It passed on SQLite after, including immediate shared visibility, revocation and local replacement. Six-turn profiles reduced mean composition from roughly 33 to 9.5 ms under instrumentation. End-to-end first-delta timing is a separate measurement.

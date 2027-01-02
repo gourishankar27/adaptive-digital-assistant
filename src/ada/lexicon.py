@@ -6,10 +6,12 @@ from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
+from sqlalchemy import select
 
 from ada.errors import ServiceError
 from ada.feature_generation import CONTEXT_VERSION, ContextLine
 from ada.features import FeatureWrite, require
+from ada.history_models import HistoryRecord
 from ada.meanings import PHRASE, UNSAFE, contains, enrollment, explicit, status
 from ada.models import Request, User
 from ada.records import Definition, Records, Ref, TermAsked, dependent_rows
@@ -424,6 +426,26 @@ class Library:
 
 def vocabulary(f, db, user, conv, text, state):
     if enabled(state, "dictionary"):
+        # Avoid decrypting counters and walking the source graph for empty books.
+        # Presence alone cannot grant access. Nonempty books still need every ordinary
+        # check, including both grants for a shared definition. Never cache the miss.
+        if not abbreviation(text):
+            local = (HistoryRecord.scope_id == conv.scope_id) & HistoryRecord.kind.in_(
+                ("project_term", "meaning_rule")
+            )
+            if enabled(state, "global_dictionary"):
+                local |= (HistoryRecord.scope_id == str(state.home_id)) & (
+                    HistoryRecord.kind == "owner_term"
+                )
+            if (
+                db.scalar(
+                    select(HistoryRecord.id)
+                    .where(HistoryRecord.owner_id == user.id, local)
+                    .limit(1)
+                )
+                is None
+            ):
+                return []
         return Library(f, db, user, conv.scope_id).context(text)
     if enabled(state, "corrections"):
         return f.glossary.context(db, user, conv, text)
