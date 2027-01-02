@@ -1,5 +1,11 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows freedom P2 · Bring relevant private notes into ordinary conversation
+
+Up to four matching notes drawn from current, permission-checked records enter the remaining prompt space. The combined ceiling is 3,000 bytes including the policy. Earlier history and source excerpts keep priority. Recheck before first text and again in Why. Matching uses normalized terms from the message, so paraphrases without common terms may miss.
+
+Both new tests failed first. The affected run passed 19 tests including cross-space, removal and withdrawal checks on SQLite and PostgreSQL. All 251 Windows tests passed. Ruff clean on the changed modules. No natural-language quality claim from fixture data.
+
 ## 2027-01-02 UTC · Windows freedom P3 · Respect individual choices under a single freedom switch
 
 Ordinary v6 turns get discretionary context without a prompt change. A global pause retains per-space choices. Windows supplies a zone until the owner overrides it. Ordinary chats participate by default with exclusions. Night work rotates over owned spaces each day and after each unit. Host offerings, optional device permissions, Wikipedia consent and restore review remain separate.

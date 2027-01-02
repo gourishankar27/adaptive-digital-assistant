@@ -16,9 +16,24 @@ from ada.personality import FEATURE_POLICY
 from ada.providers import ProviderError
 from ada.retrieval import message_cost
 
-PRIORITY = ("grounding", "correction", "time", "return", "goal", "style", "association", "joke")
+PRIORITY = (
+    "grounding",
+    "correction",
+    "time",
+    "promise",
+    "return",
+    "goal",
+    "routine",
+    "opinion",
+    "curiosity",
+    "study",
+    "style",
+    "association",
+    "joke",
+    "creation",
+)
 CONTEXT_VERSION = "ada-option-v1"
-MAX_ADDENDUM = 900
+MAX_ADDENDUM = 3000
 
 
 @dataclass(frozen=True)

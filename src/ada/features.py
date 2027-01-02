@@ -174,7 +174,10 @@ class FeatureService:
         self.health = Health(self)
         self.move_sources = {}
         self.search_sources = {}
-        self.context_producers = {"time_sense": self.time.context}
+        from ada.inner_context import PRODUCERS
+
+        self.context_producers = {k: p for k, (_, p) in PRODUCERS.items()}
+        self.context_producers["time_sense"] = self.time.context
 
     @property
     def names(self):
@@ -340,6 +343,7 @@ class FeatureService:
 
     def compose(self, db, conversation, messages, use_memory, selected=()):
         from ada.feature_generation import compose
+        from ada.inner_context import PRODUCERS, gather
 
         # Grant and prompt selection share one transaction-local read. Publication
         # and the trace write still check fresh state after model execution.
@@ -378,7 +382,10 @@ class FeatureService:
                     lines.extend(
                         self.methods.context(db, user, conversation, messages[-1]["content"], state)
                     )
+                lines.extend(gather(self, db, user, conversation, state, messages[-1]["content"]))
             for item in state.features:
+                if item.feature in PRODUCERS:
+                    continue
                 producer = self.context_producers.get(item.feature)
                 if (
                     item.feature == "time_sense"

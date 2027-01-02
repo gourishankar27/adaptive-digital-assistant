@@ -79,6 +79,7 @@ def capture_answer(f, db, request, duration, first):
 
 
 class Why(BaseModel):
+    notes: list[str]
     legacy: bool
     capture_ms: int | None
     retrieval_ms: int
@@ -161,7 +162,10 @@ def explain(f, principal, scope, rid):
             )
         except ServiceError:
             optional = None
+        from ada.inner_context import explain as used_notes
+
         return Why(
+            notes=used_notes(f, db, conv, request),
             legacy=detail is None,
             capture_ms=detail.capture_ms if detail else None,
             retrieval_ms=trace.retrieval_ms,

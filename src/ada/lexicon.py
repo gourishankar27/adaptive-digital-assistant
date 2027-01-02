@@ -459,7 +459,16 @@ def current_context(f, db, request, conv):
             for r in packet["items"]
             if r["kind"] == "time" and (r.get("source") or "").startswith("clock/")
         ]
-        if not checked and not advice and not pins and not methods and not flow and not clock:
+        inner = [r for r in packet["items"] if (r.get("source") or "").startswith("inner/")]
+        if (
+            not inner
+            and not checked
+            and not advice
+            and not pins
+            and not methods
+            and not flow
+            and not clock
+        ):
             return True
         if conv is None:
             from ada.models import Conversation
@@ -469,6 +478,11 @@ def current_context(f, db, request, conv):
             return False
         user = db.get(User, request.owner_id)
         state = f.snapshot(db, user, conv.scope_id)
+        if inner:
+            from ada.inner_context import recheck
+
+            if not recheck(f, db, user, conv, state, request, inner):
+                return False
         if clock and (
             len(clock) != 1
             or not enabled(state, "time_sense")

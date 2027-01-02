@@ -479,6 +479,7 @@ def create_app(settings=None, provider=None, sessions=None):
 
     app.state.coaching = Coach(app.state.work, settings)
     app.state.coaching.initiative = app.state.features.initiative
+    app.state.features.coach = app.state.coaching
     app.include_router(coaching_router(app.state.coaching, current_user, error_responses))
     from ada.edge_api import edge_router
 

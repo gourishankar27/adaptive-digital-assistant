@@ -4,7 +4,7 @@ namespace Ada.Client;
 
 public sealed record AnswerWhy(bool Legacy, int? CaptureMs, int RetrievalMs, int? SelectionMs, int? ProviderMs,
     int? FirstMs, long? ResponseMs, long? OptionalMs, string[] Offered, string[] Cited, int Unknown, int Hidden,
-    int Omitted, int HistoryOmitted, bool? Shortened, bool Truncated, string Mode);
+    int Omitted, int HistoryOmitted, bool? Shortened, bool Truncated, string Mode, string[]? Notes = null);
 
 public sealed record BackupTimes(string Code,long? AttemptedAt,long? CompletedAt,long? VerifiedAt,long? CopiedAt,long? RehearsedAt,int Generations);
 public sealed record ProbeReading(string Component, string Code, long ObservedAt, BackupTimes? Nightly=null);

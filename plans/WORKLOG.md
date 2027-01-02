@@ -7010,3 +7010,9 @@ Source `cffb212` from base `4394651`. Results from isolated checkouts are groupe
 Local implementation in the isolated Windows checkout. Ordinary v6 turns get discretionary context without a prompt change. A global pause retains per-space choices. Windows supplies a zone until the owner overrides it. Ordinary chats participate by default with exclusions. Night work rotates over owned spaces each day and after each unit. Host offerings, optional device permissions, Wikipedia consent and restore review remain separate.
 
 Four new failures reproduced before implementation. First SQLite selection had 48 passes and eight failures from default assumptions. All eight cases passed in the 24-test rerun including the new SQLite and disposable PostgreSQL checks. One further master-pause test passed. Windows unit suite passed 251 tests. Ruff clean on changed files. Visual journeys and aggregate suites remain for final verification. No production service or database changes, Android edits, migrations, installation or publication.
+
+## 2027-01-02 UTC · Windows freedom P2 · Bring relevant private notes into ordinary conversation
+
+Local implementation in the isolated Windows checkout. Up to four matching notes drawn from current, permission-checked records enter the remaining prompt space. The combined ceiling is 3,000 bytes including the policy. Earlier history and source excerpts keep priority. Recheck before first text and again in Why. Matching uses normalized terms from the message, so paraphrases without common terms may miss.
+
+Both new tests failed first. The affected run passed 19 tests including cross-space, removal and withdrawal checks on SQLite and PostgreSQL. All 251 Windows tests passed. Ruff clean on the changed modules. No natural-language quality claim from fixture data. No production service or database changes, Android edits, migrations, installation or publication.

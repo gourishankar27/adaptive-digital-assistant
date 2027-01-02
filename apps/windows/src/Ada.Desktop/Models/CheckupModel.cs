@@ -186,7 +186,8 @@ public sealed class CheckupModel : Observable
                 "disabled" => "Memory was off. ", "date_required" => "The search needed a date. ",
                 "prompt_upgrade_required" => "This chat uses an older prompt. ", _ => ""
             };
-            Why = mode + $"Offered to the model · {Labels(r.Offered)}\nCited labels verified against the source list · {Labels(r.Cited)}" +
+            var notes = r.Notes is { Length: > 0 } ? "Notes for this reply\n" + string.Join("\n", r.Notes) + "\n\n" : "";
+            Why = notes + mode + $"Offered to the model · {Labels(r.Offered)}\nCited labels verified against the source list · {Labels(r.Cited)}" +
                 $"\n{r.Omitted} omitted · {r.Hidden} unavailable now · {r.Unknown} unrecognized citations · {r.HistoryOmitted} earlier turns omitted" +
                 (r.Shortened == true ? " · previous reply shortened" : "") + (r.Truncated ? " · candidate limit reached" : "") +
                 $"\nRetrieval {Ms(r.RetrievalMs)} · answer {Ms(r.ResponseMs)}" +
