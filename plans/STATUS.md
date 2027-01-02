@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows I03 · Consume document removal before showing a refreshed file list
+
+Fixed a late deletion-feed event that could dismiss the next private panel. Consume the exact local removal with a blank pending view, verify the acknowledged sequence and refresh under the original scope. Other removals still clear the panel. Documents, life and lookup passed twice in a combined isolated run.
+
 ## 2027-01-02 UTC · Windows I03 · Bound lock waits in the synthetic desktop server
 
 A temporary diagnostic run captured HTTP 503 on the deletion feed during a burst of feature choices. The Windows client correctly became unavailable and cleared its views. A controlled seven-second write reproduced a locked fixture. Only the verified throwaway SQLite runner gets WAL and a 15-second wait. No change to PostgreSQL, production lock settings, authentication or retry policy.

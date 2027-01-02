@@ -1593,10 +1593,23 @@ internal static class FixtureJourney
             chat.UseMemory=true;
             foreach(var text in new[]{"I want to learn navigation.","I aim to study navigation."})
             {
+                var before=chat.Messages.Count;
                 chat.Draft="";
                 chat.Edit(text,0,0,text.Length,'T');
+                await Until(()=>chat.Send.CanExecute(null),"Goal observation ready");
                 chat.Send.Execute(null);
-                await Until(()=>!app.Busy && !chat.Loading && chat.Draft=="" && chat.Messages.Count>=2,"Goal observation");
+                try
+                {
+                    await Until(()=>!app.Busy && !chat.Loading && chat.Draft=="" &&
+                        chat.Messages.Count>=before+2,"Goal observation");
+                }
+                catch(Xunit.Sdk.XunitException)
+                {
+                    Assert.Fail($"Goal observation · link={app.Link} before={before} now={chat.Messages.Count} " +
+                        $"busy={app.Busy} loading={chat.Loading} duplicate={chat.CheckDuplicate} " +
+                        $"unsent={chat.Draft.Length>0} state={chat.Messages.LastOrDefault()?.State}");
+                }
+                Assert.Equal(RowState.Settled,chat.Messages.Last().State);
             }
             var state=await api.FeaturesAsync(sid,default);
             var data=await api.NightsAsync(state,sid,default,chat:selected.Id);
@@ -2034,9 +2047,19 @@ internal static class FixtureJourney
         await InvokeVisible(window,"Review removal");
         await PanelReady(app,"Review file removal");
         await CaptureSizes(window,directory,"file-deletion");
-        await InvokeVisible(window,"Confirm removal");
-        await PanelReady(app,"My files");
+        var removed=new List<ChatChange>();
+        app.Chat.Removed+=removed.Add;
+        try
+        {
+            await InvokeVisible(window,"Confirm removal");
+            await PanelReady(app,"My files");
+        }
+        finally { app.Chat.Removed-=removed.Add; }
+        var applied=Assert.Single(removed);
+        Assert.True(app.Chat.RemovalSynced(applied.Sequence));
         Assert.DoesNotContain(app.Panel.Items,i=>i.Title=="synthetic-reading.md");
+        await app.Chat.SyncRemovedAsync(app.Api!);
+        Assert.True(app.Panel.Visible && app.Panel.Title=="My files");
         Assert.True(File.Exists(path));
         app.Panel.FixtureFile=null;
         await InvokeVisible(window,"Public research");
@@ -2072,6 +2095,9 @@ internal static class FixtureJourney
         await Go("Last seven days","Choose records");
         await Go("Preview recap","Recap preview");
         Assert.Contains(app.Panel.Items,i=>(i.Detail+i.Title).Contains("Synthetic diagram"));
+        await app.BeatAsync();
+        await app.Panel.RecheckAsync(app.Api!);
+        Assert.True(app.Panel.Visible,"The unmodified recap must survive an auth and source refresh");
         await CaptureSizes(window,directory,"weekly");
         await Go("Save selection","Saved recap");
         await Go("All recaps","Recaps");

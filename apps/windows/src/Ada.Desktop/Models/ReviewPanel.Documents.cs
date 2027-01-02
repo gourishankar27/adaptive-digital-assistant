@@ -11,10 +11,12 @@ public sealed partial class ReviewPanel
     internal Func<string?>? FixtureFile {get;set;}
     private string SpaceName(ReviewSession c)=>app.Mind.Spaces.FirstOrDefault(x=>x.Id==c.Scope)?.Name??"Selected space";
     private static string Room(Shelf s)=>$"{s.FreeFiles} uploads left · {s.FreeBytes:N0} bytes free · {s.MaxUpload/1024} KiB per file · {s.MaxVersions} versions";
-    private async Task MyFiles(ReviewSession c)
+    private Task MyFiles(ReviewSession c) => MyFiles(c,null);
+    private async Task MyFiles(ReviewSession c,HashSet<Guid>? removed)
     {
         var size=await c.Api.ShelfAsync(c.State,c.Scope,c.Stop);
         var rows=await c.Api.DocumentsAsync(c.Scope,c.Stop);
+        if(removed!=null && rows.Any(row=>removed.Contains(row.SourceId)))throw new AdaException(Failure.Changed);
         var items=rows.GroupBy(x=>x.SourceId).Select(group=>{
             var v=group.MaxBy(x=>x.Version)!;
             return new PanelItem(v.Filename,$"{group.Count()} version(s) · v{v.Version} · {v.State} · {v.RawSize:N0} bytes",
@@ -161,6 +163,21 @@ public sealed partial class ReviewPanel
             Button(c,"View versions",()=>Versions(c,row.SourceId)),Button(c,"Check status",()=>SendFile(c,plan,true)))]);
     }
 
+    private (ReviewSession View, Guid Operation)? removingFile;
+
+    internal void LibraryChanged(ChatChange change)
+    {
+        // Wipe the preview on every removal. Only this operation can continue
+        // reading the refreshed list, with the original session and scope.
+        if (removingFile is { } pending && change.OperationId == pending.Operation &&
+            Busy && Live(pending.View))
+        {
+            Show(pending.View,"Checking removal","Refreshing the document list.",[]);
+            return;
+        }
+        Clear();
+    }
+
     private async Task ReviewDocumentRemoval(ReviewSession c,Guid source)
     {
         var operationId=Guid.NewGuid();
@@ -175,21 +192,31 @@ public sealed partial class ReviewPanel
         else rows.Add(new("Permanent removal","Remove all versions and the listed ADA records. The original file on your computer is unchanged.",
             Button(c,"Confirm removal",async ()=>{
                 await c.Api.ShelfAsync(c.State,c.Scope,c.Stop);
-                FileReceipt receipt;
-                try { receipt=await c.Api.LibraryAsync<FileReceipt>("confirm",new{operationId,review.Token},c.Stop); }
-                catch(AdaException error) when(error.Code=="owner_operation_in_progress")
+                removingFile=(c,operationId);
+                try
                 {
-                    if(Live(c))app.Notice="A request is still active. Wait for it to finish and confirm removal again.";
-                    return;
+                    FileReceipt receipt;
+                    try { receipt=await c.Api.LibraryAsync<FileReceipt>("confirm",new{operationId,review.Token},c.Stop); }
+                    catch(AdaException error) when(error.Code=="owner_operation_in_progress")
+                    {
+                        if(Live(c))app.Notice="A request is still active. Wait for it to finish and confirm removal again.";
+                        return;
+                    }
+                    if(receipt.OperationId!=operationId || receipt.Sequence<1 ||
+                        receipt.Documents.Length!=sources.Count || !sources.SetEquals(receipt.Documents))
+                        throw new AdaException(Failure.Changed);
+                    if(!Live(c))return;
+                    Show(c,"Checking removal","Synchronizing the removal receipt.",[]);
+                    await app.Chat.SyncRemovedAsync(c.Api);
+                    if(!Live(c))return;
+                    if(!app.Chat.RemovalSynced(receipt.Sequence))throw new AdaException(Failure.Changed);
+                    await MyFiles(c,sources);
+                    if(Live(c))app.Notice=$"Removal complete · receipt {receipt.Sequence}";
                 }
-                if(receipt.OperationId!=operationId||receipt.Documents.Length!=sources.Count||!sources.SetEquals(receipt.Documents))
-                    throw new AdaException(Failure.Changed);
-                if(!Live(c))return;
-                app.Notice=$"Removal complete · receipt {receipt.Sequence}";
-                await c.Api.ShelfAsync(c.State,c.Scope,c.Stop);
-                var files=await c.Api.DocumentsAsync(c.Scope,c.Stop);
-                if(files.Any(x=>sources.Contains(x.SourceId)))throw new AdaException(Failure.Changed);
-                await MyFiles(c);
+                finally
+                {
+                    if(removingFile?.Operation==operationId)removingFile=null;
+                }
             })));
         Show(c,"Review file removal",SpaceName(c)+" · "+string.Join(" · ",review.Counts.OrderBy(x=>x.Key).Select(x=>$"{x.Value} {x.Key.Replace('_',' ')}")),rows);
     }

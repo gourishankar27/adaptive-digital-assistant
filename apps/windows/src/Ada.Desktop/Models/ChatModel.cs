@@ -83,6 +83,7 @@ public sealed partial class ChatModel : Observable
     internal event Action<ChatChange>? Removed;
     private long removalGeneration;
     private long removalSequence;
+    internal bool RemovalSynced(long sequence) => sequence > 0 && removalSequence >= sequence;
     // Local invalidation precedes acknowledgement, which can fail and be retried.
     private long removalRevision;
     private void SwitchDraft(Guid? destination)
@@ -132,7 +133,7 @@ public sealed partial class ChatModel : Observable
                 if (change.Sequence != last + 1) throw new AdaException(Failure.Changed);
                 removalRevision++;
                 app.Memory.ClearOrigin();
-                app.Panel.Clear();
+                app.Panel.LibraryChanged(change);
                 app.Memory.Facts.Clear();
                 app.Memory.Suggestions.Clear();
                 Coach.Clear();
