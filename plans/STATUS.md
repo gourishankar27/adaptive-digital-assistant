@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows freedom P1 follow-up · Identify the owner and ADA separately for the shared reading
+
+The synthetic ASU calibration exposed role confusion. Label both speakers and list the enabled schema fields explicitly on the wire. Checks still use the original strings and the owner’s verified spans.
+
 ## 2027-01-02 UTC · Windows freedom P5 routines · Skip unavailable observations when reviewing routines
 
 Use the record store’s checked projection, which omits obsolete references one at a time. Discarded records contribute neither an example nor a day. Storage errors still propagate.

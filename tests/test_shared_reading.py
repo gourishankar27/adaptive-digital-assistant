@@ -356,7 +356,11 @@ def test_small_budget_preserves_the_whole_message_and_verbatim_proof():
         6000,
     )
     sent = json.loads(data.messages(6000)[-1]["content"])["items"]
-    assert sent["current"] == words and sent["answer"]
+    assert sent["new_exchange"][0] == {"speaker": "owner", "text": words}
+    assert sent["new_exchange"][1]["speaker"] == "ADA"
+    assert sent["new_exchange"][1]["text"] and sent["new_exchange"][1]["text"] in "文" * 1800
+    assert "current" not in sent and "answer" not in sent
+    assert set(sent["available"]) == set(Reading.model_fields) - {"distress", "abstention"}
     fact = finding("fact", words)
 
     def read(**kw):
@@ -402,7 +406,7 @@ def test_dictation_gets_a_screen_suggestion_but_is_never_auto_saved(harness):
     ]
     rid = post(h, cid, sid, text, "dictated")
     assert f.readings.wait(h["a_id"], rid, 12)
-    assert set(m.seen[-1]["available"]) == {"idea", "challenge"}
+    assert set(m.seen[-1]["available"]) == {"ideas", "challenges"}
     with f.locked(None, sid, owner=h["a_id"]) as (db, user):
         s = Records(f.history, db, user, sid)
         assert f.readings.open(s, rid).idea.startswith("Your pegboard")

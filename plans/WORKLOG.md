@@ -7070,3 +7070,7 @@ Five targeted checks passed including the warning priority and the small prompt 
 Use the record store’s checked projection, which omits obsolete references one at a time. Discarded records contribute neither an example nor a day. Storage errors still propagate.
 
 The full scripted Windows review failed to open Possible routines after overnight undo. A smaller journey reproduced the unavailable-source error in the patterns reader. The same focused fresh and restart runs passed after the change. Ruff passed on the affected module. Full regressions pending.
+
+## 2027-01-02 UTC · Windows freedom P1 follow-up · Identify the owner and ADA separately for the shared reading
+
+The first 20 new standalone invented facts had 10 supported fact findings with the previous format. Two new wire assertions failed before this fix. The focused SQLite and budget checks passed afterward (3 passed). Live quality is measured separately, outside Git. No example matching or relaxation of the quote tests.
