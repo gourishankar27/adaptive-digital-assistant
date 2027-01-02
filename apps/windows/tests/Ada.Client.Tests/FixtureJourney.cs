@@ -190,6 +190,12 @@ internal static class FixtureJourney
                         {
                             await CheckMind(app, window, destination);
                         }
+                        if (page == Page.Settings && app.Mind.HasClock)
+                        {
+                            var clock = Assert.Single(Visuals<TextBlock>(window), t => t.Name == "SettingsClock");
+                            Assert.True(clock.IsVisible);
+                            Assert.Equal(app.Mind.CurrentTimeZone, clock.Text);
+                        }
                         await Capture(window, destination, "page-" + page);
                     }
                     app.Page = Page.Chat;
@@ -1575,8 +1581,22 @@ internal static class FixtureJourney
         await SelectMemory(app,sid);
         await InvokeVisible(window,"Memory review");
         await PanelReady(app,"Memory review");
-        await InvokeVisible(window,"Review next batch");
-        await Until(()=>!app.Panel.Busy && app.Panel.Items.Any(i=>i.Detail.Contains(line)),"Night result");
+        // With ordinary chats included, the oldest unread exchange may precede this one
+        // on restart. Only proceed past a confirmed, successful cycle.
+        for (int batch=0; batch<8; batch++)
+        {
+            var before=app.Panel.Items;
+            await InvokeVisible(window,"Review next batch");
+            // Match the 45 s write timeout in NightsAsync, including a populated space.
+            bool Pending()=>app.Panel.Visible && (app.Panel.Busy || ReferenceEquals(before,app.Panel.Items));
+            for(int tick=0; tick<1500 && Pending(); tick++)await Task.Delay(30);
+            Assert.False(Pending(),$"Night batch {batch+1} stalled · busy={app.Panel.Busy}, " +
+                $"online={app.Link==Link.Online}, notice={app.HasNotice}, rows={app.Panel.Items.Length}");
+            Assert.True(app.Panel.Visible,$"Night panel closed · online={app.Link==Link.Online}, notice={app.HasNotice}");
+            if(app.Panel.Items.Any(i=>i.Detail.Contains(line))) break;
+            Assert.StartsWith("Batch reviewed.",app.Panel.Items.First().Detail);
+        }
+        Assert.Contains(app.Panel.Items,i=>i.Detail.Contains(line));
         await CaptureSizes(window,directory,"night");
         await InvokeVisible(window,"Review undo night");
         await PanelReady(app,"Undo saved facts?");

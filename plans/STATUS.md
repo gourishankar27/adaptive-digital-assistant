@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows freedom P5 · Verify the clock, restart and review controls
+
+Settings now shows the actual Windows time zone or the owner's override. The all-features journey checks the displayed text and follows successful older batches before asserting that the intended fact can be reviewed and undone. The Windows guide covers default permissions, the background reader, the choice diary and new controls.
+
 ## 2027-01-02 UTC · Windows freedom P5 · Keep night review responsive in populated spaces
 
 The night selector uses one authenticated dependency index per locked scan. It rebuilds that index for each later check, including the check before a write. This removes repeated decryption as the reader walks past old chats. No schema or grant change.

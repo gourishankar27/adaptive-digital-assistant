@@ -6,6 +6,30 @@ of supported names from `ada.feature_catalog` in an isolated deployment. The syn
 journey accepts `--features all` and expands it locally. A deployment rejects `all`,
 unknown keys, duplicates and empty entries. Discovery does not grant permission.
 
+## First use
+
+1. The operator must expose the desired catalogue on the server and configure protected
+   history, a provider and any optional workers. Only the server contacts the configured
+   inference endpoint. With a remote endpoint, relevant messages, replies and selected
+   context can leave the laptop for both answers and background work. Check your
+   provider and space settings before entering personal material.
+2. Start an ordinary chat with memory in a personal space. **Mind → ADA’s freedom**
+   controls all spaces. **Choose one by one** keeps your per-space choices. Offered
+   features without a previous choice start on, subject to their prerequisites.
+   Desktop wake, weather, resume, the edge panel and Workshop require a separate
+   choice. Standing permission to look up Wikipedia topics also requires explicit
+   consent. Turning freedom on again preserves earlier refusals. A restore requires
+   review. Running an action, changing files or contacting a service still needs
+   its own authorization.
+3. Open **More** under a reply for its sources and notes, a second look, feedback
+   or a drawing. An extra can appear separately, including as text after voice.
+   A reply that ends with a question leaves room for the owner to answer.
+4. Open **Mind → What ADA did** to see the latest choices for that space. The
+   encrypted source records distinguish holding back, permission to show something
+   and a client acknowledging display. The diary reconstructs entries from records
+   that are still valid. Removing their sources removes the corresponding history.
+   Review an available undo before confirming it. Silence never counts as feedback.
+
 ## Space permissions and pause
 
 Open Mind with Ctrl+K. Pick a space. Each permission applies only to that space.
@@ -20,8 +44,8 @@ The server verifies the current permission before accepting a result.
   not create a space. Start a normal chat in a new personal space if none exists.
 * `PUT /v1/me/features` changes one feature. Supply a new UUID `operation_id`,
   `expected_revision`, `epoch`, `home_id`, `feature`, a Boolean `enabled` and
-  `scope_id` for a space choice. Omit the scope for `pause_choices` and
-  `pause_background`. The receipt contains the operation ID and resulting revision.
+  `scope_id` for a space choice. Omit the scope for `pause_choices`,
+  `pause_background` and `freedom`. The receipt contains the operation ID and resulting revision.
   Repeating exactly returns that receipt. Read current state after a timeout or
   conflict. Never derive the next setting from an old receipt.
 * 401 means sign in again. 404 includes disabled or foreign resources. 409 means
@@ -57,9 +81,10 @@ Deleting the entire account still clears all content tables and increments its e
 
 ## Optional context and generation
 
-After allowing features, open the intended ordinary chat and choose its space in Mind.
-The upgrade button names the chat. It changes future turns only. A household device
-without this UI can keep using the same conversation API. History and completed replay
+The normal `ada-baseline-v6` prompt and `ada-optional-v1` both accept bounded
+context in an eligible ordinary conversation. No upgrade is necessary on v6.
+The explicit upgrade remains available for older chats. It changes future turns only.
+Other devices use the same conversation API. History and completed replay
 keep their original prompts. A feature can be disabled without rewriting an audit record.
 
 * GET and PUT `/v1/conversations/{conversation_id}/feature-prompt` return the conversation,
@@ -67,9 +92,12 @@ keep their original prompts. A feature can be disabled without rewriting an audi
   the UUID operation, epoch and expected conversation revision. Stale or busy conversations
   require a refresh. A write needs at least one opted-in feature for that space. The
   operation receipt follows the conversation when reviewed deletion removes the chat.
-* `ada-optional-v1` gives evidence and recent conversation first use of the byte budget.
-  Its new policy and optional JSON together fit within 900 UTF-8 bytes. Each additional
-  item either fits with its source intact or is omitted. Private and temporary paths
+* Recent history and cited evidence have priority. Optional notes including the
+  policy use at most 3,000 UTF-8 bytes within the original prompt ceiling. At most
+  four relevant personal notes can cover corrections, views, interests, studies,
+  open promises, plans, routines, customs and creations. See why the reply used
+  them under **More**. Each item must fit with its source intact.
+  Private and Incognito paths
   never request these additions. A revoked grant prevents the next contribution.
 * The structured worker uses the configured server provider, releases its database lock
   before generation, then repeats the authorization check and source selection. A pause,
@@ -86,7 +114,7 @@ unchanged. Explicit owner requests and scheduled reminders have independent cont
 
 Mind lists the checks that ran, newest first, with one topic control per page for a
 given opaque subject. Pausing a topic invalidates pending claims even if it is resumed.
-An authorization without a render acknowledgement says **display unconfirmed**.
+An authorization without a render acknowledgement does not prove that the owner saw it.
 Silence carries no feedback. Decision records have a 30-day ceiling. The server keeps
 topic exclusions independently of that history. Excluded conversations never generate
 personal observer entries. The authenticated history endpoints return no source text,
@@ -98,10 +126,9 @@ topic digest, rejected draft or provider diagnostics.
   of surviving characters, with Unicode scalar offsets. Older messages without a map have
   unknown origin. Only an original, individually attributed typed turn can earn a new
   coaching offer in an enrolled space.
-* **Time** in Mind lets the owner confirm the laptop's suggested zone or enter another
-  one. Existing conversations keep their prompt version. Upgraded prompts can include
-  a bounded clock and eligible past activity. Unsaved zones and inaccessible history
-  have no inferred fallback.
+* **Time** uses the zone reported by Windows unless you pick one. Settings shows
+  which one applies. An explicit choice wins. Missing or invalid zones cannot
+  justify a deadline. Existing chats keep their prompt revision.
 * **Today** lets the owner enroll a planned goal, review boundaries and pause or erase
   coaching independently of the goal. Chat can present one optional suggestion after
   an eligible reply. Feedback can be corrected. A small step needs a separate task
@@ -111,14 +138,30 @@ topic digest, rejected draft or provider diagnostics.
 The integration fixture uses an injected writer and disposable accounts. A successful
 journey measures presentation and state transitions. Provider quality requires a separate run.
 
+## One background reading
+
+When a structured provider is configured, one background worker can read a
+completed exchange with a few earlier exchanges as context. The ordinary
+answer finishes first. The reader needs the current owner, space, permission,
+memory and attributable input. It checks exact typed or reviewed voice spans,
+treats pasted material and earlier replies as untrusted and checks ADA’s promises
+against her own answer. A held exchange produces no learning. A missed, interrupted
+or malformed reading may leave no finding. Scripted fixtures do not measure model quality.
+
+The model can propose a clear durable fact, correction, follow-up, routine, goal,
+promise, shared custom, view, interest, idea or challenge. Permission and source
+versions are checked again before publication. Clear direct facts can be saved
+immediately and undone. Uncertain or sensitive facts should go to review or be
+omitted. Classification can be wrong. Check the source and undo unwanted changes.
+A finding about a goal or deadline never schedules a reminder by itself.
+
 ## Optional ideas
 
-Enable Mind, Said by and Ideas in the same space. ADA can consider a new approach
-after the direct answer to an original typed turn. She has six seconds from answer
-completion, with one short generation attempt. Ordinary conversation never waits
-for it. No model response is a command, a measurement or a memory. Each proposed
-method must be a question supported by the current statement. An empty proposal
-is valid. The scripted provider used by tests does not measure originality.
+Enable Mind, Said by and Ideas in the same space. ADA may offer a short idea
+grounded in the exchange or leave the reply alone. The reader can see recent
+context. Repeated suggestions are filtered. **Good idea**, **Not now** and
+**More** appear only with an idea. A challenge and an idea compete for the
+same extra space. Neither can execute a command.
 
 * Why now explains the source. Another idea is an explicit request and checks
   against earlier alternatives in the current exchange.
@@ -131,13 +174,12 @@ is valid. The scripted provider used by tests does not measure originality.
 
 ## A second look
 
-Enable Said by and Honest friend in the same space. After a typed, memory-enabled
-turn of up to 480 characters, choose **A second look**. Separate a claim and the
-observation into two sentences. An explicit **Claim** and **Evidence** label helps.
-Reconsider with the simulation control to withdraw an inference about hardware.
-A small budget changes advice only. An unsupported combination gets an uncertain
-answer. A second model assessment is never independent evidence. This operation
-stores no opinion and does not change the answer.
+With Said by and Honest friend enabled, open **More → Second look** on an
+eligible reply. Describe a plan or belief in ordinary language. ADA can also
+question her previous answer. A configured model can offer a reason, a different
+approach and a limitation, or decline. An unsolicited challenge uses the one
+available extra. An assessment provides no independent evidence and does not
+rewrite the original reply.
 
 A small English phrase detector in the Windows composer can display a static local
 support message, including when disconnected. It cannot diagnose danger or contact
@@ -247,7 +289,7 @@ Only fresh, completed dictation is eligible for replacement. Inspect the annotat
 
 Enable word origins, decisions and correction reviews in Mind. With learning and memory in use, a recent typed correction that defines a term may offer a rule. Inspect the literal wording. Draft a corrected request puts the missing meaning back into an empty composer for review. Keep adds it to this space. Automatic acceptance of explicit definitions has its own switch. A failed extraction or a mere disagreement adds nothing. A direct request about tone gets its own chat preference preview.
 
-Use Memory → Review meanings for the selected space. Pause, resume or remove a rule, rate it or undo the last rating. Three more misunderstandings than successes suspend it. Learning reset and source erasure invalidate the definitions. Only an explicitly upgraded chat with optional context and memory on can use active definitions. A definition supplies context only. Prior answers and their saved prompts remain intact.
+Use Memory → Review meanings for the selected space. Pause, resume or remove a rule, rate it or undo the last rating. Three more misunderstandings than successes suspend it. Learning reset and source erasure invalidate the definitions. An eligible v6 or optional chat with memory on can use active definitions. A definition supplies context only. Prior answers and their saved prompts remain intact.
 
 ## Words in each project
 
@@ -291,9 +333,9 @@ Wake restores ordinary priority. Independently typed, supported owner statements
 
 ## Review a quiet chat
 
-Enable statement origins, word repairs, forgetting, change history and overnight review in an ordinary space. Select **Overnight review → Include this chat** separately in each chat. A separate automatic saving grant permits saving only supported, unambiguous statements. Otherwise review each proposed fact. Excluding a chat stops new collection and leaves approved facts intact.
+Ordinary chats in an eligible space participate by default. Use the chat’s overnight review control to exclude one. This stops new collection and leaves approved facts intact. Automatic saving requires the corresponding effective space setting. Turn it off to review suggestions yourself.
 
-Use **Memory → Saved last night → Review next batch** after 30 quiet minutes. The server reads the oldest eligible source, validates exact attributable spans independently, and advances an encrypted cursor with the successful result. The unit uses at most 6,000 UTF-8 source bytes, 24 candidates and the configured prompt ceiling. Truncation shrinks the batch. Three malformed results hold it for manual release. One unproductive pass can retry after 20 hours. A brake defers automatic saves beyond 50 per UTC night. Sensitive, unattributable and unsupported statements are skipped. The current grammar intentionally recognizes a limited set of English assertions.
+Use **Memory → Memory review → Review next batch** after 30 quiet minutes. The server reads the oldest eligible source, validates attributable spans and advances an encrypted cursor with each successful result. An older exchange can precede the one you just sent. The same source cannot be saved twice by a later night pass. A brake defers automatic saves beyond 50 per UTC night. A failed pass can require manual release.
 
 Review original quotes, accept or dismiss suggestions, or preview reversing one fact or a whole night. Later edits and individually accepted facts are protected from batch reversal. Reversal uses the same exclusion and 30-day recovery path as forgetting. Restoring a database still needs the newer deletion ledger. Records reference the original source and keep no extra transcript. Manual HTTP reviews retain the usual exclusive deletion interlock. A background review invalidated by deletion cannot commit. Clock scheduling and real-model calibration have separate evidence requirements.
 
@@ -305,13 +347,13 @@ Each run uses the server's retrieval, prompt and streaming provider for a transi
 
 ## Possible routines and goals
 
-Enable local time with a zone, statement attribution, word repair, forgetting, change history, overnight review and patterns. Include chosen ordinary chats. Only newly attributed statements with a recorded zone and independently verified support can count. Repeated ambitions and recently completed activities travel through the same overnight batch as memory candidates. Their offsets are retained against their sources and never become claims. Removing a source recalculates support. A separate activity switch includes eligible completed tasks and opted-in focus starts and study assessments.
+Enable local time with a zone, statement attribution, word repair, forgetting, change history, overnight review and patterns. Only newly attributed statements with a recorded zone and independently verified support can count. The shared reading and overnight work use the same source checks. Their offsets are retained against their sources and never become claims. Removing a source recalculates support. A separate activity switch includes eligible completed tasks and opted-in focus starts and study assessments.
 
-Select the save space in Today, then **Possible routines**. One topic is available per local day across spaces. Similar explicit ambitions on two different days can qualify. Routines need three days and 60 percent of observed weekdays or weekends within a two-hour window in the same zone over 28 days. Missing days are unknown. A simple English verb map folds common variants. No semantic guessing or personal notifications. With a routine, Yes opens the reminder editor with wording only. With a goal, Yes opens a preview and Confirm submits an ordinary reviewed goal. Not now defers a week. No suppresses that topic. A stale suggestion may be offered for shelving once after 30 days, then expires by 90 days without changing actual work.
+Select the save space in Today, then **Possible routines**. One topic is available per local day across spaces. Similar explicit ambitions on two different days can qualify. Routines need three days and 60 percent of observed weekdays or weekends within a two-hour window in the same zone over 28 days. Missing days are unknown. With a routine, Yes opens the reminder editor with wording only. With a goal, Yes opens a preview and Confirm submits an ordinary reviewed goal. Not now defers a week. No suppresses that topic. A stale suggestion may be offered for shelving once after 30 days, then expires by 90 days without changing actual work.
 
 ## ADA owes you
 
-Enable commitments with Mind, attribution and local time. Use Today → ADA owes you in the save space. A narrow English detector records offsets in completed answers from newly eligible ordinary chats. It skips examples, conditions, and quotes. Relative minutes, hours, days and local today, tonight or tomorrow have deadlines. Other offers may have no exact deadline. An impossible offer can receive one separate correction on a suitable typed turn. The original answer is unchanged.
+Enable commitments with Mind, attribution and local time. Use Today → ADA owes you in the save space. The model can identify a commitment ADA made in a completed reply. Only a supported span from that reply can back the entry. Explicit time words are resolved with the local clock when possible. Other offers may have no exact deadline. An impossible offer can receive one separate correction on a suitable typed turn. The original answer is unchanged.
 
 An offer and acceptance schedule nothing. To accept a reminder, review one delivery through the reminder editor. Its receipt is separate from evidence of delivery in the ADA inbox. A changed schedule invalidates the old proof. Cancel active reminders in their editor before retiring an offer. Retiring a commitment or removing the original conversation does not cancel independent work. A recall commitment needs a separately approved question, an explicit link and a later verified test result. Missing capability grants prevent verification. Follow-ups and study require their own providers.
 
@@ -323,7 +365,7 @@ Open **Mind → What I am trying** to start an experiment after feedback, a repa
 
 ## Positions
 
-Enable change history, forgetting, attribution and views. In an ordinary typed chat with memory, use a short technical claim or design preference with an observation. For example, “Claim: Frame delay is below 40 ms. Measurement: Frame delay was 32 ms.” Choose **Your view**, check the evidence, then **Consider this evidence**. Use Taste instead of Claim for aesthetic judgments. Personal judgments, unsupported assertions, broad debates and high-stakes requests are outside this narrow format.
+In an ordinary conversation with memory, describe what you observed and why it matters. ADA can develop a view from the exchange, study or a question she pursued. She keeps a reason, a confidence level and a history of changes. A repeated reason does not strengthen the same view. An opinion is never proof about the owner.
 
 **Mind → Positions** shows the strongest contrary observation, dated changes, uncertainty and a possible check. The assessment uses only one original observation at a time. No stored view goes into evaluation as testimony. Distinct normalized grounds add or subtract a single step. Duplicate wording does not add strength. Similar statements with substantially different phrasing may still need manual withdrawal. Use **I see it differently** to examine a counter-test. Submit a fresh observation with the same proposition to reconsider. Withdraw reason recomputes the view. Drop this view removes its changes and prevents the same proposition from reappearing. These actions preserve source chats.
 
@@ -351,17 +393,17 @@ For a command-line check, run `python scripts/live_months.py --scenario life-v1 
 
 ### Overnight work
 
-Enable the scheduler, the consolidation worker, `time_sense` and `background` on a single-worker installation. Choose your zone in Mind. Enable only the jobs you want for each space. Today → Background work shows the selected space, observation age, window and current lease or a reason for waiting. Refresh reads status. Pause affects optional work across spaces and survives restarts. Existing reminders, backups and direct chat remain available.
+Enable the scheduler, the consolidation worker, `time_sense` and `background` on a single-worker installation. Check the automatic zone in Settings or set your own in Mind. Enable only the jobs you want for each space. Today → Background work shows the selected space, observation age, window and current lease or a reason for waiting. Refresh reads status. Pause affects optional work across spaces and survives restarts. Existing reminders, backups and direct chat remain available.
 
-The two Windows launchers use one resource observer in the API process. It samples at 30-second intervals. Stale readings, clock changes, battery and low available memory or disk prevent new work. The established reflection checks still require temperature. A local Ollama inference also requires it. The scripted provider, remote generation and maintenance can tolerate absent optional GPU readings. A failed observer cannot grant capacity. The regular consolidation worker admits one new optional job every 30 seconds at most, after 20 quiet minutes from 1 to 6 am in the selected zone. Ten distinct checkpoints per owner and local night bound work across spaces. No catch-up outside that window.
+The two Windows launchers use one resource observer in the API process. It samples at 30-second intervals. Stale readings, clock changes, battery and low available memory or disk prevent new work. The established reflection checks still require temperature. A local Ollama inference also requires it. The scripted provider, remote generation and maintenance can tolerate absent optional GPU readings. A failed observer cannot grant capacity. The regular consolidation worker admits one new optional job every 30 seconds at most, after 20 quiet minutes from 1 to 6 am in the selected zone. Ten distinct checkpoints per owner and local night bound work across spaces. The worker rotates eligible spaces and jobs, with no catch-up outside that window. Passive status refreshes do not count as owner activity.
 
-Eligible work includes expired records and forget requests with recovery support, inconsistency checks, approved night reading including patterns, approved recall tests, feedback-based teaching trials and explicit technical arguments. A foreground operation interrupts inference. Source changes and lease expiry prevent publication. The operator can remove background from the installation manifest to disable new scheduled units. The older reflection grant remains independently configurable.
+Eligible work includes expired records and forget requests with recovery support, inconsistency checks, approved night reading including patterns, approved recall tests, feedback-based teaching trials and view formation, curiosity, weekly review and fiction. A foreground operation interrupts inference. Source changes and lease expiry prevent publication. The operator can remove background from the installation manifest to disable new scheduled units. The older reflection grant remains independently configurable.
 
 ### Laptop memory
 
-Enable `free_memory` on the server, allow it in Mind and open Laptop → Memory. The in-memory list covers recognized browser, reader and media apps under Program Files on this Windows account with one visible window and ordinary integrity. App details and foreground identifiers never go to the server. The client skips uncertain identities, tools, mixed windows, critical processes, foreground windows, dialogs and missing private measurements. It uses [Windows private working set counters](https://learn.microsoft.com/en-us/windows/win32/api/psapi/ns-psapi-process_memory_counters_ex2). Missing GPU measurements are labeled. An active render session suppresses selection conservatively. Unknown playback suppresses suggestions.
+Enable `free_memory` on the server, allow it in Mind and open Laptop → Memory. The in-memory list covers ordinary apps on this Windows account and sorts their windows by private memory. Several windows can share one process and the same memory figure. App details and foreground identifiers never go to the server. The client skips uncertain identities, ADA and service hosts, Windows and security processes, terminals, builds, dialogs and missing private measurements. It uses [Windows private working set counters](https://learn.microsoft.com/en-us/windows/win32/api/psapi/ns-psapi-process_memory_counters_ex2). Missing GPU measurements are labeled. An active render session suppresses selection conservatively. Unknown playback suppresses suggestions.
 
-Protect here keeps an application out of selection on this laptop. Unpin reverses that choice. Allow suggestions lasts only while the panel is open and requires over 300 MiB and 15 minutes away from the foreground. Select up to ten apps, then Free up to inspect names, process IDs and windows. Only Confirm close can send a [normal close request](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-close). It revalidates the session and each remaining target. The preview expires after 30 seconds. Resolve prompts yourself. A dialog, changed selection or ten-second timeout ends the batch. Check the system-wide change after five seconds. Other processes can reduce free memory during that time.
+Protect here keeps an application out of selection on this laptop. Unpin reverses that choice. Allow suggestions lasts only while the panel is open and requires over 300 MiB and 15 minutes away from the foreground. Select up to ten apps, then Free up to inspect the exact windows. Only Confirm close can send a [normal close request](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-close). It revalidates the session and each remaining target. The preview expires after 30 seconds. Resolve prompts yourself. A dialog, changed selection or ten-second timeout ends the batch. Check the system-wide change after five seconds. Other processes can reduce free memory during that time.
 
 ### Resting the shared voice
 
@@ -430,7 +472,7 @@ Optional project consent applies only to current study notes in the project. Cho
 
 ### Follow-ups
 
-Enable time, authorship and quiet notices in a regular space. Set your time zone. Choose Follow-ups in Today to see or retire a dated plan or check-in. A mode change preview affects all devices. For automatic delivery keep the desktop window active, opt into notifications and enable outreach in Home or Work. The invitation is neutral and expires after 90 seconds. Only Yes opens the subject. Dismissing has no training effect. Later waits three hours. Two explicit declines from the initial weight rest a category for two weeks. Stop and resume skip accumulated items.
+Enable time, authorship and quiet notices in a regular space. Check the time zone. When you mention a future event, the model can identify its date words. An unresolved date does not authorize a guessed deadline. Choose Follow-ups in Today to see or retire a dated plan or check-in. A mode change preview affects all devices. For automatic delivery keep the desktop window active, opt into notifications and enable outreach in Home or Work. The invitation is neutral and expires after 90 seconds. Only Yes opens the subject. Dismissing has no training effect. Later waits three hours. Two explicit declines from the initial weight rest a category for two weeks. Stop and resume skip accumulated items.
 
 Simple first-person dated events and explicit requests are supported in English. Unknown dates and ambiguous clocks get no automatic invitation. Editing a linked plan invalidates the invitation. Choose the revised plan again. The neutral home voice additionally needs both speech switches and a current private-route acknowledgment. Leaving the window clears the acknowledgment. No raw audio or keystrokes enter this check. [Last-input age](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getlastinputinfo) is local to a session. [Audio session status](https://learn.microsoft.com/en-us/windows/win32/api/audiopolicy/nf-audiopolicy-iaudiosessioncontrol-getstate) suppresses invitations during active streams. These signals cannot establish room privacy or detect a silent meeting. If in doubt use Public or Focus.
 
@@ -444,17 +486,17 @@ The writer chooses exact supported lines. This conservative first version preven
 
 Enable Shelf for a space in Mind. Start with a blank page, enter a constraint, or select an approved passage. The editor can return nothing. Kept chat ideas appear when both grants apply. Review the invented elements and any quoted source, try another audience, give feedback or put the work away. Six editions per piece and 200 pieces per space bound the review. Removal previews affected records. Confirmed text and clipboard exports leave ADA's control.
 
-Autonomous drafting needs the idle worker as well. It can try a blank brief once per 48 hours across spaces. A related optional mention competes for the single presentation slot. Drafts never become evidence. The duplicate filter uses concept normalization and text similarity. It can miss distant paraphrases and reject legitimate names. A passing fixture cannot establish originality or quality.
+Autonomous drafting needs the idle worker as well. It can try a blank brief once per 48 hours across spaces. A related optional mention competes for the single presentation slot. Fiction can contain names, numbers and first-person dialogue. It stays separate from facts about the owner. Drafts never become evidence. The duplicate filter uses concept normalization and text similarity. It can miss distant paraphrases and reject legitimate names. A passing fixture cannot establish originality or quality.
 
 ### Draw example
 
-Enable drawings in Mind and choose Draw example on a completed ordinary answer with memory, an accessible study note or a shelf edition. The solid line is the reference. Use arrow keys, Page Up, Page Down or a click on the slider to change the dashed curve. The delay plot uses milliseconds. The others show one second of normalized output at a selected level in parts per thousand. Values are hypothetical. There is no attachment format for real measurements, custom commands, external resources or user-supplied points.
+Enable drawings in Mind and choose Draw on a completed ordinary answer with memory, an accessible study note or a shelf edition. For a picture, ADA can suggest a bounded set of shapes, lines, colors and short labels. The app renders those instructions locally without loading web content or generated code. For a plot, the solid line is the reference. Use arrow keys, Page Up, Page Down or a click on the slider to change the dashed curve. The delay plot uses milliseconds. The others show one second of normalized output at a selected level in parts per thousand. Values are hypothetical. There is no attachment format for real measurements, custom commands, external resources or user-supplied points.
 
 Review text stays readable without the chart. Keep stores only the named comparison and slider value with a protected reference. It replaces that source's earlier example if you choose Replace. Removal leaves the source intact. Copy and PNG export show a separate static review. External copies are outside ADA's deletion boundary.
 
 ### Shared customs
 
-In a normal conversation with memory, type a short line such as “My build joke is tiny boats follow the lamp.” Use a lowercase topic and phrase, with joke or ritual as the middle word. Review it under Mind → Shared customs. Recent designations expire after 30 days. There is no inferred welcome from a reaction, quoted line or generated phrase. One kept topic has one exact phrase. A model may decline even a matching playful moment. No more than one appearance in five days. Only an explicit welcome extends the 90-day clock.
+In a normal conversation with memory, describe a joke or name you want to share. Review the exact phrase under **Mind → Shared customs**. A configured model can recognize ordinary wording. Quoted and generated words cannot establish a custom. A model may pass over a playful moment. Only explicit feedback establishes a welcome.
 
 Retire removes the phrase and timing, leaves the original chat and records opaque exclusions for that topic and normalized phrase in this space. Topic families cover related wording such as build and compile. ADA cannot draft synonyms. These filters are conservative English heuristics. They cannot infer the intent of arbitrary paraphrases or detect all disguised references to other people. Use impersonal lines only.
 
@@ -572,14 +614,16 @@ confirmed personal note creates a new source through the existing notes API.
   **stop speaking**, **I'm busy**, **what time is it** or **today's date**.
 - Try **work mode**, **focus for 25 minutes**, **quiet mode** or **note check the lens**.
   Confirm the shared change. The desktop reads the resulting mode back.
-- Try **ten-minute timer called tea**, **show timers**, **cancel timer tea** or
-  **timer at quarter past six**. Times without AM or PM use 24-hour time.
+- Try **Start a 5 minute timer called tea**, **how long left**, **cancel the timer** or
+  **timer at quarter past six**. A new timer starts immediately with undo.
+  Times without AM or PM use 24-hour time.
   Timer deadlines use elapsed time until the process exits. After restart they use
   the UTC deadline capped at the original duration. A crossed deadline is consumed
   before the generic alert. A crash in between can lose an alert, without repeating it.
   Checking pauses while locked, disconnected, opted out or using another space.
   It resumes when that space is active. The nearest timer also appears in the edge panel.
-- Try **what's playing**, **show position**, **go back thirty seconds**, **pause music**,
+- Try **play**, **next**, **previous**, **turn it up**, **set the volume to 40 percent**,
+  **what's playing**, **show position**, **go back thirty seconds**, **pause music**,
   **volume 30**, **mute**, **stop music in ten minutes** or **stop after this item**.
   Pick a specific displayed player and confirm. Sleep pauses require the same live
   session and recording. Changing items or restarting can invalidate the scheduled

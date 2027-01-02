@@ -58,6 +58,8 @@ def test_current_zone_is_visible_from_settings():
     clock = named(view("Settings"), "SettingsClock")
     assert clock is not None
     assert "Mind.CurrentTimeZone" in clock.get("Text")
+    for prop in ("Text", "Visibility"):
+        assert "AncestorType=Window" in clock.get(prop)
 
 
 def test_memory_cards_date_the_original_words(harness):

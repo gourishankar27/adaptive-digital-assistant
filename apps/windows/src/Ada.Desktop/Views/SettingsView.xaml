@@ -16,8 +16,8 @@
                         <TextBlock Text="Changes and help" Style="{StaticResource Heading}"/>
                         <TextBlock Text="{Binding Compatibility}" TextWrapping="Wrap" Margin="0,6,0,10" Style="{StaticResource Quiet}"/>
                         <TextBlock x:Name="SettingsClock" TextWrapping="Wrap" Style="{StaticResource Body}" Margin="0,0,0,8"
-                                   Text="{Binding DataContext.Mind.CurrentTimeZone, RelativeSource={RelativeSource AncestorType=v:SettingsView}}"
-                                   Visibility="{Binding DataContext.Mind.HasClock, RelativeSource={RelativeSource AncestorType=v:SettingsView}, Converter={StaticResource Shown}}"
+                                   Text="{Binding DataContext.Mind.CurrentTimeZone, RelativeSource={RelativeSource AncestorType=Window}}"
+                                   Visibility="{Binding DataContext.Mind.HasClock, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Shown}}"
                                    ToolTip="To choose a different time zone, open Mind and expand Time and pauses."/>
                         <Expander Header="What changed from the defaults" Style="{StaticResource Fold}">
                             <StackPanel>

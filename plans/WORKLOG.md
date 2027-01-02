@@ -7122,3 +7122,7 @@ The real-response/schema equality check failed against the old export. Regenerat
 ## 2027-01-02 UTC · Windows freedom P5 · Keep night review responsive in populated spaces
 
 A Windows restart journey stalled on overnight review. The new selection test reproduced five index scans for three test exchanges on SQLite. Reusing the index but constructing a new attribution store still performed two. Passing the scoped store through attribution brings it to one per call. The test also verifies a second call scans again. Both SQLite and isolated PostgreSQL passed the focused rerun. The restart diagnostic passed its night action in 1.59 seconds with the change. The complete journey and regression evidence are tracked separately.
+
+## 2027-01-02 UTC · Windows freedom P5 · Verify the clock, restart and review controls
+
+The Settings binding was looking for Mind on the settings object. A failing UI contract check led to a Window-level binding. The focused screen run passed four checks, with one other database parameter skipped. Inspected all nine pages at 100% and 150% rendering. Synthetic WPF journeys passed on fresh and restarted data with additional route timing diagnostics, 403 and 346 captures including large text. The first process preceded the index optimization and the restarted process used it. This fixes an earlier test timeout. Night review checks the real app button, successful result and matching item and uses the API's 45-second request budget. Clean matrix and release results follow separately.
