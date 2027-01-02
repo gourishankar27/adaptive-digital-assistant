@@ -1370,7 +1370,8 @@ internal static class FixtureJourney
         catch (Xunit.Sdk.XunitException)
         {
             Assert.Fail($"Review · {title}, visible={app.Panel.Visible}, busy={app.Panel.Busy}, " +
-                $"notice={app.HasNotice}, input rejected={app.Notice.StartsWith("Select an exact public topic")}");
+                $"notice={app.HasNotice}, input rejected={app.Notice.StartsWith("Select an exact public topic")}, " +
+                $"space required={app.Notice.StartsWith("Select one space")}, busy={app.Busy}");
         }
     }
 
@@ -1670,6 +1671,8 @@ internal static class FixtureJourney
         app.Page=Page.Today;
         await Until(()=>!app.Today.Loading,"Open Today for patterns");
         app.Today.Target=app.Today.Targets.Single(x=>x.Id==sid);
+        Assert.True(app.Mind.Enabled("patterns",sid));
+        Assert.Equal(sid,app.Today.Target.Id);
         await InvokeVisible(window,"Possible routines");
         await PanelReady(app,"Possible routines");
         if(fresh)

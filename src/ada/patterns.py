@@ -266,7 +266,9 @@ class Patterns:
                 Row.group_id.in_(chats),
             )
         ).all()
-        for row, item in s.read_batch(rows):
+        # A source hidden by undo is no longer evidence. Keep validating the others
+        # independently, including the number of distinct days used as the denominator.
+        for row, item in s.available(rows):
             src = s.db.get(SourceVersion, item.sources[0].id)
             yield point(row.id, "", "", item.event_at, item.zone)
             for index, (start, end) in enumerate(item.points):

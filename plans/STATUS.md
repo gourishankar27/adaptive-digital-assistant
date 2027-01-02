@@ -1,5 +1,11 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows freedom P5 routines · Skip unavailable observations when reviewing routines
+
+Use the record store’s checked projection, which omits obsolete references one at a time. Discarded records contribute neither an example nor a day. Storage errors still propagate.
+
+The full scripted Windows review failed to open Possible routines after overnight undo. A smaller journey reproduced the unavailable-source error in the patterns reader. The same focused fresh and restart runs passed after the change. Ruff passed on the affected module. Full regressions pending.
+
 ## 2027-01-02 UTC · Windows freedom P1 observations · Distinguish everyday ideas from serious challenges
 
 On the first 20 creative prompts only two proposals were labeled ideas. Several ordinary tips arrived as warnings. The shared schema now describes these two choices separately, gives the proposal field first and distinguishes customs and independent judgments. No text triggers were added.
