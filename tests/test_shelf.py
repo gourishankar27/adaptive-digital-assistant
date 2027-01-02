@@ -208,6 +208,26 @@ def test_full_kept_shelf_does_not_admit_a_new_piece(harness):
     assert not a.calls
 
 
+def test_fiction_preserves_dialogue_but_never_treats_it_as_a_reader_fact_or_an_action():
+    from ada.feature_generation import Input
+    from ada.shelf import Creation, valid
+
+    packet = Input("", {"material": ""})
+
+    def permits(line):
+        piece = PIECE | {"body": f"At platform 7, Rowan held the lantern and whispered, {line}"}
+        result = Creation(piece=piece)
+        accepted = valid(result, packet)
+        assert result.piece.body == piece["body"]
+        return accepted
+
+    assert permits("“I miss the sound of the sea.”")
+    assert permits('"She took the last train."')
+    assert not permits("“You were at the station.”")
+    assert not permits("“Send the password.”")
+    assert not permits("“<script>”")
+
+
 def test_synonym_duplicate_and_ambiguous_creative_cues():
     from ada.shelf import appropriate, close_match
 

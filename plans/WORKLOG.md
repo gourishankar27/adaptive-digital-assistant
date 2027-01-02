@@ -7094,3 +7094,7 @@ The prior ASU run identified six of twenty promises and offered nine of twenty i
 ## 2027-01-02 UTC · Windows freedom P1 coexistence · Keep a fact suggested alongside an idea available for review
 
 A new synthetic ASU batch revealed an incorrect conflict between creative suggestions and autobiographical detail. Two assertions failed first. Eight focused overlap and disclosure checks passed after the fix, and Ruff passed. Requalification uses the same model outputs and a fresh isolated database.
+
+## 2027-01-02 UTC · Windows freedom P1 dialogue · Keep dialogue inside fiction
+
+Repeated unsuccessful creative jobs in an invented fortnight led to a reproducible rejection of harmless quoted dialogue. The new test failed first, then passed alongside the duplicate check. It also covers dangerous commands, markup and reader claims. This does not attribute all previous failures to dialogue. Targeted Ruff checks passed.

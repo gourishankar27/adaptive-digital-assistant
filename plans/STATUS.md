@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows freedom P1 dialogue · Keep dialogue inside fiction
+
+Plain quotation marks in a fictional body survive validation. The safety checks still inspect the words in the dialogue. Creative requests describe the length bounds, the perspective and the reader boundary.
+
 ## 2027-01-02 UTC · Windows freedom P1 coexistence · Keep a fact suggested alongside an idea available for review
 
 When one exact span supports both an idea and an established detail, retain the fact for review without auto-saving it, and allow the idea through the usual checks. A privacy label still takes priority. Temporary situations remain excluded.
