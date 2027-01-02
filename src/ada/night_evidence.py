@@ -134,7 +134,7 @@ def other_values(s, claim):
     )
 
 
-def review_reason(s, span, automatic):
+def review_reason(s, span, automatic, *, attributed=False):
     m = span.support
     prior = other_values(s, m)
     if any(normalize(x.value) == normalize(m.value) for x in prior):
@@ -150,7 +150,7 @@ def review_reason(s, span, automatic):
     for _, fix in fixes.current():
         if fix.active and tokens.intersection(normalize(fix.heard).split()):
             return "possible spelling ambiguity"
-    if any(len(w) < 3 and w.isupper() for w in span.support.value.split()):
+    if not attributed and any(len(w) < 3 and w.isupper() for w in span.support.value.split()):
         return "short name"
     return "automatic"
 

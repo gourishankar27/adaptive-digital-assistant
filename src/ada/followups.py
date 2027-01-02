@@ -442,6 +442,8 @@ class FollowUps:
                     return
                 annotation = s.find("said_by", item.id)
                 ref = Ref.record(annotation)
+                if self.f.readings.enabled:
+                    return  # New and answered threads come from the shared reading.
                 cue = parse(text, item.finished_at, clock.zone)
                 if cue:
                     if (

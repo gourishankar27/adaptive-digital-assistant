@@ -163,6 +163,9 @@ class FeatureService:
         self.changes = Changes(self)
         self.sessions.configure(info={**self.sessions.kw["info"], "changes": self.changes})
         self.generation = Generation(self, chat)
+        from ada.turn_reading import Readings
+
+        self.readings = Readings(self)
         self.initiative = Initiative(self)
         self.idle = IdleWork(self)
         from ada.background import Background

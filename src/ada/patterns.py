@@ -222,7 +222,17 @@ class Patterns:
             if 0 <= s.instant - at < 90 * DAY:
                 s.save(
                     "pattern_observation",
-                    Sighting(zone=batch.zone, points=points, sources=batch.refs, event_at=at),
+                    Sighting(
+                        zone=batch.zone,
+                        points=points,
+                        sources=batch.refs,
+                        event_at=at,
+                        labels=[
+                            [x.support.predicate, x.support.value]
+                            for x in confirmed
+                            if x.support.predicate in ("aim", "routine")
+                        ],
+                    ),
                     anchor=key,
                     group=batch.cid,
                     expected=old.revision if old else 0,
@@ -259,8 +269,12 @@ class Patterns:
         for row, item in s.read_batch(rows):
             src = s.db.get(SourceVersion, item.sources[0].id)
             yield point(row.id, "", "", item.event_at, item.zone)
-            for start, end in item.points:
-                signal = parse(src.content[start:end])
+            for index, (start, end) in enumerate(item.points):
+                signal = (
+                    Supported(*item.labels[index], False)
+                    if index < len(item.labels)
+                    else parse(src.content[start:end])
+                )
                 if signal:
                     yield point(row.id, signal.predicate, signal.value, item.event_at, item.zone)
         if not active(state, "routine_activity"):

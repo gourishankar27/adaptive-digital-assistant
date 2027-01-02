@@ -206,6 +206,7 @@ class Definition(Data):
 
 
 class Sighting(Data):
+    labels: list[list[str]] = Field(default_factory=list, max_length=24)
     activity: Literal["practice", "focus"] | None = None
     zone: str
     points: list[list[int]] = Field(max_length=24)
@@ -236,6 +237,25 @@ class StyleChoice(Data):
     trial: str
     previous: str | None
     block: str
+
+
+class TurnReading(Data):
+    revision: int
+    state: Literal["started", "complete", "held"] = "started"
+    kinds: list[str] = Field(default_factory=list, max_length=16)
+    idea: str = Field(default="", max_length=180)
+    idea_topic: str = Field(default="", max_length=140)
+    challenge: str = Field(default="", max_length=440)
+    reason: str = Field(default="", max_length=240)
+    correction: str = Field(default="", max_length=180)
+    question: str = Field(default="", max_length=165)
+
+
+class ViewBasis(Data):
+    subject: str = Field(min_length=1, max_length=140)
+    reason: str = Field(min_length=1, max_length=240)
+    evidence: str = Field(min_length=1, max_length=64)
+    confidence: Literal["tentative", "fairly sure", "confident"]
 
 
 class Opinion(Data):
@@ -371,6 +391,7 @@ class NightFact(Data):
 
 
 class NightIdea(Data):
+    value: str | None = Field(default=None, max_length=320)
     night: str
     start: int
     end: int
@@ -537,7 +558,25 @@ class CreativePiece(Schema):
 ExampleFunction = Literal["delay", "line", "step", "sine", "growth", "decay", "sum"]
 
 
+class Shape(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid", frozen=True)
+    kind: Literal["line", "circle", "box", "label"]
+    color: Literal["violet", "lilac", "mint", "gold", "ink"]
+    x: int = Field(ge=0, le=100)
+    y: int = Field(ge=0, le=100)
+    x2: int = Field(default=0, ge=0, le=100)
+    y2: int = Field(default=0, ge=0, le=100)
+    text: str = Field(default="", max_length=24, pattern=r"^[\p{L}\p{N} .,+()!?-]*$")
+
+
+class Picture(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid", frozen=True)
+    label: str = Field(min_length=2, max_length=80, pattern=r"^[\p{L}\p{N} .,+()!?-]+$")
+    shapes: list[Shape] = Field(min_length=1, max_length=24)
+
+
 class Diagram(Data):
+    picture: Picture | None = None
     kind: Literal["answer", "note", "piece"]
     function: ExampleFunction
     level: int = Field(ge=0, le=1000)
@@ -802,6 +841,9 @@ class KeptIdea(Data):
 
 
 POLICIES = {
+    "turn_reading": Policy(TurnReading, "Attributed exchange and optional response", days=90),
+    "view_visit": Policy(Data, "An opportunity to consider a study or a question"),
+    "view_basis": Policy(ViewBasis, "A reason for an interpretation, not a personal fact"),
     "weekly_page": Policy(
         WeeklyAccount, "Weekly presentation history of opaque supported line handles", limit=8192
     ),

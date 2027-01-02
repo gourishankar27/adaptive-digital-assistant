@@ -7,19 +7,20 @@ using Ada.Client;
 
 namespace Ada.Desktop.Models;
 
-/// <summary>All graph instructions live here. The server cannot send text to draw, points or commands.</summary>
+/// <summary>Only local drawing operations and validated plain labels are supported.</summary>
 public sealed class ExamplePlot : Observable
 {
     internal const int Width=560,Height=178;
     private int level;
     public string Function {get;}
+    public Illustration? Scene {get;}
     public bool Delay=>Function=="delay";
     public string Unit=>Delay?"ms":"‰";
     public bool Movable {get;}
     public string Name=>Delay?"Response delay in milliseconds":"Comparison level in parts per thousand";
-    public string Caption=>Delay?$"Response at {500+Level} ms · offset {Level} ms"+(Level==0?" · traces coincide":""):
+    public string Caption=>Scene!=null?Scene.Label:Delay?$"Response at {500+Level} ms · offset {Level} ms"+(Level==0?" · traces coincide":""):
         $"Comparison level {Level} ‰ · {Level/10.0:0.#}%";
-    public string Description=>Explanation+" "+Caption;
+    public string Description=>Scene?.Label??(Explanation+" "+Caption);
     public string Explanation=>"Example · "+(Function switch
     {
         "delay"=>"Solid step at 500 ms. Dashed response follows after the selected delay.",
@@ -46,7 +47,8 @@ public sealed class ExamplePlot : Observable
         if(!graph.Valid)throw new InvalidDataException();
         Function=function??graph.Function;
         level=function==null?graph.Level:Function=="delay"?0:500;
-        Movable=movable;
+        Scene=function==null?graph.Picture:null;
+        Movable=movable && Scene==null;
         _=Explanation;
     }
 
@@ -115,10 +117,55 @@ public sealed class ExamplePlot : Observable
         catch(InvalidOperationException){return null;}
     }
 
+    private static DrawingImage RenderIllustration(Illustration scene)
+    {
+        if(!scene.Valid)throw new InvalidDataException();
+        var group=new DrawingGroup();
+        using(var drawing=group.Open())
+        {
+            var bounds=new Rect(0,0,Width,Height);
+            drawing.DrawRoundedRectangle(Ink("Pane",Brushes.Black),null,bounds,8,8);
+            drawing.PushClip(new RectangleGeometry(bounds));
+            foreach(var mark in scene.Shapes)
+            {
+                Brush brush=SystemParameters.HighContrast?SystemColors.WindowTextBrush:mark.Color switch
+                {
+                    "violet"=>Brushes.MediumPurple,"lilac"=>Brushes.Plum,"mint"=>Brushes.MediumAquamarine,
+                    "gold"=>Brushes.SandyBrown,_=>Ink("Text",Brushes.White)
+                };
+                var pen=new Pen(brush,2.3);
+                Point Position(int x,int y)=>new(10+x*(Width-20)/100d,10+y*(Height-20)/100d);
+                var start=Position(mark.X,mark.Y);
+                var end=Position(mark.X2,mark.Y2);
+                var r=new Rect(start,end);
+                switch(mark.Kind)
+                {
+                    case "line":drawing.DrawLine(pen,start,end);break;
+                    case "circle":
+                        var radius=Math.Min(r.Width,r.Height)/2;
+                        drawing.DrawEllipse(null,pen,new Point(r.Left+r.Width/2,r.Top+r.Height/2),radius,radius);
+                        break;
+                    case "box":drawing.DrawRoundedRectangle(null,pen,r,4,4);break;
+                    case "label":
+                        var label=new FormattedText(mark.Text,CultureInfo.CurrentUICulture,FlowDirection.LeftToRight,
+                            new Typeface("Segoe UI"),13,brush,1);
+                        drawing.DrawText(label,new Point(Math.Min(Width-4-label.Width,start.X),Math.Min(Height-label.Height,start.Y)));
+                        break;
+                }
+            }
+            drawing.Pop();
+        }
+        group.Freeze();
+        var image=new DrawingImage(group);
+        image.Freeze();
+        return image;
+    }
+
     public DrawingImage? Picture
     {
         get
         {
+            if(Scene!=null)return RenderIllustration(Scene);
             Point[][] traces=[Trace(false),Trace(true)];
             if(!Safe(traces))return null;
             DrawingGroup group=new();

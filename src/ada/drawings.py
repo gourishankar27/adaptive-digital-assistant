@@ -1,13 +1,14 @@
-"""Only named, unit-checked examples. No interpretation of source text as instructions."""
+"""Unit-checked examples and declarative illustrations with no executable content."""
 
 from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from ada.feature_generation import Input
 from ada.features import FeatureWrite, fingerprint, require
 from ada.models import Request, RetrievalTrace, now_ms
-from ada.records import Diagram, ExampleFunction, Records, Ref, Reversal
+from ada.records import Diagram, ExampleFunction, Picture, Records, Ref, Reversal
 from ada.shelf import approved, pieces
 from ada.study_desk import note_now
 
@@ -24,6 +25,7 @@ LEGEND = {
 
 
 class DrawingWrite(FeatureWrite):
+    picture: Picture | None = None
     kind: Kind
     target: UUID
     action: Literal["preview", "keep", "remove"]
@@ -33,6 +35,7 @@ class DrawingWrite(FeatureWrite):
 
 
 class ExampleGraph(BaseModel):
+    picture: Picture | None = None
     model_config = ConfigDict(extra="forbid")
     version: Literal[1] = 1
     target: UUID
@@ -88,6 +91,7 @@ def frame(s, b, ref, row):
     if row:
         require(value.sources == [ref] and value.kind == b.kind)
     return ExampleGraph(
+        picture=value.picture,
         target=b.target,
         kind=b.kind,
         saved=row is not None,
@@ -103,6 +107,51 @@ def frame(s, b, ref, row):
 
 
 def drawing_routes(api, f, auth):
+    @api.post("/v1/scopes/{scope_id}/illustrate", response_model=Picture)
+    def illustrate(scope_id: UUID, body: DrawingWrite, principal=auth):
+        sid = str(scope_id)
+        require(body.action == "preview" and not body.picture, 422, "invalid_drawing")
+
+        def capture(db, user):
+            state = f.require(db, user, sid, "drawings", revision=body.expected_revision)
+            require(state.epoch == body.epoch)
+            s = Records(f.history, db, user, sid)
+            ref = source(s, state, body)
+            current = frame(
+                s, body, ref, s.find("drawing", s.address("drawing", [body.kind, ref.id]))
+            )
+            require(str(body.stamp) == str(current.stamp))
+            if body.kind == "answer":
+                material = db.get(Request, (user.id, ref.id)).response
+            else:
+                value = s.open(s.by_id(ref.id))
+                if body.kind == "note":
+                    material = value.interpretation
+                else:
+                    material = value.piece.body if hasattr(value, "piece") else value.text
+            return Input(
+                "Illustrate the attached text as a simple diagram. Use only the allowed shapes. "
+                "x,y and x2,y2 are endpoints or opposite corners in a 0 to 100 view, 3 times wider than tall. "
+                "For labels provide short plain text. Make the diagram readable and give it a brief caption.",
+                {"material": material[:2400]},
+                version=str(current.stamp),
+            )
+
+        return f.generation.run(
+            principal,
+            sid,
+            "drawings",
+            body.expected_revision,
+            "illustrate",
+            Picture,
+            capture,
+            lambda db, user, result: result,
+            validate=lambda result, data: all(
+                v.kind != "label" or v.text.strip() for v in result.shapes
+            ),
+            timeout=45,
+        )
+
     @api.post("/v1/scopes/{scope_id}/drawings", response_model=ExampleGraph)
     def drawing(scope_id: UUID, body: DrawingWrite, principal=auth):
         b = body
@@ -130,6 +179,7 @@ def drawing_routes(api, f, auth):
                         kind=b.kind,
                         function=b.function,
                         level=b.level,
+                        picture=b.picture,
                         sources=[ref],
                         event_at=s.instant,
                     ),

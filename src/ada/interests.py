@@ -106,6 +106,8 @@ class Board(BaseModel):
 
 def permissions(s, *, chat=False):
     row = s.db.get(CuriosityPolicy, s.user.id)
+    if not row and not chat:
+        return list(AREAS), None
     if not row or not row.settings["enabled"] or (chat and not row.settings["chat_enabled"]):
         return [], row
     return [a for a in AREAS if row.settings["topics"][a] == "enabled"], row
@@ -127,7 +129,7 @@ def board(s, asked=None):
         else []
     )
     items.sort(key=lambda x: (not x.pinned, x.quiet, -x.weight, x.subject, str(x.id)))
-    return Board(consent=bool(p and p.settings["enabled"]), topics=areas, items=items, asked=asked)
+    return Board(consent=bool(areas), topics=areas, items=items, asked=asked)
 
 
 def masks(s, text):
@@ -251,7 +253,7 @@ def capture(f, s, r):
             "answer": r.response[:512] if r else "",
         },
         set(known),
-        str(p.revision),
+        str(p.revision if p else 0),
     )
 
 

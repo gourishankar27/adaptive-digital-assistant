@@ -60,6 +60,13 @@ public sealed partial class ReviewModel : Observable
         Raise(nameof(Available));
     }
 
+    internal void Challenge(Guid id, string text)
+    {
+        if (id != request || !Available || busy || Shown) return;
+        Title = "A second thought";
+        Message = text;
+    }
+
     private void CloseResult()
     {
         lifetime.Cancel();

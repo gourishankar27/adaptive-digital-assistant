@@ -233,6 +233,8 @@ class Commitments:
             return
 
     def capture(self, db, request):
+        if self.f.readings.enabled:
+            return
         try:
             with db.begin_nested():
                 trace = db.get(RetrievalTrace, (request.owner_id, request.id))

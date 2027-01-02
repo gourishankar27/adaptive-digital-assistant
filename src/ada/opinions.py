@@ -81,6 +81,7 @@ class Ground:
     origin: str
     at: int
     resolver: str = "argument"
+    confidence: str | None = None
 
 
 def typed(f, s, rid):
@@ -106,7 +107,13 @@ def typed(f, s, rid):
         )
     )
     require(version, 404, "no_argument")
-    triple = argument(version.content)
+    triple = argument(version.content)  # Keep historical manually marked grounds addressable.
+    if not triple and f.readings.enabled:
+        from ada.turn_intent import protect
+
+        line = version.content.strip()
+        require(line and len(line) <= 480 and not protect(line), 404, "no_argument")
+        triple = ("empirical", line, line)
     require(triple, 404, "no_argument")
     category, claim, basis = triple
     return Ground(
@@ -227,7 +234,7 @@ def projection(s, topic, entries):
                 after=x.after,
                 basis=g.basis,
                 position=x.position,
-                strength=label(score)[1],
+                strength=g.confidence or label(score)[1],
                 limitation=x.limitation,
                 test=x.test,
                 weight=x.weight,
@@ -236,6 +243,8 @@ def projection(s, topic, entries):
     if not steps:
         return
     position, strength = label(score)
+    if steps[-1].origin == "reflection":
+        position, strength = steps[-1].position, steps[-1].strength
     opposing = [x for x in steps if x.position != position and x.position != "unresolved"]
     strongest = max(opposing, key=lambda x: (x.weight == "direct", x.at), default=None)
     seed = entries[0][2]
@@ -255,7 +264,9 @@ class Positions:
     def __init__(self, f):
         self.f = f
         self.clock = now_ms
-        self.sources = {"argument": typed}
+        from ada.reading_effects import grounded
+
+        self.sources = {"argument": typed, "reflection": grounded}
 
     def resolve(self, s, source, key):
         require(source in self.sources, 404, "no_argument")

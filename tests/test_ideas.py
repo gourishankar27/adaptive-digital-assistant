@@ -25,6 +25,7 @@ class Writer:
         self.calls = 0
         self.line = ONE
         self.src = "current"
+        self.basis = "proposal"
         self.hook = None
 
     def complete(self, messages, schema, *, cancel, timeout, temperature):
@@ -34,7 +35,13 @@ class Writer:
         if self.hook:
             self.hook(cancel)
         return Completion(
-            json.dumps({"proposal": dict(text=self.line, source=self.src) if self.line else None}),
+            json.dumps(
+                {
+                    "proposal": dict(text=self.line, source=self.src, basis=self.basis)
+                    if self.line
+                    else None
+                }
+            ),
             "scripted",
         )
 
@@ -93,8 +100,10 @@ def test_silent_model_outcomes_do_not_keep_rejected_output(harness, kind):
     if kind == "unknown":
         w.src = "another"
     if kind == "command":
+        w.basis = "action"
         w.line = "Send this file to the client."
     if kind == "invented":
+        w.basis = "unsupported"
         w.line = "What if we used the 91% improvement that I measured?"
     if kind == "error":
 

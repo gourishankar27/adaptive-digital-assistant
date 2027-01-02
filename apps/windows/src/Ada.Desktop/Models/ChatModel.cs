@@ -617,15 +617,40 @@ public sealed partial class ChatModel : Observable
             bool Visible() => Current() && app.Page == Page.Chat && ExtrasVisible() && !app.Listener.On &&
                 Draft.Length == 0 && mine.First && complete.Attempt == 1 && mine.Memory && !mine.Spoken &&
                 mine.Ranges.All(s => s.Origin == "typed");
-            if (Visible() && mine.Question.Length <= 480) Review.Offer(consent, mine.Request);
+            if (Visible() && mine.Question.Length <= 8000) Review.Offer(consent, mine.Request);
             async Task AdditionsAsync()
             {
+                try
+                {
+                    var operation = Guid.NewGuid();
+                    var reading = await api.ReadTurnAsync(consent,mine.Request,operation,mine.Stop.Token);
+                    if (!Visible() || reading.Result == "quiet") return;
+                    if (reading.Result == "challenge")
+                    {
+                        var id = await api.DeliveryAsync(scope,mine.Request,operation,mine.Stop.Token);
+                        if (!Visible()) return;
+                        Review.Challenge(mine.Request,reading.Text!);
+                        if (Review.Shown) await api.DecisionActionAsync(scope,id,"rendered",consent,mine.Stop.Token);
+                        return;
+                    }
+                    if (reading.Result == "idea")
+                    {
+                        await Ideas.AfterAsync(api,consent,mine.Request,Visible,mine.Stop.Token);
+                        if (!Visible() || Ideas.Offered) return;
+                    }
+                    await RemainingAsync(reading.Result == "unavailable");
+                }
+                catch(OperationCanceledException) { }
+                catch(AdaException error) { if (Current() && error.Failure == Failure.SignedOut) app.Failed(error); }
+            }
+            async Task RemainingAsync(bool separate)
+            {
                 if (await Panel.CorrectPromiseAsync(api,consent,mine.Request,Visible,mine.Stop.Token))return;
-                if (await Meanings.AfterAsync(api, consent, mine.Request, mine.Question, Visible, mine.Stop.Token)) return;
+                if (separate && await Meanings.AfterAsync(api, consent, mine.Request, mine.Question, Visible, mine.Stop.Token)) return;
                 if (await Schedules.AfterAsync(api, consent, mine.Request, mine.Question, Visible, mine.Stop.Token)) return;
                 if (await Lexicon.AskAsync(api, consent, mine.Request, mine.Question, Visible, mine.Stop.Token)) return;
                 if (await Coach.AfterAsync(api, consent, mine.Conversation, mine.Request, Visible, mine.Stop.Token)) return;
-                if (Visible()) await Ideas.AfterAsync(api, consent, mine.Request, Visible, mine.Stop.Token);
+                if (separate && Visible()) await Ideas.AfterAsync(api, consent, mine.Request, Visible, mine.Stop.Token);
                 if (Visible() && !Ideas.Offered) await Panel.AskAfterAsync(api,consent,mine.Request,Visible,mine.Stop.Token);
                 if (Visible() && !Ideas.Offered) await Panel.ConnectAfterAsync(api,consent,mine.Request,Visible,mine.Stop.Token);
                 if (Visible() && !Ideas.Offered) await Panel.MentionAfterAsync(api,consent,mine.Request,Visible,mine.Stop.Token);

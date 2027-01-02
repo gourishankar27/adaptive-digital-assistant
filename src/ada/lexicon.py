@@ -249,7 +249,7 @@ class Library:
         )
 
     def context(self, text):
-        if danger(text) or explicit(text):
+        if danger(text) or (not self.f.readings.enabled and explicit(text)):
             return []
         local = self.values["project_term"]
         global_terms = self.values.get("owner_term", [])

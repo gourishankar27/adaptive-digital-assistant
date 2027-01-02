@@ -19,6 +19,7 @@ from ada.retrieval import message_cost
 PRIORITY = (
     "grounding",
     "correction",
+    "clarification",
     "time",
     "promise",
     "return",
@@ -196,7 +197,9 @@ class Generation:
                 raise ServiceError(503, "feature_backoff")
             if not self.capacity.acquire(blocking=False):
                 raise ServiceError(503, "generation_capacity_busy")
-            self._running[token] = (owner, background, automatic)
+            # Passive UI reads preempt overnight jobs, never a just-finished exchange.
+            # A new generation still preempts all automatic work.
+            self._running[token] = (owner, background and route != "interpret", automatic)
         try:
             check()
             with self.features.locked(principal, scope, owner=owner) as (db, user):

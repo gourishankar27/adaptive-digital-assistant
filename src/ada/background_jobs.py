@@ -169,7 +169,11 @@ def register(runner):
             return Task("creative", "style", str(cue.stamp), execute)
 
     def views(s, state):
-        # Only substantive, explicitly marked arguments with reviewed authorship.
+        if f.readings.enabled:
+            from ada.reading_effects import reflection_task
+
+            return reflection_task(f, s, state)
+        # Compatibility with old, explicitly marked arguments when replaying fixtures.
         q = (
             select(RetrievalTrace.request_id)
             .filter_by(owner_id=s.user.id, scope_id=s.scope)

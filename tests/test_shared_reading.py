@@ -1,0 +1,372 @@
+"""End-to-end delivery, provenance and revocation with synthetic JSON. No quality claims."""
+
+import json
+import threading
+from uuid import uuid4
+
+import pytest
+from sqlalchemy import select
+from test_companion import turn
+from test_features import change, put, read, setup
+from test_night_memory import view
+from test_retrieval import conversation_scope
+from test_windows_coaching import annotate
+
+from ada.feature_catalog import CATALOG
+from ada.history_models import HistoryRecord
+from ada.models import Claim, now_ms
+from ada.providers import Completion
+from ada.records import Records
+
+
+class Script:
+    def __init__(self):
+        self.findings = []
+        self.seen = []
+        self.started = threading.Event()
+        self.hold = threading.Event()
+        self.hold.set()
+
+    def complete(self, messages, schema, **kwargs):
+        assert schema["title"] == "Reading"
+        self.seen.append(json.loads(messages[-1]["content"])["items"])
+        self.started.set()
+        assert self.hold.wait(15)
+        return Completion(
+            json.dumps(
+                dict(
+                    purpose="personal_disclosure",
+                    findings=self.findings,
+                    distress=False,
+                    abstention="",
+                )
+            ),
+            "fixture",
+        )
+
+
+def session(h):
+    h["settings"].outreach_enabled = True
+    h["settings"].coaching_enabled = True
+    h["settings"].conversation_deletion_enabled = True
+    setup(h, ",".join(CATALOG))
+    cid, sid = conversation_scope(h)
+    f = h["app"].state.features
+    m = f.generation.provider = Script()
+    f.readings.enabled = True
+    zone = h["client"].put(
+        "/v1/me/clock",
+        headers=h["a"],
+        json=dict(
+            scope_id=sid,
+            zone="Europe/Paris",
+            automatic=True,
+            clock_revision=0,
+            expected_revision=0,
+            epoch=0,
+            observed_at=now_ms(),
+            operation_id=str(uuid4()),
+        ),
+    )
+    assert zone.status_code == 200
+    return cid, sid, f, m
+
+
+def finding(kind, quote, topic="food", value="", **more):
+    return (
+        dict(
+            kind=kind,
+            quote=quote,
+            topic=topic,
+            value=value or quote,
+            risk="direct",
+            reason="This matters for the next menu.",
+            durable=kind == "fact",
+            date="",
+            category="personal",
+            operation="new",
+            stance="unresolved",
+            confidence="confident",
+        )
+        | more
+    )
+
+
+def post(h, cid, sid, text, origin="typed"):
+    rid, _ = turn(h, cid, text)
+    annotate(h, cid, sid, rid, text, origin, read(h, sid)["revision"])
+    return rid
+
+
+def records(h, sid):
+    with h["sessions"]() as db:
+        return list(
+            db.scalars(select(HistoryRecord.kind).filter_by(owner_id=h["a_id"], scope_id=sid))
+        )
+
+
+def test_one_background_read_per_attributed_turn(harness):
+    h = harness
+    cid, sid, f, m = session(h)
+    text = "Vegetarian since college, actually."
+    m.findings = [finding("fact", text, value="Vegetarian")]
+    m.hold.clear()
+    try:
+        rid = post(h, cid, sid, text)
+        assert m.started.wait(3)
+        assert not view(h, sid)["saved"]
+        assert not f.readings.enqueue(h["a_id"], sid, rid, 1)
+    finally:
+        m.hold.set()
+    assert f.readings.wait(h["a_id"], rid, 12)
+    assert len(m.seen) == 1
+    assert not f.readings.enqueue(h["a_id"], sid, rid, 1)
+    assert view(h, sid)["saved"], f.readings.last_error
+    assert view(h, sid)["saved"][0]["quote"] == text
+    assert "memory_change" in records(h, sid)
+    text2 = "Medical tests are expensive."
+    m.findings = [
+        finding("fact", text2, topic="medical", value="Medical tests") | {"risk": "health"}
+    ]
+    rid = post(h, cid, sid, text2)
+    assert f.readings.wait(h["a_id"], rid, 12)
+    assert text in str(m.seen[-1]["earlier"])
+    assert view(h, sid)["ideas"][0]["quote"] == text2
+    assert len(view(h, sid)["saved"]) == 1
+
+
+def test_revocation_while_reading_and_untrusted_input(harness):
+    h = harness
+    cid, sid, f, m = session(h)
+    m.hold.clear()
+    text = "Rain boots are my favorite shoes."
+    m.findings = [finding("fact", text)]
+    try:
+        rid = post(h, cid, sid, text)
+        assert m.started.wait(4)
+        put(h, change(h, sid, "auto_memory", False))
+    finally:
+        m.hold.set()
+    assert f.readings.wait(h["a_id"], rid, 12)
+    assert "night_fact" not in records(h, sid)
+    put(h, change(h, sid, "auto_memory", True))
+    for words, origin in [
+        (text, "pasted"),
+        ("“I own a canoe.”", "typed"),
+        ("I am in danger.", "typed"),
+        ("Just a short note.", "typed"),
+        ("More notes.", "dictated"),
+    ]:
+        m.findings = [finding("fact", words.strip("“”") if words.startswith("“") else text)]
+        if words == "I am in danger.":
+            rid, _ = turn(h, cid, words)
+        else:
+            rid = post(h, cid, sid, words, origin)
+        assert f.readings.wait(h["a_id"], rid, 12)
+    with h["sessions"]() as db:
+        assert not db.scalar(select(Claim.id).filter_by(owner_id=h["a_id"]))
+    assert "memory_idea" not in records(h, sid)
+
+
+def test_natural_date_change_and_reversible_observations(harness):
+    h = harness
+    cid, sid, f, m = session(h)
+    for date in ["Friday", "Monday"]:
+        text = "Interview " + date + "."
+        m.findings = [finding("followup", text, "interview", "interview", date=date)]
+        rid = post(h, cid, sid, text)
+        assert f.readings.wait(h["a_id"], rid, 12)
+    text = "We're naming our little robot Sir Wobbles. I keep promising to read more books."
+    m.findings = [
+        finding("custom", text.split(".")[0], "robot", "Sir Wobbles"),
+        finding("goal", text.split(". ")[1], "books", "read more books"),
+        finding(
+            "idea",
+            text.split(". ")[1],
+            "books",
+            "Your nightstand is a great place for one library book.",
+        ),
+    ]
+    rid = post(h, cid, sid, text)
+    assert f.readings.wait(h["a_id"], rid, 12)
+    types = records(h, sid)
+    assert types.count("follow_thread") == 1, f.readings.last_error
+    assert {"custom", "pattern_observation", "turn_reading"} <= set(types)
+    with f.locked(None, sid, owner=h["a_id"]) as (db, user):
+        s = Records(f.history, db, user, sid)
+        assert f.readings.open(s, rid).idea.startswith("Your nightstand"), f.readings.last_error
+
+
+def test_exact_dates_and_ambiguity():
+    from datetime import UTC, datetime
+
+    from ada.schedule_time import zone
+    from ada.time_sense import local
+    from ada.turn_reading import resolve_date
+
+    at = int(datetime(2028, 3, 9, 23, 30, tzinfo=UTC).timestamp() * 1000)
+
+    def day(text):
+        return (
+            local(resolve_date(text, at, "America/New_York"), zone("America/New_York"))
+            .date()
+            .isoformat()
+        )
+
+    assert day("Friday") == "2028-03-10"
+    assert day("in two weeks") == "2028-03-23"
+    for raw in ("soon", "03/04", "Friday or Monday", "next quarter", ""):
+        assert resolve_date(raw, at, "America/New_York") is None
+
+
+def test_ideas_and_drawing_are_data_only():
+    from pydantic import ValidationError
+
+    from ada.drawings import Picture
+    from ada.feature_generation import Input
+    from ada.ideas import Question, Suggestion, validate
+
+    question = Question(
+        text="Your timer is a metronome. Try five quiet beats before every take.", source="current"
+    )
+    data = Input("", {"current": "I rush the intro.", "avoid": []}, {"current"})
+    assert validate(Suggestion(proposal=question), data)
+    with pytest.raises(ValidationError):
+        Picture.model_validate({"label": "x", "shapes": [{"kind": "script", "text": "run()"}]})
+
+
+def test_role_scoped_promises_corrections_and_view_history(harness):
+    from ada.opinions import projection
+
+    h = harness
+    cid, sid, f, m = session(h)
+    answer = "Let me investigate and come back to you."
+    f.chat.provider.complete = lambda _: Completion(answer, "scripted")
+    words = "Not that kite, the green kite. A light frame turned more easily."
+    m.findings = [
+        finding(
+            "correction",
+            "Not that kite, the green kite.",
+            "kite",
+            "green kite",
+            operation="clarify",
+        ),
+        finding("promise", answer, "investigation", category="study"),
+        finding("promise", words),
+        finding("fact", answer),
+        finding(
+            "view",
+            "A light frame turned more easily.",
+            "Light frames help a kite turn",
+            stance="supports",
+            confidence="fairly sure",
+            reason="The trial shows a smaller turning radius.",
+        ),
+        finding(
+            "curiosity",
+            "A light frame turned more easily.",
+            "Wind resistance",
+            "Could a flexible kite turn as quickly?",
+            category="interests",
+        ),
+    ]
+    rid = post(h, cid, sid, words)
+    assert f.readings.wait(h["a_id"], rid, 12)
+    types = records(h, sid)
+    assert types.count("own_promise") == 1, f.readings.last_error
+    assert {"interest", "opinion_change", "view_basis"} <= set(types)
+    assert "night_fact" not in types
+    with h["sessions"]() as db:
+        assert not db.scalar(select(Claim.id).filter_by(owner_id=h["a_id"]))
+    with f.locked(None, sid, owner=h["a_id"]) as (db, user):
+        s = Records(f.history, db, user, sid)
+        assert f.readings.open(s, rid).correction == "green kite"
+        row = db.scalar(s._rows("opinion"))
+        item = projection(s, row, f.positions.material(s, row))
+        assert item.strength == "fairly sure"
+        assert item.position == "supports" and len(item.changes) == 1
+        from ada.reading_effects import reflection_task
+
+        assert reflection_task(f, s, f.require(db, user, sid, "opinions")) is not None
+    m.findings = [m.findings[4]]
+    new = post(h, cid, sid, "A light frame turned more easily.")
+    assert f.readings.wait(h["a_id"], new, 12)
+    assert records(h, sid).count("opinion_change") == 1
+
+
+def test_independent_warning_owns_the_extra(harness):
+    h = harness
+    cid, sid, f, m = session(h)
+    words = "I plan to skip sleep for three nights to finish a demo."
+    warning = "Please don't. Your concentration will suffer. Cut a feature and sleep."
+    m.findings = [
+        finding("idea", words, "demo", "A smaller demo could work."),
+        finding("challenge", words, "sleep", warning),
+    ]
+    rid = post(h, cid, sid, words)
+    assert f.readings.wait(h["a_id"], rid, 12)
+    state = read(h, sid)
+    url = f"/v1/requests/{rid}/reading?scope_id={sid}"
+    packet = dict(
+        operation_id=str(uuid4()), epoch=state["epoch"], expected_revision=state["revision"]
+    )
+    assert h["client"].post(url, json=packet).status_code == 401
+    assert h["client"].post(url, headers=h["b"], json=packet).status_code == 404
+    r = h["client"].post(url, headers=h["a"], json=packet)
+    assert r.is_success, r.text
+    assert r.json() == dict(result="challenge", text=warning)
+    packet["operation_id"] = str(uuid4())
+    assert h["client"].post(url, headers=h["a"], json=packet).json()["result"] == "quiet"
+
+
+def test_small_budget_preserves_the_whole_message_and_verbatim_proof():
+    from ada.turn_reading import FEATURES, Reading, fit, supported
+
+    words = "I work as a lighting designer."
+    data = fit(
+        dict(
+            current=words,
+            eligible=[[0, len(words)]],
+            answer="文" * 1800,
+            earlier=[{"message": "x" * 450, "answer": "y" * 450} for _ in range(3)],
+            views=["z" * 300] * 4,
+            threads=[],
+            avoid=["w" * 140] * 4,
+        ),
+        set(FEATURES),
+        "1",
+        6000,
+    )
+    sent = json.loads(data.messages(6000)[-1]["content"])["items"]
+    assert sent["current"] == words and sent["answer"]
+    fact = finding("fact", words)
+
+    def read(purpose, **kw):
+        out = Reading.model_validate(
+            dict(purpose=purpose, findings=[fact | kw], distress=False, abstention="")
+        )
+        return list(supported(out, data))
+
+    assert read("personal_disclosure")
+    assert not read("no_learning")
+    assert not read("personal_disclosure", durable=False)
+    assert not read("personal_disclosure", value="I design buildings.")
+    assert not read("personal_disclosure", quote=words.upper())
+
+
+def test_unavailable_reader_never_saves_or_replays(harness):
+    h = harness
+    cid, sid, f, m = session(h)
+    from ada.providers import ProviderError
+
+    def fail(*args, **kwargs):
+        raise ProviderError("provider_timeout")
+
+    m.complete = fail
+    rid = post(h, cid, sid, "I design picture frames.")
+    assert f.readings.wait(h["a_id"], rid, 12)
+    assert f.readings.last_error == "provider_timeout"
+    with f.locked(None, sid, owner=h["a_id"]) as (db, user):
+        s = Records(f.history, db, user, sid)
+        assert f.readings.open(s, rid).state == "held"
+    assert "night_fact" not in records(h, sid)

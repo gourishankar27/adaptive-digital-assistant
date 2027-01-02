@@ -176,7 +176,13 @@ def pending(s, row, item):
     if content_hash(source.content) != source.content_hash:
         return
     text = source.content[item.start : item.end]
-    fact = parse_sentence(text)
+    from ada.night_evidence import Supported
+
+    fact = (
+        Supported(item.predicate, item.value, False)
+        if item.value and item.value in text
+        else parse_sentence(text)
+    )
     if not fact or fact.predicate != item.predicate or blocked(s, fact):
         return
     prior = other_values(s, fact)
@@ -272,10 +278,32 @@ def read_batch(f, s, cid, source, enrollment):
     refs = [Ref(kind="version", id=source.id, revision=source.version)]
     event = s.db.get(Event, source.id)
     annotation = s.find("said_by", event.request_id)
-    if not annotation:
+    if not annotation or s.find("turn_reading", event.request_id):
         return
     refs.append(Ref.record(annotation))
     zone = f.patterns.selected_zone(s, annotation)
+    if f.readings.enabled:
+        # Backfill genuinely unread exchanges with the very same reader. A live
+        # reading and a night worker cannot both publish this exchange.
+        from ada.turn_reading import capture
+
+        try:
+            capture(f, s, event.request_id, f.snapshot(s.db, s.user, s.scope))
+        except ServiceError as error:
+            if error.status >= 500:
+                raise
+            return
+        return Batch(
+            source.id,
+            cid,
+            [],
+            refs,
+            prior,
+            old.revision if old else 0,
+            s.address("read_cursor", [source.id, annotation.id, enrollment, night(s)]),
+            False,
+            zone,
+        )
     all_spans = segments(f, s, source, allow_patterns=bool(zone))
     if not all_spans:
         return
@@ -405,7 +433,7 @@ def auto_count(s):
     return s.db.scalar(q)
 
 
-def publish(f, s, state, batch, extraction):
+def publish(f, s, state, batch, extraction, *, findings=None):
     auto = (
         active(state, "auto_memory")
         and f.settings.conversation_deletion_enabled
@@ -417,12 +445,15 @@ def publish(f, s, state, batch, extraction):
     more = batch.more
     next_start = batch.spans[-1].end
     brake = False
-    confirmed = sorted(supported(extraction, batch.spans), key=lambda x: x.start)
+    confirmed = sorted(
+        findings if findings is not None else supported(extraction, batch.spans),
+        key=lambda x: x.start,
+    )
     observed = f.patterns.record(s, batch, confirmed) if batch.zone else False
     for part in confirmed:
         if part.support.predicate in ("aim", "routine"):
             continue
-        reason = review_reason(s, part, auto)
+        reason = review_reason(s, part, auto, attributed=findings is not None)
         if reason == "duplicate" or blocked(s, part.support):
             continue
         if reason == "automatic":
@@ -455,6 +486,7 @@ def publish(f, s, state, batch, extraction):
                     start=part.start,
                     end=part.end,
                     predicate=part.support.predicate,
+                    value=part.support.value if part.support.value in part.text else None,
                     reason=reason,
                     sources=batch.refs,
                 ),
@@ -462,7 +494,9 @@ def publish(f, s, state, batch, extraction):
                 anchor=anchor,
             )
             ideas += 1
-    retry = not (count or ideas or observed or more or batch.cursor.tries or batch.cursor.offset)
+    retry = findings is None and not (
+        count or ideas or observed or more or batch.cursor.tries or batch.cursor.offset
+    )
     cursor = ReadCursor(
         offset=0 if retry else next_start,
         tries=batch.cursor.tries + 1,
@@ -528,17 +562,46 @@ class NightWork:
             unit = Unit(
                 "memory", "night_memory", batch.checkpoint, tick, window.end, state.revision
             )
+        from ada.turn_reading import Reading, capture
+
+        shared = f.readings.enabled
         lease = f.idle.claim(owner, sid, unit, window)
 
         def prepare(db, user):
             current = select_batch(f, self.store(db, user, sid))[1]
             require(current == batch, 409, "feature_changed")
+            if shared:
+                return capture(
+                    f, self.store(db, user, sid), db.get(Event, batch.version).request_id, state
+                )
             return request(batch.spans, batch.checkpoint)
 
         def accept(db, user, result):
             def commit(db, user):
                 store = self.store(db, user, sid)
-                response = publish(f, store, state, batch, result)
+                if shared:
+                    from ada.reading_effects import apply
+                    from ada.records import TurnReading
+
+                    rid = db.get(Event, batch.version).request_id
+                    packet = capture(f, store, rid, state)
+                    r = db.get(Request, (user.id, rid))
+                    store.save(
+                        "turn_reading",
+                        TurnReading(
+                            revision=state.revision,
+                            event_at=r.finished_at,
+                            sources=[
+                                Ref(kind="request", id=rid, revision=r.attempt),
+                                Ref.record(store.find("said_by", rid)),
+                            ],
+                        ),
+                        anchor=rid,
+                    )
+                    apply(f, store, state, rid, packet, result)
+                    response = "reviewed"
+                else:
+                    response = publish(f, store, state, batch, result)
                 if body:
                     store.save(
                         "memory_receipt", Reversal(binding=binding), anchor=body.operation_id
@@ -554,12 +617,15 @@ class NightWork:
                 "night_memory",
                 state.revision,
                 "night",
-                NightExtraction,
+                Reading if shared else NightExtraction,
                 prepare,
                 accept,
                 validate=lambda result, captured: (
-                    len({i.key for i in result.facts}) == len(result.facts)
-                    and all(i.key in captured.evidence for i in result.facts)
+                    shared
+                    or (
+                        len({i.key for i in result.facts}) == len(result.facts)
+                        and all(i.key in captured.evidence for i in result.facts)
+                    )
                 ),
                 owner=owner,
                 background=True,

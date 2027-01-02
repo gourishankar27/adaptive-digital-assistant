@@ -153,7 +153,11 @@ class Meanings:
         sid = conv.scope_id
         self.f.require(db, user, sid, "corrections")
         epoch, mode = enrollment(db, user, sid)
-        if mode in ("off", "paused") or danger(text) or explicit(text):
+        if (
+            mode in ("off", "paused")
+            or danger(text)
+            or (not self.f.readings.enabled and explicit(text))
+        ):
             return []
         lines = []
         for r, v in self.book(db, user, sid).current():
@@ -321,6 +325,8 @@ class Meanings:
                 book.commit(body, lambda: self.adjust(book, body))
                 return self.view(self.book(db, user, sid), state)
             require(body.request_id is not None and not body.id, 422, "meaning_selection")
+            if f.readings.enabled:
+                return self.view(book, state)
             row = self.candidate(db, user, sid, rid, book.store.instant)
             if (
                 not row

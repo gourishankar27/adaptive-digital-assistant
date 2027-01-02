@@ -48,6 +48,7 @@ def start(h):
     cid, sid, f = setup(h)
     decide(h, sid, status=401, who=None)
     decide(h, sid, status=404, who="b")
+    put(h, change(h, sid, "patterns", False))
     decide(h, sid, status=404)
     put(h, change(h, sid, "patterns"))
     from ada.patterns import parse

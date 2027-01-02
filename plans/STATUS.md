@@ -1,5 +1,11 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows freedom P1 · Read each attributed turn once after the reply
+
+One preemptible worker handles structured findings, verbatim owner and answer ranges, a single optional idea or challenge, date resolution, corrections, view history, study and curiosity, with authorization and source checks at publication. No provider work occurs inside a transaction. New pictures use bounded shapes drawn by Windows. Existing marked arguments, old stored proposals and provider-free fixture paths remain readable. A model label is fallible. It never permits a tool or an external change.
+
+Started with five failing checks. The broader selection reached 184 passes with five failures after the first fixes. Corrected the old off-by-default fixture, shelf restore expectation and proposal tests to explicitly supply the model judgement (there is no phrase validator for unsupported assertions). All 32 targeted reruns passed, including SQLite and disposable PostgreSQL for the shared reader. All 252 Windows tests passed and the changed Python passes Ruff. These checks use scripted adapters. In a first external run on 180 invented exchanges ASU noticed 20/20 facts but offered just 1/20 ideas and misread third-party news. A revised reading contract, prompt budget and classification are under separate evaluation.
+
 ## 2027-01-02 UTC · Windows freedom P2 · Bring relevant private notes into ordinary conversation
 
 Up to four matching notes drawn from current, permission-checked records enter the remaining prompt space. The combined ceiling is 3,000 bytes including the policy. Earlier history and source excerpts keep priority. Recheck before first text and again in Why. Matching uses normalized terms from the message, so paraphrases without common terms may miss.

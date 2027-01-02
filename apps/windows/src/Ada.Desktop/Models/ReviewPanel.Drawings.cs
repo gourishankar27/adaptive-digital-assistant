@@ -24,7 +24,7 @@ public sealed partial class ReviewPanel
     private async Task<bool> SameAttachment(ReviewSession c,ExampleGraph item)
     {
         var fresh=await c.Api.DrawingAsync(c.State,c.Scope,item.Kind,item.Target,c.Stop);
-        return Live(c) && fresh==item;
+        return Live(c) && fresh.Stamp==item.Stamp && fresh.Target==item.Target && fresh.Kind==item.Kind;
     }
 
     private Task CompareExample(ReviewSession c,ExampleGraph item,ExamplePlot? adjusted=null)
@@ -34,11 +34,16 @@ public sealed partial class ReviewPanel
         async Task Save(bool remove)
         {
             var next=await c.Api.DrawingAsync(c.State,c.Scope,item.Kind,item.Target,c.Stop,remove?"remove":"keep",
-                item.Stamp,example.Function,example.Level);
+                item.Stamp,example.Function,example.Level,example.Scene);
             await CompareExample(c,next);
         }
         var actions=new List<PanelButton>
         {
+            Button(c,"Ask ADA to sketch",async ()=>
+            {
+                var picture=await c.Api.IllustrateAsync(c.State,c.Scope,item,c.Stop);
+                if(await SameAttachment(c,item))await CompareExample(c,item,new ExamplePlot(item with {Picture=picture}));
+            }),
             Button(c,item.Saved?"Replace kept example":"Keep example",()=>Save(false)),
             Button(c,"Review image copy",()=>ImageOutput(c,item,example,false)),
             Button(c,"Save PNG",()=>ImageOutput(c,item,example,true))
@@ -54,7 +59,7 @@ public sealed partial class ReviewPanel
         var buttons=choices.Select(key=>Button(c,char.ToUpperInvariant(key[0])+key[1..],
             ()=>CompareExample(c,item,new ExamplePlot(item,key)))).ToArray();
         Show(c,"Draw example",item.Saved?$"Kept · {item.Function} · {item.Level} {item.Unit}":"Local experiment · no changes to the source.",
-            [new("Compare","",buttons),new("This example","The slider changes a hypothetical view.",actions.ToArray())]);
+            [new("Compare","",buttons),new("This example",example.Scene?.Label??"The slider changes a hypothetical view.",actions.ToArray())]);
         Plot=example;
         Watch(c,()=>SameAttachment(c,item));
         return Task.CompletedTask;
@@ -63,7 +68,7 @@ public sealed partial class ReviewPanel
     private Task ImageOutput(ReviewSession c,ExampleGraph item,ExamplePlot plot,bool file)
     {
         if(plot.Picture==null || !Live(c))return Task.CompletedTask;
-        var review=new ExamplePlot(item with {Function=plot.Function,Unit=plot.Unit,Level=plot.Level},movable:false);
+        var review=new ExamplePlot(item with {Function=plot.Function,Unit=plot.Unit,Level=plot.Level,Picture=plot.Scene},movable:false);
         var image=review.Raster();
         var back=Button(c,"Back to graph",()=>CompareExample(c,item,plot));
         async Task Output(string? path)

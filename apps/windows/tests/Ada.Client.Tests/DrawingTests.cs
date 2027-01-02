@@ -6,6 +6,20 @@ namespace Ada.Client.Tests;
 
 public sealed class DrawingTests
 {
+    [Fact]
+    public void Illustrated_shapes_stay_in_a_small_inert_vocabulary()
+    {
+        var dot=new ShapeMark("circle","gold",20,40,40,60,"");
+        var pic=new Illustration("Evening",[dot,new("label","mint",50,20,0,0,"Moon")]);
+        Assert.True((Example() with {Picture=pic}).Valid);
+        Assert.False((dot with {Kind="path"}).Valid);
+        Assert.False((dot with {X2=101}).Valid);
+        Assert.False((dot with {Color="#fff"}).Valid);
+        Assert.False((pic with {Label="<svg>"}).Valid);
+        Assert.False((pic with {Shapes=Enumerable.Repeat(dot,25).ToArray()}).Valid);
+        Assert.Throws<JsonException>(()=>JsonSerializer.Deserialize<ShapeMark>("""{"Kind":"circle","href":"any"}"""));
+    }
+
     private static ExampleGraph Example()=>new(1,Guid.NewGuid(),"note",Guid.NewGuid(),false,"delay",0,"ms","Example · Test delay");
     [Fact]
     public void Sixty_bounded_comparisons_and_delta()

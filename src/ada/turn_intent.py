@@ -24,6 +24,16 @@ def own(text):
     return "" if REPORT.search(text) else QUOTES.sub("", text)
 
 
+DISTRESS = re.compile(
+    r"\b(?:suicid\w*|grieving|in deep distress|having a panic attack|can['’]?t go on|unsafe right now|about to hurt myself)\b",
+    re.I,
+)
+
+
+def protect(text):
+    return danger(text) or bool(DISTRESS.search(own(text)))
+
+
 def danger(text):
     return bool(DANGER.search(own(text)))
 

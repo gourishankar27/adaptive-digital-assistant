@@ -108,6 +108,8 @@ def active(s):
 
 
 def possible(f, s, kept=None):
+    if f.readings.enabled:
+        return []
     owner = s.user.id
     taken = {k for a in (kept if kept is not None else active(s)) for k in stops(s, a[0])}
     query = (
@@ -207,22 +209,26 @@ def context(f, s, b):
         fail,
     )
     text = r.messages[-1]["content"]
-    require(
-        len(text) <= 250
-        and appropriate(text)
-        and not AVOID.search(text)
-        and re.search(r"\b(playful|lighthearted|joking|fun|relaxed)\b", text, re.I)
-        and not AVOID.search(r.response)
-        and not SENSITIVE.search(r.response),
-        404,
-        fail,
-    )
+    if f.readings.enabled:
+        reading = f.readings.open(s, r.id)
+        require(reading and reading.state == "complete", 404, fail)
+    else:
+        require(
+            len(text) <= 250
+            and appropriate(text)
+            and not AVOID.search(text)
+            and re.search(r"\b(playful|lighthearted|joking|fun|relaxed)\b", text, re.I)
+            and not AVOID.search(r.response)
+            and not SENSITIVE.search(r.response),
+            404,
+            fail,
+        )
     options = sorted(
         (
             i
             for i in active(s)
             if s.instant >= i[0].next_at
-            and set(family(i[0].topic)) <= set(family(text))
+            and (f.readings.enabled or set(family(i[0].topic)) <= set(family(text)))
             and i[0].phrase not in text.lower()
             and i[0].phrase not in r.response.lower()
         ),
@@ -235,7 +241,7 @@ def context(f, s, b):
         options,
         Input(
             "Choose a welcome, light callback only if clearly fitting. Return its index or null. Serious, ambiguous or hurried means null.",
-            dict(utterance=text, options=choices),
+            dict(utterance=text, answer=r.response[:800], options=choices),
             allowed=set(choices),
             version=".".join(x.stamp for x, *_ in options),
         ),

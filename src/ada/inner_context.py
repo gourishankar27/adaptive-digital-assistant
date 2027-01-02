@@ -16,6 +16,35 @@ from ada.work_models import WorkItem
 LIMIT = 4
 
 
+def corrections(f, s, state, conversation):
+    from ada.meanings import enrollment
+    from ada.models import Request
+    from ada.records import DAY
+
+    if enrollment(s.db, s.user, s.scope)[1] in ("off", "paused"):
+        return
+    for row, value in recent(s, "turn_reading"):
+        if (
+            not value.correction
+            or value.state != "complete"
+            or not value.event_at
+            or s.instant - value.event_at > DAY
+        ):
+            continue
+        item = s.db.get(Request, (s.user.id, row.anchor))
+        if (
+            item
+            and item.conversation_id == conversation.id
+            and not s.find("meaning_rule", row.anchor)
+        ):
+            yield (
+                "clarification",
+                row.id,
+                value.correction,
+                f"You were corrected. The intended reference was “{value.correction}”.",
+            )
+
+
 def opinions(f, s, state):
     from ada.opinions import projection
 
@@ -27,6 +56,7 @@ def opinions(f, s, state):
                 "supports": "lean toward",
                 "challenges": "question",
                 "unresolved": "are unsure about",
+                "undecided": "are unsure about",
             }[view.position]
             yield (
                 "opinion",
@@ -183,6 +213,7 @@ def creations(f, s, state):
 
 # Probe once for available kinds. In particular an empty profile never scans the link index.
 PRODUCERS = {
+    "corrections": ("turn_reading", corrections),
     "opinions": ("opinion", opinions),
     "curiosity_open": ("interest", interests),
     "self_study": ("study_plan", studies),
@@ -241,7 +272,12 @@ def gather(f, db, user, conversation, state, text):
             try:
                 producer = f.context_producers[key]
                 for i, (category, identity, subject, content) in enumerate(
-                    islice(producer(f, s, state), 24)
+                    islice(
+                        producer(f, s, state, conversation)
+                        if key == "corrections"
+                        else producer(f, s, state),
+                        24,
+                    )
                 ):
                     overlap = query & terms(subject)
                     if not overlap:

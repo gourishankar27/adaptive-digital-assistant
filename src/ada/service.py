@@ -37,7 +37,7 @@ from ada.retrieval import (
     retrieve,
 )
 from ada.semantic import SemanticService
-from ada.turn_intent import danger
+from ada.turn_intent import protect as danger
 
 
 def public_request(row: Request, trace=None) -> dict:
@@ -489,7 +489,9 @@ class ChatService:
                 enabled=use_memory and conversation.prompt_version in RETRIEVAL_PROMPT_VERSIONS,
             )
         protected = bool(
-            self.features and "honest_friend" in self.features.names and danger(content)
+            self.features
+            and {"honest_friend", "said_by"}.intersection(self.features.names)
+            and danger(content)
         )
         if retry is None:
             prepared = self.semantic.prepare(

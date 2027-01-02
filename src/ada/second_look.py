@@ -14,7 +14,8 @@ from ada.feature_generation import Input
 from ada.features import FeatureWrite, require
 from ada.models import Conversation, Request, RetrievalTrace, now_ms
 from ada.said_by import typed_turn
-from ada.turn_intent import classify, danger
+from ada.turn_intent import classify
+from ada.turn_intent import protect as danger
 
 
 @dataclass(frozen=True)
@@ -108,6 +109,22 @@ class Assessment(BaseModel):
     test: str = Field(min_length=4, max_length=160)
 
 
+class IndependentReview(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    verdict: Literal["agree", "challenge", "uncertain", "preference", "listen"]
+    basis: str = Field(min_length=3, max_length=520)
+    recommendation: str = Field(default="", max_length=320)
+    limitation: str = Field(default="", max_length=220)
+
+
+REVIEW = """Take an independent second look at the user's plan or belief AND your own answer.
+Talk directly to the user as a candid, kind friend. If the plan is harmful or obviously flawed,
+say plainly that it is a bad idea, explain the specific risk and suggest a workable alternative.
+Correct any mistake in your own previous answer. Respect preferences, ambiguity and stated limits.
+Do not demand a formal claim, guess facts, invent evidence, or present an opinion as proof.
+Use basis for what you would actually say, in one or two sentences, then a concrete recommendation."""
+
+
 class Judgment(BaseModel):
     claim_type: Literal["factual", "preference", "conversation"]
     verdict: Literal["agree", "challenge", "uncertain", "preference", "listen", "goodbye"]
@@ -143,7 +160,7 @@ def evaluate(body, text, passage, proposition, model=None, *, purpose=None):
         return Judgment(
             claim_type="factual",
             verdict="uncertain",
-            basis="I can't separate a checkable claim from its support here.",
+            basis="I need more context to give you a fair second opinion.",
             limitation="I have no independent evidence.",
             change="Give the claim and the observation separately.",
         )
@@ -201,7 +218,7 @@ def judgment_routes(api, f, auth):
                 and trace.plan.get("time_mode") == "current"
                 and not trace.plan.get("no_derivation")
                 and conv.revision == r.base_revision + 1
-                and typed_turn(f, db, user, r)
+                and (f.readings.enabled or typed_turn(f, db, user, r))
             )
             from ada.models import Event
 
@@ -211,9 +228,58 @@ def judgment_routes(api, f, auth):
             require(pair)
             version, event = pair
             require(
-                len(event.content) <= 480 and not danger(event.content), 409, "unsupported_turn"
+                len(event.content) <= (8000 if f.readings.enabled else 480)
+                and not danger(event.content),
+                409,
+                "unsupported_turn",
             )
-            return extract(version, event, "UTC", 0, len(event.content))
+            if f.readings.enabled:
+                from ada.said_by import _load
+
+                _load(f, db, user, version.id)
+            return extract(version, event, "UTC", 0, min(480, len(event.content)))
+
+        if f.readings.enabled:
+
+            def review_input(db, user):
+                proof = load(db, user)
+                turn = db.get(Request, (user.id, rid))
+                return Input(
+                    REVIEW,
+                    dict(
+                        current=turn.messages[-1]["content"],
+                        answer=turn.response[:3000],
+                        simulation=body.simulation,
+                        small_budget=body.small_budget,
+                    ),
+                    version=proof.content_hash,
+                )
+
+            def respond(db, user, result):
+                proof = load(db, user)
+                return Judgment(
+                    claim_type="preference" if result.verdict == "preference" else "factual",
+                    verdict=result.verdict,
+                    basis=result.basis,
+                    recommendation=result.recommendation,
+                    limitation=result.limitation,
+                    references=[proof],
+                    assisted=True,
+                )
+
+            return f.generation.run(
+                principal,
+                scope,
+                "honest_friend",
+                body.expected_revision,
+                "second_look",
+                IndependentReview,
+                review_input,
+                respond,
+                validate=lambda result, data: bool(result.basis.strip()),
+                timeout=45,
+                cap=4096,
+            )
 
         with f.locked(principal, scope) as (db, user):
             quote = load(db, user)

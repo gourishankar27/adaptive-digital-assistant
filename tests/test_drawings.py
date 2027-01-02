@@ -104,3 +104,37 @@ def test_answer_cannot_attach_to_private_or_missing_request(harness):
     assert send(h, s, key, "answer")["kind"] == "answer"
     rid = say(h, c, s, f, "A separate reply.", memory=False)
     send(h, s, rid, "answer", code=404)
+
+
+def test_inert_illustration_with_explicit_save(harness):
+    import json
+
+    from ada.providers import Completion
+
+    h = harness
+    s, _, _ = init(h)
+    edition = act(h, s)["items"][0]["editions"][0]["id"]
+    allow(h, s)
+    f = h["app"].state.features
+    prev = send(h, s, edition)
+    url = f"/v1/scopes/{s}/illustrate"
+    body = packet(h, s, "preview", kind="piece", target=edition, stamp=prev["stamp"])
+    art = dict(
+        label="Night sky", shapes=[dict(kind="circle", color="gold", x=2, y=4, x2=30, y2=70)]
+    )
+
+    class Illustrator:
+        def complete(self, messages, schema, **kw):
+            assert schema["title"] == "Picture"
+            return Completion(json.dumps(art), "fixture")
+
+    f.generation.provider = Illustrator()
+    assert h["client"].post(url, json=body, headers=h["b"]).status_code == 404
+    result = h["client"].post(url, json=body, headers=h["a"])
+    assert result.is_success, result.text
+    assert send(h, s, edition) == prev
+    out = send(h, s, edition, action="keep", stamp=prev["stamp"], picture=result.json())
+    assert out["picture"]["label"] == "Night sky"
+    assert send(h, s, edition) == out
+    art["shapes"][0]["text"] = "<svg>"
+    send(h, s, edition, action="keep", stamp=out["stamp"], picture=art, code=422)

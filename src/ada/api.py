@@ -244,6 +244,7 @@ def create_app(settings=None, provider=None, sessions=None):
         finally:
             app.state.reflection.stop()
             app.state.features.background.stop()
+            app.state.features.readings.stop()
             app.state.speech.close()
             app.state.laptop_voice.close()
             app.state.streaming.stop()

@@ -216,6 +216,8 @@ def ground(f, s, key):
     require(x.document in {v.id for v in plan.sources}, 404, "no_argument")
     note_now(s, x)
     triple = technical(x)
+    if not triple and f.readings.enabled and x.interpretation.strip() and x.quote.strip():
+        triple = ("empirical", x.interpretation, x.quote)
     require(triple is not None, 404, "no_argument")
     category, claim, basis = triple
     return Ground(
@@ -266,7 +268,7 @@ def item(s, r, p, detail=False):
                     id=nr.id,
                     version=n.document,
                     inference=n.interpretation,
-                    argument=bool(technical(n)),
+                    argument=bool(n.interpretation.strip() and n.quote.strip() or technical(n)),
                     **{k: v for k, v in n.model_dump().items() if k != "version"},
                 )
             )

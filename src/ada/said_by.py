@@ -255,7 +255,38 @@ def authorship_routes(api, service, auth):
                     recognize(service, records, item)
                 if any(x.feature == "followups" and x.effective for x in state.features):
                     service.follows.observe(records, state, item, source, body.spans)
-            return _load(service, db, user, key)[0]
+            result = _load(service, db, user, key)[0]
+        # An authenticated receipt is the first time the speaker ranges are known.
+        # Queue after commit, never inside the foreground completion transaction.
+        service.readings.enqueue(principal.owner, scope, rid, state.revision)
+        return result
+
+    @api.post("/v1/requests/{request_id}/reading")
+    def reading(request_id: UUID, scope_id: UUID, body: FeatureWrite, principal=auth):
+        scope, rid, op = str(scope_id), str(request_id), str(body.operation_id)
+        with service.locked(principal, scope) as (db, user):
+            service.require(db, user, scope, "said_by", revision=body.expected_revision)
+            require(body.epoch == user.data_epoch)
+        if not service.readings.enabled:
+            return {"result": "unavailable"}
+        if not service.readings.wait(principal.owner, rid, 42):
+            return {"result": "quiet"}
+        with service.locked(principal, scope) as (db, user):
+            state = service.require(db, user, scope, "said_by", revision=body.expected_revision)
+            require(body.epoch == user.data_epoch)
+            s = Records(service.history, db, user, scope)
+            result = service.readings.open(s, rid)
+            if not result or result.revision != state.revision or result.state != "complete":
+                return {"result": "quiet"}
+            if not result.challenge:
+                return {"result": "idea" if result.idea else "none"}
+            service.require(db, user, scope, "honest_friend")
+            r = db.get(Request, (user.id, rid))
+            guard = service.initiative
+            claim = guard.reserve(db, user, r, scope, "other", rid, op)
+            if not claim or not guard.authorize(db, user, r, scope, "other", claim, op):
+                return {"result": "quiet"}
+            return {"result": "challenge", "text": result.challenge}
 
     @api.get("/v1/source-versions/{version_id}/said-by", response_model=OriginDetail)
     def origin(version_id: UUID, principal=auth):

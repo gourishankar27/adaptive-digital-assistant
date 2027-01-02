@@ -120,7 +120,7 @@ def test_two_windows_all_rivals_one_winner_lock_can_reduce_to_none(harness):
     assert not turn.offer(h, sid, rid, "goal")
 
 
-def test_possessive_in_method_proposal_cannot_invent_a_personal_fact():
+def test_model_identified_unsupported_or_sensitive_proposal_does_not_display():
     from ada.feature_generation import Input
     from ada.ideas import Question, Suggestion, validate
 
@@ -128,12 +128,15 @@ def test_possessive_in_method_proposal_cannot_invent_a_personal_fact():
         "test", {"avoid": [], "current": "I keep getting wheel drift."}, {"current"}, "one"
     )
 
-    def valid(text):
-        return validate(Suggestion(proposal=Question(text=text, source="current")), packet)
+    def valid(text, basis="proposal"):
+        return validate(
+            Suggestion(proposal=Question(text=text, source="current", basis=basis)), packet
+        )
 
     assert valid("What if we cast a shadow beside each wheel and compare their paths?")
-    assert not valid("What if we compare their salary and their personal notes?")
-    assert not valid("What if we compare their paths with the speeds i measured?")
+    assert not valid("What if we compare their salary and their personal notes?", "sensitive")
+    assert not valid("What if we compare their paths with the speeds i measured?", "unsupported")
+    assert valid("Your wheels are a compass. Try a chalk mark on the floor.")
 
 
 def test_pinned_fact_withdrawn_during_a_practice_lease(harness):
