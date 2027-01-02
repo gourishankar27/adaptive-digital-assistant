@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows freedom P1 reading order · Evaluate commitments separately from creative opportunities
+
+The single reading now checks the assistant’s own commitments before reviewing the owner’s words. It treats offering an idea as a creative task, independently of the personal history assessment. Challenges should avoid numeric health targets.
+
 ## 2027-01-02 UTC · Windows freedom P1 privacy · Separate whole-message privacy review from the fact decision
 
 A single structured reading must assess disclosure risks across the complete owner message. Any conflict sends the direct detail to review. A one-time clarification can fall back to the exact owner quote, never a generated paraphrase or an invented standing definition.

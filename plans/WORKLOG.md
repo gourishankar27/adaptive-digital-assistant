@@ -7086,3 +7086,7 @@ The Windows overnight journey exposed two remaining passive routes. The added pu
 ## 2027-01-02 UTC · Windows freedom P1 privacy · Separate whole-message privacy review from the fact decision
 
 ASU replay on invented cases found three improper automatic saves involving other people or finances. Seven new assertions failed first. The updated shared reader passed 31 tests with SQLite and PostgreSQL and Ruff on the changed files. Separate live retest pending. Review is model-based, so mistakes remain possible.
+
+## 2027-01-02 UTC · Windows freedom P1 reading order · Evaluate commitments separately from creative opportunities
+
+The prior ASU run identified six of twenty promises and offered nine of twenty ideas. Abstentions often discussed only personal facts even for a commitment. Clarified the separate tasks without phrase lists, additional calls or examples in the instructions. Seven focused script, privacy and resource checks passed on SQLite and PostgreSQL, plus Ruff. Live qualification follows separately.
