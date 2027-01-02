@@ -14,10 +14,16 @@ public sealed partial class ReviewModel : Observable
     public ReviewModel(AppModel app)
     {
         this.app = app;
+        app.Mind.PropertyChanged+=(_,_)=>Raise(nameof(HasReview));
+        Revisit=new Command(RevisitAsync, x=> x is MessageRow {HasAnswer:true,Mine:false} answer &&
+            answer.RequestId!=Guid.Empty && app.Chat.Messages.Contains(answer) && !Support && !busy &&
+            app.Chat.Draft.Length==0 && app.Chat.ScopeId.HasValue && app.Page==Page.Chat && !app.Locked);
         Look = new Command(Run, () => Available && !busy);
         Close = new Command(() => { CloseResult(); if (Support) { shut = true; Support = false; } });
     }
 
+    public Command Revisit { get; }
+    public bool HasReview=>app.Mind.Options.Any(o=>o.Option.Feature=="honest_friend");
     public Command Look { get; }
     public Command Close { get; }
     public bool Available => state is not null && !Support;
@@ -100,6 +106,35 @@ public sealed partial class ReviewModel : Observable
     };
     internal static string Details(Assessment result)=>string.Join(" ", new[] { result.Basis, result.Limitation, result.Recommendation, result.Change }
         .Where(s => !string.IsNullOrWhiteSpace(s)));
+
+    private async Task RevisitAsync(object? target)
+    {
+        if(target is not MessageRow answer || app.Chat.ScopeId is not Guid scope || app.Api is not { } api)return;
+        Clear();
+        var token=lifetime.Token;
+        var rid=answer.RequestId;
+        try
+        {
+            var policy=await api.FeaturesAsync(scope,token);
+            if(token.IsCancellationRequested || app.Locked || app.Api!=api || app.Page!=Page.Chat ||
+                app.Chat.ScopeId!=scope || app.Chat.Draft.Length!=0 || !app.Chat.Messages.Contains(answer) ||
+                answer.RequestId!=rid || !answer.HasAnswer || Support)return;
+            if(!policy.Features.Any(x=>x.Feature=="honest_friend" && x.Effective))
+            {
+                app.Notice="Turn on Second look in Mind to use it here.";
+                return;
+            }
+            Offer(policy,rid);
+            await Run();
+        }
+        catch(OperationCanceledException) when(token.IsCancellationRequested) {}
+        catch(AdaException error)
+        {
+            if(token.IsCancellationRequested)return;
+            if(error.Failure==Failure.SignedOut)app.Failed(error);
+            else app.Notice="I couldn’t check access to that answer.";
+        }
+    }
 
     private async Task Run()
     {

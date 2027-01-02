@@ -47,12 +47,12 @@ internal static class FixtureJourney
         }
     }
 
-    internal static async Task Capture(Window window, string directory, string name, int scale = 1, FrameworkElement? target = null)
+    internal static async Task Capture(Window window, string directory, string name, double scale = 1, FrameworkElement? target = null)
     {
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         var root = (FrameworkElement)window.Content;
         root.UpdateLayout();
-        var bitmap = new RenderTargetBitmap((int)root.ActualWidth * scale, (int)root.ActualHeight * scale,
+        var bitmap = new RenderTargetBitmap((int)Math.Ceiling(root.ActualWidth * scale), (int)Math.Ceiling(root.ActualHeight * scale),
             96 * scale, 96 * scale, PixelFormats.Pbgra32);
         var background = new DrawingVisual();
         using (var canvas = background.RenderOpen())
@@ -63,6 +63,10 @@ internal static class FixtureJourney
         png.Frames.Add(BitmapFrame.Create(bitmap));
         using var stream = new FileStream(Path.Combine(directory, name + ".png"), FileMode.CreateNew);
         png.Save(stream);
+        if(scale==1 && (name.StartsWith("page-",StringComparison.Ordinal) || name is "choice-diary" or "growth" or "idea" or "answer-tools"))
+        {
+            await Capture(window,directory,name+"-150",1.5,target);
+        }
         if (scale == 2 && Environment.GetEnvironmentVariable("ADA_WPF_LARGE_TEXT") == "1")
             await CheckLargeText(window, root, directory, name + "-text", target);
     }
@@ -664,7 +668,9 @@ internal static class FixtureJourney
         chat.Send.Execute(null);
         await Until(() => !app.Busy && chat.Messages.Any(m => m.Mine && m.Text == message), "Traceable turn");
         var row = chat.Messages.Last(m => !m.Mine);
-        check.Inspect.Execute(row);
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        Assert.DoesNotContain(Visuals<Button>(window),x=>x.DataContext==row && x.IsVisible && Equals(x.Content,"Why"));
+        await InvokeVisible(window,"Why",row);
         await Until(() => check.Why.Length > 0, "Why details");
         Assert.Contains("first text", check.Why);
         Assert.DoesNotContain(row.Text, check.Why);
@@ -1227,6 +1233,25 @@ internal static class FixtureJourney
             return Visuals<Button>(window).SingleOrDefault(b=>b.IsVisible && Equals(b.Content,label) &&
                 (context==null || b.DataContext==context));
         }
+        if(Find()==null)
+        {
+            // Expand the same keyboard-accessible disclosure the owner uses.
+            var fold=Visuals<Expander>(window).FirstOrDefault(x=>x.IsVisible && !x.IsExpanded &&
+                All<Button>(x).Any(b=>Equals(b.Content,label) && (context==null || b.DataContext==context)));
+            if(fold!=null)
+            {
+                var disclosure=new ExpanderAutomationPeer(fold);
+                ((IExpandCollapseProvider)disclosure.GetPattern(PatternInterface.ExpandCollapse)!).Expand();
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            }
+            if(label is "Review this chat" or "Overnight review")
+            {
+                var toggle=Visuals<System.Windows.Controls.Primitives.ToggleButton>(window).Single(x=>x.IsVisible && x.Name=="ChatTools");
+                if(toggle.IsChecked!=true)
+                    ((IToggleProvider)new ToggleButtonAutomationPeer(toggle).GetPattern(PatternInterface.Toggle)!).Toggle();
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            }
+        }
         Button? button=Find();
         for(int i=0;button==null && i<60;i++)
         {
@@ -1425,7 +1450,7 @@ internal static class FixtureJourney
         await CaptureSizes(window,directory,"source-age");
         app.Page=Page.Chat;
         await Until(()=>!chat.Loading && chat.Messages.Any(m=>!m.Mine && m.State==RowState.Settled),"Saved answer");
-        await InvokeVisible(window,"How do you know?",chat.Messages.Last(x=>!x.Mine && x.State==RowState.Settled));
+        await InvokeVisible(window,"How sure",chat.Messages.Last(x=>!x.Mine && x.State==RowState.Settled));
         await PanelReady(app,"How do you know?");
         app.Panel.Clear();
         if(chat.Messages.Last() is {Mine:false,State:RowState.Settled})
@@ -1531,8 +1556,8 @@ internal static class FixtureJourney
         await InvokeVisible(window,"Include this chat");
         await Until(()=>!app.Panel.Busy && app.Panel.Items.Any(i=>i.Title=="Included"),"Selected chat consent");
         await SelectMemory(app,sid);
-        await InvokeVisible(window,"Saved last night");
-        await PanelReady(app,"Saved last night");
+        await InvokeVisible(window,"Memory review");
+        await PanelReady(app,"Memory review");
         await InvokeVisible(window,"Review next batch");
         await Until(()=>!app.Panel.Busy && app.Panel.Items.Any(i=>i.Detail.Contains(line)),"Night result");
         await CaptureSizes(window,directory,"night");
@@ -1789,7 +1814,7 @@ internal static class FixtureJourney
         app.Panel.Clear();
         app.Page=Page.Mind;
         await Until(()=>app.Mind.CanChange,"Opinions space");
-        await InvokeVisible(window,"Positions");
+        await InvokeVisible(window,"What I think");
         await PanelReady(app,"Positions");
         await InvokeVisible(window,"I see it differently");
         await PanelReady(app,"What would change my view?");
@@ -2211,7 +2236,7 @@ internal static class FixtureJourney
         await ToggleGrant(app,"said_by",sid);
         await ToggleGrant(app,"curiosity_open",sid);
         const string heading="Things I am curious about";
-        await InvokeVisible(window,heading);
+        await InvokeVisible(window,"What I’m curious about");
         await PanelReady(app,heading);
         var policy=await app.Api!.QuestionPolicyAsync(default);
         if(!app.Panel.Items.Any(x=>x.Title.Contains("origami")))
@@ -2246,7 +2271,7 @@ internal static class FixtureJourney
             await Until(()=>!chat.Loading,"Open original conversation");
             app.Page=Page.Mind;
             await Until(()=>app.Mind.CanChange,"Interests");
-            await InvokeVisible(window,heading);
+            await InvokeVisible(window,"What I’m curious about");
             await PanelReady(app,heading);
             await InvokeVisible(window,"Pin topic");
             await Until(()=>!app.Panel.Busy && app.Panel.Items.First().Actions.Any(x=>x.Label=="Unpin topic"),"Pinned");
@@ -2625,7 +2650,7 @@ internal static class FixtureJourney
             await InvokeVisible(window,label,context);
             await PanelReady(app,title);
         }
-        await Go("Shelf","Shelf");
+        await Go("What I made","Shelf");
         if(directory.EndsWith("fresh",StringComparison.OrdinalIgnoreCase))
         {
             await Go("Give ADA a brief","Choose audience");
@@ -2696,7 +2721,7 @@ internal static class FixtureJourney
             await InvokeVisible(window,name,context);
             await PanelReady(app,expected);
         }
-        await Show("Draw example","Draw example",answer);
+        await Show("Draw","Draw example",answer);
         var plot=app.Panel.Plot!;
         Assert.Equal(plot.Trace(false),plot.Trace(true));
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
@@ -2733,7 +2758,7 @@ internal static class FixtureJourney
         await Show("Keep example","Draw example");
         Assert.Contains("Kept",app.Panel.Note);
         app.Panel.Clear();
-        await Show("Draw example","Draw example",answer);
+        await Show("Draw","Draw example",answer);
         Assert.Equal(250,app.Panel.Plot!.Level);
         byte[]? copied=null;
         app.Panel.SyntheticImageCopy=data=>copied=data;
@@ -2881,7 +2906,7 @@ internal static class FixtureJourney
         Assert.True(TalkFlow.Cancelled(await app.Api.StatusAsync(rid),chat.Selected!.Id,rid));
         await CaptureSizes(window,directory,"after-join");
         Assert.DoesNotContain(Visuals<Button>(window), b=>b.IsVisible &&
-            b.DataContext==chat.Messages.Last() && b.Content is "Why" or "How did this help?" or "Draw example");
+            b.DataContext==chat.Messages.Last() && b.Content is "Why" or "How did this help?" or "Draw");
         chat.Send.Execute(null);
         await Until(()=>!app.Busy && chat.Draft=="","Explicit send of single combined request");
         Assert.Equal(rid,chat.LastJoin?.Original);
@@ -3390,13 +3415,14 @@ internal static class FixtureJourney
         if(graph)await ToggleGrant(app,"drawings",sid);
         Assert.Null(ExamplePlot.Columns([null,1]));
         Assert.Null(ExamplePlot.Columns([-1,4]));
-        Assert.NotNull(ExamplePlot.Columns([0,0,0]));
+        Assert.Null(ExamplePlot.Columns([0,0,0]));
+        Assert.NotNull(ExamplePlot.Columns([1,2,3]));
         var first=await app.Api!.GrowthAsync(sid,default);
         var id=await AddTestFact(app,sid,"training_"+Guid.NewGuid().ToString("N")[..8],"brass");
         var now=await app.Api.GrowthAsync(sid,default);
         Assert.NotEqual(first.Stamp,now.Stamp);
         Assert.Equal(first.Weeks.First().Cells[0].Count+1,now.Weeks.First().Cells[0].Count);
-        await InvokeVisible(window,"Growth");
+        await InvokeVisible(window,"What I learned");
         await PanelReady(app,"Growth");
         Assert.Equal(12,app.Panel.Items.Length);
         Assert.Equal(graph,app.Panel.HasGrowthChart);
@@ -3651,6 +3677,12 @@ internal static class FixtureJourney
         await Until(()=>app.Panel.Visible && !app.Panel.Busy && app.Panel.Title=="What ADA did", "Diary");
         await Capture(window,directory,"choice-diary");
         app.Panel.Clear();
+        var mindPage=Visuals<MindView>(window).Single(x=>x.IsVisible);
+        var visible=All<Control>(mindPage).Count(x=>x.IsVisible && x is Button or CheckBox or Expander or ComboBox);
+        Assert.InRange(visible,4,12);
+        var time=All<Expander>(mindPage).Single(x=>x.IsVisible && Equals(x.Header,"Time and pauses"));
+        time.IsExpanded=true;
+        window.UpdateLayout();
         var button = All<Button>(window).Single(b => b.IsVisible && b.Command == mind.Choices);
         await Until(() => button.IsEnabled, "Pause command finished requerying");
         var peer = new ButtonAutomationPeer(button);
@@ -3685,5 +3717,6 @@ internal static class FixtureJourney
         window.Height = height;
         mind.Choices.Execute(null);
         await Until(() => mind.State?.PauseChoices == false && mind.CanChange, "Choices resumed");
+        time.IsExpanded=false;
     }
 }

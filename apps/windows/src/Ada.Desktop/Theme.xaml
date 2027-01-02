@@ -560,4 +560,104 @@
         <Setter Property="FontFamily" Value="{StaticResource TextFont}" />
         <Setter Property="Padding" Value="10,6" />
     </Style>
+    <!-- The same quiet disclosure is used for answers, memory and permission groups. -->
+    <Style x:Key="FoldToggle" TargetType="ToggleButton">
+        <Setter Property="Foreground" Value="{DynamicResource SelectedText}"/>
+        <Setter Property="Padding" Value="10,6"/>
+        <Setter Property="MinHeight" Value="32"/>
+        <Setter Property="HorizontalContentAlignment" Value="Left"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Frame" CornerRadius="9" Padding="{TemplateBinding Padding}"
+                            Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
+                        <DockPanel LastChildFill="True">
+                            <Path x:Name="Chevron" DockPanel.Dock="Right" Data="M 0,0 L 4,4 8,0" StrokeThickness="1.5"
+                                  Stroke="{TemplateBinding Foreground}" VerticalAlignment="Center" Margin="10,1,1,0"
+                                  RenderTransformOrigin="0.5,0.5"/>
+                            <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Frame" Property="Background" Value="{DynamicResource Hover}"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Frame" Property="Background" Value="{DynamicResource Selected}"/>
+                            <Setter TargetName="Chevron" Property="RenderTransform">
+                                <Setter.Value><RotateTransform Angle="180"/></Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="Fold" TargetType="Expander">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+        <Setter Property="HorizontalContentAlignment" Value="Left"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Expander">
+                    <StackPanel>
+                        <ToggleButton Style="{StaticResource FoldToggle}" Content="{TemplateBinding Header}"
+                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource TemplatedParent}}"
+                                      IsChecked="{Binding IsExpanded,RelativeSource={RelativeSource TemplatedParent},Mode=TwoWay}"/>
+                        <ContentPresenter x:Name="Detail" Visibility="Collapsed" Margin="0,6,0,6"/>
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsExpanded" Value="True">
+                            <Setter TargetName="Detail" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="Destination" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="Padding" Value="16,11"/>
+        <Setter Property="Margin" Value="0,0,0,6"/>
+        <Setter Property="Background" Value="{DynamicResource Surface}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource StrokeSoft}"/>
+        <Setter Property="AutomationProperties.Name" Value="{Binding Content,RelativeSource={RelativeSource Self}}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Shell" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            Padding="{TemplateBinding Padding}" BorderThickness="1" CornerRadius="14">
+                        <DockPanel LastChildFill="True">
+                            <Path DockPanel.Dock="Right" VerticalAlignment="Center" Stroke="{DynamicResource Accent}"
+                                  Margin="12,0,2,0" StrokeThickness="1.6" Data="M 0,0 L 5,5 0,10"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock FontWeight="SemiBold" FontSize="15" Foreground="{DynamicResource Text}"
+                                           Text="{Binding Content,RelativeSource={RelativeSource TemplatedParent}}" TextWrapping="Wrap"/>
+                                <TextBlock Style="{StaticResource Quiet}" Margin="0,2,0,0" TextWrapping="Wrap"
+                                           Text="{Binding Tag,RelativeSource={RelativeSource TemplatedParent}}"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Shell" Property="Background" Value="{DynamicResource Raised}"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Shell" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Shell" Property="Background" Value="{DynamicResource Selected}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Shell" Property="Opacity" Value="0.65"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 </ResourceDictionary>

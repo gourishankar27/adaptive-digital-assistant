@@ -3,152 +3,180 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:v="clr-namespace:Ada.Desktop.Views"
              AutomationProperties.Name="Mind" IsVisibleChanged="PageShown">
-    <DockPanel Margin="6,0,0,0">
-        <CheckBox DockPanel.Dock="Top" Margin="0,4,0,12" FontSize="17" FontWeight="SemiBold"
-                  Content="ADA’s freedom" AutomationProperties.Name="ADA’s freedom in all spaces"
-                  IsChecked="{Binding FreedomOn, Mode=OneWay}" Command="{Binding Freedom}"
-                  ToolTip="Pause or resume all spaces. Your individual choices stay saved."/>
-        <ScrollViewer DockPanel.Dock="Top" MaxHeight="96" VerticalScrollBarVisibility="Auto"
-                      HorizontalScrollBarVisibility="Disabled" Focusable="False" AutomationProperties.Name="Mind tools">
-            <WrapPanel Margin="0,0,8,4">
-                <Button Content="What ADA did" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="choices" Visibility="{Binding Panel.CanChoices, Converter={StaticResource Shown}}"/>
-                <Button Content="Study desk" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="self_study" Visibility="{Binding Panel.CanStudy, Converter={StaticResource Shown}}"/>
-                <Button Content="Notebook" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="notebook" Visibility="{Binding Panel.CanNotebook, Converter={StaticResource Shown}}"/>
-                <Button Content="Shelf" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="shelf" Visibility="{Binding Panel.CanMake, Converter={StaticResource Shown}}"/>
-                <Button Content="Growth" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="growth" Visibility="{Binding Panel.CanGrowth, Converter={StaticResource Shown}}"/>
-                <Button Content="Shared customs" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="customs" Visibility="{Binding Panel.CanCustom, Converter={StaticResource Shown}}"/>
-                <Button Content="What changed my mind" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="weekly" Visibility="{Binding Panel.CanWeek, Converter={StaticResource Shown}}"/>
-                <Button Content="Things I am curious about" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="curiosity_open" Visibility="{Binding Panel.CanQuestion, Converter={StaticResource Shown}}"/>
-                <Button Content="My study cards" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="study_cards" Visibility="{Binding Panel.CanReviewLife, Converter={StaticResource Shown}}"/>
-                <Button Content="Habit comparisons" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="trials" Visibility="{Binding Panel.CanReviewLife, Converter={StaticResource Shown}}"/>
-                <Button Content="Sensor history" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="observations" Visibility="{Binding Panel.CanReviewLife, Converter={StaticResource Shown}}"/>
-                <Button Content="Positions" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="opinions" Visibility="{Binding Panel.CanPositions, Converter={StaticResource Shown}}"/>
-                <Button Content="What I am trying" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="style"
-                        Visibility="{Binding Panel.CanStyle, Converter={StaticResource Shown}}"/>
-            </WrapPanel>
-        </ScrollViewer>
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,8,14">
-            <Button DockPanel.Dock="Right" Content="Memory checks" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="memory_test"
-                    Visibility="{Binding Panel.CanTest, Converter={StaticResource Shown}}"/>
+    <DockPanel Margin="8,0,10,0">
+        <DockPanel DockPanel.Dock="Top" Margin="0,2,0,14">
             <ComboBox x:Name="Area" DockPanel.Dock="Right" MinWidth="142" MaxWidth="198" VerticalAlignment="Center"
                       ItemsSource="{Binding Spaces}" SelectedItem="{Binding Space}" IsEnabled="{Binding Idle}"
                       AutomationProperties.Name="Space for decisions" />
-            <TextBlock Text="MIND" Style="{StaticResource Overline}" VerticalAlignment="Center" />
+            <CheckBox VerticalAlignment="Center" Content="ADA’s freedom" FontSize="17" FontWeight="SemiBold"
+                      AutomationProperties.Name="ADA’s freedom in all spaces" IsChecked="{Binding FreedomOn, Mode=OneWay}"
+                      Command="{Binding Freedom}" ToolTip="Pause or resume all spaces. Individual choices stay saved."/>
         </DockPanel>
         <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message}" AutomationProperties.LiveSetting="Polite"
                    TextWrapping="Wrap" Margin="0,8,0,0" Style="{StaticResource Quiet}" />
         <v:PanelView DockPanel.Dock="Top" DataContext="{Binding Panel}" Visibility="{Binding Visible, Converter={StaticResource Shown}}"/>
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-            <StackPanel Margin="0,0,8,0">
-                <TextBlock Text="What ADA did on her own" AutomationProperties.HeadingLevel="Level1"
-                           Style="{StaticResource Title}" TextWrapping="Wrap" Margin="0,0,8,12" />
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <DockPanel>
-                            <Button DockPanel.Dock="Right" Command="{Binding Reload}" Content="Refresh" Style="{StaticResource Subtle}" />
-                            <TextBlock Text="Decisions in this space" Style="{StaticResource Heading}" VerticalAlignment="Center" />
-                        </DockPanel>
-                        <TextBlock Style="{StaticResource Quiet}" Margin="0,8,0,0" TextWrapping="Wrap"
-                                   Text="{Binding Summary}" />
-                                   <TextBlock Text="{Binding Reason}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" IsVisibleChanged="ReasonVisible"
-                                   Visibility="{Binding Reason, Converter={StaticResource Shown}}" Margin="0,6,0,0" />
-                        <ItemsControl ItemsSource="{Binding Decisions}" AutomationProperties.Name="Decision history">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <StackPanel Margin="0,14,0,2">
-                                        <WrapPanel>
-                                            <TextBlock Text="{Binding Source}" FontWeight="SemiBold" Margin="0,0,10,0" />
-                                            <TextBlock Text="{Binding When}" Style="{StaticResource Small}" VerticalAlignment="Center" />
-                                        </WrapPanel>
-                                        <TextBlock Text="{Binding Outcome}" TextWrapping="Wrap" Margin="0,3,0,0" />
-                                        <TextBlock Text="{Binding Cause}" Style="{StaticResource Quiet}" TextWrapping="Wrap" />
-                                        <Button Content="Why now?" Style="{StaticResource Subtle}" HorizontalAlignment="Left" CommandParameter="{Binding}"
-                                                Command="{Binding DataContext.Explain, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                Visibility="{Binding DataContext.Status.Details, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Shown}}" />
-                                        <Button Content="{Binding Control}" Style="{StaticResource Subtle}"
-                                                Command="{Binding DataContext.Topic, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                Visibility="{Binding CanControl, Converter={StaticResource Shown}}"
-                                                AutomationProperties.HelpText="{Binding Source}"
-                                                HorizontalAlignment="Left" Margin="0,6,0,0" CommandParameter="{Binding}" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <Button Content="Earlier decisions" Command="{Binding EarlierDecisions}"
-                                Margin="0,12,0,0" HorizontalAlignment="Left" Style="{StaticResource Subtle}"
-                                Visibility="{Binding HasMore, Converter={StaticResource Shown}}" />
-                    </StackPanel>
+            <StackPanel Margin="0,0,10,16">
+                <TextBlock Text="Mind" AutomationProperties.HeadingLevel="Level1" Style="{StaticResource Title}" Margin="2,0,0,10"/>
+                <Border Style="{StaticResource Card}" Padding="16,14" Margin="0,0,0,8">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="What ADA did" Style="{StaticResource Primary}"
+                                Command="{Binding Panel.Open}" CommandParameter="choices" VerticalAlignment="Center"
+                                Visibility="{Binding Panel.CanChoices, Converter={StaticResource Shown}}"/>
+                        <StackPanel Margin="0,0,12,0">
+                            <TextBlock Text="IN THIS SPACE" Style="{StaticResource Overline}"/>
+                            <TextBlock Text="See my recent choices, why I made them and what you can undo."
+                                       Margin="0,6,0,0" Style="{StaticResource Quiet}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </DockPanel>
                 </Border>
-                <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                <StackPanel>
+                    <Button Content="What I think" Tag="My views and the reasons behind them" Style="{StaticResource Destination}"
+                            Command="{Binding Panel.Open}" CommandParameter="opinions" AutomationProperties.HelpText="My views and the reasons behind them"
+                            Visibility="{Binding Panel.CanPositions, Converter={StaticResource Shown}}"/>
+                    <Button Content="What I’m curious about" Tag="Questions I’m exploring" Style="{StaticResource Destination}"
+                            Command="{Binding Panel.Open}" CommandParameter="curiosity_open" AutomationProperties.HelpText="Questions I’m exploring"
+                            Visibility="{Binding Panel.CanQuestion, Converter={StaticResource Shown}}"/>
+                    <Button Content="What I made" Tag="Stories, puzzles and ideas on my shelf" Style="{StaticResource Destination}"
+                            Command="{Binding Panel.Open}" CommandParameter="shelf" AutomationProperties.HelpText="Stories, puzzles and ideas on my shelf"
+                            Visibility="{Binding Panel.CanMake, Converter={StaticResource Shown}}"/>
+                    <Button Content="What I learned" Tag="Weekly progress and the details behind it" Style="{StaticResource Destination}"
+                            Command="{Binding Panel.Open}" CommandParameter="growth" AutomationProperties.HelpText="Weekly progress and the details behind it"
+                            Visibility="{Binding Panel.CanGrowth, Converter={StaticResource Shown}}"/>
+                </StackPanel>
+                <Expander Header="Learning and routines" Style="{StaticResource Fold}" HorizontalContentAlignment="Stretch" Margin="0,8,0,0">
+                    <WrapPanel>
+                        <Button Content="Study desk" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="self_study" Visibility="{Binding Panel.CanStudy, Converter={StaticResource Shown}}"/>
+                        <Button Content="Notebook" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="notebook" Visibility="{Binding Panel.CanNotebook, Converter={StaticResource Shown}}"/>
+                        <Button Content="Shared customs" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="customs" Visibility="{Binding Panel.CanCustom, Converter={StaticResource Shown}}"/>
+                        <Button Content="What changed my mind" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="weekly" Visibility="{Binding Panel.CanWeek, Converter={StaticResource Shown}}"/>
+                        <Button Content="My study cards" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="study_cards" Visibility="{Binding Panel.CanReviewLife, Converter={StaticResource Shown}}"/>
+                        <Button Content="Habit comparisons" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="trials" Visibility="{Binding Panel.CanReviewLife, Converter={StaticResource Shown}}"/>
+                        <Button Content="Sensor history" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="observations" Visibility="{Binding Panel.CanReviewLife, Converter={StaticResource Shown}}"/>
+                        <Button Content="What I am trying" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="style"
+                                Visibility="{Binding Panel.CanStyle, Converter={StaticResource Shown}}"/>
+                        <Button DockPanel.Dock="Right" Content="Memory checks" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="memory_test"
+                                Visibility="{Binding Panel.CanTest, Converter={StaticResource Shown}}"/>
+                    </WrapPanel>
+                </Expander>
+                <Expander Header="Conversation details" Style="{StaticResource Fold}" HorizontalContentAlignment="Stretch">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource Overline}" Text="ALL SPACES" />
-                        <WrapPanel Margin="0,10,0,6">
-                            <Button Content="{Binding ChoicesLabel}" Command="{Binding Choices}" Style="{StaticResource Subtle}" Margin="0,0,10,8" />
-                            <Button Content="{Binding BackgroundLabel}" Command="{Binding Background}" Style="{StaticResource Subtle}" Margin="0,0,0,8" />
-                        </WrapPanel>
-                        <TextBlock Text="Direct questions and scheduled reminders still work while paused."
-                                   TextWrapping="Wrap" Style="{StaticResource Quiet}" />
-                        <TextBlock Text="{Binding Storage}" TextWrapping="Wrap" Style="{StaticResource Small}" Margin="0,5,0,0" />
-                        <Button Style="{StaticResource Subtle}" Command="{Binding Move}" HorizontalAlignment="Left"
-                                Margin="0,8,0,0" Visibility="{Binding CanBeHome, Converter={StaticResource Shown}}"
-                                ToolTip="Memories and permissions stay in their original space">
-                            <TextBlock Text="{Binding HomeTarget}" TextWrapping="Wrap" MaxWidth="480" />
-                        </Button>
-                    </StackPanel>
-                </Border>
-                <Border Style="{StaticResource Card}" Margin="0,14,0,0" Visibility="{Binding HasClock, Converter={StaticResource Shown}}">
-                    <StackPanel>
-                        <TextBlock Text="Local time" Style="{StaticResource Heading}" />
-                        <TextBlock Text="{Binding CurrentTimeZone}" Margin="0,8,0,3" TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding OfferedZone}" Style="{StaticResource Quiet}" TextWrapping="Wrap" />
-                        <WrapPanel Margin="0,8,0,0">
-                            <TextBox Text="{Binding EditZone, UpdateSourceTrigger=PropertyChanged}" MaxLength="96"
-                                     Width="218" IsEnabled="{Binding Idle}" AutomationProperties.Name="IANA time zone" />
-                            <Button Content="Use Windows suggestion" Command="{Binding FollowZone}" Style="{StaticResource Subtle}" />
-                            <Button Content="Save time zone" Command="{Binding UseZone}" Style="{StaticResource Primary}" />
-                            <Button Content="Use Windows time" Command="{Binding ClearZone}" Style="{StaticResource Subtle}" />
-                        </WrapPanel>
-                        <TextBlock Text="Changing zones leaves existing reminders at their scheduled times."
-                                   TextWrapping="Wrap" Style="{StaticResource Small}" Margin="0,6,0,0" />
-                    </StackPanel>
-                </Border>
-                <TextBlock Text="Choose one by one" Style="{StaticResource Heading}" Margin="2,22,0,10" />
-                <Border Style="{StaticResource Card}" Margin="0,0,0,10" Visibility="{Binding CanUpgrade, Converter={StaticResource Shown}}">
-                    <StackPanel>
-                        <TextBlock Text="Only future replies change. Earlier answers stay as saved. Turn permissions off below at any time."
-                                   Style="{StaticResource Quiet}" TextWrapping="Wrap" />
-                        <Button Style="{StaticResource Subtle}" Command="{Binding Upgrade}" Margin="0,6,0,0" HorizontalAlignment="Left"
-                                AutomationProperties.Name="{Binding UpgradeTitle}">
-                            <TextBlock Text="{Binding UpgradeTitle}" MaxWidth="510" TextWrapping="Wrap" />
-                        </Button>
-                    </StackPanel>
-                </Border>
-                <ItemsControl ItemsSource="{Binding PermissionGroups}" AutomationProperties.Name="Space permissions">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Expander Header="{Binding Key}" Margin="0,4,0,6" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=UserControl}}">
-                                <ItemsControl ItemsSource="{Binding}" AutomationProperties.Name="{Binding Key}">
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Command="{Binding Reload}" Content="Refresh" Style="{StaticResource Subtle}" />
+                                    <TextBlock Text="Decisions in this space" Style="{StaticResource Heading}" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <TextBlock Style="{StaticResource Quiet}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                           Text="{Binding Summary}" />
+                                           <TextBlock Text="{Binding Reason}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" IsVisibleChanged="ReasonVisible"
+                                           Visibility="{Binding Reason, Converter={StaticResource Shown}}" Margin="0,6,0,0" />
+                                <ItemsControl ItemsSource="{Binding Decisions}" AutomationProperties.Name="Decision history">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border Style="{StaticResource Card}" Margin="0,0,0,10">
-                                                <DockPanel>
-                                                    <Button DockPanel.Dock="Right" Style="{StaticResource Subtle}" Content="{Binding Action}"
-                                                            Command="{Binding DataContext.Toggle, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                            CommandParameter="{Binding}" AutomationProperties.HelpText="{Binding Name}"
-                                                            VerticalAlignment="Center" />
-                                                    <StackPanel Margin="0,0,16,0">
-                                                        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold" />
-                                                        <TextBlock Text="{Binding Description}" Style="{StaticResource Quiet}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                                                    </StackPanel>
-                                                </DockPanel>
-                                            </Border>
+                                            <StackPanel Margin="0,14,0,2">
+                                                <WrapPanel>
+                                                    <TextBlock Text="{Binding Source}" FontWeight="SemiBold" Margin="0,0,10,0" />
+                                                    <TextBlock Text="{Binding When}" Style="{StaticResource Small}" VerticalAlignment="Center" />
+                                                </WrapPanel>
+                                                <TextBlock Text="{Binding Outcome}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                                <TextBlock Text="{Binding Cause}" Style="{StaticResource Quiet}" TextWrapping="Wrap" />
+                                                <Button Content="Why now?" Style="{StaticResource Subtle}" HorizontalAlignment="Left" CommandParameter="{Binding}"
+                                                        Command="{Binding DataContext.Explain, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        Visibility="{Binding DataContext.Status.Details, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Shown}}" />
+                                                <Button Content="{Binding Control}" Style="{StaticResource Subtle}"
+                                                        Command="{Binding DataContext.Topic, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        Visibility="{Binding CanControl, Converter={StaticResource Shown}}"
+                                                        AutomationProperties.HelpText="{Binding Source}"
+                                                        HorizontalAlignment="Left" Margin="0,6,0,0" CommandParameter="{Binding}" />
+                                            </StackPanel>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                            </Expander>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                                <Button Content="Earlier decisions" Command="{Binding EarlierDecisions}"
+                                        Margin="0,12,0,0" HorizontalAlignment="Left" Style="{StaticResource Subtle}"
+                                        Visibility="{Binding HasMore, Converter={StaticResource Shown}}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Expander>
+                <Expander Header="Time and pauses" Style="{StaticResource Fold}" HorizontalContentAlignment="Stretch">
+                    <StackPanel>
+                        <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Overline}" Text="ALL SPACES" />
+                                <WrapPanel Margin="0,10,0,6">
+                                    <Button Content="{Binding ChoicesLabel}" Command="{Binding Choices}" Style="{StaticResource Subtle}" Margin="0,0,10,8" />
+                                    <Button Content="{Binding BackgroundLabel}" Command="{Binding Background}" Style="{StaticResource Subtle}" Margin="0,0,0,8" />
+                                </WrapPanel>
+                                <TextBlock Text="Direct questions and scheduled reminders still work while paused."
+                                           TextWrapping="Wrap" Style="{StaticResource Quiet}" />
+                                <TextBlock Text="{Binding Storage}" TextWrapping="Wrap" Style="{StaticResource Small}" Margin="0,5,0,0" />
+                                <Button Style="{StaticResource Subtle}" Command="{Binding Move}" HorizontalAlignment="Left"
+                                        Margin="0,8,0,0" Visibility="{Binding CanBeHome, Converter={StaticResource Shown}}"
+                                        ToolTip="Memories and permissions stay in their original space">
+                                    <TextBlock Text="{Binding HomeTarget}" TextWrapping="Wrap" MaxWidth="480" />
+                                </Button>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}" Margin="0,14,0,0" Visibility="{Binding HasClock, Converter={StaticResource Shown}}">
+                            <StackPanel>
+                                <TextBlock Text="Local time" Style="{StaticResource Heading}" />
+                                <TextBlock Text="{Binding CurrentTimeZone}" Margin="0,8,0,3" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding OfferedZone}" Style="{StaticResource Quiet}" TextWrapping="Wrap" />
+                                <WrapPanel Margin="0,8,0,0">
+                                    <TextBox Text="{Binding EditZone, UpdateSourceTrigger=PropertyChanged}" MaxLength="96"
+                                             Width="218" IsEnabled="{Binding Idle}" AutomationProperties.Name="IANA time zone" />
+                                    <Button Content="Use Windows suggestion" Command="{Binding FollowZone}" Style="{StaticResource Subtle}" />
+                                    <Button Content="Save time zone" Command="{Binding UseZone}" Style="{StaticResource Primary}" />
+                                    <Button Content="Use Windows time" Command="{Binding ClearZone}" Style="{StaticResource Subtle}" />
+                                </WrapPanel>
+                                <TextBlock Text="Changing zones leaves existing reminders at their scheduled times."
+                                           TextWrapping="Wrap" Style="{StaticResource Small}" Margin="0,6,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Expander>
+                <Expander Header="Choose one by one" Style="{StaticResource Fold}" HorizontalContentAlignment="Stretch">
+                    <StackPanel>
+                        <Border Style="{StaticResource Card}" Margin="0,0,0,10" Visibility="{Binding CanUpgrade, Converter={StaticResource Shown}}">
+                            <StackPanel>
+                                <TextBlock Text="Only future replies change. Earlier answers stay as saved. Turn permissions off below at any time."
+                                           Style="{StaticResource Quiet}" TextWrapping="Wrap" />
+                                <Button Style="{StaticResource Subtle}" Command="{Binding Upgrade}" Margin="0,6,0,0" HorizontalAlignment="Left"
+                                        AutomationProperties.Name="{Binding UpgradeTitle}">
+                                    <TextBlock Text="{Binding UpgradeTitle}" MaxWidth="510" TextWrapping="Wrap" />
+                                </Button>
+                            </StackPanel>
+                        </Border>
+                        <ItemsControl ItemsSource="{Binding PermissionGroups}" AutomationProperties.Name="Space permissions">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Expander Header="{Binding Key}" Style="{StaticResource Fold}" HorizontalContentAlignment="Stretch" Margin="0,4,0,6" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                        <ItemsControl ItemsSource="{Binding}" AutomationProperties.Name="{Binding Key}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Style="{StaticResource Card}" Margin="0,0,0,10">
+                                                        <DockPanel>
+                                                            <Button DockPanel.Dock="Right" Style="{StaticResource Subtle}" Content="{Binding Action}"
+                                                                    Command="{Binding DataContext.Toggle, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                    CommandParameter="{Binding}" AutomationProperties.HelpText="{Binding Name}"
+                                                                    VerticalAlignment="Center" />
+                                                            <StackPanel Margin="0,0,16,0">
+                                                                <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                                                                <TextBlock Text="{Binding Description}" Style="{StaticResource Quiet}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                                            </StackPanel>
+                                                        </DockPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Expander>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Expander>
             </StackPanel>
         </ScrollViewer>
     </DockPanel>

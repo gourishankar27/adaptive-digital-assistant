@@ -34,53 +34,59 @@
                             <Button Style="{StaticResource Subtle}" Content="Check now" Margin="6,0,0,0" Visibility="{Binding CanCheck, Converter={StaticResource Shown}}"
                                     Command="{Binding DataContext.Check, RelativeSource={RelativeSource AncestorType=v:ChatView}}" />
                         </WrapPanel>
-                        <WrapPanel Margin="-8,4,0,0" Visibility="{Binding HasAnswer, Converter={StaticResource Shown}}">
-                            <Button Style="{StaticResource IconButton}" Width="30" Height="28" FontSize="13" Content="&#xE8C8;" ToolTip="Copy" Click="Copy" AutomationProperties.Name="Copy answer"
-                                    Visibility="{Binding HasText, Converter={StaticResource Shown}}" />
-                            <Button Width="30" Height="28" FontSize="13" Command="{Binding DataContext.Reader.Read, RelativeSource={RelativeSource AncestorType=v:ChatView}}" CommandParameter="{Binding}">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource IconButton}">
-                                        <Setter Property="Content" Value="&#xE767;" />
-                                        <Setter Property="ToolTip" Value="Read aloud" />
-                                        <Setter Property="AutomationProperties.Name" Value="Read answer aloud" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Reading}" Value="True">
-                                                <Setter Property="Content" Value="&#xE71A;" />
-                                                <Setter Property="ToolTip" Value="Stop reading" />
-                                                <Setter Property="AutomationProperties.Name" Value="Stop reading" />
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding HasText}" Value="False">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding DataContext.Reader.Installed, RelativeSource={RelativeSource AncestorType=v:ChatView}}" Value="False">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                            <Button Style="{StaticResource Subtle}" Content="Sources" FontSize="12" Visibility="{Binding HasSources, Converter={StaticResource Shown}}"
-                                    Command="{Binding DataContext.ShowSources, RelativeSource={RelativeSource AncestorType=v:ChatView}}" CommandParameter="{Binding}" />
-                                    <Button Content="Why" Style="{StaticResource Subtle}" FontSize="12" ToolTip="Explain sources and timing" CommandParameter="{Binding}"
-                                    Command="{Binding DataContext.Checkup.Inspect, RelativeSource={RelativeSource AncestorType=v:ChatView}}"
-                                    Visibility="{Binding DataContext.Checkup.Enabled, RelativeSource={RelativeSource AncestorType=v:ChatView}, Converter={StaticResource Shown}}" />
-                            <Button Content="How do you know?" Style="{StaticResource Subtle}" FontSize="12" CommandParameter="{Binding}"
-                                    Command="{Binding DataContext.Panel.How, RelativeSource={RelativeSource AncestorType=v:ChatView}}"
-                                    Visibility="{Binding DataContext.Panel.CanAge, RelativeSource={RelativeSource AncestorType=v:ChatView}, Converter={StaticResource Shown}}"/>
-                                    <Button Content="This went wrong" Style="{StaticResource Subtle}" FontSize="12" CommandParameter="{Binding}"
-                                    Command="{Binding DataContext.Panel.Mistake, RelativeSource={RelativeSource AncestorType=v:ChatView}}"
-                                    Visibility="{Binding DataContext.Panel.CanWorkshop, RelativeSource={RelativeSource AncestorType=v:ChatView}, Converter={StaticResource Shown}}"/>
-                                    <Button Content="Your view" Style="{StaticResource Subtle}" FontSize="12" CommandParameter="{Binding}"
-                                    Command="{Binding DataContext.Panel.Viewpoint, RelativeSource={RelativeSource AncestorType=v:ChatView}}"
-                                    Visibility="{Binding DataContext.Panel.CanPositions, RelativeSource={RelativeSource AncestorType=v:ChatView}, Converter={StaticResource Shown}}"/>
-                                    <Button Content="Draw example" Style="{StaticResource Subtle}" FontSize="12" CommandParameter="{Binding}"
-                                    Command="{Binding DataContext.Panel.Draw, RelativeSource={RelativeSource AncestorType=v:ChatView}}"
-                                    Visibility="{Binding DataContext.Panel.CanDraw, RelativeSource={RelativeSource AncestorType=v:ChatView}, Converter={StaticResource Shown}}"/>
-                                    <Button Content="How did this help?" Style="{StaticResource Subtle}" FontSize="12" CommandParameter="{Binding}"
-                                    Command="{Binding DataContext.Panel.Rate, RelativeSource={RelativeSource AncestorType=v:ChatView}}"
-                                    Visibility="{Binding DataContext.Panel.CanStyle, RelativeSource={RelativeSource AncestorType=v:ChatView}, Converter={StaticResource Shown}}"/>
-                            <TextBlock Text="{Binding Time}" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="6,0,0,0" />
-                        </WrapPanel>
+                        <Expander x:Name="AnswerMore" Header="More" Style="{StaticResource Fold}" Margin="-8,4,0,0"
+                                  AutomationProperties.Name="More about this answer" Visibility="{Binding HasAnswer, Converter={StaticResource Shown}}">
+                            <WrapPanel>
+                                <Button Content="Why" Style="{StaticResource Subtle}" FontSize="12" ToolTip="Explain sources and timing" CommandParameter="{Binding}"
+                                Command="{Binding DataContext.Checkup.Inspect, RelativeSource={RelativeSource AncestorType=v:ChatView}}"
+                                Visibility="{Binding DataContext.Checkup.Enabled, RelativeSource={RelativeSource AncestorType=v:ChatView}, Converter={StaticResource Shown}}" />
+                                <Button Content="How sure" Style="{StaticResource Subtle}" FontSize="12" CommandParameter="{Binding}"
+                                Command="{Binding DataContext.Panel.How, RelativeSource={RelativeSource AncestorType=v:ChatView}}"
+                                Visibility="{Binding DataContext.Panel.CanAge, RelativeSource={RelativeSource AncestorType=v:ChatView}, Converter={StaticResource Shown}}"/>
+                                <Button Content="Second look" Style="{StaticResource Subtle}" FontSize="12" CommandParameter="{Binding}"
+                                        Command="{Binding DataContext.Review.Revisit, RelativeSource={RelativeSource AncestorType=v:ChatView}}"
+                                        Visibility="{Binding DataContext.Review.HasReview, RelativeSource={RelativeSource AncestorType=v:ChatView}, Converter={StaticResource Shown}}" />
+                                <Button Content="This went wrong" Style="{StaticResource Subtle}" FontSize="12" CommandParameter="{Binding}"
+                                Command="{Binding DataContext.Panel.Mistake, RelativeSource={RelativeSource AncestorType=v:ChatView}}"
+                                Visibility="{Binding DataContext.Panel.CanWorkshop, RelativeSource={RelativeSource AncestorType=v:ChatView}, Converter={StaticResource Shown}}"/>
+                                <Button Content="Draw" Style="{StaticResource Subtle}" FontSize="12" CommandParameter="{Binding}"
+                                Command="{Binding DataContext.Panel.Draw, RelativeSource={RelativeSource AncestorType=v:ChatView}}"
+                                Visibility="{Binding DataContext.Panel.CanDraw, RelativeSource={RelativeSource AncestorType=v:ChatView}, Converter={StaticResource Shown}}"/>
+                                <Button Style="{StaticResource IconButton}" Width="30" Height="28" FontSize="13" Content="&#xE8C8;" ToolTip="Copy" Click="Copy" AutomationProperties.Name="Copy answer"
+                                        Visibility="{Binding HasText, Converter={StaticResource Shown}}" />
+                                <Button Width="30" Height="28" FontSize="13" Command="{Binding DataContext.Reader.Read, RelativeSource={RelativeSource AncestorType=v:ChatView}}" CommandParameter="{Binding}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource IconButton}">
+                                            <Setter Property="Content" Value="&#xE767;" />
+                                            <Setter Property="ToolTip" Value="Read aloud" />
+                                            <Setter Property="AutomationProperties.Name" Value="Read answer aloud" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Reading}" Value="True">
+                                                    <Setter Property="Content" Value="&#xE71A;" />
+                                                    <Setter Property="ToolTip" Value="Stop reading" />
+                                                    <Setter Property="AutomationProperties.Name" Value="Stop reading" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding HasText}" Value="False">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding DataContext.Reader.Installed, RelativeSource={RelativeSource AncestorType=v:ChatView}}" Value="False">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                                <Button Style="{StaticResource Subtle}" Content="Sources" FontSize="12" Visibility="{Binding HasSources, Converter={StaticResource Shown}}"
+                                        Command="{Binding DataContext.ShowSources, RelativeSource={RelativeSource AncestorType=v:ChatView}}" CommandParameter="{Binding}" />
+                                <Button Content="Your view" Style="{StaticResource Subtle}" FontSize="12" CommandParameter="{Binding}"
+                                Command="{Binding DataContext.Panel.Viewpoint, RelativeSource={RelativeSource AncestorType=v:ChatView}}"
+                                Visibility="{Binding DataContext.Panel.CanPositions, RelativeSource={RelativeSource AncestorType=v:ChatView}, Converter={StaticResource Shown}}"/>
+                                <Button Content="How did this help?" Style="{StaticResource Subtle}" FontSize="12" CommandParameter="{Binding}"
+                                Command="{Binding DataContext.Panel.Rate, RelativeSource={RelativeSource AncestorType=v:ChatView}}"
+                                Visibility="{Binding DataContext.Panel.CanStyle, RelativeSource={RelativeSource AncestorType=v:ChatView}, Converter={StaticResource Shown}}"/>
+                                <TextBlock Text="{Binding Time}" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                            </WrapPanel>
+                        </Expander>
                         <ItemsControl ItemsSource="{Binding Sources}" Margin="0,6,0,0" Visibility="{Binding SourcesOpen, Converter={StaticResource Shown}}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -151,7 +157,7 @@
                     </Button>
                     <TextBlock DockPanel.Dock="Right" Text="{Binding Listener.Label}" Style="{StaticResource Small}" Foreground="{DynamicResource Rose}" VerticalAlignment="Center" Margin="0,0,4,0"
                                AutomationProperties.LiveSetting="Assertive" Visibility="{Binding Listener.On, Converter={StaticResource Shown}}" />
-                    <CheckBox Style="{StaticResource Switch}" Content="Use my memories" IsChecked="{Binding UseMemory}" ToolTip="When on, ADA may use facts you approved in this space." />
+                    <CheckBox Style="{StaticResource Switch}" Content="Use my memories" IsChecked="{Binding UseMemory}" ToolTip="When on, ADA may use saved facts in this space." />
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,12,0" Visibility="{Binding IsNew, Converter={StaticResource Shown}}">
                         <TextBlock x:Name="SpaceLabel" Text="Space" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="0,0,8,0" />
                         <ComboBox MinWidth="150" MaxWidth="210" ItemsSource="{Binding Spaces}" SelectedItem="{Binding NewSpace}" ToolTip="Chats in one space share memories." AutomationProperties.Name="Space for this chat" />
@@ -273,45 +279,48 @@
                 Visibility="{Binding Offered, Converter={StaticResource Shown}}">
             <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
                 <StackPanel>
-                    <DockPanel>
-                        <Button DockPanel.Dock="Right" Style="{StaticResource Subtle}" Content="Dismiss" Command="{Binding Apply}"
-                                CommandParameter="dismiss" AutomationProperties.Name="Dismiss idea" Padding="8,2" MinHeight="24" />
-                        <TextBlock Style="{StaticResource Overline}" Text="AN IDEA TO TRY" VerticalAlignment="Center" />
-                    </DockPanel>
                     <TextBlock Text="{Binding Line}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,4" AutomationProperties.LiveSetting="Polite" />
                     <TextBlock Text="{Binding Why}" TextWrapping="Wrap" Style="{StaticResource Quiet}" Visibility="{Binding Why, Converter={StaticResource Shown}}" />
                     <WrapPanel>
-                        <Button Style="{StaticResource Subtle}" Content="Why now" Command="{Binding Apply}" CommandParameter="why" Margin="0,2,6,2" />
-                        <Button Style="{StaticResource Subtle}" Content="Another idea" Command="{Binding Apply}" CommandParameter="another" Margin="0,2,6,2" />
-                        <Button Style="{StaticResource Primary}" Content="Keep" Command="{Binding Apply}" CommandParameter="keep" Margin="0,2,6,2" />
-                        <Button Style="{StaticResource Subtle}" Content="Just answer" Command="{Binding Apply}" CommandParameter="just_answer" Margin="0,2,6,2" />
-                        <Button Style="{StaticResource Subtle}" Content="Not today" Command="{Binding Apply}" CommandParameter="not_today" Margin="0,2,6,2" />
-                        <Button Style="{StaticResource Subtle}" Content="Helped" Command="{Binding Apply}" CommandParameter="helped" Margin="0,2,6,2" />
-                        <Button Style="{StaticResource Subtle}" Content="Didn't help" Command="{Binding Apply}" CommandParameter="ineffective" Margin="0,2,6,2" />
-                        <Button Style="{StaticResource Subtle}" Content="Bad timing" Command="{Binding Apply}" CommandParameter="bad_timing" Margin="0,2,6,2" />
-                        <Button Style="{StaticResource Subtle}" Content="Wrong" Command="{Binding Apply}" CommandParameter="wrong" Margin="0,2,6,2" />
+                        <Button Style="{StaticResource Primary}" Content="Good idea" Command="{Binding Apply}" CommandParameter="helped"
+                                ToolTip="Tell ADA this helped" Margin="0,1,6,1" />
+                        <Button Style="{StaticResource Subtle}" Content="Not now" Command="{Binding Apply}" CommandParameter="dismiss"
+                                ToolTip="Put this idea aside" Margin="0,1,6,1" />
+                        <Expander x:Name="IdeaMore" Header="More" Style="{StaticResource Fold}" AutomationProperties.Name="More about this idea">
+                            <WrapPanel>
+                                <Button Style="{StaticResource Subtle}" Content="Why now" Command="{Binding Apply}" CommandParameter="why" Margin="0,2,6,2" />
+                                <Button Style="{StaticResource Subtle}" Content="Another idea" Command="{Binding Apply}" CommandParameter="another" Margin="0,2,6,2" />
+                                <Button Style="{StaticResource Primary}" Content="Keep" Command="{Binding Apply}" CommandParameter="keep" Margin="0,2,6,2" />
+                                <Button Style="{StaticResource Subtle}" Content="Just answer" Command="{Binding Apply}" CommandParameter="just_answer" Margin="0,2,6,2" />
+                                <Button Style="{StaticResource Subtle}" Content="Not today" Command="{Binding Apply}" CommandParameter="not_today" Margin="0,2,6,2" />
+                                <Button Style="{StaticResource Subtle}" Content="Didn't help" Command="{Binding Apply}" CommandParameter="ineffective" Margin="0,2,6,2" />
+                                <Button Style="{StaticResource Subtle}" Content="Bad timing" Command="{Binding Apply}" CommandParameter="bad_timing" Margin="0,2,6,2" />
+                                <Button Style="{StaticResource Subtle}" Content="Wrong" Command="{Binding Apply}" CommandParameter="wrong" Margin="0,2,6,2" />
+                            </WrapPanel>
+                        </Expander>
                     </WrapPanel>
                 </StackPanel>
             </ScrollViewer>
         </Border>
         <v:CoachView x:Name="OptionalCoach" DockPanel.Dock="Bottom" DataContext="{Binding Coach}" MaxHeight="228" Margin="18,0,18,6"
                      Visibility="{Binding Offered, Converter={StaticResource Shown}}" />
-        <DockPanel DockPanel.Dock="Top" x:Name="Header" Margin="26,18,20,10">
-            <WrapPanel DockPanel.Dock="Bottom" HorizontalAlignment="Left">
-            <Button Content="Overnight review" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="night_memory"
-                    Visibility="{Binding Panel.CanNight, Converter={StaticResource Shown}}"/>
-            <Button DockPanel.Dock="Right" Content="Review this chat" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}"
-                    CommandParameter="memory_changes" Visibility="{Binding Panel.CanAudit, Converter={StaticResource Shown}}"/>
-            <Button DockPanel.Dock="Right" Content="Chat library" Click="Library"
-                    ToolTip="Groups, Private, Incognito and conversation cleanup" />
-            <Button DockPanel.Dock="Right" Content="Define term" Command="{Binding Lexicon.Open}" Style="{StaticResource Subtle}"
-                    Visibility="{Binding Lexicon.Available, Converter={StaticResource Shown}}"/>
-                    <Button DockPanel.Dock="Right" Content="A second look" Style="{StaticResource Subtle}" Command="{Binding Review.Look}"
-                        Visibility="{Binding Review.Available, Converter={StaticResource Shown}}" Margin="0,0,8,0"
-                        ToolTip="Review your last typed claim and evidence. Use separate sentences for the claim and the observation." />
+        <StackPanel DockPanel.Dock="Top" x:Name="Header" Margin="26,14,20,6">
+            <DockPanel>
+                <ToggleButton x:Name="ChatTools" DockPanel.Dock="Right" Style="{StaticResource FoldToggle}" Content="Chat tools" />
+                <Button DockPanel.Dock="Right" Content="Chat library" Click="Library" Style="{StaticResource Subtle}"
+                        ToolTip="Groups, Private, Incognito and conversation cleanup" />
+                <TextBlock Text="{Binding Title}" Style="{StaticResource Heading}" TextWrapping="NoWrap"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+            <WrapPanel Visibility="{Binding IsChecked,ElementName=ChatTools,Converter={StaticResource Shown}}" Margin="0,6,0,0">
+                <Button Content="Overnight review" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="night_memory"
+                        Visibility="{Binding Panel.CanNight, Converter={StaticResource Shown}}"/>
+                <Button DockPanel.Dock="Right" Content="Review this chat" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}"
+                        CommandParameter="memory_changes" Visibility="{Binding Panel.CanAudit, Converter={StaticResource Shown}}"/>
+                <Button DockPanel.Dock="Right" Content="Define term" Command="{Binding Lexicon.Open}" Style="{StaticResource Subtle}"
+                        Visibility="{Binding Lexicon.Available, Converter={StaticResource Shown}}"/>
             </WrapPanel>
-            <TextBlock Text="{Binding Title}" Style="{StaticResource Heading}" TextTrimming="CharacterEllipsis" />
-        </DockPanel>
+        </StackPanel>
 
         <Grid>
             <FrameworkElement x:Name="Bridge" DataContext="{Binding Tag, RelativeSource={RelativeSource AncestorType=v:ChatView}}" />

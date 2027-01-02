@@ -63,8 +63,8 @@ public sealed partial class ReviewPanel
             });
             items.Add(new(entry.Predicate.Replace('_',' ')+" · "+entry.Value,entry.Reason+" · "+Date(entry.Date)+"\n"+entry.Quote,Decide(true),Decide(false)));
         }
-        Show(c,"Saved last night",(list.Automatic?"Automatic saving enabled. ":"Review only. ")+
-            "Select chats under Overnight review. Only eligible statements enter the model after quiet time.",items);
+        Show(c,"Memory review",(list.Automatic?"Automatic saving enabled. ":"Review only. ")+
+            "Normal chats are included. To leave one out, open Chat tools and Overnight review.",items);
     }
 
     private async Task ReviewNight(ReviewSession c,Guid day,Guid? target)

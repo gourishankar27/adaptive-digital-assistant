@@ -6,7 +6,7 @@
         <ScrollViewer DockPanel.Dock="Top" MaxHeight="96" VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled" Focusable="False" AutomationProperties.Name="Memory tools">
             <WrapPanel>
-                <Button Content="Saved last night" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="night_memory" Visibility="{Binding Panel.CanNight, Converter={StaticResource Shown}}"/>
+                <Button Content="Memory review" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="night_memory" Visibility="{Binding Panel.CanNight, Converter={StaticResource Shown}}"/>
                 <Button Content="Small repairs" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="memory_checks" Visibility="{Binding Panel.CanScan, Converter={StaticResource Shown}}"/>
                 <Button Content="What changed" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="memory_changes" Visibility="{Binding Panel.CanAudit, Converter={StaticResource Shown}}"/>
                 <Button Content="Recently forgotten" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="forget"
@@ -96,38 +96,36 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Border Style="{StaticResource Card}" Margin="6" Padding="18,15">
-                                <DockPanel>
-                                    <WrapPanel DockPanel.Dock="Bottom">
-                                        <Button Content="Recall" Style="{StaticResource Subtle}" CommandParameter="{Binding}"
-                                            Command="{Binding DataContext.Panel.Recall, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                            Visibility="{Binding DataContext.Panel.CanRecall, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource Shown}}"/>
-                                        <Button Content="Source age" Style="{StaticResource Subtle}" CommandParameter="{Binding}"
-                                            Command="{Binding DataContext.Panel.Age, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                            Visibility="{Binding DataContext.Panel.CanAge, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource Shown}}"/>
-                                            <Button Content="Test recall" Style="{StaticResource Subtle}" CommandParameter="{Binding}"
-                                            Command="{Binding DataContext.Panel.Test, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                            Visibility="{Binding DataContext.Panel.CanTest, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource Shown}}"/>
-                                    <Button HorizontalAlignment="Left" Content="View source"
-                                            Command="{Binding DataContext.Inspect, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                            CommandParameter="{Binding}" Style="{StaticResource Subtle}" AutomationProperties.HelpText="{Binding Subject}" />
-                                            <Button Content="Forget this" Command="{Binding DataContext.Panel.Forget, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                            Visibility="{Binding DataContext.Panel.CanForget, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource Shown}}"
-                                            CommandParameter="{Binding}" Style="{StaticResource Subtle}" AutomationProperties.HelpText="{Binding Predicate}"/>
-                                    </WrapPanel>
-                                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding Detail}" Style="{StaticResource Small}" Margin="0,10,0,0" TextTrimming="CharacterEllipsis" />
-                                    <StackPanel>
-                                        <TextBlock Style="{StaticResource Small}" Foreground="{DynamicResource Accent}" TextTrimming="CharacterEllipsis">
-                                            <Run Text="{Binding Subject, Mode=OneTime}" /><Run Text="  ·  " /><Run Text="{Binding Predicate, Mode=OneTime}" />
-                                        </TextBlock>
-                                        <TextBlock Text="{Binding Value}" TextWrapping="Wrap" FontSize="15" FontWeight="Medium" MaxHeight="84" TextTrimming="CharacterEllipsis" Margin="0,5,0,0" />
-                                    </StackPanel>
-                                </DockPanel>
+                    <StackPanel>
+                        <TextBlock Text="{Binding Sentence}" TextWrapping="Wrap" FontSize="15" FontWeight="Medium" />
+                        <TextBlock Text="{Binding Detail}" Style="{StaticResource Small}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                        <Expander x:Name="MemoryMore" Header="More" Style="{StaticResource Fold}" Margin="-8,4,0,0"
+                                  AutomationProperties.Name="More about this memory">
+                            <WrapPanel>
+                                <Button Content="Recall" Style="{StaticResource Subtle}" CommandParameter="{Binding}"
+                                    Command="{Binding DataContext.Panel.Recall, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    Visibility="{Binding DataContext.Panel.CanRecall, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource Shown}}"/>
+                                <Button Content="Source age" Style="{StaticResource Subtle}" CommandParameter="{Binding}"
+                                    Command="{Binding DataContext.Panel.Age, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    Visibility="{Binding DataContext.Panel.CanAge, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource Shown}}"/>
+                                    <Button Content="Test recall" Style="{StaticResource Subtle}" CommandParameter="{Binding}"
+                                    Command="{Binding DataContext.Panel.Test, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    Visibility="{Binding DataContext.Panel.CanTest, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource Shown}}"/>
+                                <Button HorizontalAlignment="Left" Content="View source"
+                                    Command="{Binding DataContext.Inspect, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    CommandParameter="{Binding}" Style="{StaticResource Subtle}" AutomationProperties.HelpText="{Binding Subject}" />
+                                    <Button Content="Forget this" Command="{Binding DataContext.Panel.Forget, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    Visibility="{Binding DataContext.Panel.CanForget, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource Shown}}"
+                                    CommandParameter="{Binding}" Style="{StaticResource Subtle}" AutomationProperties.HelpText="{Binding Predicate}"/>
+                            </WrapPanel>
+                        </Expander>
+                    </StackPanel>
                             </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <Border Style="{StaticResource Card}" Padding="32" Visibility="{Binding IsEmpty, Converter={StaticResource Shown}}">
-                    <TextBlock Text="No memories here yet. When ADA notices something worth keeping, it asks you first." Style="{StaticResource Quiet}" TextAlignment="Center" />
+                    <TextBlock Text="Nothing saved here yet. You can review and undo new memories here." Style="{StaticResource Quiet}" TextAlignment="Center" />
                 </Border>
             </StackPanel>
         </ScrollViewer>

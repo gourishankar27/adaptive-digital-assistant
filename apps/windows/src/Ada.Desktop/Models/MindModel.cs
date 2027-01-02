@@ -28,7 +28,7 @@ public sealed record OptionRow(FeatureOption Option)
         "ready" => Option.Device is null ? "Allowed" : "Allowed on supported devices",
         "freedom_off" => Option.Enabled ? "On when freedom resumes" : "Off",
         "choices_paused" => "Paused across all spaces",
-        "prerequisite" => "Needs " + string.Join(", ", Option.Requires),
+        "prerequisite" => "Needs " + string.Join(", ", Option.Requires.Select(key=>key.Replace('_',' '))),
         "restore_review" => "Restored settings need your review",
         "personal_space_needed" => "Create a personal space first",
         "off" => "Off",

@@ -1,5 +1,11 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows freedom P5 · Group Windows actions and put the conversation first
+
+Added one More disclosure for each settled answer and memory. Second look targets the selected turn. Idea feedback leads with Good idea and Not now. Mind now puts the diary and four destinations above grouped controls. Laptop and Workshop have themed actions. Weekly progress labels the bars and handles empty data. Memory cards use the original source date where available. The list response adds that date without changing claim mutation or replay payloads.
+
+Three screen contract and source-date failures reproduced before the change. 37 memory and UI checks passed with one SQLite-only skip for a PostgreSQL lock. After resolving a test harness name collision, all 259 Windows tests passed. Changed Python files passed Ruff. The separate visual walkthrough and full regression runs are pending.
+
 ## 2027-01-02 UTC · Windows freedom P6 · Show the private What ADA did diary
 
 Mind now reads a newest-first diary from the current space. It checks the owner, current permissions, evidence, date and encrypted records on every page without making another permanent copy. A proposed idea alone does not count as displayed. Changes of view require a different position. Auto-saved memories use the existing review and undo flow. Deleted creations disappear from the diary.

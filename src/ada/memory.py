@@ -102,6 +102,10 @@ class ClaimOutput(BaseModel):
     evidence: EvidenceOutput
 
 
+class DatedClaimOutput(ClaimOutput):
+    source_created_at: Timestamp | None
+
+
 class NoteInput(MemoryInput):
     source_id: UUID
     content: str = Field(min_length=1, max_length=4000)
@@ -454,7 +458,18 @@ class MemoryService:
             raise ServiceError(422, "history_and_as_of_conflict")
         with self.sessions() as db:
             owned_scope(db, owner, scope_id)
-            query = select(Claim).where(Claim.owner_id == owner, Claim.scope_id == scope_id)
+            query = (
+                select(Claim, SourceVersion.created_at)
+                .outerjoin(
+                    SourceVersion,
+                    (SourceVersion.id == Claim.source_version_id)
+                    & (SourceVersion.owner_id == owner)
+                    & (SourceVersion.scope_id == scope_id)
+                    & (SourceVersion.trust_class == "user_explicit")
+                    & (SourceVersion.created_at <= now_ms()),
+                )
+                .where(Claim.owner_id == owner, Claim.scope_id == scope_id)
+            )
             if not history:
                 at = time_ms(as_of) if as_of is not None else now_ms()
                 # Status describes the replacement chain, not current validity.
@@ -466,9 +481,9 @@ class MemoryService:
                 query = query.where(Claim.subject == subject)
             if predicate is not None:
                 query = query.where(Claim.predicate == predicate)
-            rows = db.scalars(
+            rows = db.execute(
                 query.order_by(Claim.valid_from, Claim.created_at, Claim.id)
                 .limit(limit)
                 .offset(offset)
             )
-            return [public_claim(row) for row in rows]
+            return [public_claim(row) | {"source_created_at": stamp} for row, stamp in rows]

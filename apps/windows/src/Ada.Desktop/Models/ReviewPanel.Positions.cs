@@ -25,7 +25,11 @@ public sealed partial class ReviewPanel
             "Review the argument. My interpretation stays separate from your memories and preferences.",
             [new(d.Category+" · "+d.Claim,d.Basis,d.Duplicate?[]:[ask])]);
     }
-    private const string ArgumentGuide="In Chat, type a claim and an observation, then choose Your view on the answer. For example, “Claim: Frame delay is below 40 ms. Measurement: Frame delay was 32 ms.” Use Taste for design choices.";
+    private const string ArgumentGuide="My views can change as I learn. Open an answer’s More menu to ask for my view. You can also withdraw a reason here.";
+    private static string Stance(string value)=>value switch
+    {
+        "supports"=>"I lean toward this", "challenges"=>"I have doubts", _=>"I’m still unsure"
+    };
     private async Task Positions(ReviewSession c,PositionsPage? result=null)
     {
         var page=result??await c.Api.PositionsAsync(c.State,c.Scope,c.Stop);
@@ -34,7 +38,7 @@ public sealed partial class ReviewPanel
         {
             var counter=v.Changes.FirstOrDefault(x=>x.Id==v.Counter);
             var heading=v.Category=="taste"?"My taste":"My interpretation";
-            items.Add(new(heading+" · "+v.Strength+" · "+v.Position,v.Claim+"\n"+
+            items.Add(new(heading+" · "+Stance(v.Position),v.Claim+"\n"+
                 (counter==null?"No opposing observation yet.":"Strongest counterexample · "+counter.Basis),
                 Button(c,"I see it differently",()=>
                 {
@@ -49,8 +53,8 @@ public sealed partial class ReviewPanel
     }
     private Task Evolution(ReviewSession c,PositionItem v)
     {
-        var items=v.Changes.Select(x=>new PanelItem(Date(x.At)+" · "+x.Before+" → "+x.After+" · "+x.Position+" · "+x.Strength,
-            x.Origin+" · "+Date(x.Dated)+" · "+x.Basis+"\n"+x.Limitation+"\nPossible check · "+x.Test,
+        var items=v.Changes.Select(x=>new PanelItem(Date(x.At)+" · "+Stance(x.Position),
+            x.Basis+" · "+Date(x.Dated)+"\n"+x.Limitation+"\nPossible check · "+x.Test,
             Button(c,"Withdraw reason",()=>RemoveView(c,v,x)))).ToList();
         items.Add(new("Review complete","",Button(c,"Back to positions",()=>Positions(c))));
         Show(c,"Position history",v.Claim,items);

@@ -90,24 +90,43 @@ public sealed class ExamplePlot : Observable
 
     internal static bool Fits(double width,double height)=>double.IsFinite(width) && double.IsFinite(height) &&
         width>=340 && width<=8192 && height>=90 && height<=4096;
-    internal static DrawingImage? Columns(int?[] counts)
+    internal static DrawingImage? Columns(int?[] counts,DateOnly[]? weeks=null)
     {
-        if(counts.Length is <2 or >14 || counts.Any(x=>x is null or <0 or >100000))return null;
-        var top=Math.Max(1,counts.Max()!.Value);
-        var bars=counts.Select((x,i)=>new[]{new Point((i+0.5)/counts.Length,0),new Point((i+0.5)/counts.Length,(double)x!.Value/top)}).ToArray();
-        if(!Safe(bars))return null;
+        if(counts.Length is <2 or >14 || counts.Any(x=>x is null or <0 or >100000) ||
+           weeks!=null && weeks.Length!=counts.Length)return null;
+        int top=counts.Max()!.Value;
+        if(top==0)return null;
         try
         {
             DrawingGroup group=new();
             using(var g=group.Open())
             {
-                g.DrawRectangle(Ink("Pane",Brushes.Black),null,new Rect(0,0,460,56));
-                g.DrawLine(new Pen(Ink("Muted",Brushes.Silver),1),new(0,54),new(460,54));
-                var brush=Ink("Text",Brushes.White);
-                foreach(var bar in bars)
+                const double width=576,baseY=108;
+                var axis=new Pen(Ink("Stroke",Brushes.SlateGray),1);
+                var text=Ink("Text",Brushes.White);
+                var muted=Ink("Muted",Brushes.Silver);
+                var normal=Ink("Accent",Brushes.MediumPurple);
+                var recent=Ink("Cyan",Brushes.SkyBlue);
+                var face=new Typeface("Segoe UI");
+                static string Count(int value)=>value.ToString(CultureInfo.CurrentCulture);
+                void Label(string content,double x,double y,Brush ink,double fontSize=13)
                 {
-                    double height=50*bar[1].Y;
-                    if(height>0)g.DrawRectangle(brush,null,new Rect(460*bar[0].X-10,54-height,20,height));
+                    var label=new FormattedText(content,CultureInfo.CurrentCulture,FlowDirection.LeftToRight,face,fontSize,ink,1);
+                    g.DrawText(label,new Point(x-label.Width/2,y));
+                }
+                g.DrawRoundedRectangle(Ink("Pane",Brushes.Black),null,new Rect(0,0,width,144),12,12);
+                g.DrawLine(axis,new(16,baseY),new(width-16,baseY));
+                double slot=(width-40)/counts.Length;
+                for(int i=0;i<counts.Length;i++)
+                {
+                    double x=20+slot*(i+.5);
+                    var count=counts[i]!.Value;
+                    double height=77.0*count/top;
+                    var color=i==counts.Length-1?recent:normal;
+                    if(count>0)g.DrawRoundedRectangle(color,null,new Rect(x-11,baseY-height,22,height),4,4);
+                    Label(Count(count),x,baseY-height-22,text,count>9999?10:13);
+                    if(i==0 || i==counts.Length-1 || i%3==0 && i<counts.Length-2)
+                        Label(weeks==null?Count(i+1):weeks[i].ToString("MMM d",CultureInfo.CurrentCulture),x,115,muted);
                 }
             }
             var image=new DrawingImage(group);

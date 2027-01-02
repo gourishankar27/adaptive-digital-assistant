@@ -107,7 +107,7 @@ public sealed record ReminderAction(Guid OperationId, string Action);
 public sealed record ReminderReceipt(Guid OperationId, string Action, string State);
 
 public sealed record Claim(Guid Id, Guid ScopeId, string Subject, string Predicate, string Value, string Kind, string Status,
-    long ValidFrom, long CreatedAt, Evidence Evidence);
+    long ValidFrom, long CreatedAt, Evidence Evidence, long? SourceCreatedAt = null);
 
 /// <summary>Kept as raw JSON so the exact reviewed suggestion goes back unchanged.</summary>
 public sealed record Proposal(Guid Id, Guid ScopeId, string Status, int Revision, System.Text.Json.JsonElement Candidate,

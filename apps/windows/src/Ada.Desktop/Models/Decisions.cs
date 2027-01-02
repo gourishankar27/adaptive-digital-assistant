@@ -8,8 +8,8 @@ public sealed record DecisionRow(Decision Entry)
     public string Source => Entry.Producer switch
     {
         "goal" => "Goal follow-up",
-        "ideas" => "Original suggestion",
-        "requested_return" => "Requested return",
+        "ideas" => "An idea",
+        "requested_return" => "Something to revisit",
         "correction" => "Correction",
         "followup" => "Follow-up",
         "curiosity" => "Question",
@@ -17,26 +17,26 @@ public sealed record DecisionRow(Decision Entry)
     };
     public string Outcome => Entry.Outcome switch
     {
-        "eligible" => "The checks passed",
-        "authorized" => "Allowed once · display unconfirmed",
+        "eligible" => "I considered adding something",
+        "authorized" => "Ready to show · I don’t know if you saw it",
         "rendered" => "Displayed",
         "revoked" => "Topic paused",
         "acknowledged" => "Acknowledged",
         "invalidated" => "Withheld after a change",
         "abstained" => "ADA chose to say nothing",
-        "invalid" => "Rejected by validation",
-        "skipped" => "Skipped before generation",
+        "invalid" => "I couldn’t verify it",
+        "skipped" => "I decided to wait",
         "corrected" => "Corrected",
-        "timeout" => "Generation timed out",
+        "timeout" => "It took too long",
         _ => "Status unavailable"
     };
     public string Cause => Entry.Cause switch
     {
         "completed_turn" => "After a reply",
         "policy_change" => "Settings changed",
-        "owner_feedback" when Entry.Outcome == "rendered" => "Display confirmed by the app",
+        "owner_feedback" when Entry.Outcome == "rendered" => "Shown on your screen",
         "owner_feedback" => "Your feedback",
-        "model" => "Model response",
+        "model" => "After thinking it over",
         "quiet_window" => "Background work",
         _ => "Unknown"
     };

@@ -50,6 +50,7 @@ from ada.login_api import login_router
 from ada.memory import (
     ClaimInput,
     ClaimOutput,
+    DatedClaimOutput,
     MemoryService,
     NoteInput,
     SourceVersionOutput,
@@ -1181,7 +1182,7 @@ def create_app(settings=None, provider=None, sessions=None):
 
     @app.get(
         "/v1/scopes/{scope_id}/claims",
-        response_model=list[ClaimOutput],
+        response_model=list[DatedClaimOutput],
         responses=error_responses(401, 404, 422),
     )
     def claims(

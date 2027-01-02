@@ -98,7 +98,7 @@ public sealed partial class ReviewPanel
                     "Save any work first";
                 items.Add(new(captions[id],$"{Size(target.PrivateBytes)} for this app · Graphics {gpu} · {note}",tools.ToArray()));
             }
-            if(apps.Length==0)items.Add(new("No eligible window","Audio, multiple windows, active dialogs or missing measurements can keep an app out of this list."));
+            if(apps.Length==0)items.Add(new("No eligible window","I skip protected apps, open dialogs and windows I can’t verify."));
             Show(c,"Laptop memory","App details stay on this laptop. Windows of the same app may share memory.",items);
         });
         Task Review()=>Guard(async ()=>

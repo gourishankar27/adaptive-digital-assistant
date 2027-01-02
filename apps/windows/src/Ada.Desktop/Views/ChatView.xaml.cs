@@ -63,6 +63,7 @@ public partial class ChatView : UserControl
 
     private async void IdeaShown(object sender, DependencyPropertyChangedEventArgs e)
     {
+        IdeaMore.IsExpanded=false;
         if (sender is not FrameworkElement { IsVisible: true, DataContext: IdeaModel ideas } box) return;
         await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ContextIdle);
         if (box.IsVisible && box.DataContext == ideas) await ideas.RenderedAsync();

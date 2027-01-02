@@ -4,26 +4,32 @@
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
             <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding Spaces}" SelectedItem="{Binding Space}"
                       IsEnabled="{Binding Idle}" AutomationProperties.Name="Workshop space" MinWidth="136" MaxWidth="216" VerticalAlignment="Center"/>
-            <StackPanel>
-                <TextBlock Text="WORKSHOP" Style="{StaticResource Overline}"/>
-                <TextBlock Text="Test ADA" Style="{StaticResource Title}" AutomationProperties.HeadingLevel="Level1"/>
-            </StackPanel>
+            <Button DockPanel.Dock="Right" Content="Refresh" Margin="0,0,8,0" Command="{Binding Reload}" Style="{StaticResource Subtle}" VerticalAlignment="Center"/>
+            <TextBlock Text="Workshop" Style="{StaticResource Title}" AutomationProperties.HeadingLevel="Level1"
+                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
         </DockPanel>
-        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-            <Button Content="Fictional cases" Command="{Binding Panel.Open}" CommandParameter="workshop" Style="{StaticResource Subtle}"/>
-            <Button Content="Compare" Command="{Binding Panel.Open}" CommandParameter="compare" Style="{StaticResource Subtle}"/>
-            <Button Content="Live three months" Command="{Binding Panel.Open}" CommandParameter="months" Style="{StaticResource Subtle}"/>
-            <Button Content="Refresh" Command="{Binding Reload}" Style="{StaticResource Subtle}"/>
-        </WrapPanel>
-        <v:PanelView DataContext="{Binding Panel}" Visibility="{Binding Visible, Converter={StaticResource Shown}}" DockPanel.Dock="Top"/>
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel>
+        <v:PanelView DockPanel.Dock="Top" DataContext="{Binding Panel}" Visibility="{Binding Visible, Converter={StaticResource Shown}}"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+            <StackPanel Margin="0,0,10,14">
                 <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Style="{StaticResource Quiet}" AutomationProperties.LiveSetting="Polite"/>
-                <Border Style="{StaticResource Card}">
+                <Border Style="{StaticResource Card}" Padding="20,18" Margin="0,6,0,16">
                     <StackPanel>
-                        <TextBlock Text="A rehearsal with fictional data" Style="{StaticResource Heading}" TextWrapping="Wrap"/>
-                        <TextBlock Text="Enable fictional cases for this space in Mind. Draft a scenario here or open a saved chat and choose This went wrong." Style="{StaticResource Quiet}" Margin="0,6" TextWrapping="Wrap"/>
-                        <TextBlock Text="Review every detail before saving or exporting. Cases run without real tools, reminders or account changes." Style="{StaticResource Quiet}" TextWrapping="Wrap"/>
+                        <TextBlock Text="PRACTICE SPACE" Style="{StaticResource Overline}" Margin="0,0,0,6"/>
+                        <TextBlock Text="Try an idea on a fictional day" Style="{StaticResource Heading}" TextWrapping="Wrap"/>
+                        <TextBlock Text="Run a case without using real tools, reminders or accounts. You can also choose This went wrong under an answer and review a draft here." Margin="0,6,0,0" Style="{StaticResource Quiet}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+                <Button Content="Fictional cases" Style="{StaticResource Destination}" Tag="Start with a scenario, then compare your expectation with ADA’s reply."
+                        Command="{Binding Panel.Open}" CommandParameter="workshop"/>
+                <Button Content="Compare" Style="{StaticResource Destination}" Tag="Put two versions side by side and check what changed."
+                        Command="{Binding Panel.Open}" CommandParameter="compare"/>
+                <Button Content="Live three months" Style="{StaticResource Destination}" Tag="Explore a simulated season of conversations and decisions."
+                        Command="{Binding Panel.Open}" CommandParameter="months"/>
+                <Border Style="{StaticResource Card}" Padding="16,14" Margin="0,12,0,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Overline}" Text="BEFORE YOU BEGIN"/>
+                        <TextBlock Text="Turn on fictional cases for this space in Mind. Review each detail before saving or exporting."
+                                   Margin="0,6,0,0" Style="{StaticResource Quiet}" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>
             </StackPanel>

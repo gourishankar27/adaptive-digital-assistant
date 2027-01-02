@@ -10,7 +10,7 @@
                 <StackPanel>
                     <TextBlock Text="{Binding Note}" Style="{StaticResource Quiet}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
                     <v:DiagramView Visibility="{Binding HasPlot,Converter={StaticResource Shown}}" />
-                    <Image Source="{Binding GrowthChart}" Visibility="{Binding HasGrowthChart,Converter={StaticResource Shown}}" MaxWidth="460" Height="56" Stretch="Fill" Margin="0,8,0,3"
+                    <Image Source="{Binding GrowthChart}" Visibility="{Binding HasGrowthChart,Converter={StaticResource Shown}}" MaxWidth="576" MaxHeight="144" Stretch="Uniform" Margin="0,8,0,3"
                            AutomationProperties.Name="Kept facts over twelve weeks. Exact numbers follow."/>
                     <StackPanel Margin="0,6" Visibility="{Binding HasInput, Converter={StaticResource Shown}}">
                         <TextBlock Text="{Binding Prompt}" Style="{StaticResource Small}" TextWrapping="Wrap" Margin="0,0,0,4"/>

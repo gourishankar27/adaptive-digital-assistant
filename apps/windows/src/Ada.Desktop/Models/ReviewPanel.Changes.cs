@@ -50,7 +50,7 @@ public sealed partial class ReviewPanel
         foreach(var item in page.Items)
         {
             var title=Date(item.At)+" · "+item.Actor+" · "+item.Cause+" · "+item.TargetKind.Replace('_',' ');
-            if(item.Previous!=null)title+=$" · revision {item.Previous} → {item.Following}";
+            if(item.Previous!=null)title+=" · updated";
             PanelButton[] options=item.Reversible ? [Button(c,"Review undo",()=>PreviewUndo(c,item,()=>Changes(c,day,offset)))] : [];
             items.Add(new(title,item.Detail,options));
         }

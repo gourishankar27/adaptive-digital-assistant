@@ -4,25 +4,37 @@
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
             <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding Spaces}" SelectedItem="{Binding Space}"
                       IsEnabled="{Binding Idle}" AutomationProperties.Name="Laptop space" MinWidth="120" MaxWidth="208" VerticalAlignment="Center"/>
-            <StackPanel>
-                <TextBlock Text="THIS DEVICE" Style="{StaticResource Overline}"/>
-                <TextBlock Text="Laptop" Style="{StaticResource Title}" AutomationProperties.HeadingLevel="Level1"/>
-            </StackPanel>
+            <Button DockPanel.Dock="Right" Content="Refresh" Margin="0,0,8,0" Command="{Binding Reload}" Style="{StaticResource Subtle}" VerticalAlignment="Center"/>
+            <TextBlock Text="Laptop" Style="{StaticResource Title}" AutomationProperties.HeadingLevel="Level1"
+                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
         </DockPanel>
-        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-            <Button Content="New routine" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="routines" Visibility="{Binding Panel.CanRoutines, Converter={StaticResource Shown}}"/>
-            <Button Content="Remember my place" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="resume" Visibility="{Binding Panel.CanResume, Converter={StaticResource Shown}}"/>
-            <Button Content="Local recordings" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="music" Visibility="{Binding Panel.CanMusic, Converter={StaticResource Shown}}"/>
-            <Button Content="I'm busy" Command="{Binding Panel.Open}" CommandParameter="step_aside" Style="{StaticResource Subtle}"
-                    Visibility="{Binding Panel.CanYield, Converter={StaticResource Shown}}"/>
-            <Button Content="Memory" Command="{Binding Panel.Open}" CommandParameter="free_memory" Style="{StaticResource Subtle}"
-                    Visibility="{Binding Panel.CanInspect, Converter={StaticResource Shown}}"/>
-            <Button Content="Refresh" Command="{Binding Reload}" Style="{StaticResource Subtle}"/>
-        </WrapPanel>
         <v:PanelView DockPanel.Dock="Top" DataContext="{Binding Panel}" Visibility="{Binding Visible, Converter={StaticResource Shown}}"/>
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+            <StackPanel Margin="0,0,10,14">
                 <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Style="{StaticResource Quiet}" AutomationProperties.LiveSetting="Polite"/>
+                <Border Style="{StaticResource Card}" Padding="20,18" Margin="0,6,0,16">
+                    <StackPanel>
+                        <TextBlock Text="THIS DEVICE" Style="{StaticResource Overline}" Margin="0,0,0,6"/>
+                        <TextBlock Text="Make room for your work" Style="{StaticResource Heading}" TextWrapping="Wrap"/>
+                        <TextBlock Text="Review what’s running or give your laptop a break. You choose which programs to close." Margin="0,6,0,0" Style="{StaticResource Quiet}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+                <Button Content="Memory" Style="{StaticResource Destination}" Tag="Review large programs and see which have been idle."
+                        Command="{Binding Panel.Open}" CommandParameter="free_memory"
+                        Visibility="{Binding Panel.CanInspect, Converter={StaticResource Shown}}"/>
+                <Button Content="I'm busy" Style="{StaticResource Destination}" Tag="Give priority to your work and let voice services rest."
+                        Command="{Binding Panel.Open}" CommandParameter="step_aside"
+                        Visibility="{Binding Panel.CanYield, Converter={StaticResource Shown}}"/>
+                <TextBlock Text="YOUR SETUP" Style="{StaticResource Overline}" Margin="4,14,0,8"/>
+                <Button Content="New routine" Style="{StaticResource Destination}" Tag="Put common tasks together and review each step."
+                        Command="{Binding Panel.Open}" CommandParameter="routines"
+                        Visibility="{Binding Panel.CanRoutines, Converter={StaticResource Shown}}"/>
+                <Button Content="Remember my place" Style="{StaticResource Destination}" Tag="Choose what to reopen when you come back."
+                        Command="{Binding Panel.Open}" CommandParameter="resume"
+                        Visibility="{Binding Panel.CanResume, Converter={StaticResource Shown}}"/>
+                <Button Content="Local recordings" Style="{StaticResource Destination}" Tag="Browse recordings you’ve chosen on this laptop."
+                        Command="{Binding Panel.Open}" CommandParameter="music"
+                        Visibility="{Binding Panel.CanMusic, Converter={StaticResource Shown}}"/>
                 <Border Style="{StaticResource Card}" DataContext="{Binding Wake}" Margin="0,5,0,8" Visibility="{Binding Enabled, Converter={StaticResource Shown}}">
                     <StackPanel>
                         <TextBlock Text="Wake by voice" Style="{StaticResource Heading}"/>
@@ -33,13 +45,7 @@
                         <Button Content="Arm for this session" HorizontalAlignment="Left" Style="{StaticResource Primary}" Command="{Binding Arm}" Visibility="{Binding Available, Converter={StaticResource Shown}}" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <TextBlock Text="On this laptop" Style="{StaticResource Heading}"/>
-                        <TextBlock Style="{StaticResource Quiet}" TextWrapping="Wrap" Margin="0,5"
-                              Text="Choose what to enable in Mind. Review the exact changes here. You can close a preview without applying it."/>
-                    </StackPanel>
-                </Border>
+                <TextBlock Style="{StaticResource Quiet}" Margin="4,8" TextWrapping="Wrap" Text="You can change these permissions in Mind."/>
             </StackPanel>
         </ScrollViewer>
     </DockPanel>

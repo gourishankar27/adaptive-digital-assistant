@@ -187,12 +187,15 @@ public sealed class CheckupModel : Observable
                 "prompt_upgrade_required" => "This chat uses an older prompt. ", _ => ""
             };
             var notes = r.Notes is { Length: > 0 } ? "Notes for this reply\n" + string.Join("\n", r.Notes) + "\n\n" : "";
-            Why = notes + mode + $"Offered to the model · {Labels(r.Offered)}\nCited labels verified against the source list · {Labels(r.Cited)}" +
-                $"\n{r.Omitted} omitted · {r.Hidden} unavailable now · {r.Unknown} unrecognized citations · {r.HistoryOmitted} earlier turns omitted" +
-                (r.Shortened == true ? " · previous reply shortened" : "") + (r.Truncated ? " · candidate limit reached" : "") +
-                $"\nRetrieval {Ms(r.RetrievalMs)} · answer {Ms(r.ResponseMs)}" +
-                (r.Legacy ? " · no detailed timing record" :
-                    $"\nInput {Ms(r.CaptureMs)} · context {Ms(r.SelectionMs)} · model {Ms(r.ProviderMs)} · first text {Ms(r.FirstMs)} · optional display authorization {Ms(r.OptionalMs)}");
+            Why = notes + mode + $"Sources I considered · {Labels(r.Offered)}\nSources I could match · {Labels(r.Cited)}" +
+                (r.Unknown>0?$"\nI couldn’t match {r.Unknown} references to a source.":"")+
+                (r.Hidden>0?$"\n{r.Hidden} sources are no longer available.":"")+
+                (r.HistoryOmitted>0?$"\n{r.HistoryOmitted} older messages didn’t fit.":"")+
+                (r.Omitted>0?$"\nI left out {r.Omitted} other sources.":"")+
+                (r.Shortened==true?"\nI shortened an earlier reply.":"")+
+                (r.Truncated?"\nOnly part of the list fit.":"")+
+                $"\nLooking things up {Ms(r.RetrievalMs)} · answer {Ms(r.ResponseMs)}" +
+                (r.Legacy?"":" · first text "+Ms(r.FirstMs));
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (AdaException)

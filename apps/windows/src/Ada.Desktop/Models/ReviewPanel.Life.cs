@@ -140,7 +140,7 @@ public sealed partial class ReviewPanel
         }
         Show(c,q==null?"Saved recap":"Recap preview",
             $"{r.Items.Length} records · {r.Missing.Length} days without observations. Missing data is unknown. "+
-            (r.Excluded.Length>0?"Excluded "+string.Join(", ",r.Excluded):""),items);
+            (r.Excluded.Length>0?"Left out · "+string.Join(", ",r.Excluded.Select(x=>x=="journal_index"?"journal entries":x.Replace('_',' '))):""),items);
     }
 
     private async Task RemoveHistory(ReviewSession c,SourceConsent a,string source,Guid id)
