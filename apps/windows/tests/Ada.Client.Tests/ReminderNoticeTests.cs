@@ -29,7 +29,59 @@ public class ReminderNoticeTests
         Assert.Null(XElement.Parse(WindowsNotices.Content("ADA answered", "Ready", reminder: false)).Attribute("scenario"));
 
     [Fact]
-    public async Task Each_reminder_is_announced_once_even_when_it_came_due_behind_the_lock_screen()
+    public Task Each_reminder_is_announced_once_even_when_it_came_due_behind_the_lock_screen() =>
+        OnDispatcher(Run);
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task Outstanding_heartbeat_cannot_skip_unlock_or_disconnect_the_next_sign_in(bool switchOwner) =>
+        OnDispatcher(async () =>
+        {
+            var profile = Directory.CreateTempSubdirectory("ada-heartbeat-");
+            try
+            {
+                var fake = new FakeAda();
+                fake.Route = call => call.Path is "/v1/conversations" or "/v1/scopes" ? FakeAda.Json("[]") : null;
+                var app = new AppModel(new PreferenceFile(profile.FullName), "fixture", new Startup(new NoStartup(), "test"));
+                Assert.True(ServerAddress.TryParse("http://127.0.0.1:18770", out var address, out _));
+                app.Attach(address, fake.Open().Api);
+                await app.SignInAsync(address, "first", "testing-only");
+                var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                fake.BeforeAnswer = call =>
+                {
+                    if (call.Path != "/health/ready" || !started.TrySetResult()) return Task.CompletedTask;
+                    return release.Task;
+                };
+                app.Chat.NewSpace = new Space(Guid.NewGuid(), "First scope");
+                var poll = app.BeatAsync();
+                await started.Task.WaitAsync(TimeSpan.FromSeconds(3));
+                if (switchOwner)
+                {
+                    await app.SignOutAsync();
+                    Assert.Null(app.Chat.NewSpace);
+                    fake.Me = Guid.NewGuid();
+                    await app.SignInAsync(address, "other", "testing-only");
+                }
+                else
+                {
+                    await app.LockAsync(true);
+                    Assert.Null(app.Chat.NewSpace);
+                    await app.LockAsync(false);
+                }
+                fake.Ready = false;
+                release.SetResult();
+                await poll;
+                Assert.Equal(2, fake.Count("/v1/conversations"));
+                Assert.Equal(Link.Online, app.Link);
+                Assert.Equal(fake.Me, app.Api?.Session.Owner?.Id);
+                await app.SignOutAsync();
+            }
+            finally { profile.Delete(recursive: true); }
+        });
+
+    private static async Task OnDispatcher(Func<Task> check)
     {
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var thread = new Thread(() =>
@@ -38,7 +90,7 @@ public class ReminderNoticeTests
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(ui));
             ui.BeginInvoke(async () =>
             {
-                try { await Run(); done.SetResult(); }
+                try { await check(); done.SetResult(); }
                 catch (Exception error) { done.SetException(error); }
                 finally { ui.BeginInvokeShutdown(DispatcherPriority.Background); }
             });

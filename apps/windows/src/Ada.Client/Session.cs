@@ -34,6 +34,8 @@ public sealed class Session(AdaHttp http, ICredentialVault vault, TimeProvider? 
     private SavedSession? saved;
     private string? access;
     private long accessExpires;
+    // Refresh keeps this identity. A new sign-in, even to the same account, does not.
+    private volatile object identity = new();
 
     public event Action<SessionState>? Changed;
 
@@ -107,35 +109,43 @@ public sealed class Session(AdaHttp http, ICredentialVault vault, TimeProvider? 
 
     internal async Task<T> WithAccessAsync<T>(Func<string, Task<T>> send, CancellationToken cancel)
     {
-        var token = await TokenAsync(null, cancel).ConfigureAwait(false);
+        var origin = identity;
+        var token = await TokenForAsync(origin, null, cancel).ConfigureAwait(false);
+        T result;
         try
         {
-            return await send(token).ConfigureAwait(false);
+            result = await send(token).ConfigureAwait(false);
         }
         catch (AdaException error) when (error.Failure == Failure.SignedOut)
         {
-            // A 401 means ADA did nothing with the request, so one retry after renewing is safe.
-            token = await TokenAsync(token, cancel).ConfigureAwait(false);
+            // A 401 permits one retry only within the original sign-in.
+            token = await TokenForAsync(origin, token, cancel).ConfigureAwait(false);
             try
             {
-                return await send(token).ConfigureAwait(false);
+                result = await send(token).ConfigureAwait(false);
             }
             catch (AdaException again) when (again.Failure == Failure.SignedOut)
             {
-                await EndAsync(token).ConfigureAwait(false);
+                await EndAsync(origin, token).ConfigureAwait(false);
                 throw;
             }
         }
+        if (origin == identity) return result;
+        if (result is IDisposable resource) resource.Dispose();
+        throw new AdaException(Failure.SignedOut);
     }
 
     /// <summary>A usable access token. Pass the one that was just refused to force a newer one.</summary>
-    public async Task<string> TokenAsync(string? refused, CancellationToken cancel)
+    public Task<string> TokenAsync(string? refused, CancellationToken cancel) =>
+        TokenForAsync(identity, refused, cancel);
+
+    private async Task<string> TokenForAsync(object origin, string? refused, CancellationToken cancel)
     {
         await gate.WaitAsync(cancel).ConfigureAwait(false);
         var before = State;
         try
         {
-            if (State != SessionState.SignedIn) throw new AdaException(Failure.SignedOut);
+            if (identity != origin || State != SessionState.SignedIn) throw new AdaException(Failure.SignedOut);
             var fresh = access is not null && clock.GetUtcNow().ToUnixTimeMilliseconds() < accessExpires - 30_000;
             if (fresh && access != refused) return access!;
             // Finish the renewal even if this caller gives up, so its result is never lost.
@@ -158,10 +168,10 @@ public sealed class Session(AdaHttp http, ICredentialVault vault, TimeProvider? 
         }
     }
 
-    private async Task EndAsync(string token)
+    private async Task EndAsync(object origin, string token)
     {
         await gate.WaitAsync().ConfigureAwait(false);
-        var ended = access == token;
+        var ended = origin == identity && access == token;
         if (ended) Forget();
         gate.Release();
         if (ended) Announce();
@@ -280,6 +290,7 @@ public sealed class Session(AdaHttp http, ICredentialVault vault, TimeProvider? 
     {
         lock (writing)
         {
+            identity = new();
             saved = null;
             access = null;
             accessExpires = 0;

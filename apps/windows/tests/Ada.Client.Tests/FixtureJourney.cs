@@ -144,6 +144,7 @@ internal static class FixtureJourney
         {
             await app.StartAsync();
             await Capture(window, destination, "signed-out");
+            var previousChats = new HashSet<Guid>();
             foreach (var owner in new[] { "sam", "casey" })
             {
                 app.SignIn.Username = owner;
@@ -155,6 +156,7 @@ internal static class FixtureJourney
                 await Until(() => app.Link == Link.Online && !app.SignIn.Working, "Fixture sign-in");
                 Assert.Equal(owner, app.OwnerName.ToLowerInvariant());
                 Assert.True(app.Chat.Conversations.Count >= 4);
+                Assert.False(previousChats.Overlaps(app.Chat.Conversations.Select(row => row.Id)));
                 var features = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ADA_WPF_FEATURES"));
                 Assert.Equal(features, app.Mind.Available);
                 if (features && owner == "casey") Assert.Equal(0, app.Mind.State!.Revision);
@@ -308,7 +310,10 @@ internal static class FixtureJourney
                     app.Finder.Toggle.Execute(null);
                     app.Finder.Query = "synthetic canary";
                 }
+                previousChats.UnionWith(app.Chat.Conversations.Select(row => row.Id));
                 await app.LockAsync(true);
+                Assert.Null(app.Chat.NewSpace);
+                Assert.Empty(app.Chat.Spaces);
                 Assert.Empty(app.Chat.Draft);
                 Assert.Empty(app.Chat.Conversations);
                 Assert.Empty(app.Chat.Messages);

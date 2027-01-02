@@ -139,6 +139,34 @@ public class SessionTests
         Assert.Equal(1, ada.Count(Renew));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task An_old_request_cannot_return_data_or_retry_with_another_sign_in(bool refused)
+    {
+        var (_, session) = await ada.SignedInAsync();
+        var answer = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var sent = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        ada.BeforeAnswer = call =>
+        {
+            if (call.Path != "/v1/scopes") return Task.CompletedTask;
+            sent.TrySetResult();
+            return answer.Task;
+        };
+        ada.Route = call => call.Path != "/v1/scopes" ? null :
+            refused && call.Token != ada.Access ? FakeAda.Refuse(401, "authentication_required") : FakeAda.Json("[]");
+        var old = session.SendAsync<List<Scope>>(HttpMethod.Get, "v1/scopes", null, default);
+        await sent.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        await session.SignOutAsync();
+        ada.Me = Guid.NewGuid();
+        await session.SignInAsync("other", "testing-only");
+        answer.SetResult();
+
+        Assert.Equal(Failure.SignedOut, (await Assert.ThrowsAsync<AdaException>(() => old)).Failure);
+        Assert.Equal(1, ada.Count("/v1/scopes"));
+        Assert.Equal(ada.Me, session.Owner?.Id);
+    }
+
     [Fact]
     public async Task Being_refused_twice_signs_out()
     {

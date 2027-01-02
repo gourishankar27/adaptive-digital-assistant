@@ -23,6 +23,7 @@ internal sealed class FakeAda
     public bool Ready { get; set; } = true;
     /// <summary>Answers a route before the usual ones. Return null to fall through.</summary>
     public Func<Call, HttpResponseMessage?> Route { get; set; } = _ => null;
+    public Func<Call, Task>? BeforeAnswer { get; set; }
     public string Access => $"access-{tokens}";
     public string Refresh => $"refresh-{tokens}";
 
@@ -81,6 +82,7 @@ internal sealed class FakeAda
             var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancel);
             var call = new Call(request.Method.Method, request.RequestUri!.AbsolutePath, body, request.Headers.Authorization?.Parameter);
             lock (ada.Calls) ada.Calls.Add(call);
+            if (ada.BeforeAnswer is { } pause) await pause(call).WaitAsync(cancel);
             return ada.Answer(call);
         }
     }

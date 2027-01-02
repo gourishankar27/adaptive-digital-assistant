@@ -19,7 +19,11 @@ public sealed partial class AppModel : Observable
     private AdaHttp? http;
     private Link link = Link.SignedOut;
     private Page page = Page.Chat;
-    private bool busy, locked, checking;
+    private bool busy, locked;
+    // A pending beat belongs to one unlocked view. Locking or changing accounts
+    // invalidates it immediately, so it cannot block the next owner's first load.
+    private long view, signIn;
+    private long? checking;
     private string notice = "";
     private HashSet<Guid> announced = [];
     private bool remindersPrimed;
@@ -267,31 +271,44 @@ public sealed partial class AppModel : Observable
     public async Task SignInAsync(ServerAddress address, string username, string password)
     {
         Use(address);
-        await Api!.Session.SignInAsync(username, password);
+        var api = Api!;
+        var attempt = ++signIn;
+        view++;
+        await api.Session.SignInAsync(username, password);
+        if (attempt != signIn || api != Api) return;
         Update(p => p with { Server = address.Text });
-        await ArriveAsync();
+        if (Locked) { Link = Link.Online; return; }
+        var current = view;
+        checking = current;
+        try { await ArriveAsync(current); }
+        finally { if (checking == current) checking = null; }
     }
 
     public async Task SignOutAsync()
     {
+        signIn++;
+        var api = Api;
         Clear();
-        if (Api is not null) await Api.Session.SignOutAsync();
         Link = Link.SignedOut;
+        if (api is not null) await api.Session.SignOutAsync();
     }
 
     /// <summary>Runs one action against ADA and turns failures into a short notice.</summary>
     public async Task<bool> TryAsync(Func<AdaApi, Task> action, Action<AdaException>? failed = null)
     {
-        if (Api is not { } api) return false;
+        if (Locked || Api is not { } api) return false;
+        var current = view;
         try
         {
             await action(api);
+            if (view != current) return false;
             if (Link == Link.Offline) Link = Link.Online;
             return true;
         }
         catch (OperationCanceledException) { return false; }
         catch (AdaException error)
         {
+            if (view != current) return false;
             Failed(error);
             if (failed is not null) failed(error);
             else if (error.Failure != Failure.SignedOut) Notice = error.Friendly;
@@ -318,18 +335,21 @@ public sealed partial class AppModel : Observable
             Clear();
             (announced, remindersPrimed) = (seen, primed);
         }
-        else if (Link is Link.Online or Link.Offline) await BeatAsync(arriving: true);
+        else if (Link is Link.Online or Link.Offline or Link.Connecting) await BeatAsync(arriving: true);
     }
 
     public Task BeatAsync() => BeatAsync(false);
 
     private async Task BeatAsync(bool arriving)
     {
-        if (checking || Locked || Api is not { } api || Link == Link.SignedOut) return;
-        checking = true;
+        if (checking == view || Locked || Api is not { } api || Link == Link.SignedOut) return;
+        var current = view;
+        checking = current;
         try
         {
-            if (!await api.IsReadyAsync())
+            var ready = await api.IsReadyAsync();
+            if (current != view) return;
+            if (!ready)
             {
                 Link = Link.Offline;
                 return;
@@ -337,52 +357,70 @@ public sealed partial class AppModel : Observable
             if (api.Session.State != SessionState.SignedIn)
             {
                 await api.Session.ResumeAsync();
+                if (current != view) return;
                 arriving = true;
             }
             arriving |= Link != Link.Online;
             Link = Link.Online;
-            if (arriving) await ArriveAsync();
+            if (arriving) await ArriveAsync(current);
             else
             {
                 await Chat.SyncRemovedAsync(api);
+                if (current != view) return;
                 if (refreshGrants)
                 {
                     refreshGrants = false;
                     await Mind.LoadAsync();
+                    if (current != view) return;
                 }
                 Mind.ObserveZone();
-                await Coach.RecheckAsync(api);
-                await Ideas.RecheckAsync(api);
-                await Meanings.RecheckAsync(api);
-                await Lexicon.RecheckAsync(api);
-                await Panel.RecheckAsync(api);
-                await Vocabulary.RecheckAsync(api);
-                await Review.RecheckAsync(api);
-                await Status.PollAsync(api);
-                await Checkup.RefreshAsync();
-                await Moves.PollAsync();
-                await Finder.RecheckAsync();
-                await Edge.RecheckAsync(api);
-                await Notices.ObserveAsync(api);
-                await Follow.ObserveAsync(api);
+                foreach (var refresh in RefreshSteps(api))
+                {
+                    if (current != view) return;
+                    await refresh();
+                }
+                if (current != view) return;
                 if (Mind.Available && !Mind.Working && Page is Page.Mind or Page.Laptop or Page.Workshop or Page.Documents)
                     await Mind.LoadAsync();
             }
-            await RemindersAsync(api);
+            if (current == view) await RemindersAsync(api, current);
         }
-        catch (AdaException error) when (error.Failure == Failure.SignedOut) { Leave(); }
-        catch (AdaException) { Link = Link.Offline; }
-        finally { checking = false; }
+        catch (AdaException error)
+        {
+            if (current != view) return;
+            if (error.Failure == Failure.SignedOut) Leave();
+            else Link = Link.Offline;
+        }
+        finally { if (checking == current) checking = null; }
     }
 
-    private async Task RemindersAsync(AdaApi api)
+    // Keep these steps lazy. A lock during one read cancels the rest of the sequence.
+    private IEnumerable<Func<Task>> RefreshSteps(AdaApi api)
+    {
+        yield return () => Coach.RecheckAsync(api);
+        yield return () => Ideas.RecheckAsync(api);
+        yield return () => Meanings.RecheckAsync(api);
+        yield return () => Lexicon.RecheckAsync(api);
+        yield return () => Panel.RecheckAsync(api);
+        yield return () => Vocabulary.RecheckAsync(api);
+        yield return () => Review.RecheckAsync(api);
+        yield return () => Status.PollAsync(api);
+        yield return () => Checkup.RefreshAsync();
+        yield return () => Moves.PollAsync();
+        yield return () => Finder.RecheckAsync();
+        yield return () => Edge.RecheckAsync(api);
+        yield return () => Notices.ObserveAsync(api);
+        yield return () => Follow.ObserveAsync(api);
+    }
+
+    private async Task RemindersAsync(AdaApi api, long current)
     {
         Edge.Reminders([]);
         if (!api.Session.Capabilities.HasReminders) return;
         var policy = await api.ReminderPolicyAsync();
-        if (policy is not { Enabled: true, GloballyEnabled: true }) return;
+        if (current != view || policy is not { Enabled: true, GloballyEnabled: true }) return;
         var due = (await api.RemindersAsync()).Where(TodayModel.IsWaiting).ToList();
-        if (Api != api || Locked || Link != Link.Online) return;
+        if (current != view || Api != api || Locked || Link != Link.Online) return;
         Edge.Reminders(due);
         var item = due.FirstOrDefault(row => !announced.Contains(row.Id));
         var fresh = item is not null;
@@ -415,12 +453,13 @@ public sealed partial class AppModel : Observable
     internal void Attach(ServerAddress address, AdaApi client)
     {
         Breeze.End();
+        view++;
         Server = address;
         Api = client;
         Raise(nameof(Server));
     }
 
-    private async Task ArriveAsync()
+    private async Task ArriveAsync(long current)
     {
         refreshGrants = false;
         Link = Link.Online;
@@ -428,7 +467,9 @@ public sealed partial class AppModel : Observable
         Raise(nameof(OwnerName));
         Settings.Refresh();
         await Chat.LoadAsync();
+        if (current != view) return;
         await Mind.LoadAsync();
+        if (current != view) return;
         Breeze.Arrived();
         if (!CanOpen(Page)) Page = Page.Chat;
         await LoadPageAsync();
@@ -436,6 +477,7 @@ public sealed partial class AppModel : Observable
 
     private void Leave()
     {
+        signIn++;
         Clear();
         SignIn.Problem = "You were signed out. Sign in again to continue.";
         Link = Link.SignedOut;
@@ -443,6 +485,7 @@ public sealed partial class AppModel : Observable
 
     private void Clear()
     {
+        view++;
         Breeze.End();
         announced = [];
         remindersPrimed = false;

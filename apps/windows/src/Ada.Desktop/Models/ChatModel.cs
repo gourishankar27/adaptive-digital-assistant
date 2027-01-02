@@ -747,6 +747,7 @@ public sealed partial class ChatModel : Observable
         Messages.Clear();
         Conversations.Clear();
         Spaces.Clear();
+        NewSpace = null;
         Draft = "";
         Search = "";
         HasEarlier = false;
