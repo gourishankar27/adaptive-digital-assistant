@@ -1,7 +1,7 @@
 import json
 from uuid import uuid4
 
-from conftest import send
+from conftest import make_conversation, send
 from test_features import change, put, setup, space
 from test_retrieval import conversation_scope
 
@@ -24,6 +24,38 @@ def test_context_is_a_small_leftover_and_never_drops_evidence():
     assert expanded[:-2] == messages[:-1] and expanded[-1] == messages[-1]
     assert 1500 < message_cost(expanded[-2]) <= 3000
     assert compose(messages, extra, sum(map(message_cost, messages)) + 100) == messages
+
+
+def test_new_desktop_chat_can_start_with_identity_without_an_upgrade(harness):
+    h = harness
+    client = h["client"]
+    setup(h, "shelf,trace,status")
+    existing, personality = make_conversation(h)
+    before = send(h, existing, "An older exchange.").json()
+    sid = space(h)
+    caps = client.get("/v1/capabilities", headers=h["a"]).json()
+    assert caps.get("new_chat_prompt_version") == IDENTITY_PROMPT_VERSION
+    body = dict(
+        personality_id=personality,
+        title="Paper",
+        scope_id=sid,
+        prompt_version=IDENTITY_PROMPT_VERSION,
+    )
+
+    def create(who, **fields):
+        return client.post("/v1/conversations", headers=h[who], json=body | fields)
+
+    assert create("b").status_code == 404
+    for other in ("ada-optional-v1", "arbitrary"):
+        assert create("a", prompt_version=other).status_code == 422
+    row = create("a").json()
+    assert row["scope_id"] == sid and row["prompt_version"] == IDENTITY_PROMPT_VERSION
+    assert row["revision"] == 0
+    assert send(h, row["id"], "Opening exchange").status_code == 200
+    assert "she/her" in h["provider"].calls[-1][0]["content"]
+    prior = client.get(f"/v1/conversations/{existing}", headers=h["a"]).json()
+    assert prior["prompt_version"] == "ada-baseline-v4"
+    assert send(h, existing, "An older exchange.", before["request_id"]).json() == before
 
 
 def test_ordinary_advice_and_why_lose_revoked_creations(harness):

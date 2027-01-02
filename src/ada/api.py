@@ -126,6 +126,7 @@ class PersonalityInput(StrictInput):
 
 class ConversationInput(StrictInput):
     personality_id: UUID
+    prompt_version: Literal["ada-baseline-v4", "ada-baseline-v6"] = PROMPT_VERSION
     title: str = Field(default="New conversation", min_length=1, max_length=120)
     scope_id: UUID | None = None
 
@@ -661,6 +662,7 @@ def create_app(settings=None, provider=None, sessions=None):
             "calendar_windows": "ada-time-window-v1",
             "quality_prompt_version": "ada-baseline-v5",
             "identity_prompt_version": IDENTITY_PROMPT_VERSION,
+            "new_chat_prompt_version": IDENTITY_PROMPT_VERSION,
             "device_credentials": "ada-device-credentials-v1",
             "web_research": "ada-web-research-v1"
             if app.state.research.broker.available
@@ -877,8 +879,8 @@ def create_app(settings=None, provider=None, sessions=None):
                 scope_kind=scope.kind,
                 title=body.title,
                 personality_snapshot=snapshot,
-                system_prompt=build_prompt(snapshot),
-                prompt_version=PROMPT_VERSION,
+                system_prompt=build_prompt(snapshot, version=body.prompt_version),
+                prompt_version=body.prompt_version,
             )
             db.add(row)
             db.flush()

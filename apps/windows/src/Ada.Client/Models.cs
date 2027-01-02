@@ -12,6 +12,7 @@ public sealed record Capabilities
 {
     public string ConversationLibrary { get; init; } = "disabled";
     public string ApiVersion { get; init; } = "";
+    public string? NewChatPromptVersion { get; init; }
     public string Authority { get; init; } = "";
     public bool Chat { get; init; }
     public bool Streaming { get; init; }

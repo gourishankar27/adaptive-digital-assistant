@@ -34,6 +34,9 @@ public sealed partial class AdaApi(AdaHttp http, Session session)
         var style = styles.FirstOrDefault()
             ?? await session.SendAsync<Personality>(HttpMethod.Post, "v1/personalities", new PersonalityInput(), cancel).ConfigureAwait(false);
         var body = new Dictionary<string, object> { ["personality_id"] = style.Id, ["title"] = title };
+        // Pin the snapshot at creation. Older hosts keep their original request and no chat is upgraded.
+        if (Session.Capabilities.NewChatPromptVersion == "ada-baseline-v6")
+            body["prompt_version"] = Session.Capabilities.NewChatPromptVersion;
         if (scope is { } chosen) body["scope_id"] = chosen;
         return await session.SendAsync<Conversation>(HttpMethod.Post, "v1/conversations", body, cancel).ConfigureAwait(false);
     }
