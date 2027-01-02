@@ -6968,3 +6968,7 @@ The full fresh fixture passed in 390 seconds, but a visual check found the 200% 
 ## 2027-01-01 UTC · Windows I03 · Preserve erasure receipts across overlapping source reads
 
 The all-capabilities restart lost a removal receipt. The former recheck closed the whole panel on an old 404/409 even when the reading had been replaced. Extracting that check and replaying interrupted reads produced four failing unit cases. Now the source test applies a stale result only to its own view. A changed authorization revision still invalidates the session first. Erasing replaces private content with an in-progress state and shows the receipt only after server acknowledgement. The WPF journey now revalidates a receipt before opening the empty recap list. All 247 tests passed, followed by fresh and restarted synthetic life journeys in 11 and 10 seconds. No owner data was used.
+
+## 2027-01-02 UTC · Windows I03 · Check lookup eligibility before invoking a rendered button
+
+The earlier fixture used Single on the visual tree after one dispatcher cycle. It did not report whether the action existed in the review model. Now assert the underlying action and exercise the source recheck, then allow up to 1.5 seconds for WPF to realize it. The click is still issued only once. Missing, duplicate, disabled or inaccessible controls still fail. A five-capability focused run with the fictional HTTP adapter and 200% text passed in 11 seconds in each lifetime. Repeat all-capability verification to assess recurrence.

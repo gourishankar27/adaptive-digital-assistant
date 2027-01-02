@@ -1211,9 +1211,23 @@ internal static class FixtureJourney
     private static async Task InvokeVisible(Window window, string label, object? context=null)
     {
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-        window.UpdateLayout();
-        var button = Visuals<Button>(window).Single(b=>b.IsVisible && Equals(b.Content,label) &&
-            (context==null || b.DataContext==context));
+        // A model notification can precede the ItemsControl containers it creates.
+        // Wait for the actual button and still require exactly one enabled target.
+        Button? Find()
+        {
+            window.UpdateLayout();
+            return Visuals<Button>(window).SingleOrDefault(b=>b.IsVisible && Equals(b.Content,label) &&
+                (context==null || b.DataContext==context));
+        }
+        Button? button=Find();
+        for(int i=0;button==null && i<60;i++)
+        {
+            await Task.Delay(25);
+            button=Find();
+        }
+        var host=window.DataContext as AppModel;
+        Assert.True(button!=null,$"Missing {label} · page={host?.Page}, online={host?.Link}, " +
+            $"panel={host?.Panel.Visible}, rows={host?.Panel.Items.Length}, busy={host?.Panel.Busy}");
         button.BringIntoView();
         Assert.True(button.IsTabStop);
         Assert.True(button.IsEnabled);
@@ -2378,6 +2392,13 @@ internal static class FixtureJourney
             await Until(()=>app.Mind.CanChange,"Study lookup after decline");
         }
         await Go("Study lookup","Study lookup");
+        Assert.True(app.Chat.Selected?.ScopeId==sid,"Lookup requires a current in-scope chat");
+        Assert.True(app.Panel.Items.Any(i=>i.Actions.Any(a=>a.Label=="Review lookup")),
+            $"Lookup review missing · visible={app.Panel.Visible}, allowed={app.Mind.Enabled("look_up",sid)}, " +
+            $"zone required={app.Panel.Note.Contains("Confirm local time")}, unavailable={app.Panel.Note.Contains("unavailable")}, " +
+            $"exhausted={app.Panel.Note.Contains(" · 0 optional")}");
+        await app.Panel.RecheckAsync(app.Api!);
+        Assert.True(app.Panel.Visible,"The current lookup failed source revalidation");
         app.Panel.Input="robotics";
         await Go("Review lookup","Review lookup");
         await Go("Edit","Study lookup");
