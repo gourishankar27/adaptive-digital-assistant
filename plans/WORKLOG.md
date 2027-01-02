@@ -7078,3 +7078,7 @@ The first 20 new standalone invented facts had 10 supported fact findings with t
 ## 2027-01-02 UTC · Windows freedom P3 first message · Use ordinary v6 notes from the first Windows message
 
 The composer used the old v4 creation endpoint even with the feature manifest enabled. Added a narrow capability and explicit version choice at creation. The server and Windows tests both reproduced the missing choice first. Three .NET client cases and six SQLite/PostgreSQL creation, context and prior-replay checks passed. Existing personalities and spaces are retained. Older servers receive the old request.
+
+## 2027-01-02 UTC · Windows freedom P4 background · Keep automatic clock and chat checks passive
+
+The Windows overnight journey exposed two remaining passive routes. The added pure probe assertion failed before and passed after. Full updated Windows restart checks are recorded separately.

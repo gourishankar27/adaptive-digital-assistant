@@ -23,6 +23,8 @@ MIN = 60_000
 PROBES = {
     "GET": frozenset(
         (
+            "/v1/me/clock",
+            "/v1/conversations/{conversation_id}/feature-prompt",
             "/v1/scopes/{scope_id}/words",
             "/v1/scopes/{scope_id}/dictionary",
             "/v1/work/{item_id}/coaching",

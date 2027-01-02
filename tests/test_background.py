@@ -296,6 +296,8 @@ def test_four_open_panels_do_not_prevent_quiet_hours():
         )
 
     for url in (
+        "/v1/me/clock",
+        "/v1/conversations/{conversation_id}/feature-prompt",
         "/v1/scopes/{scope_id}/words",
         "/v1/scopes/{scope_id}/dictionary",
         "/v1/work/{item_id}/coaching",

@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows freedom P4 background · Keep automatic clock and chat checks passive
+
+Routine clock and prompt refreshes join the passive probes. Actual chat activity still interrupts quiet work.
+
 ## 2027-01-02 UTC · Windows freedom P3 first message · Use ordinary v6 notes from the first Windows message
 
 Windows now requests the identity prompt when the server advertises it for creation. Omitting the field preserves the old API default. This never upgrades existing conversations or opts them into optional-v1.
