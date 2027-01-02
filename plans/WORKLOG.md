@@ -7098,3 +7098,7 @@ A new synthetic ASU batch revealed an incorrect conflict between creative sugges
 ## 2027-01-02 UTC · Windows freedom P1 dialogue · Keep dialogue inside fiction
 
 Repeated unsuccessful creative jobs in an invented fortnight led to a reproducible rejection of harmless quoted dialogue. The new test failed first, then passed alongside the duplicate check. It also covers dangerous commands, markup and reader claims. This does not attribute all previous failures to dialogue. Targeted Ruff checks passed.
+
+## 2027-01-02 UTC · Windows freedom P2 capability · Distinguish the chat answer from later server memory review
+
+The first 14-day ASU trial incorrectly described separate memory review as impossible. A scoped note test failed first, then passed on SQLite, including chat exclusion and feature withdrawal. It shares the four-note limit, byte budget, recheck and Why projection. Targeted Ruff checks passed.

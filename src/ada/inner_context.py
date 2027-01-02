@@ -251,14 +251,25 @@ def gather(f, db, user, conversation, state, text):
         return []
     active = {x.feature for x in state.features if x.effective}
     choices = {key: kind for key, (kind, _) in PRODUCERS.items() if key in active}
-    if not choices:
+    # A v6 chat cannot commit a fact during the answer. Its separate, post-reply
+    # reader can. Distinguish those capabilities without editing any prompt snapshot.
+    review = (
+        "auto_memory" in active
+        and f.readings.enabled
+        and not state.pause_choices
+        and not state.pause_background
+    )
+    probe = set(choices.values())
+    if review:
+        probe.add("turn_reading")
+    if not probe:
         return []
     s = Records(f.history, db, user, conversation.scope_id)
     found = set(
         db.scalars(
             select(Row.kind)
             .filter_by(owner_id=user.id, scope_id=s.scope, quarantined=False)
-            .where(Row.kind.in_(choices.values()), Row.created_at <= s.instant)
+            .where(Row.kind.in_(probe), Row.created_at <= s.instant)
             .distinct()
         )
     )
@@ -291,7 +302,21 @@ def gather(f, db, user, conversation, state, text):
             except ServiceError as error:
                 if error.status not in (404, 409, 410):
                     raise
-    return [r[-1] for r in sorted(ranked)[:LIMIT]]
+    notes = [r[-1] for r in sorted(ranked)[:LIMIT]]
+    if review and "turn_reading" in found and len(notes) < LIMIT:
+        from ada.night_memory import origin
+
+        if origin(s, conversation.id)[2]:
+            notes.append(
+                ContextLine(
+                    "grounding",
+                    "Here, a separate ADA service can review eligible messages after a reply. "
+                    "It can save clear personal facts with undo or leave suggestions for review. "
+                    "This describes a capability and confirms no particular save.",
+                    "inner/auto_memory/server",
+                )
+            )
+    return notes
 
 
 def recheck(f, db, user, conv, state, request, notes):

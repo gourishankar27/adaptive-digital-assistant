@@ -117,3 +117,32 @@ def test_ordinary_advice_and_why_lose_revoked_creations(harness):
         s = Records(f.history, db, user, sid)
         f.history.erase(db, user, [s.by_id(local)])
     assert not ask(str(uuid4())) and not why()
+
+
+def test_background_memory_capability_is_scoped_and_never_a_save_receipt(harness):
+    from test_night_memory import enroll
+    from test_shared_reading import post, session
+
+    h = harness
+    cid, sid, f, _ = session(h)
+    f.chat.upgrade_prompt(h["a_id"], cid, target=IDENTITY_PROMPT_VERSION)
+    rid = post(h, cid, sid, "Good morning.")
+    assert f.readings.wait(h["a_id"], rid, 15)
+
+    def capability():
+        assert send(h, cid, "Which details can you remember?").status_code == 200
+        messages = h["provider"].calls[-1]
+        if "ada-option-v1" not in messages[-2]["content"]:
+            return []
+        rows = json.loads(messages[-2]["content"])["items"]
+        return [item for item in rows if item.get("source") == "inner/auto_memory/server"]
+
+    [status] = capability()
+    assert "after a reply" in status["value"]
+    assert "Good morning" not in status["value"]
+    enroll(h, cid, sid, False)
+    assert not capability()
+    enroll(h, cid, sid)
+    assert capability()
+    put(h, change(h, sid, "auto_memory", False))
+    assert not capability()

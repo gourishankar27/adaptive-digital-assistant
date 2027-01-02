@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows freedom P2 capability · Distinguish the chat answer from later server memory review
+
+A short server-status note can accompany other notes after prior review activity when the feature is active and the chat remains eligible. It contains no user content and confirms no save. Historical system prompts remain unchanged.
+
 ## 2027-01-02 UTC · Windows freedom P1 dialogue · Keep dialogue inside fiction
 
 Plain quotation marks in a fictional body survive validation. The safety checks still inspect the words in the dialogue. Creative requests describe the length bounds, the perspective and the reader boundary.
