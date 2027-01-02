@@ -1,5 +1,11 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows I03–I05 · Windows implementation and isolated review
+
+The 60 requested features across W01–W17 and the seven shared checkpoints have implementation and isolated verification evidence. Tested source `cffb212` on the local Windows feature branch. The real WPF client passed all three configurations with two fictional owners, fresh and after restart. See [Windows features](../docs/WINDOWS-FEATURES.md), [recovery](../docs/MOVE-ADA.md) and [the phone contract](../docs/MOBILE-CONTRACT.md).
+
+Combined regression evidence includes 3,176 distinct Python passes and six separate worker checks, 251 Windows tests and 564 Android tests. This is a local candidate. Of the 60 feature-level targets, seven passed directly, twelve needed no separate target test and 41 await a supervised check. No live provider, microphone, player, account, device installation, production activation or startup change was exercised. The fast noisy synthetic wake subset remains the weakest measured voice case at 11 of 16.
+
 ## 2027-01-02 UTC · Windows S01 · Reject a looped-back fixture identity probe
 
 The test runner now checks both endpoints before sending an identity probe. A connection to its own ephemeral port takes the ordinary bounded wait path. A malformed response from another peer still fails. Only the isolated Windows test harness and tests changed.
