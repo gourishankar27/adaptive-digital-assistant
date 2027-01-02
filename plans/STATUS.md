@@ -1,5 +1,11 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows freedom P1 follow-up · Separate temporary observations from lasting memories
+
+The reader returns independent typed groups in one request. A specific one-time correction can be useful without becoming a definition. Uncertain and overlapping routine facts require review. A held exchange keeps no model explanation of distress. Each idea or warning remains optional. Separate structured fields limit what any one finding can represent.
+
+A new overlap test failed and a model safety veto left unwanted detail in the diary in another failing test. All 29 shared-reading and diary checks then passed on SQLite and disposable PostgreSQL. Ruff passed on the changed modules. The previous real ASU trial showed 2 of 20 one-off corrections, 15 of 20 validated facts and 20 of 20 promises. A separate evaluation of current behavior is pending.
+
 ## 2027-01-02 UTC · Windows freedom P5 follow-up · Keep the freedom switch, defaults and card layout in sync
 
 A missing first-run bookmark folder is empty. Other filesystem errors still surface. The master switch tracks server state. Settings compares each feature with its server default, puts the list behind a disclosure and closes the gaps left by hidden cards. The meaning journey tests a default-on option before choosing review and restoring it.

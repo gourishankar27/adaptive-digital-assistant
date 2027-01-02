@@ -112,8 +112,8 @@ class Assessment(BaseModel):
 class IndependentReview(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     verdict: Literal["agree", "challenge", "uncertain", "preference", "listen"]
-    basis: str = Field(min_length=3, max_length=520)
-    recommendation: str = Field(default="", max_length=320)
+    basis: str = Field(min_length=3, max_length=800)
+    recommendation: str = Field(default="", max_length=640)
     limitation: str = Field(default="", max_length=220)
 
 
@@ -123,7 +123,8 @@ say plainly that it is a bad idea, explain the specific risk and suggest a worka
 Use challenge when advising against a plan. Explain in ordinary terms. Avoid unsupported statistics,
 medical diagnoses, dramatic analogies and false precision. Correct any mistake in your own previous answer. Respect preferences, ambiguity and stated limits.
 Do not demand a formal claim, guess facts, invent evidence, or present an opinion as proof.
-Use basis for what you would actually say, in one or two sentences, then a concrete recommendation."""
+Give one short sentence in basis and one in recommendation, both easy to say aloud. Keep the
+whole reply under 55 words. No statistics, diagnoses, time thresholds or unsupported comparisons."""
 
 
 class Judgment(BaseModel):

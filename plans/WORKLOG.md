@@ -7052,3 +7052,9 @@ Three screen contract and source-date failures reproduced before the change. 37 
 A missing first-run bookmark folder is empty. Other filesystem errors still surface. The master switch tracks server state. Settings compares each feature with its server default, puts the list behind a disclosure and closes the gaps left by hidden cards. The meaning journey tests a default-on option before choosing review and restoring it.
 
 The missing-folder and default tests failed first. The UI journey caught the old permission and switch assumptions. A new two-column layout check failed at 140 instead of 80 before the fix. Seven targeted Windows tests and two SQLite and disposable PostgreSQL default checks passed. The corrections journey passed on fresh and restarted profiles. The full visual rerun remains pending.
+
+## 2027-01-02 UTC · Windows freedom P1 follow-up · Separate temporary observations from lasting memories
+
+Local implementation in the isolated Windows checkout. The reader returns independent typed groups in one request. A specific one-time correction can be useful without becoming a definition. Uncertain and overlapping routine facts require review. A held exchange keeps no model explanation of distress. Each idea or warning remains optional. Separate structured fields limit what any one finding can represent.
+
+A new overlap test failed and a model safety veto left unwanted detail in the diary in another failing test. All 29 shared-reading and diary checks then passed on SQLite and disposable PostgreSQL. Ruff passed on the changed modules. The previous real ASU trial showed 2 of 20 one-off corrections, 15 of 20 validated facts and 20 of 20 promises. A separate evaluation of current behavior is pending. No production service or database changes, Android edits, migrations, installation or publication.

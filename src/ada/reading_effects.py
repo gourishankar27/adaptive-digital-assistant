@@ -322,7 +322,9 @@ def apply(f, s, state, rid, packet, result):
         )
         publish(f, s, state, batch, None, findings=spans)
     fields.setdefault("reason", result.abstention or "I had nothing else to add.")
-    fields.update(state="held" if result.distress else "complete", kinds=kinds)
+    if result.distress:
+        fields["reason"] = "I chose to be careful and learn nothing from this exchange."
+    fields.update(state="held" if result.distress else "complete", kinds=list(dict.fromkeys(kinds)))
     s.save("turn_reading", marker.model_copy(update=fields), anchor=rid, expected=row.revision)
 
 
@@ -388,11 +390,11 @@ def reflection_task(f, s, state):
         source = reflection_source(f, store, row)
         views = [dict(topic=x.subject, reason=x.reason) for _, x in recent(store, "view_basis")][:5]
         return Input(
-            "Form an independent view about the material, or abstain. Use purpose discussion. A question is not evidence. "
+            "Form an independent view about the material, or abstain. Leave other lists empty. A question is not evidence. "
             "Do not infer personal facts. Distinguish interpretation from observation. Do not "
-            "repeat an old reason. Use findings [] or a single view. Give the proposition in topic, "
+            "repeat an old reason. Use views [] or a single view. Give the proposition in topic, "
             "your position in stance, a brief justification in reason, confidence, and the exact "
-            "verbatim passage in quote. Use date '', operation new, durable false and category study.",
+            "verbatim passage in quote. Use operation new or change.",
             dict(material=source, views=views),
             version=f"{key}/{row.revision}",
         )

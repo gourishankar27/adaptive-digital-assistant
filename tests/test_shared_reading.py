@@ -19,6 +19,31 @@ from ada.providers import Completion
 from ada.records import Records
 
 
+def as_reading(findings):
+    from typing import get_args
+
+    from ada.turn_reading import Reading
+
+    out = {key: [] for key in Reading.model_fields}
+    out.update(distress=False, abstention="")
+    for x in findings:
+        name = x["kind"] + "s" if x["kind"] != "curiosity" else "questions"
+        model = get_args(Reading.model_fields[name].annotation)[0]
+        value = {k: v for k, v in x.items() if k in model.model_fields}
+        if name == "facts":
+            value.update(
+                about="speaker_only",
+                stability="established_detail",
+                verbatim_self_reference=x["quote"].split()[0],
+            )
+        if name == "promises" and value["category"] == "personal":
+            value["category"] = "unsupported"
+        if name == "customs":
+            value["category"] = "joke"
+        out[name].append(value)
+    return out
+
+
 class Script:
     def __init__(self):
         self.findings = []
@@ -33,14 +58,7 @@ class Script:
         self.started.set()
         assert self.hold.wait(15)
         return Completion(
-            json.dumps(
-                dict(
-                    purpose="personal_disclosure",
-                    findings=self.findings,
-                    distress=False,
-                    abstention="",
-                )
-            ),
+            json.dumps(as_reading(self.findings)),
             "fixture",
         )
 
@@ -341,20 +359,19 @@ def test_small_budget_preserves_the_whole_message_and_verbatim_proof():
     assert sent["current"] == words and sent["answer"]
     fact = finding("fact", words)
 
-    def read(purpose, **kw):
-        out = Reading.model_validate(
-            dict(purpose=purpose, findings=[fact | kw], distress=False, abstention="")
-        )
-        return list(supported(out, data))
+    def read(**kw):
+        out = as_reading([fact])
+        out["facts"][0].update(kw)
+        return list(supported(Reading.model_validate(out), data))
 
-    assert read("personal_disclosure")
-    assert not read("no_learning")
-    assert not read("personal_disclosure", durable=False)
-    assert not read("personal_disclosure", value="I design buildings.")
-    assert not read("personal_disclosure", quote=words.upper())
-    # Shortening a fact must not drop a qualification or turn a denial into a claim.
-    assert read("personal_disclosure", value="designer")[0][0].value == words
-    assert not read("personal_disclosure", date="lighting")
+    assert read()
+    assert not read(stability="future")
+    assert not read(stability="temporary_context")
+    assert not read(quote="I design buildings.")
+    assert not read(quote=words.upper())
+    assert read()[0][0].value == words
+    assert read(about="other_people")[0][0].risk == "uncertain"
+    assert read(verbatim_self_reference="")[0][0].risk == "uncertain"
 
 
 def test_unavailable_reader_never_saves_or_replays(harness):
@@ -406,3 +423,84 @@ def test_read_notes_command_returns_only_explicit_space_notes(harness):
     r = h["client"].get(url, headers=h["a"])
     assert r.is_success, r.text
     assert [v["content"] for v in r.json()] == ["Buy cardboard."]
+
+
+def test_forgettable_signals_cannot_become_a_standing_fact():
+    """Even a confident view should never fill in a different kind of finding."""
+    from ada.feature_generation import Input
+    from ada.turn_reading import Reading, supported
+
+    words = "My housemate and I are deciding which oven to borrow."
+    packet = Input(
+        "",
+        dict(current=words, eligible=[[0, len(words)]], answer="Sure.", earlier=[]),
+        {"fact", "idea"},
+    )
+    b = {field: [] for field in Reading.model_fields}
+    b.update(
+        distress=False,
+        abstention="",
+        facts=[
+            dict(
+                quote=words,
+                topic="household",
+                reason="It was a joint decision.",
+                verbatim_self_reference="I",
+                about="other_people",
+                stability="temporary_context",
+                confidence="confident",
+                risk="direct",
+            )
+        ],
+    )
+    assert not list(supported(Reading.model_validate(b), packet))
+    b["facts"][0].update(
+        about="speaker_only", stability="established_detail", verbatim_self_reference="a person"
+    )
+    assert not list(supported(Reading.model_validate(b), packet))
+    b["facts"][0].update(verbatim_self_reference="I")
+    b["ideas"] = [
+        dict(
+            quote=words,
+            topic="household",
+            value="Compare oven sizes.",
+            reason="It could narrow the choices.",
+        )
+    ]
+    assert [v.kind for v, _, _ in supported(Reading.model_validate(b), packet)] == ["idea"]
+
+
+def test_established_routine_is_reported_for_review_and_never_promoted_by_overlap():
+    from ada.feature_generation import Input
+    from ada.turn_reading import Reading, supported
+
+    words = "I run a radio show on Thursdays."
+    packet = Input(
+        "",
+        dict(current=words, answer="Okay.", earlier=[], eligible=[[0, len(words)]]),
+        {"fact", "routine"},
+    )
+    signals = as_reading(
+        [finding("fact", words, "radio presenter"), finding("routine", words, "radio")]
+    )
+    kept = {x.kind: x for x, _, _ in supported(Reading.model_validate(signals), packet)}
+    assert kept["fact"].risk == "uncertain"
+    assert kept["routine"].value == words
+    signals["facts"][0]["stability"] = "future"
+    assert [x.kind for x, _, _ in supported(Reading.model_validate(signals), packet)] == ["routine"]
+
+
+def test_model_safety_veto_keeps_no_summary_or_extra(harness):
+    h = harness
+    cid, sid, f, m = session(h)
+    words = "I can't remember the combination."
+    reply = as_reading([finding("fact", words), finding("challenge", words)])
+    reply.update(distress=True, abstention="Invented detail that must not become a diary entry.")
+    m.complete = lambda *args, **kwargs: Completion(json.dumps(reply), "fixture")
+    rid = post(h, cid, sid, words)
+    assert f.readings.wait(h["a_id"], rid, 12)
+    with f.locked(None, sid, owner=h["a_id"]) as (db, user):
+        marker = f.readings.open(Records(f.history, db, user, sid), rid)
+        assert marker.state == "held" and not marker.kinds and not marker.challenge
+        assert "Invented detail" not in marker.reason
+    assert not view(h, sid)["saved"]
