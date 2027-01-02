@@ -7110,3 +7110,7 @@ A first-delta comparison exposed a slowdown. A new empty-dictionary regression f
 ## 2027-01-02 UTC · Windows freedom P5 Windows review · Show the automatic clock and check the actual diary
 
 Two new wording and clock checks failed first and all three selected checks then passed. Prior full fresh WPF pass captured 403 images with a populated choice diary. Restart stalled in the teaching-method assertion. The focused journey passed. Added server and panel cross-checks, validated private evidence without displaying IDs, and restricted an over-eager scripted origami answer to its fixture. The final paired run is recorded separately.
+
+## 2027-01-02 UTC · Windows freedom P1 final overlap rule · Judge facts independently of creative output
+
+The chat-only fortnight showed clear facts going to review merely because ADA also offered ideas. Two new checks failed first. Nine targeted checks then passed, including a real SQLite publication with a simultaneous idea and the privacy conflict checks. Changed-file Ruff passed. The same frozen model results will be replayed to check false saves.

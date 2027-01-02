@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows freedom P1 final overlap rule · Judge facts independently of creative output
+
+A creative idea alone neither grants nor denies automatic memory. An independently attributed, stable, high-confidence owner detail can be saved with undo. A competing routine, uncertain source or whole-message privacy flag still requires review. This supersedes the provisional idea-only veto below.
+
 ## 2027-01-02 UTC · Windows freedom P5 Windows review · Show the automatic clock and check the actual diary
 
 Settings shows the current time zone. Help and review cards use plain language. A test-only observer lets the accelerated Windows journey finish post-reply work before jumping to a simulated night without blocking new messages.

@@ -396,9 +396,9 @@ def supported(result, packet):
             }
             if overlapping & {"correction", "followup", "goal", "custom", "challenge"}:
                 continue
-            if overlapping & {"routine", "idea"} and item.risk == "direct":
-                # The same clause can support a fact and inspire a new idea or routine.
-                # Keep the quote for review. An additional interpretation cannot authorize a save.
+            # A creative suggestion makes no competing assertion about the source.
+            # A routine is a second interpretation of the owner's own words.
+            if "routine" in overlapping and item.risk == "direct":
                 item = item.model_copy(update={"risk": "uncertain"})
             if len(item.quote) > 320:
                 continue

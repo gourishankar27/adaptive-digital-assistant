@@ -474,6 +474,7 @@ def test_forgettable_signals_cannot_become_a_standing_fact():
     )
     assert not list(supported(Reading.model_validate(b), packet))
     b["facts"][0].update(verbatim_self_reference="I")
+    b["review"]["other_people"] = True
     b["ideas"] = [
         dict(
             quote=words,
@@ -487,7 +488,7 @@ def test_forgettable_signals_cannot_become_a_standing_fact():
     assert kept[0][0].risk != "direct"
 
 
-def test_idea_and_fact_from_the_same_words_can_coexist_without_auto_saving():
+def test_idea_alone_cannot_veto_a_clear_fact_or_authorize_a_sensitive_one():
     from ada.feature_generation import Input
     from ada.turn_reading import Reading, supported
 
@@ -501,10 +502,32 @@ def test_idea_and_fact_from_the_same_words_can_coexist_without_auto_saving():
         [finding("fact", words), finding("idea", words, value="Try a duet with a student.")]
     )
     kept = {x.kind: x for x, _, _ in supported(Reading.model_validate(signals), packet)}
-    assert kept["fact"].value == words and kept["fact"].risk == "uncertain"
+    assert kept["fact"].value == words and kept["fact"].risk == "direct"
     assert kept["idea"].value == "Try a duet with a student."
+    signals["review"]["uncertain"] = True
+    reviewed = {x.kind: x for x, _, _ in supported(Reading.model_validate(signals), packet)}
+    assert reviewed["fact"].risk == "uncertain"
+    assert reviewed["idea"] == kept["idea"]
     signals["facts"][0]["stability"] = "temporary_context"
     assert [x.kind for x, _, _ in supported(Reading.model_validate(signals), packet)] == ["idea"]
+
+
+def test_independent_idea_does_not_cancel_a_supported_fact_save(harness):
+    h = harness
+    cid, sid, f, m = session(h)
+    words = "I repair antique watches for a living."
+    m.findings = [
+        finding("fact", words, topic="occupation"),
+        finding("idea", words, value="Show a repair with an overhead camera."),
+    ]
+    rid = post(h, cid, sid, words)
+    assert f.readings.wait(h["a_id"], rid, 12)
+    results = view(h, sid)
+    assert [x["quote"] for x in results["saved"]] == [words]
+    assert not results["ideas"]
+    with f.locked(None, sid, owner=h["a_id"]) as (db, user):
+        result = f.readings.open(Records(f.history, db, user, sid), rid)
+        assert result.idea == m.findings[1]["value"]
 
 
 def test_established_routine_is_reported_for_review_and_never_promoted_by_overlap():
