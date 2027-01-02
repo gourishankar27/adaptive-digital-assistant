@@ -7090,3 +7090,7 @@ ASU replay on invented cases found three improper automatic saves involving othe
 ## 2027-01-02 UTC · Windows freedom P1 reading order · Evaluate commitments separately from creative opportunities
 
 The prior ASU run identified six of twenty promises and offered nine of twenty ideas. Abstentions often discussed only personal facts even for a commitment. Clarified the separate tasks without phrase lists, additional calls or examples in the instructions. Seven focused script, privacy and resource checks passed on SQLite and PostgreSQL, plus Ruff. Live qualification follows separately.
+
+## 2027-01-02 UTC · Windows freedom P1 coexistence · Keep a fact suggested alongside an idea available for review
+
+A new synthetic ASU batch revealed an incorrect conflict between creative suggestions and autobiographical detail. Two assertions failed first. Eight focused overlap and disclosure checks passed after the fix, and Ruff passed. Requalification uses the same model outputs and a fresh isolated database.

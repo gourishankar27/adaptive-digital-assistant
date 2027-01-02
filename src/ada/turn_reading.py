@@ -394,11 +394,11 @@ def supported(result, packet):
                 for other in findings
                 if (item.quote in other.quote or other.quote in item.quote)
             }
-            if overlapping & {"correction", "followup", "goal", "custom", "idea", "challenge"}:
+            if overlapping & {"correction", "followup", "goal", "custom", "challenge"}:
                 continue
-            if "routine" in overlapping:
-                # One clause can describe both an established activity and its frequency.
-                # Let the owner confirm the personal fact rather than saving both silently.
+            if overlapping & {"routine", "idea"} and item.risk == "direct":
+                # The same clause can support a fact and inspire a new idea or routine.
+                # Keep the quote for review. An additional interpretation cannot authorize a save.
                 item = item.model_copy(update={"risk": "uncertain"})
             if len(item.quote) > 320:
                 continue

@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows freedom P1 coexistence · Keep a fact suggested alongside an idea available for review
+
+When one exact span supports both an idea and an established detail, retain the fact for review without auto-saving it, and allow the idea through the usual checks. A privacy label still takes priority. Temporary situations remain excluded.
+
 ## 2027-01-02 UTC · Windows freedom P1 reading order · Evaluate commitments separately from creative opportunities
 
 The single reading now checks the assistant’s own commitments before reviewing the owner’s words. It treats offering an idea as a creative task, independently of the personal history assessment. Challenges should avoid numeric health targets.

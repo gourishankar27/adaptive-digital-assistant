@@ -482,7 +482,29 @@ def test_forgettable_signals_cannot_become_a_standing_fact():
             reason="It could narrow the choices.",
         )
     ]
-    assert [v.kind for v, _, _ in supported(Reading.model_validate(b), packet)] == ["idea"]
+    kept = list(supported(Reading.model_validate(b), packet))
+    assert [v.kind for v, _, _ in kept] == ["fact", "idea"]
+    assert kept[0][0].risk != "direct"
+
+
+def test_idea_and_fact_from_the_same_words_can_coexist_without_auto_saving():
+    from ada.feature_generation import Input
+    from ada.turn_reading import Reading, supported
+
+    words = "I teach violin."
+    packet = Input(
+        "",
+        dict(current=words, answer="Okay.", earlier=[], eligible=[[0, len(words)]]),
+        {"fact", "idea"},
+    )
+    signals = as_reading(
+        [finding("fact", words), finding("idea", words, value="Try a duet with a student.")]
+    )
+    kept = {x.kind: x for x, _, _ in supported(Reading.model_validate(signals), packet)}
+    assert kept["fact"].value == words and kept["fact"].risk == "uncertain"
+    assert kept["idea"].value == "Try a duet with a student."
+    signals["facts"][0]["stability"] = "temporary_context"
+    assert [x.kind for x, _, _ in supported(Reading.model_validate(signals), packet)] == ["idea"]
 
 
 def test_established_routine_is_reported_for_review_and_never_promoted_by_overlap():
