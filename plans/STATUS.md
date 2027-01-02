@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows I03 · Bound lock waits in the synthetic desktop server
+
+A temporary diagnostic run captured HTTP 503 on the deletion feed during a burst of feature choices. The Windows client correctly became unavailable and cleared its views. A controlled seven-second write reproduced a locked fixture. Only the verified throwaway SQLite runner gets WAL and a 15-second wait. No change to PostgreSQL, production lock settings, authentication or retry policy.
+
 ## 2027-01-02 UTC · Windows I03 · Check lookup eligibility before invoking a rendered button
 
 A subsequent all-capability restart passed the recap stage but failed looking for the Study lookup review button. Added fixture checks for the active chat, actual review action and current source, and a bounded wait for the unique rendered element. No production logic changed.

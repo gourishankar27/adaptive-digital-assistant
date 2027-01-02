@@ -68,6 +68,31 @@ def fixture_folder(root: Path, instance: str) -> Path:
     return folder
 
 
+def fixture_database(folder: Path, instance: str):
+    """Let the isolated desktop heartbeat queue behind bursts of grant changes."""
+    from sqlalchemy import event
+
+    from ada.db import connect
+
+    database = fixture_folder(folder, instance) / "ada-windows-test.db"
+    engine, sessions = connect("sqlite:///" + database.as_posix())
+
+    @event.listens_for(engine, "connect")
+    def wait_for_turn(connection, _):
+        # Both the changes feed and feature updates reserve the SQLite writer.
+        # Stay inside the client's request deadline without replaying a write.
+        connection.execute("PRAGMA busy_timeout=15000")
+
+    try:
+        with engine.connect() as db:
+            if db.exec_driver_sql("PRAGMA journal_mode=WAL").scalar_one().lower() != "wal":
+                raise RuntimeError("The test database requires local WAL support.")
+    except Exception:
+        engine.dispose()
+        raise
+    return engine, sessions
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=18770)
@@ -195,7 +220,7 @@ def serve(folder, port, password, reminders, breeze=None, *, instance=None, wrap
     os.environ["ADA_DATABASE_URL"] = url  # Alembic reads Settings.
     config = Config(str(ROOT / "alembic.ini"))
     command.upgrade(config, "head")
-    engine, sessions = connect(url)
+    engine, sessions = fixture_database(folder, instance) if instance else connect(url)
     journal = folder / "journal"
     if not journal.exists():
         # The journal refuses a folder that other accounts can open. Protecting twice needs an admin.

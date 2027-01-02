@@ -6972,3 +6972,7 @@ The all-capabilities restart lost a removal receipt. The former recheck closed t
 ## 2027-01-02 UTC · Windows I03 · Check lookup eligibility before invoking a rendered button
 
 The earlier fixture used Single on the visual tree after one dispatcher cycle. It did not report whether the action existed in the review model. Now assert the underlying action and exercise the source recheck, then allow up to 1.5 seconds for WPF to realize it. The click is still issued only once. Missing, duplicate, disabled or inaccessible controls still fail. A five-capability focused run with the fictional HTTP adapter and 200% text passed in 11 seconds in each lifetime. Repeat all-capability verification to assess recurrence.
+
+## 2027-01-02 UTC · Windows I03 · Bound lock waits in the synthetic desktop server
+
+A large restart failed earlier during a grant change, then one isolated trace showed the deletion heartbeat returned busy during a series of writes. Removed transient instrumentation. With the ordinary backend a 5.4-second hold was inconclusive, then a 7-second writer reproduced OperationalError on BEGIN IMMEDIATE. In the marker-bound test runner only, queue that read within the client deadline and enable local write-ahead logging. The new test verifies it reads committed state and retains key enforcement. Nine fixture cases passed with both database paths enabled, both updated files passed Ruff. Retain the broad UI rerun as a separate requirement.
