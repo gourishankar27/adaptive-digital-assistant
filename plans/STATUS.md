@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows freedom contracts · Refresh the exported API and matching client examples
+
+The OpenAPI export covers the updated endpoints, optional identity selection and claim dates. Captured synthetic capabilities and claim-list examples. Older unrelated client examples stay intact.
+
 ## 2027-01-02 UTC · Windows freedom P1 final overlap rule · Judge facts independently of creative output
 
 A creative idea alone neither grants nor denies automatic memory. An independently attributed, stable, high-confidence owner detail can be saved with undo. A competing routine, uncertain source or whole-message privacy flag still requires review. This supersedes the provisional idea-only veto below.

@@ -7114,3 +7114,7 @@ Two new wording and clock checks failed first and all three selected checks then
 ## 2027-01-02 UTC · Windows freedom P1 final overlap rule · Judge facts independently of creative output
 
 The chat-only fortnight showed clear facts going to review merely because ADA also offered ideas. Two new checks failed first. Nine targeted checks then passed, including a real SQLite publication with a simultaneous idea and the privacy conflict checks. Changed-file Ruff passed. The same frozen model results will be replayed to check false saves.
+
+## 2027-01-02 UTC · Windows freedom contracts · Refresh the exported API and matching client examples
+
+The real-response/schema equality check failed against the old export. Regenerated it with the fake server and validated the entire synthetic SQLite scenario. A failing timestamp check found unsanitized new source dates. The normalizer and the exported dates now agree. Portable fixture validation and project-wide Ruff check and format check passed.

@@ -108,7 +108,7 @@ def write_synthetic_fixtures(cases):
                 return value
             return ids.setdefault(value, str(UUID(int=len(ids) + 1)))
         if (
-            key in ("created_at", "as_of", "expires_at", "approved_at")
+            key in ("created_at", "source_created_at", "as_of", "expires_at", "approved_at")
             and type(value) is int
             and value > 1_760_000_000_000
         ):
@@ -887,6 +887,8 @@ def test_synthetic_fixtures_match_export_and_use_portable_paths():
             response_schema(document, entry["path"], entry["method"], entry["status"]),
             document,
         )
+    history = json.loads((FIXTURES / "claims-history.json").read_text(encoding="utf-8"))
+    assert history and all(item["source_created_at"] == 1_791_417_600_000 for item in history)
     source = json.loads((FIXTURES / "source-current.json").read_text(encoding="utf-8"))
     assert source["content_hash"] == hashlib.sha256(source["content"].encode()).hexdigest()
     schema = response_schema(document, "/v1/me", "get", 200)
