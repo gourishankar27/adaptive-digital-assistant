@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows freedom P1 privacy · Separate whole-message privacy review from the fact decision
+
+A single structured reading must assess disclosure risks across the complete owner message. Any conflict sends the direct detail to review. A one-time clarification can fall back to the exact owner quote, never a generated paraphrase or an invented standing definition.
+
 ## 2027-01-02 UTC · Windows freedom P4 background · Keep automatic clock and chat checks passive
 
 Routine clock and prompt refreshes join the passive probes. Actual chat activity still interrupts quiet work.

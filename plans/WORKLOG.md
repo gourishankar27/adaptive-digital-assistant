@@ -7082,3 +7082,7 @@ The composer used the old v4 creation endpoint even with the feature manifest en
 ## 2027-01-02 UTC · Windows freedom P4 background · Keep automatic clock and chat checks passive
 
 The Windows overnight journey exposed two remaining passive routes. The added pure probe assertion failed before and passed after. Full updated Windows restart checks are recorded separately.
+
+## 2027-01-02 UTC · Windows freedom P1 privacy · Separate whole-message privacy review from the fact decision
+
+ASU replay on invented cases found three improper automatic saves involving other people or finances. Seven new assertions failed first. The updated shared reader passed 31 tests with SQLite and PostgreSQL and Ruff on the changed files. Separate live retest pending. Review is model-based, so mistakes remain possible.

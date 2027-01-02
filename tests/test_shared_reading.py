@@ -19,13 +19,19 @@ from ada.providers import Completion
 from ada.records import Records
 
 
+def clear_review():
+    return dict(
+        health=False, financial=False, other_people=False, uncertain=False, situational=False
+    )
+
+
 def as_reading(findings):
     from typing import get_args
 
     from ada.turn_reading import Reading
 
     out = {key: [] for key in Reading.model_fields}
-    out.update(distress=False, abstention="")
+    out.update(distress=False, review=clear_review(), abstention="")
     for x in findings:
         name = x["kind"] + "s" if x["kind"] != "curiosity" else "questions"
         model = get_args(Reading.model_fields[name].annotation)[0]
@@ -360,7 +366,11 @@ def test_small_budget_preserves_the_whole_message_and_verbatim_proof():
     assert sent["new_exchange"][1]["speaker"] == "ADA"
     assert sent["new_exchange"][1]["text"] and sent["new_exchange"][1]["text"] in "文" * 1800
     assert "current" not in sent and "answer" not in sent
-    assert set(sent["available"]) == set(Reading.model_fields) - {"distress", "abstention"}
+    assert set(sent["available"]) == set(Reading.model_fields) - {
+        "distress",
+        "review",
+        "abstention",
+    }
     fact = finding("fact", words)
 
     def read(**kw):
@@ -442,6 +452,7 @@ def test_forgettable_signals_cannot_become_a_standing_fact():
     )
     b = {field: [] for field in Reading.model_fields}
     b.update(
+        review=clear_review(),
         distress=False,
         abstention="",
         facts=[
@@ -492,6 +503,53 @@ def test_established_routine_is_reported_for_review_and_never_promoted_by_overla
     assert kept["routine"].value == words
     signals["facts"][0]["stability"] = "future"
     assert [x.kind for x, _, _ in supported(Reading.model_validate(signals), packet)] == ["routine"]
+
+
+@pytest.mark.parametrize("concern", clear_review())
+def test_exchange_review_vetoes_confident_fact(concern):
+    from ada.feature_generation import Input
+    from ada.turn_reading import Reading, supported
+
+    words = "I share a workshop."
+    packet = Input(
+        "", dict(current=words, eligible=[[0, len(words)]], answer="Okay", earlier=[]), {"fact"}
+    )
+    reply = as_reading([finding("fact", words)])
+    reply["review"][concern] = True
+    [(item, _, _)] = supported(Reading.model_validate(reply), packet)
+    assert item.risk != "direct" and item.value == words
+
+
+def test_conflicting_disclosure_is_review_only(harness):
+    h = harness
+    cid, sid, f, m = session(h)
+    text = "I live in a shared household."
+    reply = as_reading([finding("fact", text)])
+    reply["review"]["other_people"] = True
+    m.complete = lambda *args, **kwargs: Completion(json.dumps(reply), "fixture")
+    rid = post(h, cid, sid, text)
+    assert f.readings.wait(h["a_id"], rid, 12)
+    assert not view(h, sid)["saved"]
+    assert "memory_idea" in records(h, sid)
+
+
+def test_clarification_keeps_exact_words_even_if_the_model_paraphrases():
+    from ada.feature_generation import Input
+    from ada.turn_reading import Reading, supported
+
+    text = "I was referring to the little oak boat."
+    packet = Input(
+        "",
+        dict(current=text, eligible=[[0, len(text)]], answer="Sure.", earlier=[]),
+        {"correction"},
+    )
+    reply = as_reading(
+        [finding("correction", text, value="a small sailing ship", operation="clarify")]
+    )
+    [(item, _, _)] = supported(Reading.model_validate(reply), packet)
+    assert item.value == text
+    reply["corrections"][0]["operation"] = "define"
+    assert not list(supported(Reading.model_validate(reply), packet))
 
 
 def test_model_safety_veto_keeps_no_summary_or_extra(harness):
