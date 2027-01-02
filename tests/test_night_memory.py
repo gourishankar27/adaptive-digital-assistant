@@ -141,6 +141,34 @@ def test_corpus():
             assert not extractable(line)
 
 
+def test_scan_reuses_verified_links_only_inside_one_selection(harness, monkeypatch):
+    from ada import records
+    from ada.models import User
+    from ada.night_memory import select_batch
+
+    h = harness
+    cid, sid, f = begin(h)
+    for name in ("quartz", "copper", "violet"):
+        sentence(h, cid, sid, f"I prefer {name}.")
+    quiet(f)
+    for _ in range(2):
+        assert action(h, sid, "run")["result"] == "reviewed"
+    scans = []
+    original = records.edge_rows
+
+    def counted(db, user, history, scope=None):
+        scans.append((user.id, scope))
+        return original(db, user, history, scope)
+
+    monkeypatch.setattr(records, "edge_rows", counted)
+    with h["sessions"].begin() as db:
+        store = f.nights.store(db, db.get(User, h["a_id"]), sid)
+        for repeat in (1, 2):
+            status, batch = select_batch(f, store)
+            assert status == "ready" and batch.spans[0].text == "I prefer violet."
+            assert scans == [(h["a_id"], sid)] * repeat
+
+
 def test_selected_source_review_and_exact_approval(harness):
     h = harness
     cid, sid, f = begin(h, False)

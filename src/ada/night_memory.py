@@ -374,10 +374,14 @@ def select_batch(f, s):
         )
         .order_by(SourceVersion.created_at, SourceVersion.id)
     )
-    for source, cid in s.db.execute(q.execution_options(yield_per=64)):
-        batch = read_batch(f, s, cid, source, enabled[cid])
-        if batch:
-            return "ready", batch
+    # A cursor and its sources can otherwise each decrypt the entire space's
+    # link index. Share it only for this locked scan. Preparation and publication
+    # each run a fresh scan and revalidate the selected source before writing.
+    with s.read_index():
+        for source, cid in s.db.execute(q.execution_options(yield_per=64)):
+            batch = read_batch(f, s, cid, source, enabled[cid])
+            if batch:
+                return "ready", batch
     return "empty", None
 
 

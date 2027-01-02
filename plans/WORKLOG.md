@@ -7118,3 +7118,7 @@ The chat-only fortnight showed clear facts going to review merely because ADA al
 ## 2027-01-02 UTC · Windows freedom contracts · Refresh the exported API and matching client examples
 
 The real-response/schema equality check failed against the old export. Regenerated it with the fake server and validated the entire synthetic SQLite scenario. A failing timestamp check found unsanitized new source dates. The normalizer and the exported dates now agree. Portable fixture validation and project-wide Ruff check and format check passed.
+
+## 2027-01-02 UTC · Windows freedom P5 · Keep night review responsive in populated spaces
+
+A Windows restart journey stalled on overnight review. The new selection test reproduced five index scans for three test exchanges on SQLite. Reusing the index but constructing a new attribution store still performed two. Passing the scoped store through attribution brings it to one per call. The test also verifies a second call scans again. Both SQLite and isolated PostgreSQL passed the focused rerun. The restart diagnostic passed its night action in 1.59 seconds with the change. The complete journey and regression evidence are tracked separately.

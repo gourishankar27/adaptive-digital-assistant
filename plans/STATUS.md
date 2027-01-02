@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows freedom P5 · Keep night review responsive in populated spaces
+
+The night selector uses one authenticated dependency index per locked scan. It rebuilds that index for each later check, including the check before a write. This removes repeated decryption as the reader walks past old chats. No schema or grant change.
+
 ## 2027-01-02 UTC · Windows freedom contracts · Refresh the exported API and matching client examples
 
 The OpenAPI export covers the updated endpoints, optional identity selection and claim dates. Captured synthetic capabilities and claim-list examples. Older unrelated client examples stay intact.

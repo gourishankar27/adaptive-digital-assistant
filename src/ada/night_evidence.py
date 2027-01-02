@@ -96,7 +96,7 @@ def segments(f, s, source, *, allow_patterns=False):
     if SENSITIVE.search(source.content):
         return []
     found = []
-    for part in statements(f, s.db, s.user, source.id):
+    for part in statements(f, s.db, s.user, source.id, records=s):
         for match in re.finditer(r"\S.*?(?:[.?!](?=\s|$)|$)", part.text):
             raw = match[0]
             support = parse_sentence(raw)
