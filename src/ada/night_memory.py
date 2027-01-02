@@ -103,22 +103,31 @@ def origin(s, cid):
     # A grant belongs to the chat over time. Its historical revision is still
     # an erasure dependency. Eligibility of each source is checked separately.
     live = bool(
-        row and not row.quarantined and protected_value(s.history, s.db, s.user, row).enabled
+        not row or (not row.quarantined and protected_value(s.history, s.db, s.user, row).enabled)
     )
     stamp = s.address("night_source", [conv.id, conv.revision, row.revision if row else 0])
     return conv, row, live, stamp
 
 
 def eligible_chats(s):
-    allowed = {}
+    # Private chats have their own store. Never read those or incognito sessions here.
+    allowed = dict.fromkeys(
+        s.db.scalars(select(Conversation.id).filter_by(owner_id=s.user.id, scope_id=s.scope)), 0
+    )
+    rows = list(s.db.scalars(s._rows("night_source")))
+    for row in rows:
+        if row.quarantined:
+            allowed.pop(row.anchor, None)
     for row, raw in s.history.read_many(
         s.db,
         s.user,
         s.scope,
-        s.db.scalars(s._rows("night_source").where(Row.quarantined.is_(False))),
+        [row for row in rows if not row.quarantined],
     ):
-        if policy("night_source").parse(raw).enabled:
+        if row.anchor in allowed and policy("night_source").parse(raw).enabled:
             allowed[row.anchor] = row.revision
+        else:
+            allowed.pop(row.anchor, None)
     return allowed
 
 
@@ -652,11 +661,11 @@ def decisions(f, s, state, body, principal):
     if body.action in ("allow", "exclude"):
         require(cid, 422, "missing_conversation")
         conv, prior, allowed, stamp = origin(s, cid)
-        require(stamp == str(body.stamp) and allowed != (body.action == "allow"))
+        require(stamp == str(body.stamp) and (not prior or allowed != (body.action == "allow")))
         s.save(
             "night_source",
             NightSource(
-                enabled=not allowed,
+                enabled=body.action == "allow",
                 sources=[Ref(kind="conversation", id=cid, revision=conv.revision)],
             ),
             anchor=cid,

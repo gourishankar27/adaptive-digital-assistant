@@ -18,7 +18,7 @@ from ada.retrieval import message_cost
 
 PRIORITY = ("grounding", "correction", "time", "return", "goal", "style", "association", "joke")
 CONTEXT_VERSION = "ada-option-v1"
-MAX_ADDENDUM = 900 - len(FEATURE_POLICY.encode("utf-8"))
+MAX_ADDENDUM = 900
 
 
 @dataclass(frozen=True)
@@ -41,7 +41,9 @@ def compose(messages, options, ceiling):
         item = {"kind": row.kind, "value": row.value}
         if row.source:
             item["source"] = row.source
-        content = canonical({"type": CONTEXT_VERSION, "items": [*selected, item]}).decode()
+        content = canonical(
+            {"type": CONTEXT_VERSION, "policy": FEATURE_POLICY.strip(), "items": [*selected, item]}
+        ).decode()
         message = {"role": "user", "content": content}
         if max(message_cost(message), len(canonical(message))) <= room:
             selected.append(item)

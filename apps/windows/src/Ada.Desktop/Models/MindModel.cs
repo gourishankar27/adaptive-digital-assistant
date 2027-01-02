@@ -5,10 +5,28 @@ namespace Ada.Desktop.Models;
 public sealed record OptionRow(FeatureOption Option)
 {
     public string Name => Option.Label;
+    public string Group => Option.Feature switch
+    {
+        "time_sense" or "followups" or "quiet_notices" or "scheduling" or "goal_coaching_v1" or
+            "patterns" or "routine_activity" or "own_promises" => "Time, goals and reminders",
+        "ideas" or "honest_friend" or "shelf" or "drawings" or "opinions" or "customs" or
+            "weekly" or "mind" => "Thoughts and creativity",
+        "talk_flow" or "voice_ready" or "step_aside" or "continue_thought" or "desktop_wake" or
+            "mic_check" or "word_fixes" => "Voice and conversation",
+        "memory_changes" or "memory_checks" or "memory_test" or "night_memory" or "auto_memory" or
+            "recall" or "recall_link" or "recall_sleep" or "forget" or "sureness" => "Memory",
+        "curiosity_open" or "self_study" or "notebook" or "documents" or "look_up" or "books" or
+            "dictionary" or "corrections" or "auto_meanings" or "global_dictionary" => "Learning and words",
+        "commands" or "music" or "resume" or "edge_panel" or "weather" or "free_memory" or
+            "routines" => "On this laptop",
+        "growth" or "life" or "diary" or "style" or "said_by" or "moves" or "search" => "Daily life",
+        _ => "Background work and tools"
+    };
     public string Action => (Option.Enabled ? "Turn off" : "Allow") + " in this space";
     public string Description => Option.Reason switch
     {
         "ready" => Option.Device is null ? "Allowed" : "Allowed on supported devices",
+        "freedom_off" => Option.Enabled ? "On when freedom resumes" : "Off",
         "choices_paused" => "Paused across all spaces",
         "prerequisite" => "Needs " + string.Join(", ", Option.Requires),
         "restore_review" => "Restored settings need your review",
@@ -38,6 +56,7 @@ public sealed partial class MindModel : Observable
             ? ChangeAsync(row.Option.Feature, !row.Option.Enabled, true)
             : Task.CompletedTask, p => CanChange && p is OptionRow row && state!.Features.Contains(row.Option) &&
                 (row.Option.Enabled || HelpBook.Grants.ContainsKey(row.Option.Feature)));
+        Freedom = new Command(() => ChangeAsync("freedom", !FreedomOn, false), () => CanChange);
         Choices = new Command(() => ChangeAsync("pause_choices", !state!.PauseChoices, false), () => CanChange);
         Background = new Command(() => ChangeAsync("pause_background", !state!.PauseBackground, false), () => CanChange);
         Move = new Command(() => ChangeAsync("settings_home", true, true), () => CanChange && CanBeHome);
@@ -47,12 +66,16 @@ public sealed partial class MindModel : Observable
         EarlierDecisions = new Command(() => RefreshAsync(null, timeline?.Cursor), () => CanChange && HasMore);
         UseZone = new Command(() => SetZoneAsync(EditZone.Trim()), () => CanChange && HasClock &&
             !string.IsNullOrWhiteSpace(EditZone) && EditZone.Trim() != localClock?.Zone);
-        ClearZone = new Command(() => SetZoneAsync(null), () => CanChange && localClock?.Zone != null);
+        ClearZone = new Command(() => SetZoneAsync(null), () => CanChange && localClock is { Zone: not null, Automatic: false });
         FollowZone = new Command(() => EditZone = machineZone ?? "", () => CanChange && machineZone != null);
     }
 
     public Command Reload { get; }
     public Command Toggle { get; }
+    public Command Freedom { get; }
+    public bool FreedomOn => state?.Freedom == true;
+    public IEnumerable<IGrouping<string, OptionRow>> PermissionGroups =>
+        Options.GroupBy(o => o.Group).OrderBy(g => g.Key);
     public Command Choices { get; }
     public Command Background { get; }
     public Command Move { get; }
@@ -106,7 +129,7 @@ public sealed partial class MindModel : Observable
 
     private void Notify()
     {
-        foreach (var member in new[] { nameof(Available), nameof(Options), nameof(Spaces), nameof(Space),
+        foreach (var member in new[] { nameof(Available), nameof(Options), nameof(PermissionGroups), nameof(FreedomOn), nameof(Spaces), nameof(Space),
             nameof(Storage), nameof(ChoicesLabel), nameof(BackgroundLabel), nameof(DocumentsAvailable),
             nameof(LaptopAvailable), nameof(WorkshopAvailable), nameof(CanChange), nameof(CanBeHome),
             nameof(HomeTarget), nameof(CanUpgrade), nameof(UpgradeTitle) }) Raise(member);
@@ -186,6 +209,33 @@ public sealed partial class MindModel : Observable
             var next = await api.FeaturesAsync(selected?.Id, mine.Token);
             if (!Current(mine, api)) return;
             if (next.Revision < minimum) throw new AdaException(Failure.Changed);
+            OwnerClock? clock = null;
+            if (selected?.Id is Guid sid && next.Features.Any(f => f.Feature == "time_sense" && f.Effective))
+            {
+                try
+                {
+                    clock = await api.ClockAsync(sid, mine.Token);
+                    if (!Current(mine, api)) return;
+                    var zone = WindowsZone();
+                    if (clock.Revision == next.Revision && (clock.Zone == null || clock.Automatic) &&
+                        zone != null && zone != clock.Zone)
+                    {
+                        clock = await api.ClockAsync(sid, mine.Token, clock, zone, automatic: true);
+                        next = await api.FeaturesAsync(sid, mine.Token);
+                    }
+                }
+                catch (AdaException e) when (e.Failure is Failure.Hidden or Failure.Changed or Failure.Invalid)
+                {
+                    note = "Windows time couldn’t be updated. Your saved choices still apply.";
+                    clock = null;
+                }
+                if (!Current(mine, api)) return;
+                if (clock != null && clock.Revision != next.Revision)
+                {
+                    clock = null;
+                    note = "Your settings changed. Refresh to see the new time zone.";
+                }
+            }
             PromptState? offer = null;
             if (app.Page == Page.Mind && app.Chat.Selected is { } current &&
                 current.ScopeId == selected?.Id && next.Features.Any(f => f.Enabled))
@@ -196,7 +246,7 @@ public sealed partial class MindModel : Observable
             }
             DecisionPage? page = null;
             if (app.Page == Page.Mind && selected?.Id is Guid id &&
-                next.Features.Any(f => f.Feature == "mind" && f.Enabled))
+                next.Freedom && next.Features.Any(f => f.Feature == "mind" && f.Enabled))
             {
                 try { page = await api.DecisionsAsync(id, before, mine.Token); }
                 catch (AdaException error) when (error.Failure == Failure.Hidden) { }
@@ -205,19 +255,6 @@ public sealed partial class MindModel : Observable
                 {
                     page = null;
                     note = "Permissions changed. Refresh to see current decisions.";
-                }
-            }
-            OwnerClock? clock = null;
-            if (selected?.Id is Guid sid && next.Features.Any(f => f.Feature == "time_sense" && f.Effective))
-            {
-                try { clock = await api.ClockAsync(sid, mine.Token); }
-                catch (AdaException error) when (error.Failure == Failure.Hidden) { }
-                if (!Current(mine, api)) return;
-                if (clock != null && clock.Revision != next.Revision)
-                {
-                    clock = null;
-                    page = null;
-                    note = "Permissions changed. Refresh before updating your time zone.";
                 }
             }
             Timeline(page);

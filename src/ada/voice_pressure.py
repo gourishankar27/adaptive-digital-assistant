@@ -16,9 +16,8 @@ from sqlalchemy import select
 from ada.errors import ServiceError
 from ada.features import FeatureWrite, require
 from ada.history import canonical
-from ada.history_models import HistoryRecord as Row
 from ada.host_security import HostError, _crypt
-from ada.models import now_ms
+from ada.models import Scope, now_ms
 from ada.records import Records, Reversal, VoicePolicy
 from ada.schedule_time import zone
 
@@ -272,11 +271,7 @@ class Resources:
             enabled = manual = False
             hint = 0
             with self.f.sessions() as db:
-                scopes = db.execute(
-                    select(Row.owner_id, Row.scope_id).where(
-                        Row.kind == "feature_grants", Row.quarantined.is_(False)
-                    )
-                ).all()
+                scopes = db.execute(select(Scope.owner_id, Scope.id)).all()
             for owner, sid in scopes:
                 try:
                     with self.f.locked(None, sid, owner=owner) as (db, user):

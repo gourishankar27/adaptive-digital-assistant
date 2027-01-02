@@ -3,15 +3,15 @@
 from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictBool
 from sqlalchemy import bindparam, func, select
 
 from ada.errors import ServiceError
 from ada.feature_generation import ContextLine
-from ada.features import FeatureWrite, fingerprint, lookup, require
+from ada.features import FeatureWrite, fingerprint, require
 from ada.history_models import HistoryKey, HistoryRecord
 from ada.models import Conversation, Request, Scope, now_ms
-from ada.records import DAY, ClockReceipt, LocalClock, Records, protected_value
+from ada.records import DAY, ClockReceipt, LocalClock, Records
 from ada.schedule_models import Schedule
 from ada.schedule_time import zone
 from ada.work_contracts import WorkFields
@@ -52,6 +52,7 @@ def local(ms, tz):
 
 
 class SetClock(FeatureWrite):
+    automatic: StrictBool = False
     scope_id: UUID
     clock_revision: int = Field(strict=True, ge=0)
     zone: str | None = Field(max_length=96)
@@ -59,6 +60,7 @@ class SetClock(FeatureWrite):
 
 
 class ClockState(BaseModel):
+    automatic: bool = False
     zone: str | None
     clock_revision: int
     observed_at: int | None
@@ -128,7 +130,11 @@ class Clock:
                             zone(body.zone)
                         except (ValueError, OverflowError):
                             raise ServiceError(422, "invalid_zone") from None
-                    value = LocalClock(zone=body.zone, observed_at=body.observed_at)
+                    if body.automatic:
+                        require(body.zone and (not value or not value.zone or value.automatic))
+                    value = LocalClock(
+                        zone=body.zone, observed_at=body.observed_at, automatic=body.automatic
+                    )
                     row = store.save(
                         "owner_clock", value, anchor=user.id, expected=body.clock_revision
                     )
@@ -137,16 +143,10 @@ class Clock:
                         ClockReceipt(binding=token, counter=row.revision),
                         anchor=op,
                     )
-                    control = lookup(db, user, "feature_control", user.id)
-                    f.history.replace(
-                        db,
-                        user,
-                        store.scope,
-                        control,
-                        protected_value(f.history, db, user, control).model_dump(mode="json"),
-                    )
+                    f.bump(db, user, store.scope)
                     state = f.snapshot(db, user, scope)
             return ClockState(
+                automatic=bool(value and value.automatic),
                 zone=value.zone if value else None,
                 clock_revision=row.revision if row else 0,
                 observed_at=value.observed_at if value else None,

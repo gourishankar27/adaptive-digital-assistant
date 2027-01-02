@@ -59,6 +59,8 @@ def begin(h, automatic=True):
     f = h["app"].state.features
     f.generation.provider = Reader()
     cid, sid = conversation_scope(h)
+    if not automatic:
+        put(h, change(h, sid, "auto_memory", False))
     for name in ["mind", "forget", "memory_changes", "said_by", "word_fixes", "night_memory"] + (
         ["auto_memory"] if automatic else []
     ):
@@ -145,6 +147,7 @@ def test_selected_source_review_and_exact_approval(harness):
     view(h, sid, cid, None, 401)
     view(h, sid, cid, "b", 404)
     view(h, space(h), cid, status=404)
+    assert not enroll(h, cid, sid, False)["allowed"]
     sentence(h, cid, sid, "I prefer quartz.")
     sentence(h, cid, sid, "I prefer iron.", "pasted")
     sentence(h, cid, sid, "I use a password.")

@@ -164,7 +164,11 @@ internal static class FixtureJourney
                 Assert.False(previousChats.Overlaps(app.Chat.Conversations.Select(row => row.Id)));
                 var features = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ADA_WPF_FEATURES"));
                 Assert.Equal(features, app.Mind.Available);
-                if (features && owner == "casey") Assert.Equal(0, app.Mind.State!.Revision);
+                if (features && owner == "casey")
+                {
+                    Assert.True(app.Mind.FreedomOn);
+                    Assert.Equal(app.Mind.HasClock ? 1 : 0, app.Mind.State!.Revision);
+                }
                 if (owner == "sam")
                 {
                     // The prompt upgrade belongs to the original chat, even if newer ones were created.
@@ -367,8 +371,8 @@ internal static class FixtureJourney
         var coach = app.Coach;
         var chat = app.Chat;
         var scope = chat.ScopeId!.Value;
-        var restart = mind.Options.Single(o => o.Option.Feature == "goal_coaching_v1").Option.Enabled;
-        if (!restart)
+        var restart = !directory.EndsWith("fresh", StringComparison.OrdinalIgnoreCase);
+        if (!mind.Enabled("goal_coaching_v1", scope))
         {
             app.Page = Page.Mind;
             await Until(() => mind.CanChange, "Consent loaded");
@@ -455,11 +459,8 @@ internal static class FixtureJourney
         var scope = chat.ScopeId!.Value;
         var ideas = app.Ideas;
         Assert.False(ideas.Offered);
-        if (mind.Enabled("ideas", scope)) return;
-        app.Page = Page.Mind;
-        await Until(() => mind.CanChange, "Ready to enable ideas");
-        mind.Toggle.Execute(mind.Options.Single(row => row.Option.Feature == "ideas"));
-        await Until(() => mind.CanChange && mind.Enabled("ideas", scope), "Ideas enabled");
+        if (!directory.EndsWith("fresh", StringComparison.OrdinalIgnoreCase)) return;
+        Assert.True(mind.Enabled("ideas", scope));
         app.Page = Page.Chat;
         await Until(() => !chat.Loading, "Chat for ideas");
         chat.ExtrasVisible = () => app.Page == Page.Chat && window.IsVisible;
@@ -499,11 +500,8 @@ internal static class FixtureJourney
     private static async Task CheckReview(AppModel app, Window window, string directory)
     {
         var scope = app.Chat.ScopeId!.Value;
-        if (app.Mind.Enabled("honest_friend", scope)) return;
-        app.Page = Page.Mind;
-        await Until(() => app.Mind.CanChange, "Review controls");
-        app.Mind.Toggle.Execute(app.Mind.Options.Single(row => row.Option.Feature == "honest_friend"));
-        await Until(() => app.Mind.CanChange && app.Mind.Enabled("honest_friend", scope), "Review enabled");
+        if (!directory.EndsWith("fresh", StringComparison.OrdinalIgnoreCase)) return;
+        Assert.True(app.Mind.Enabled("honest_friend", scope));
         app.Page = Page.Chat;
         var chat = app.Chat;
         var review = app.Review;
@@ -1527,6 +1525,9 @@ internal static class FixtureJourney
         Assert.True((await api.OriginsAsync(message.Id,default)).Spans.Single().Eligible);
         await InvokeVisible(window,"Overnight review");
         await PanelReady(app,"Overnight review");
+        await Until(()=>!app.Panel.Busy && app.Panel.Items.Any(i=>i.Title=="Included"),"Included by default");
+        await InvokeVisible(window,"Exclude this chat");
+        await Until(()=>!app.Panel.Busy && app.Panel.Items.Any(i=>i.Title=="Excluded"),"Excluded this chat");
         await InvokeVisible(window,"Include this chat");
         await Until(()=>!app.Panel.Busy && app.Panel.Items.Any(i=>i.Title=="Included"),"Selected chat consent");
         await SelectMemory(app,sid);
@@ -3507,11 +3508,10 @@ internal static class FixtureJourney
         var mind = app.Mind;
         app.Page = Page.Mind;
         await Until(() => mind.CanChange, "Clock preferences");
-        var option = mind.Options.Single(row => row.Option.Feature == "time_sense");
-        if (!option.Option.Enabled)
+        var fresh = directory.EndsWith("fresh", StringComparison.OrdinalIgnoreCase);
+        if (fresh)
         {
-            mind.Toggle.Execute(option);
-            await Until(() => mind.HasClock && mind.CanChange, "Clock available");
+            Assert.Contains("Following Windows", mind.CurrentTimeZone);
             Assert.Equal("UTC", mind.EditZone);
             mind.EditZone = "Europe/Paris";
             mind.UseZone.Execute(null);
@@ -3523,7 +3523,7 @@ internal static class FixtureJourney
             new TextBoxAutomationPeer(box).GetName() == "IANA time zone");
         input.BringIntoView();
         await Capture(window, directory, "clock");
-        if (option.Option.Enabled)
+        if (!fresh)
         {
             mind.FollowZone.Execute(null);
             Assert.Equal("UTC", mind.EditZone);
@@ -3539,13 +3539,9 @@ internal static class FixtureJourney
         var view = app.Chat;
         var chat = view.Selected!;
         var mind = app.Mind;
-        var option = mind.Options.Single(o => o.Option.Feature == "said_by");
-        if (!option.Option.Enabled)
+        if (directory.EndsWith("fresh", StringComparison.OrdinalIgnoreCase))
         {
-            app.Page = Page.Mind;
-            await Until(() => mind.CanChange, "Before origin grant");
-            mind.Toggle.Execute(mind.Options.Single(o => o.Option.Feature == "said_by"));
-            await Until(() => mind.Enabled("said_by", chat.ScopeId) && mind.CanChange, "Save origins");
+            Assert.True(mind.Enabled("said_by", chat.ScopeId));
             app.Page = Page.Chat;
             await Until(() => !view.Loading, "Chat loaded");
             const string direct = "I like mint 🌱.";
@@ -3602,22 +3598,22 @@ internal static class FixtureJourney
     {
         await Until(() => app.Mind.CanChange, "Mind loaded");
         var mind = app.Mind;
-        var start = mind.State!.Revision;
-        Assert.False(mind.State.PauseChoices);
-        var option = mind.Options.Single(row => row.Option.Feature == "mind");
-        if (start == 0)
-        {
-            Assert.False(option.Option.Enabled);
-            Assert.True(mind.Toggle.CanExecute(option));
-            mind.Toggle.Execute(option);
-            await Until(() => mind.State?.Revision == 1 && mind.CanChange, "Space consent");
-        }
+        Assert.False(mind.State!.PauseChoices);
+        Assert.True(mind.FreedomOn);
         Assert.True(mind.Options.Single(row => row.Option.Feature == "mind").Option.Effective);
-        if (start == 0)
+        Assert.InRange(mind.PermissionGroups.Count(), 1, 8);
+        if (directory.EndsWith("fresh", StringComparison.OrdinalIgnoreCase))
         {
-            Assert.True(mind.CanUpgrade);
-            mind.Upgrade.Execute(null);
-            await Until(() => !mind.CanUpgrade && mind.CanChange, "Feature prompt enabled");
+            mind.Freedom.Execute(null);
+            await Until(() => mind.CanChange && !mind.FreedomOn, "Freedom paused");
+            Assert.All(mind.Options, row => Assert.False(row.Option.Effective));
+            mind.Freedom.Execute(null);
+            await Until(() => mind.CanChange && mind.FreedomOn, "Freedom resumed");
+            if (mind.CanUpgrade)
+            {
+                mind.Upgrade.Execute(null);
+                await Until(() => !mind.CanUpgrade && mind.CanChange, "Legacy chat upgraded");
+            }
             Assert.True((await app.Api!.PromptAsync(app.Chat.Selected!.Id, null, default)).Enabled);
             var session = app.Api.Session;
             const string policy = "v1/curiosity/policy";

@@ -220,7 +220,7 @@ class ChatService:
             and not spoken
             and use_memory
             and as_of is None
-            and conversation.prompt_version == FEATURE_PROMPT_VERSION
+            and conversation.prompt_version in (FEATURE_PROMPT_VERSION, IDENTITY_PROMPT_VERSION)
         ):
             from ada.recall import ordering
 
@@ -328,7 +328,7 @@ class ChatService:
             and self.settings.feature_names
             and not protected
             and not spoken
-            and conversation.prompt_version == FEATURE_PROMPT_VERSION
+            and conversation.prompt_version in (FEATURE_PROMPT_VERSION, IDENTITY_PROMPT_VERSION)
             and as_of is None
             and plan["time_mode"] == "current"
         ):

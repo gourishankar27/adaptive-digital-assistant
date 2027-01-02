@@ -6,7 +6,7 @@ import time
 from sqlalchemy import select
 
 from ada.errors import ServiceError
-from ada.history_models import HistoryRecord
+from ada.models import Scope
 
 
 def access(f, principal, *, bound=None):
@@ -17,15 +17,7 @@ def access(f, principal, *, bound=None):
         ids = (
             [bound[0]]
             if bound
-            else db.scalars(
-                select(HistoryRecord.scope_id)
-                .where(
-                    HistoryRecord.owner_id == user.id,
-                    HistoryRecord.kind == "feature_grants",
-                    HistoryRecord.quarantined.is_(False),
-                )
-                .order_by(HistoryRecord.scope_id)
-            )
+            else db.scalars(select(Scope.id).where(Scope.owner_id == user.id).order_by(Scope.id))
         )
         for sid in ids:
             try:

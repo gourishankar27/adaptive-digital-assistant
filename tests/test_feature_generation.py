@@ -32,7 +32,8 @@ def test_optional_lines_count_real_utf8_and_never_split():
     extra = result[-2]
     from ada.personality import FEATURE_POLICY
 
-    assert message_cost(extra) + len(FEATURE_POLICY.encode()) <= 900
+    assert message_cost(extra) <= 900
+    assert json.loads(extra["content"])["policy"] == FEATURE_POLICY.strip()
     assert sum(map(message_cost, result)) <= 6000
     assert extra["role"] == "user"
     items = json.loads(extra["content"])["items"]

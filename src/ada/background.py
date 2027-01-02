@@ -8,14 +8,14 @@ from datetime import UTC, datetime, timedelta
 from uuid import NAMESPACE_OID, UUID, uuid5
 
 from pydantic import BaseModel, StrictBool
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from ada.errors import ServiceError
 from ada.features import FeatureChoice, FeatureReceipt, FeatureWrite, require
 from ada.history_models import HistoryRecord as Row
 from ada.idle_work import Unit, Window, ordered
-from ada.models import now_ms
-from ada.records import Records
+from ada.models import Scope, now_ms
+from ada.records import DAY, Records
 from ada.schedule_time import zone
 
 MIN = 60_000
@@ -114,6 +114,7 @@ class Background:
         self.gate = threading.Lock()
         self.next_check = 0
         self.offset = 0
+        self.scan_day = None
         self.results = {}
         self.cleaned = {}
         self.cooling = {}
@@ -272,21 +273,24 @@ class Background:
             return False
         try:
             with self.f.sessions() as db:
-                rows = db.execute(
-                    select(Row.owner_id, Row.scope_id)
-                    .where(Row.kind == "feature_grants", Row.quarantined.is_(False))
-                    .order_by(Row.owner_id, Row.scope_id)
-                    .offset(self.offset)
-                    .limit(16)
-                ).all()
-            base = self.offset
-            self.offset = self.offset + len(rows) if len(rows) == 16 else 0
+                # Start at a different space even after a nightly restart. On each
+                # successful unit resume at its successor, including across pages.
+                total = db.scalar(select(func.count()).select_from(Scope))
+                if not total:
+                    return False
+                day = self.clock() // DAY
+                if self.scan_day != day:
+                    self.offset, self.scan_day = day % total, day
+                base = self.offset % total
+                scan = select(Scope.owner_id, Scope.id).order_by(Scope.owner_id, Scope.id)
+                rows = db.execute(scan.offset(base).limit(16)).all()
+                if len(rows) < min(16, total):
+                    rows.extend(db.execute(scan.limit(min(16, total) - len(rows))).all())
+            self.offset = (base + len(rows)) % total
             for pos, (owner, sid) in enumerate(rows):
                 try:
                     if self.attempt(owner, sid):
-                        self.offset = (
-                            base + pos + 1 if len(rows) == 16 or pos + 1 < len(rows) else 0
-                        )
+                        self.offset = (base + pos + 1) % total
                         return True
                 except ServiceError:
                     continue

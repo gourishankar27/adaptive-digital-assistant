@@ -25,6 +25,9 @@ def get(h, s, code=200, who="a"):
 
 def set_up(h, s, f):
     h["settings"].features += ",time_sense,background"
+    home = read(h, s)["home_id"]
+    if home != s:
+        put(h, change(h, home, "background", False))
     for name in ("time_sense", "background"):
         put(h, change(h, s, name))
     state = read(h, s)
@@ -63,6 +66,7 @@ def test_denied_status_and_replayed_pause(harness):
     s = setup(h, "time_sense,background")
     f = h["app"].state.features
     get(h, s, 401, None)
+    put(h, change(h, s, "background", False))
     get(h, s, 404)
     h["settings"].features = "mind"
     b, t = set_up(h, s, f)

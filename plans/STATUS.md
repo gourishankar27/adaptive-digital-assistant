@@ -1,5 +1,11 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows freedom P3 · Respect individual choices under a single freedom switch
+
+Ordinary v6 turns get discretionary context without a prompt change. A global pause retains per-space choices. Windows supplies a zone until the owner overrides it. Ordinary chats participate by default with exclusions. Night work rotates over owned spaces each day and after each unit. Host offerings, optional device permissions, Wikipedia consent and restore review remain separate.
+
+Four new failures reproduced before implementation. First SQLite selection had 48 passes and eight failures from default assumptions. All eight cases passed in the 24-test rerun including the new SQLite and disposable PostgreSQL checks. One further master-pause test passed. Windows unit suite passed 251 tests. Ruff clean on changed files. Visual journeys and aggregate suites remain for final verification.
+
 ## 2027-01-02 UTC · Windows I03–I05 · Windows implementation and isolated review
 
 The 60 requested features across W01–W17 and the seven shared checkpoints have implementation and isolated verification evidence. Tested source `cffb212` on the local Windows feature branch. The real WPF client passed all three configurations with two fictional owners, fresh and after restart. See [Windows features](../docs/WINDOWS-FEATURES.md), [recovery](../docs/MOVE-ADA.md) and [the phone contract](../docs/MOBILE-CONTRACT.md).

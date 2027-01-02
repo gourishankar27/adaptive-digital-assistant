@@ -4,6 +4,10 @@
              xmlns:v="clr-namespace:Ada.Desktop.Views"
              AutomationProperties.Name="Mind" IsVisibleChanged="PageShown">
     <DockPanel Margin="6,0,0,0">
+        <CheckBox DockPanel.Dock="Top" Margin="0,4,0,12" FontSize="17" FontWeight="SemiBold"
+                  Content="ADA’s freedom" AutomationProperties.Name="ADA’s freedom in all spaces"
+                  IsChecked="{Binding FreedomOn, Mode=OneWay}" Command="{Binding Freedom}"
+                  ToolTip="Pause or resume all spaces. Your individual choices stay saved."/>
         <ScrollViewer DockPanel.Dock="Top" MaxHeight="96" VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled" Focusable="False" AutomationProperties.Name="Mind tools">
             <WrapPanel Margin="0,0,8,4">
@@ -101,13 +105,13 @@
                                      Width="218" IsEnabled="{Binding Idle}" AutomationProperties.Name="IANA time zone" />
                             <Button Content="Use Windows suggestion" Command="{Binding FollowZone}" Style="{StaticResource Subtle}" />
                             <Button Content="Save time zone" Command="{Binding UseZone}" Style="{StaticResource Primary}" />
-                            <Button Content="Clear time zone" Command="{Binding ClearZone}" Style="{StaticResource Subtle}" />
+                            <Button Content="Use Windows time" Command="{Binding ClearZone}" Style="{StaticResource Subtle}" />
                         </WrapPanel>
                         <TextBlock Text="Changing zones leaves existing reminders at their scheduled times."
                                    TextWrapping="Wrap" Style="{StaticResource Small}" Margin="0,6,0,0" />
                     </StackPanel>
                 </Border>
-                <TextBlock Text="Permissions for this space" Style="{StaticResource Heading}" Margin="2,22,0,10" />
+                <TextBlock Text="Choose one by one" Style="{StaticResource Heading}" Margin="2,22,0,10" />
                 <Border Style="{StaticResource Card}" Margin="0,0,0,10" Visibility="{Binding CanUpgrade, Converter={StaticResource Shown}}">
                     <StackPanel>
                         <TextBlock Text="Only future replies change. Earlier answers stay as saved. Turn permissions off below at any time."
@@ -118,21 +122,29 @@
                         </Button>
                     </StackPanel>
                 </Border>
-                <ItemsControl ItemsSource="{Binding Options}" AutomationProperties.Name="Space permissions">
+                <ItemsControl ItemsSource="{Binding PermissionGroups}" AutomationProperties.Name="Space permissions">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Style="{StaticResource Card}" Margin="0,0,0,10">
-                                <DockPanel>
-                                    <Button DockPanel.Dock="Right" Style="{StaticResource Subtle}" Content="{Binding Action}"
-                                            Command="{Binding DataContext.Toggle, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                            CommandParameter="{Binding}" AutomationProperties.HelpText="{Binding Name}"
-                                            VerticalAlignment="Center" />
-                                    <StackPanel Margin="0,0,16,0">
-                                        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold" />
-                                        <TextBlock Text="{Binding Description}" Style="{StaticResource Quiet}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                                    </StackPanel>
-                                </DockPanel>
-                            </Border>
+                            <Expander Header="{Binding Key}" Margin="0,4,0,6" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                <ItemsControl ItemsSource="{Binding}" AutomationProperties.Name="{Binding Key}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource Card}" Margin="0,0,0,10">
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" Style="{StaticResource Subtle}" Content="{Binding Action}"
+                                                            Command="{Binding DataContext.Toggle, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}" AutomationProperties.HelpText="{Binding Name}"
+                                                            VerticalAlignment="Center" />
+                                                    <StackPanel Margin="0,0,16,0">
+                                                        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                                                        <TextBlock Text="{Binding Description}" Style="{StaticResource Quiet}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Expander>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>

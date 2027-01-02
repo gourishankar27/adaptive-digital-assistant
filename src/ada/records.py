@@ -77,6 +77,7 @@ class Edge(Schema):
 
 
 class Controls(Schema):
+    freedom: bool = True
     pause_choices: bool = False
     pause_background: bool = False
 
@@ -166,6 +167,7 @@ class StopTopic(Data):
 
 
 class LocalClock(Data):
+    automatic: bool = False
     zone: str | None = Field(max_length=96)
     observed_at: int = Field(ge=0)
 

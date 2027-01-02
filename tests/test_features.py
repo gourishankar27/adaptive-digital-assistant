@@ -97,7 +97,7 @@ def test_features_encrypted_consent_and_retry(harness):
     result = put(h, operation)
     assert result["revision"] == 1
     assert read(h, work)["features"][0]["effective"]
-    assert not read(h, home)["features"][0]["effective"]
+    assert read(h, home)["features"][0]["effective"]
     put(h, dict(operation, enabled=False), 409)
     put(h, dict(operation, operation_id=str(uuid4())), 409)
     put(h, change(h, name="pause_background"))
@@ -154,7 +154,7 @@ def test_move_settings_without_transferring_a_grant(harness):
     assert put(h, transfer) == answer and put(h, original) == receipt
     after = read(h, destination)
     assert after["home_id"] == destination and after["revision"] == 3
-    assert after["pause_background"] and not after["features"][0]["enabled"]
+    assert after["pause_background"] and after["features"][0]["enabled"]
     assert read(h, home)["features"][0]["enabled"]
     with h["sessions"]() as db:
         moved = db.scalar(select(HistoryRecord).filter_by(kind="feature_control"))
@@ -255,7 +255,9 @@ def test_revoke_each_grant_also_disables_indirect_dependants_and_restores_cleanl
     def effective():
         return {v["feature"] for v in read(h, sid)["features"] if v["effective"]}
 
-    assert not effective()
+    from ada.features import OPT_IN
+
+    assert effective() == set(CATALOG) - OPT_IN
     for name in CATALOG:
         put(h, change(h, sid, name))
     assert effective() == set(CATALOG)

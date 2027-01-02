@@ -107,6 +107,7 @@ def test_device_and_owner_bound_busy(harness):
         assert r.status_code == status, r.text
         return r.json()
 
+    put(h, change(h, s, "step_aside", False))
     lease(404)
     lease(401, None)
     lease(404, "b")

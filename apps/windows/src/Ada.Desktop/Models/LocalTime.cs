@@ -9,11 +9,12 @@ public sealed partial class MindModel
     private string editZone = "";
     public bool HasClock => localClock != null;
     internal string SuggestedZone => localClock?.Zone ?? machineZone ?? "";
-    public bool ClockChanged => HasClock && localClock!.Zone != null && machineZone != null && machineZone != localClock.Zone;
-    public string CurrentTimeZone => localClock?.Zone == null ? "No time zone selected." :
+    public bool ClockChanged => HasClock && !localClock!.Automatic && localClock.Zone != null && machineZone != null && machineZone != localClock.Zone;
+    public string CurrentTimeZone => localClock?.Zone == null ? "Waiting for Windows time." :
+        localClock.Automatic ? $"Following Windows time ({localClock.Zone}) across your spaces." :
         $"Using {localClock.Zone} for all spaces where time is allowed.";
     public string OfferedZone => machineZone == null ? "Enter a time zone such as Europe/Paris." :
-        ClockChanged ? $"Windows suggests {machineZone}. Your saved choice is still in effect." : $"Windows suggests {machineZone}.";
+        ClockChanged ? $"Windows suggests {machineZone}. Your saved choice is still in effect." : localClock?.Automatic == true ? "Choose a different zone to override Windows." : $"Windows suggests {machineZone}.";
     public string EditZone { get => editZone; set => Set(ref editZone, value); }
 
     internal static string? MapZone(string id)
@@ -23,9 +24,11 @@ public sealed partial class MindModel
         return id.Contains('/') && TimeZoneInfo.TryConvertIanaIdToWindowsId(id, out _) ? id : null;
     }
 
-    internal void ObserveZone(bool startup = false)
+    internal bool ZoneRefreshNeeded => localClock is { Automatic: true } && machineZone != null &&
+        localClock.Zone != machineZone;
+
+    private string? WindowsZone()
     {
-        if (app.Locked || app.Link != Link.Online || !Available) return;
         string? observed;
         try
         {
@@ -37,6 +40,13 @@ public sealed partial class MindModel
             }
         }
         catch (Exception ex) when (ex is InvalidTimeZoneException or TimeZoneNotFoundException) { observed = null; }
+        return observed;
+    }
+
+    internal void ObserveZone(bool startup = false)
+    {
+        if (app.Locked || app.Link != Link.Online || !Available) return;
+        var observed = WindowsZone();
         if (observed == machineZone) return;
         machineZone = observed;
         Raise(nameof(OfferedZone));

@@ -374,6 +374,8 @@ public sealed partial class AppModel : Observable
                     if (current != view) return;
                 }
                 Mind.ObserveZone();
+                if (Mind.ZoneRefreshNeeded && !Mind.Working) await Mind.LoadAsync();
+                if (current != view) return;
                 foreach (var refresh in RefreshSteps(api))
                 {
                     if (current != view) return;

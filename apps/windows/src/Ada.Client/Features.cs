@@ -3,7 +3,7 @@ namespace Ada.Client;
 public sealed record FeatureOption(string Feature, string Label, string Page, string[] Requires,
     string? Device, bool Enabled, bool Effective, string Reason);
 public sealed record FeatureState(int Protocol, long Revision, long Epoch, Guid? HomeId, Guid? ScopeId,
-    bool PauseChoices, bool PauseBackground, string Reason, FeatureOption[] Features, bool CanBeHome);
+    bool PauseChoices, bool PauseBackground, string Reason, FeatureOption[] Features, bool CanBeHome, bool Freedom = true);
 public sealed record FeatureChange(Guid OperationId, long ExpectedRevision, long Epoch, Guid? HomeId,
     Guid? ScopeId, string Feature, bool Enabled);
 public sealed record FeatureReceipt(Guid OperationId, long Revision);

@@ -104,15 +104,14 @@ class Initiative:
     def enabled(self, db, user, scope):
         if not self.features.names:
             return False
-        return any(
-            o.feature == "mind" and o.enabled
-            for o in self.features.snapshot(db, user, scope).features
-        )
+        state = self.features.snapshot(db, user, scope)
+        return state.freedom and any(o.feature == "mind" and o.enabled for o in state.features)
 
     def paused(self, db, user, scope):
         if not self.features.names:
             return False
-        return self.features.snapshot(db, user, scope).pause_choices
+        state = self.features.snapshot(db, user, scope)
+        return not state.freedom or state.pause_choices
 
     def _eligible(
         self,
@@ -426,16 +425,7 @@ class Initiative:
                     expected=target.revision if target else 0,
                 )
                 outcome = "revoked" if body.action == "stop_topic" else "acknowledged"
-                control = lookup(db, user, "feature_control", user.id)
-                self.features.history.replace(
-                    db,
-                    user,
-                    control.scope_id,
-                    control,
-                    protected_value(self.features.history, db, user, control).model_dump(
-                        mode="json"
-                    ),
-                )
+                self.features.bump(db, user, state.home_id)
                 state = self.features.snapshot(db, user, scope)
             else:
                 require(value.outcome == "authorized")

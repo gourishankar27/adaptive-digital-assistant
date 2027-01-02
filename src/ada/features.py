@@ -15,10 +15,12 @@ from ada.history import canonical
 from ada.history_models import HistoryRecord
 from ada.memory import owned_scope
 from ada.models import Conversation, Scope, User
-from ada.personality import FEATURE_PROMPT_VERSION
+from ada.personality import FEATURE_PROMPT_VERSION, IDENTITY_PROMPT_VERSION
 from ada.records import PromptReceipt, Records, Ref, parse_envelope, protected_value
 
 PAUSES = {"pause_choices", "pause_background"}
+# The Wikipedia review page is available. Its separate network grant is never implicit.
+OPT_IN = {"desktop_wake", "weather", "resume", "edge_panel", "workshop"}
 
 
 class FeatureWrite(BaseModel):
@@ -64,6 +66,7 @@ class FeatureState(BaseModel):
     epoch: int
     home_id: UUID | None
     can_be_home: bool
+    freedom: bool = True
     scope_id: UUID | None
     pause_choices: bool
     pause_background: bool
@@ -258,7 +261,13 @@ class FeatureService:
         background = values.get("pause_background", quarantine)
         grants = allowed.get("enabled", [])
         names = self.names
-        active = set(grants).intersection(names) if control and not quarantine else set()
+        freedom = values.get("freedom", True) and not quarantine
+        defaults = names - OPT_IN - set(allowed.get("managed", ()))
+        active = (
+            (defaults | set(grants)) & names
+            if home and scope and not quarantine and not (row and row.quarantined)
+            else set()
+        )
         features = []
         for key in sorted(names):
             descriptor = CATALOG[key]
@@ -268,6 +277,8 @@ class FeatureService:
                 reason = "restore_review"
             elif not scope:
                 reason = "choose_space"
+            elif not freedom:
+                reason = "freedom_off"
             elif key not in active:
                 reason = "off"
             elif not active.issuperset(PREREQUISITES[key]):
@@ -294,6 +305,7 @@ class FeatureService:
             home_id=home,
             can_be_home=bool(eligible and scope != home),
             scope_id=scope,
+            freedom=freedom,
             pause_choices=choices,
             pause_background=background,
             features=features,
@@ -314,6 +326,17 @@ class FeatureService:
         require(revision is None or revision == state.revision)
         require(not background or not state.pause_background, 409, "background_paused")
         return state
+
+    def bump(self, db, user, home):
+        """Invalidate pending work even on a fresh profile with no saved switches."""
+        row = lookup(db, user, "feature_control", user.id)
+        if row:
+            require(not row.quarantined and row.scope_id == str(home))
+            self.history.replace(db, user, str(home), row, self._contents(db, user, str(home), row))
+        else:
+            self.history.add(
+                db, user, str(home), uuid4(), "feature_control", {"version": 1}, anchor=user.id
+            )
 
     def compose(self, db, conversation, messages, use_memory, selected=()):
         from ada.feature_generation import compose
@@ -417,7 +440,7 @@ class FeatureService:
                 conversation_id=cid,
                 epoch=user.data_epoch,
                 revision=revision,
-                enabled=row.prompt_version == FEATURE_PROMPT_VERSION,
+                enabled=row.prompt_version in (FEATURE_PROMPT_VERSION, IDENTITY_PROMPT_VERSION),
             )
 
     def _move_home(self, db, user, old, new, control):
@@ -463,7 +486,7 @@ class FeatureService:
 
     def change(self, principal, body):
         key = body.feature
-        global_setting = key in PAUSES
+        global_setting = key in PAUSES or key == "freedom"
         moving = key == "settings_home"
         require(global_setting or moving or key in self.names, 404, "feature_unavailable")
         require(global_setting == (body.scope_id is None), 422, "invalid_feature_scope")
@@ -486,7 +509,7 @@ class FeatureService:
             require(not control or control.scope_id == home)
             data = self._contents(db, user, home, control)
             if control and control.quarantined:
-                data = dict(pause_background=True, pause_choices=True)
+                data = dict(pause_background=True, pause_choices=True, freedom=False)
             data["version"] = 1
             if moving:
                 require(body.enabled, 422, "invalid_feature_change")
@@ -500,6 +523,9 @@ class FeatureService:
                 saved = self._contents(db, user, scope, row)
                 grants = set(saved.get("enabled", []))
                 managed = set(saved.get("managed", [])) | {key}
+                if row and row.quarantined:
+                    # A reconfirmation of one setting does not endorse a restored space.
+                    managed.update(CATALOG)
                 if body.enabled:
                     grants.add(key)
                 else:
