@@ -486,6 +486,17 @@ def routes(api, service, auth):
             )
             return decision.id
 
+    from ada import choice_diary
+
+    @api.get("/v1/scopes/{scope_id}/choices", response_model=choice_diary.Choices)
+    def read_choices(
+        scope_id: UUID,
+        before: UUID | None = None,
+        limit: int = Query(25, ge=1, le=50),
+        principal=auth,
+    ):
+        return choice_diary.page(service, principal, str(scope_id), before, limit)
+
     @api.get("/v1/scopes/{scope_id}/decisions", response_model=DecisionPage)
     def read_decisions(
         scope_id: UUID,

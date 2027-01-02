@@ -1,5 +1,11 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows freedom P6 · Show the private What ADA did diary
+
+Mind now reads a newest-first diary from the current space. It checks the owner, current permissions, evidence, date and encrypted records on every page without making another permanent copy. A proposed idea alone does not count as displayed. Changes of view require a different position. Auto-saved memories use the existing review and undo flow. Deleted creations disappear from the diary.
+
+Before implementation, three SQLite scenarios failed on the missing route and the Windows contract test failed to compile on the missing types. Six SQLite and disposable PostgreSQL cases then passed, as did the focused Windows scope, ordering and undo test and changed-file Ruff. The synthetic desktop walkthrough will exercise the diary alongside the calmer screens.
+
 ## 2027-01-02 UTC · Windows freedom P1 follow-up · Keep complete factual clauses and check ADA’s own commitments independently
 
 Preserve the full supported clause in memory when a proposed shorter value would drop qualifiers. Reject contradictory date fields. Ask the reader to inspect both speakers before classifying the exchange, and the independent review to avoid invented statistics.

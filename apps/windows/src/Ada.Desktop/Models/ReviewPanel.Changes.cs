@@ -4,6 +4,30 @@ namespace Ada.Desktop.Models;
 
 public sealed partial class ReviewPanel
 {
+    private async Task Choices(ReviewSession c,Guid? before)
+    {
+        var data=await c.Api.ChoicesAsync(c.State,c.Scope,before,c.Stop);
+        if(!Live(c))return;
+        var items=new List<PanelItem>();
+        foreach(var item in data.Items)
+        {
+            var heading=item.Kind switch
+            {
+                "offered"=>"Offered", "declined"=>"Held back", "made"=>"Made", "saved"=>"Remembered",
+                "view"=>"A point of view", "changed"=>"Changed my mind", "wondered"=>"Wondered", _=>"Noticed"
+            };
+            PanelButton[] actions=item.Undo is {Reversible:true} change
+                ? [Button(c,"Review undo",()=>PreviewUndo(c,change,()=>Choices(c,before)))] : [];
+            items.Add(new(heading+"  ·  "+Date(item.At),item.Text+"\n"+item.Reason,actions));
+        }
+        if(items.Count==0)items.Add(new("Nothing to show yet","As we talk, my choices in this space will appear here."));
+        List<PanelButton> nav=[];
+        if(before.HasValue)nav.Add(Button(c,"Newest",()=>Choices(c,null)));
+        if(data.Next is Guid next)nav.Add(Button(c,"Earlier",()=>Choices(c,next)));
+        if(nav.Count>0)items.Add(new("More days","",nav.ToArray()));
+        Show(c,"What ADA did","My choices in this space, newest first. You can review a memory before undoing it.",items);
+    }
+
     private async Task Changes(ReviewSession c,DateOnly? date,int offset)
     {
         var chat=opened==Page.Chat ? app.Chat.Selected?.Id : null;
@@ -27,18 +51,18 @@ public sealed partial class ReviewPanel
         {
             var title=Date(item.At)+" · "+item.Actor+" · "+item.Cause+" · "+item.TargetKind.Replace('_',' ');
             if(item.Previous!=null)title+=$" · revision {item.Previous} → {item.Following}";
-            PanelButton[] options=item.Reversible ? [Button(c,"Review undo",()=>PreviewUndo(c,item,day,offset))] : [];
+            PanelButton[] options=item.Reversible ? [Button(c,"Review undo",()=>PreviewUndo(c,item,()=>Changes(c,day,offset)))] : [];
             items.Add(new(title,item.Detail,options));
         }
         Show(c,chat==null?"What changed":"Review this chat","Changes recorded since you enabled history. Later edits and unavailable sources are protected.",items);
     }
 
-    private async Task PreviewUndo(ReviewSession c,MutationRow item,DateOnly day,int offset)
+    private async Task PreviewUndo(ReviewSession c,MutationRow item,Func<Task> back)
     {
         var op=Guid.NewGuid();
         var preview=await c.Api.UndoChangeAsync(c.State,c.Scope,item.Id,op,null,c.Stop);
         var affected=string.Join(" · ",preview.Affects.Select(kv=>kv.Value+" "+kv.Key.Replace('_',' ')));
-        Show(c,"Undo this change?",preview.Reason,[new(item.Detail,affected,Button(c,"Back",()=>Changes(c,day,offset)),Button(c,"Confirm undo",async()=>
+        Show(c,"Undo this change?",preview.Reason,[new(item.Detail,affected,Button(c,"Back",back),Button(c,"Confirm undo",async()=>
         {
             var after=await c.Api.UndoChangeAsync(c.State,c.Scope,item.Id,op,preview,c.Stop);
             if(!Live(c))return;

@@ -11,6 +11,7 @@
         <ScrollViewer DockPanel.Dock="Top" MaxHeight="96" VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled" Focusable="False" AutomationProperties.Name="Mind tools">
             <WrapPanel Margin="0,0,8,4">
+                <Button Content="What ADA did" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="choices" Visibility="{Binding Panel.CanChoices, Converter={StaticResource Shown}}"/>
                 <Button Content="Study desk" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="self_study" Visibility="{Binding Panel.CanStudy, Converter={StaticResource Shown}}"/>
                 <Button Content="Notebook" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="notebook" Visibility="{Binding Panel.CanNotebook, Converter={StaticResource Shown}}"/>
                 <Button Content="Shelf" Style="{StaticResource Subtle}" Command="{Binding Panel.Open}" CommandParameter="shelf" Visibility="{Binding Panel.CanMake, Converter={StaticResource Shown}}"/>

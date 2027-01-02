@@ -31,6 +31,7 @@ public sealed partial class ReviewPanel : Observable
     public Command Close {get;}
     public Command Open {get;}
     public Command Forget {get;}
+    public bool CanChoices=>Available("mind");
     public bool CanForget=>Available("forget");
     public bool CanDemo=>Available("demo");
     public bool CanRecover=>Available("recovery");
@@ -130,6 +131,7 @@ public sealed partial class ReviewPanel : Observable
             Raise(nameof(CanTest));
             Raise(nameof(CanNight));
             Raise(nameof(CanScan));
+            Raise(nameof(CanChoices));
             Raise(nameof(CanAudit));
             Raise(nameof(CanAge));
             Raise(nameof(CanRecall));
@@ -171,6 +173,7 @@ public sealed partial class ReviewPanel : Observable
         };
         return key switch
         {
+            "choices"=>Start("mind",scope,c=>Choices(c,null)),
             "forget"=>Start(key,scope,ShowForgotten),
             "recovery"=>Start(key,scope,c=>Recovery(c,false)),
             "growth"=>Start(key,scope,GrowthBoard),

@@ -3645,6 +3645,12 @@ internal static class FixtureJourney
         }
         else Assert.False(mind.CanUpgrade);
         Assert.True(mind.HasDecisions);
+        var diary=All<Button>(window).Single(x=>x.IsVisible && x.CommandParameter as string=="choices");
+        Assert.Equal("What ADA did", new ButtonAutomationPeer(diary).GetName());
+        diary.Command.Execute("choices");
+        await Until(()=>app.Panel.Visible && !app.Panel.Busy && app.Panel.Title=="What ADA did", "Diary");
+        await Capture(window,directory,"choice-diary");
+        app.Panel.Clear();
         var button = All<Button>(window).Single(b => b.IsVisible && b.Command == mind.Choices);
         await Until(() => button.IsEnabled, "Pause command finished requerying");
         var peer = new ButtonAutomationPeer(button);
