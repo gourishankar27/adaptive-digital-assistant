@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows freedom P1 · Accept attributed suggestions after owner review
+
+A suggested fact could be visible but impossible to accept. Acceptance now rechecks the current source, exact eligible span, completed reading and owner's decision without a second model call. Earlier value-only proposals still need a matching attributable extraction. A prior automatic-save rating cannot override the owner's explicit review.
+
 ## 2027-01-02 UTC · Windows freedom verification · Keep client capability snapshots stable
 
 The shared mobile fixtures retain their earlier field sets so enabling recurring work in a server capability export does not turn isolated chat tests into permanent polling loops. Live-shaped synthetic responses still validate against the complete schema. No Android or migration source changed.

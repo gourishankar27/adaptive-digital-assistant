@@ -721,6 +721,38 @@ def night_review(f, principal, s, state, body):
     return None
 
 
+def verify_suggestion(f, s, state, source, part):
+    """Recheck the exact evidence under the owner lock, without asking the model again."""
+    event = s.db.get(Event, source.id)
+    require(event and event.owner_id == s.user.id)
+    reading = f.readings.open(s, event.request_id)
+    if reading is not None:
+        from ada.turn_reading import capture, locate
+
+        require(reading.state == "complete" and "fact" in reading.kinds)
+        packet = capture(f, s, event.request_id, state)
+        evidence = packet.evidence
+        require(
+            "fact" in packet.allowed
+            and evidence["current"] == source.content
+            and part.support.value == part.text
+            and locate(source.content, part.text, evidence["eligible"]) == (part.start, part.end)
+        )
+        return
+    # An earlier reader can extract just the value. Recompute those spans from
+    # the source. Whether it was safe to save automatically is not evidence.
+    require(
+        any(
+            x.start == part.start
+            and x.end == part.end
+            and x.text == part.text
+            and x.support.predicate == part.support.predicate
+            and x.support.value == part.support.value
+            for x in segments(f, s, source)
+        )
+    )
+
+
 def decisions(f, s, state, body, principal):
     cid = str(body.conversation_id) if body.conversation_id else None
     binding = fingerprint(s.user, s.scope + "/night", body)
@@ -774,7 +806,7 @@ def decisions(f, s, state, body, principal):
         require(data and data[2] == str(body.stamp))
         source, part, _ = data
         if body.action == "accept":
-            require(any(x == part for x in segments(f, s, source)))
+            verify_suggestion(f, s, state, source, part)
             require(review_reason(s, part, False) != "duplicate")
             save_claim(s, source.id, part, item.night, False)
         s.save(

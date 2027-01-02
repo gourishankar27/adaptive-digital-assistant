@@ -159,6 +159,34 @@ def test_one_background_read_per_attributed_turn(harness):
     assert len(view(h, sid)["saved"]) == 1
 
 
+def test_exact_suggestion_can_be_approved_once_only_while_the_source_is_allowed(harness):
+    from test_night_memory import action, enroll, packet
+
+    h = harness
+    cid, sid, f, model = session(h)
+    text = "Marionette carving has been my trade since college."
+    model.findings = [finding("fact", text, topic="craft", risk="uncertain")]
+    rid = post(h, cid, sid, text)
+    assert f.readings.wait(h["a_id"], rid, 12)
+    review = view(h, sid)
+    assert not review["saved"]
+    (idea,) = review["ideas"]
+    assert idea["quote"] == idea["value"] == text
+    op = packet(h, sid, "accept", target=idea["id"], stamp=idea["stamp"])
+    action(h, sid, body=op | {"stamp": str(uuid4())}, status=409)
+    enroll(h, cid, sid, False)
+    action(h, sid, body=op, status=409)
+    assert not view(h, sid)["saved"]
+    enroll(h, cid, sid, True)
+    fresh = view(h, sid)["ideas"][0]
+    op = packet(h, sid, "accept", target=fresh["id"], stamp=fresh["stamp"])
+    for _ in range(2):
+        (kept,) = action(h, sid, body=op)["saved"]
+        assert kept["quote"] == text and kept["reason"] == "you accepted"
+    assert len(model.seen) == 1
+    assert not view(h, sid)["ideas"]
+
+
 def test_revocation_while_reading_and_untrusted_input(harness):
     h = harness
     cid, sid, f, m = session(h)
