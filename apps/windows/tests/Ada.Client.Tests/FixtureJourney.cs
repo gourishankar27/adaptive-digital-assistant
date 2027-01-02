@@ -96,6 +96,11 @@ internal static class FixtureJourney
             if (name == "changes-double-text")
                 Assert.Contains(Visuals<ScrollViewer>(Visuals<PanelView>(root).Single(v => v.IsVisible)),
                     v => v.IsVisible && v.Content is StackPanel && v.ViewportHeight >= 135);
+            if (name == "overnight-double-text" && window.DataContext is AppModel { Status.Details: true })
+            {
+                var label = Assert.Single(labels.Select(p => p.View).OfType<TextBlock>(), v => v.Text == "Paused");
+                Assert.True(label.ActualHeight < 2 * label.FontSize, "The paused status must fit on one line");
+            }
             if (window is DemoWindow rover) target = rover.Opening;
             target?.BringIntoView();
             await Capture(window, directory, name);
@@ -1973,6 +1978,7 @@ internal static class FixtureJourney
         await InvokeVisible(window,"Confirm close");
         await PanelReady(app,"Window check");
         Assert.Equal(35,Assert.Single(os.Sent).Pid);
+        Assert.Equal("1 window closed", Assert.Single(app.Panel.Items).Title);
         Assert.Contains("-10",app.Panel.Note);
         await CaptureSizes(window,directory,"windows-result");
         app.Panel.Clear();

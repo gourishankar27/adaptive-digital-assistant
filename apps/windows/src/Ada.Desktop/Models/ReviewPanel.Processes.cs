@@ -108,7 +108,7 @@ public sealed partial class ReviewPanel
                      var measured=change.Delta is long delta?$"Free memory change {delta/1048576.0:+0.0;-0.0;0.0} MiB":"Memory change unavailable";
                      selected.Clear();
                      Show(c,"Window check",measured,
-                        [new($"{change.Closed} windows closed",change.Status switch
+                        [new(change.Closed == 1 ? "1 window closed" : $"{change.Closed} windows closed",change.Status switch
                         {
                             CloseResult.Closed=>"Measured again after five seconds. Other apps may affect the result.",
                             CloseResult.Dialog=>"Handle the dialog in the app. Other requests stopped.",

@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows I03 · Windows receipt and activity text
+
+The final account walkthrough passed with the default, selected and all-capability profiles before and after restart. Visual review identified a split activity label at 200% text size and an incorrect singular window count. Both were reproduced and corrected.
+
 ## 2027-01-02 UTC · Windows I03 · Isolate account transitions during refresh
 
 Four new regression cases reproduce stale responses across lock and sign-in. The desktop now invalidates in-flight refreshes, refuses authenticated replies and retries across sign-ins and clears the selected new-chat scope. All 251 Windows tests passed in the isolated build. The clean packaged UI run follows.

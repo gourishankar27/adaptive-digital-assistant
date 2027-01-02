@@ -62,7 +62,7 @@
                             <v:Orb Width="58" Height="58" Active="{Binding Status.Current.Active}" Dim="{Binding IsOffline}" AutomationProperties.Name="{Binding Status.Current.Accessible}" />
                             <Button Style="{StaticResource Subtle}" Padding="0,0" MinHeight="22" Command="{Binding Status.Inspect}"
                                     ToolTip="{Binding Status.Current.Reason}" AutomationProperties.Name="{Binding Status.Current.Accessible}">
-                                <TextBlock Text="{Binding Status.Current.Accessible}" Style="{StaticResource Small}" FontSize="11" MaxWidth="71" TextAlignment="Center" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Status.Current.Accessible}" Style="{StaticResource Small}" FontSize="11" MaxWidth="145" TextAlignment="Center" TextWrapping="Wrap" />
                             </Button>
                         </StackPanel>
                         <RadioButton DockPanel.Dock="Bottom" Style="{StaticResource Nav}" Tag="&#xE713;" Content="Settings" GroupName="Section" IsChecked="{Binding Page, Converter={StaticResource Same}, ConverterParameter=Settings}" />
