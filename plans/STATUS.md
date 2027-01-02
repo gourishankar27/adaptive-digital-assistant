@@ -1,5 +1,11 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows freedom P5 · Check teaching history once and verify the full Windows journey
+
+The 60 Windows features and all six follow-ups are implemented in this release candidate. The teaching screen now checks its trial, feedback and decision history together under the current owner lock. Each later decision verifies sources again. Ordinary chat, protected review, the global switch, the diary and desktop controls are covered by isolated tests. The live server, database and personal devices were left unchanged during development.
+
+Fresh synthetic ASU tests found 18/20 clear facts and 14/20 useful ideas. No incorrect automatic saves were observed among 19 automatic saves. Correction detection was 10/20. Spontaneous disagreement, long-term recall and first-text speed remain open quality issues. The detailed validation and separate retests are recorded in the worklog.
+
 ## 2027-01-02 UTC · Windows freedom verification · Exercise explicit refusals and the new defaults
 
 Permission tests now switch off the specific feature under test before checking its denial. Fresh offered capabilities remain enabled unless separately restricted. No production permissions were changed by this test correction.

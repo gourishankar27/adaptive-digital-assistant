@@ -92,6 +92,43 @@ def experiment(h):
     return c, s, f, data["items"][0]
 
 
+def test_teaching_history_verifies_the_scope_index_once_per_board(harness, monkeypatch):
+    from ada import records
+    from ada.models import User
+
+    h = harness
+    _, sid, f, item = experiment(h)
+    page(h, sid, body=command(h, sid, "stop", item))
+    scans = []
+    original = records.edge_rows
+
+    def counted(db, user, history, scope=None):
+        scans.append((user.id, scope))
+        return original(db, user, history, scope)
+
+    monkeypatch.setattr(records, "edge_rows", counted)
+    with h["sessions"].begin() as db:
+        user = db.get(User, h["a_id"])
+        state = f.snapshot(db, user, sid)
+        for repeat in (1, 2):
+            board = f.methods.board(db, user, sid, state)
+            assert board.items[item["id"]].state == "stop"
+            assert board.signals and board.choices
+            # The cross-space clock belongs to the separate settings home.
+            assert scans == [(user.id, str(state.home_id)), (user.id, sid)] * repeat
+
+    vote_entry = page(h, sid)["votes"][0]
+    page(h, sid, body=command(h, sid, "vote", vote_entry, signal="withdrawn"))
+    scans.clear()
+    with h["sessions"].begin() as db:
+        user = db.get(User, h["a_id"])
+        state = f.snapshot(db, user, sid)
+        board = f.methods.board(db, user, sid, state)
+        # Withdrawn evidence invalidates the trial, not the owner's stop decision.
+        assert not board.items and board.choices[0][1].decision == "stop"
+        assert scans == [(user.id, str(state.home_id)), (user.id, sid)]
+
+
 def test_failure_switch_stop_undo_and_timing(harness):
     from ada.models import now_ms
     from ada.records import DAY

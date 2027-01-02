@@ -270,18 +270,21 @@ class Board:
         self.f, self.s, self.state = f, s, state
         self.clock = f.time.get(s.db, s.user, state.home_id)[2]
 
-        def load(k):
-            return s.available(
-                list(
-                    s.db.scalars(
-                        s._rows(k).filter_by(quarantined=False).order_by(Row.created_at, Row.id)
-                    )
-                )
-            )
+        # A single projection verifies all three histories under the current
+        # owner lock. A later decision or generation gets a fresh projection.
+        query = (
+            select(Row)
+            .filter_by(owner_id=s.user.id, scope_id=s.scope, quarantined=False)
+            .where(Row.kind.in_((T, V, C)))
+            .order_by(Row.created_at, Row.id)
+        )
+        rows = {T: [], V: [], C: []}
+        for row, value in self._available(query):
+            rows[row.kind].append((row, value))
 
-        self.trials = {r.id: (r, t) for r, t in load(T) if self.on(t.trigger)}
-        self.signals = [(r, v) for r, v in load(V) if not v.trial or v.trial in self.trials]
-        self.choices = load(C)
+        self.trials = {r.id: (r, t) for r, t in rows[T] if self.on(t.trigger)}
+        self.signals = [(r, v) for r, v in rows[V] if not v.trial or v.trial in self.trials]
+        self.choices = rows[C]
         self.items = {
             k: view_trial(s, r, t, self.signals, self.choices) for k, (r, t) in self.trials.items()
         }
@@ -301,6 +304,15 @@ class Board:
                 x.recommend = x.can_undo = False
         last = {x.trial: x for _, x in self.choices}
         self.stops = {x.block for x in last.values() if x.decision == "stop"}
+
+    def _available(self, query):
+        rows = list(self.s.db.scalars(query))
+        if not rows:
+            return []
+        # Withdrawal makes the earlier trial stale. Keep the verified index
+        # through the per-row fallback, but never across a write or generation.
+        with self.s.read_index():
+            return self.s.available(rows)
 
     def on(self, origin):
         return origin != "idea" or any(
@@ -435,13 +447,13 @@ class Board:
             for kind in ["memory_change", "kept_idea"]:
                 if kind == "kept_idea" and not self.on("idea"):
                     continue
-                rows = s.db.scalars(
+                query = (
                     s._rows(kind)
                     .filter_by(quarantined=False)
                     .order_by(Row.created_at.desc())
                     .limit(50)
                 )
-                for row, value in s.available(list(rows)):
+                for row, value in self._available(query):
                     if kind == "kept_idea":
                         yield row, "learn", "idea", "novel"
                     elif value.cause == "repaired":

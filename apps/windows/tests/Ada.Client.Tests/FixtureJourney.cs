@@ -1811,7 +1811,12 @@ internal static class FixtureJourney
         await PanelReady(app,"What I am trying");
         var cue=app.Panel.Items.First(x=>x.Title=="A different way to learn");
         await InvokeVisible(window,"Try a method",cue.Actions.Single());
-        await Until(()=>!app.Panel.Busy && app.Panel.Items.Any(i=>i.Title.StartsWith("testing")),"Proposed tactic");
+        // An active methods request has the regular 30 s HTTP budget. A failed
+        // or closed panel must fail this step immediately, without resubmission.
+        for(int tick=0;tick<1000 && app.Panel.Busy;tick++)await Task.Delay(30);
+        Assert.True(app.Panel.Visible && !app.Panel.Busy,
+            $"Teaching review · busy={app.Panel.Busy}, online={app.Link==Link.Online}, notice={app.HasNotice}");
+        Assert.Contains(app.Panel.Items,i=>i.Title.StartsWith("testing"));
         await CaptureSizes(window,directory,"teaching");
         await InvokeVisible(window,"Stop this");
         await Until(()=>!app.Panel.Busy,"Teaching choice settled");
@@ -1823,6 +1828,8 @@ internal static class FixtureJourney
         await Until(()=>!app.Panel.Busy && app.Panel.Items.Any(i=>i.Title.StartsWith("testing")),"Reversed decision");
         await InvokeVisible(window,"Withdraw feedback");
         await Until(()=>!app.Panel.Busy && !app.Panel.Items.Any(i=>i.Title.StartsWith("testing")),"Retracted signal");
+        Assert.True(app.Panel.Visible && app.Page==Page.Mind,
+            $"Feedback review · page={app.Page}, online={app.Link==Link.Online}, notice={app.HasNotice}");
         app.Panel.Clear();
         await ToggleGrant(app,"style",sid,false);
         app.Page=Page.Chat;
