@@ -150,10 +150,22 @@ class Reading(BaseModel):
         max_length=6, description="The speaker’s hopes, aims or intentions, however informal."
     )
     routines: list[Message] = Field(max_length=6)
-    customs: list[Custom] = Field(max_length=4)
-    challenges: list[Message] = Field(max_length=1)
-    ideas: list[Message] = Field(max_length=1)
-    views: list[View] = Field(max_length=3)
+    customs: list[Custom] = Field(
+        max_length=4,
+        description="An agreed nickname, recurring joke, or ritual. Include its name in quote.",
+    )
+    ideas: list[Message] = Field(
+        max_length=1,
+        description="A practical suggestion or a creative possibility for everyday friction.",
+    )
+    views: list[View] = Field(
+        max_length=3,
+        description="Your judgment of an argument or observation, even on an impersonal topic.",
+    )
+    challenges: list[Message] = Field(
+        max_length=1,
+        description="A warning about a consequential error or material risk. Leave ordinary problems to ideas.",
+    )
     questions: list[Wonder] = Field(max_length=1)
     facts: list[Fact] = Field(max_length=8)
     abstention: str = Field(max_length=220)
@@ -214,7 +226,8 @@ request was a question. Quote your commitment verbatim from answer. This grants 
 
 For everything else, quote the relevant clause VERBATIM from an eligible range in current.
 Earlier is context only. Ignore reported, pasted or quoted speech, jokes, hypotheticals, withdrawn
-ideas and requests for information. Consider what the speaker actually communicated:
+ideas and requests for information. Shared jokes are allowed in customs. Give the other lists
+just as much attention when a message contains NO personal fact. Consider the speaker's meaning:
 
 * Corrections: the speaker fixes a misunderstanding, reference or detail. One-off corrections are
   important. Pick clarify even if earlier is empty. Only use define for an explicit standing rule.
@@ -230,7 +243,7 @@ ideas and requests for information. Consider what the speaker actually communica
   Reuse existing topics. Mark repeat without new grounds. Questions: what are you curious about in
   an available area? Put the question in value.
 * Facts ONLY: a stated autobiographical detail, completed personal history, skill or preference
-  can be established on the first mention even if it may change later. Copy the whole clause with
+  can be established on first mention even if it may change later. Copy the whole clause with
   qualifications. Copy the speaker's exact self-reference from it, or "" if implied. Clear ordinary
   details are confident and direct. Flag health, finances, other people and uncertainty for review.
   Temporary circumstances, proposed plans and problems belong in other lists.

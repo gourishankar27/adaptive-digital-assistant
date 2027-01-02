@@ -7058,3 +7058,9 @@ The missing-folder and default tests failed first. The UI journey caught the old
 Local implementation in the isolated Windows checkout. The reader returns independent typed groups in one request. A specific one-time correction can be useful without becoming a definition. Uncertain and overlapping routine facts require review. A held exchange keeps no model explanation of distress. Each idea or warning remains optional. Separate structured fields limit what any one finding can represent.
 
 A new overlap test failed and a model safety veto left unwanted detail in the diary in another failing test. All 29 shared-reading and diary checks then passed on SQLite and disposable PostgreSQL. Ruff passed on the changed modules. The previous real ASU trial showed 2 of 20 one-off corrections, 15 of 20 validated facts and 20 of 20 promises. A separate evaluation of current behavior is pending. No production service or database changes, Android edits, migrations, installation or publication.
+
+## 2027-01-02 UTC · Windows freedom P1 observations · Distinguish everyday ideas from serious challenges
+
+On the first 20 creative prompts only two proposals were labeled ideas. Several ordinary tips arrived as warnings. The shared schema now describes these two choices separately, gives the proposal field first and distinguishes customs and independent judgments. No text triggers were added.
+
+Five targeted checks passed including the warning priority and the small prompt budget. Ruff passed on the changed file. Evaluation on fresh examples remains pending.

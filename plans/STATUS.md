@@ -1,5 +1,11 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows freedom P1 observations · Distinguish everyday ideas from serious challenges
+
+On the first 20 creative prompts only two proposals were labeled ideas. Several ordinary tips arrived as warnings. The shared schema now describes these two choices separately, gives the proposal field first and distinguishes customs and independent judgments. No text triggers were added.
+
+Five targeted checks passed including the warning priority and the small prompt budget. Ruff passed on the changed file. Evaluation on fresh examples remains pending.
+
 ## 2027-01-02 UTC · Windows freedom P1 follow-up · Separate temporary observations from lasting memories
 
 The reader returns independent typed groups in one request. A specific one-time correction can be useful without becoming a definition. Uncertain and overlapping routine facts require review. A held exchange keeps no model explanation of distress. Each idea or warning remains optional. Separate structured fields limit what any one finding can represent.
