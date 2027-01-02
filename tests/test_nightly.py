@@ -163,6 +163,8 @@ def test_probe_privacy(harness, tmp_path):
 
     get(None, 401)
     get("b", 404)
+    assert get("a")["nightly"]["code"] == "missing"
+    put(h, change(h, s, "backup_state", False))
     assert not get("a").get("nightly")
     put(h, change(h, s, "backup_state"))
     assert get("a")["nightly"]["code"] == "missing"

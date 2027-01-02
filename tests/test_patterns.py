@@ -206,6 +206,7 @@ def test_second_source_deleted(harness):
 def test_work_routine_needs_permission(harness):
     h = harness
     _, sid, f = start(h)
+    put(h, change(h, sid, "routine_activity", False))
     from datetime import datetime, timezone
 
     tick = int(datetime(2026, 12, 17, tzinfo=timezone.utc).timestamp() * 1000)

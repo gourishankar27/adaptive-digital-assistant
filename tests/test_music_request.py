@@ -61,6 +61,7 @@ def test_requires_current_grants_and_does_not_send_catalog(harness):
     s, ask, provider = scenario(h)
     ask(401, "none")
     ask(404, "b")
+    put(h, change(h, s, "music", False))
     ask(404)
     put(h, change(h, s, "music"))
     ask(422, catalog=["private.mp3"])

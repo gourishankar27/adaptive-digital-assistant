@@ -51,6 +51,8 @@ def test_moves_auth_revocation_and_no_writes_on_wrong_item(harness):
     h = harness
     sid = setup(h, "status,moves")
     queue(h, sid, None, 401)
+    assert not queue(h, sid)["items"]
+    put(h, change(h, sid, "moves", False))
     queue(h, sid, status=404)
     for key in ("status", "moves"):
         put(h, change(h, sid, key))

@@ -69,6 +69,7 @@ def test_private_and_unsupported_sources_do_not_create_a_position(harness):
     c, s, f = begin(h)
     send(h, s, status=401, who=None)
     send(h, s, status=404, who="b")
+    put(h, change(h, s, "opinions", False))
     send(h, s, status=404)
     put(h, change(h, s, "opinions"))
     send(h, s, rid=str(uuid4()), status=404)

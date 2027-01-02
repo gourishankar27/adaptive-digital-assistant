@@ -16,8 +16,7 @@ def begin(h, enabled=True):
     cid, _ = make_conversation(h)
     s = scope_for(h, cid)
     h["settings"].conversation_deletion_enabled = True
-    if enabled:
-        put(h, change(h, s, "forget"))
+    put(h, change(h, s, "forget", enabled))
     n = note(h, s)
     x = add(h, s, n).json()
     return s, x["id"], n, cid

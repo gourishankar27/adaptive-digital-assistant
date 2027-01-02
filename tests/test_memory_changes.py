@@ -47,7 +47,10 @@ def test_permissions_sources_and_reversal(harness):
     cid, sid = start(h)
     page(h, sid, None, 401)
     page(h, sid, "b", 404)
-    page(h, space(h), status=404)
+    other_space = space(h)
+    assert not page(h, other_space)["items"]
+    put(h, change(h, other_space, "memory_changes", False))
+    page(h, other_space, status=404)
     page(h, sid, conversation_id=uuid4(), status=404)
     assert not page(h, sid)["items"]
     text = "I work with lunar relays."

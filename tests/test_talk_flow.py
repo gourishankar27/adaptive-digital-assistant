@@ -11,8 +11,7 @@ def start(h, grant=True):
     c, s = conversation_scope(h)
     for name in ("mind", "said_by"):
         put(h, change(h, s, name))
-    if grant:
-        put(h, change(h, s, "talk_flow"))
+    put(h, change(h, s, "talk_flow", grant))
     return c, s
 
 

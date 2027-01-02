@@ -37,8 +37,7 @@ def start(h, text=FIX, origin="typed", auto=False):
     h["provider"].complete = lambda _: Completion("An ordinary answer.", "synthetic")
     rid, _ = turn(h, cid, text)
     annotate(h, cid, sid, rid, text, origin)
-    if auto:
-        put(h, change(h, sid, "auto_meanings"))
+    put(h, change(h, sid, "auto_meanings", auto))
     return sid, rid, w, cid
 
 

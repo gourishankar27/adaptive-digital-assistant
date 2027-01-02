@@ -39,12 +39,14 @@ def test_live_lease_must_match_owner_scope_expiry_and_cancel(harness):
     runner, owner, sid, unit, window = running(h)
     path = "/v1/me/activity"
     h["settings"].features = "status"
+    assert not get(h, sid, path)["remaining_ms"]
+    put(h, change(h, sid, "status", False))
     get(h, sid, path, status=404)
-    put(h, change(h, sid, "status"))
+    receipt = put(h, change(h, sid, "status"))
     get(h, sid, path, "b", 404)
     assert not get(h, sid, path)["remaining_ms"]
     current = runner.clock()
-    lease = runner.claim(owner, sid, replace(unit, revision=2), window)
+    lease = runner.claim(owner, sid, replace(unit, revision=receipt["revision"]), window)
     assert 0 < get(h, sid, path)["remaining_ms"] <= 60000
     runner.clock = lambda: current + 60000
     assert not get(h, sid, path)["remaining_ms"]

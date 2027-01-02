@@ -59,6 +59,7 @@ def test_owner_grant_literal_targets_and_stale_answer(harness):
     sid, p, send = arrange(h)
     send(401, "none")
     send(404, "b")
+    put(h, change(h, sid, "routines", False))
     send(404)
     put(h, change(h, sid, "routines"))
     send(409, expected_revision=0)

@@ -53,6 +53,7 @@ def test_owner_review_is_single_use_and_cannot_target_an_installation(harness):
 
     view("none", 401)
     view("b", 404)
+    put(h, change(h, s, "recovery", False))
     view(code=404)
     put(h, change(h, s, "recovery"))
     assert not view()["ready"]

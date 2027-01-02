@@ -48,7 +48,10 @@ def test_scan_access_idempotency_and_restore(harness):
     sid = begin(h)
     checks(h, sid, None, 401)
     checks(h, sid, "b", 404)
-    checks(h, space(h), status=404)
+    other_space = space(h)
+    assert not checks(h, other_space)["items"]
+    put(h, change(h, other_space, "memory_checks", False))
+    checks(h, other_space, status=404)
     first = add(h, sid, note(h, sid)).json()["id"]
     other = add(h, sid, note(h, sid, "I prefer Java."), value="Java").json()["id"]
     op = action(h, sid)

@@ -32,7 +32,10 @@ def test_disabled_denied_literal_and_highlight(harness):
     cid, sid = grant(h)
     find(h, sid, "no", None, 401)
     find(h, sid, "no", "b", 404)
-    find(h, space(h), "no", status=404)
+    other = space(h)
+    assert not find(h, other, "no")["items"]
+    put(h, change(h, other, "search", False))
+    find(h, other, "no", status=404)
     for q in ("a", "  ", "z" * 101):
         find(h, sid, q, status=422)
     find(h, sid, "no", kinds=["private"], status=422)

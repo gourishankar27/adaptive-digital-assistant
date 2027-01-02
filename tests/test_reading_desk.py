@@ -59,6 +59,7 @@ def test_passage_and_quota(harness):
     h = harness
     s, p = prepare(h)
     desk(h, s, 401, None)
+    put(h, change(h, s, "documents", False))
     desk(h, s, 404)
     desk(h, s, 404, "b")
     put(h, change(h, s, "documents"))

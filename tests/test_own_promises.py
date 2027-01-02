@@ -66,6 +66,7 @@ def test_denied_capture_impossible_and_withdraw(harness):
     c, s, f = start(h)
     fetch(h, s, 401, None)
     fetch(h, s, 404, "b")
+    put(h, change(h, s, "own_promises", False))
     fetch(h, s, 404)
     say(h, c, s, f, "I will call the team tomorrow.")
     put(h, change(h, s, "own_promises"))
@@ -297,6 +298,7 @@ def test_independently_approved_recall_and_result(harness):
     h = harness
     c, s, f = start(h)
     h["settings"].features += ",forget,sureness,memory_test"
+    put(h, change(h, s, "memory_test", False))
     for k in ("own_promises", "forget", "sureness"):
         put(h, change(h, s, k))
     say(h, c, s, f, "I will check my recall about that.")

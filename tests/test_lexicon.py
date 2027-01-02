@@ -8,10 +8,9 @@ ALL = "mind,said_by,word_fixes,corrections,dictionary,global_dictionary"
 
 
 def enable(h, sid, shared=False):
-    for name in ["mind", "said_by", "word_fixes", "corrections", "dictionary"] + (
-        ["global_dictionary"] if shared else []
-    ):
+    for name in ["mind", "said_by", "word_fixes", "corrections", "dictionary"]:
         put(h, change(h, sid, name))
+    put(h, change(h, sid, "global_dictionary", shared))
 
 
 def path(sid):
@@ -62,6 +61,8 @@ def test_auth_stale_interrupted(harness):
     s = setup(h, ALL)
     fetch(h, s, None, 401)
     fetch(h, s, "b", 404)
+    assert not fetch(h, s)["items"]
+    put(h, change(h, s, "dictionary", False))
     fetch(h, s, status=404)
     enable(h, s)
     v = fetch(h, s)

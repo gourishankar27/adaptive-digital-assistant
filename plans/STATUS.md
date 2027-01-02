@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows freedom verification · Exercise explicit refusals and the new defaults
+
+Permission tests now switch off the specific feature under test before checking its denial. Fresh offered capabilities remain enabled unless separately restricted. No production permissions were changed by this test correction.
+
 ## 2027-01-02 UTC · Windows freedom P1 · Accept attributed suggestions after owner review
 
 A suggested fact could be visible but impossible to accept. Acceptance now rechecks the current source, exact eligible span, completed reading and owner's decision without a second model call. Earlier value-only proposals still need a matching attributable extraction. A prior automatic-save rating cannot override the owner's explicit review.

@@ -34,6 +34,9 @@ def test_trace_is_opt_in_cannot_expose_other_scope_or_text(harness):
     rid = str(uuid4())
     url = f"/v1/requests/{rid}/why"
     probe = "/v1/me/checkup"
+    assert get(h, probe, sid)["code"] == "ready"
+    put(h, change(h, sid, "trace", False))
+    put(h, change(h, sid, "status", False))
     chat(h, cid, "No trace yet", rid)
     for path in (probe, url):
         get(h, path, sid, None, 401)

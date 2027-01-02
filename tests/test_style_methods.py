@@ -59,6 +59,7 @@ def test_review_denials_before_collecting(harness):
     c, s, f = prepare(h)
     page(h, s, 401, None)
     page(h, s, 404, "b")
+    put(h, change(h, s, "style", False))
     page(h, s, 404)
     put(h, change(h, s, "style"))
     rid = say(h, c, s, f, "All good.", words="Explain notebook control.", memory=False)

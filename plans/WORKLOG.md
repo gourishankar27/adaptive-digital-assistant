@@ -7134,3 +7134,7 @@ A regenerated capability snapshot caused the general Android chat tests to loop 
 ## 2027-01-02 UTC · Windows freedom P1 · Accept attributed suggestions after owner review
 
 The first full SQLite and PostgreSQL pass had 3,175 successes, 48 failures and 97 skips. Of 24 failing scenarios on both dialects, 23 assumed an untouched offered feature was off. The other exposed a 409 when saving a reviewed suggestion. A new test reproduced it on ordinary wording and checks an invalid stamp, exclusion, later approval and idempotent replay. Both new and earlier approval cases passed on SQLite. Rerunning the original failures and new regression together passed 50/50 on SQLite and disposable PostgreSQL. A fresh full run follows.
+
+## 2027-01-02 UTC · Windows freedom verification · Exercise explicit refusals and the new defaults
+
+Preserved unauthenticated and foreign-owner denial, stale approval, literal source and undo checks. Tests also exercise empty authorized views, an explicitly disabled destination dictionary, permission-revoked routine data, manual approval of definitions and grants restored by the owner. The paired 50-case rerun passed on both database engines.

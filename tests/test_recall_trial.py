@@ -83,6 +83,7 @@ def test_scope_and_change_retirement(harness):
     cid, sid, k, f = prepare(h)
     get(h, sid, k, 401, None)
     get(h, sid, k, 404, "b")
+    put(h, change(h, sid, "memory_test", False))
     get(h, sid, k, 404)
     put(h, change(h, sid, "memory_test"))
     get(h, space(h), k, 404)
