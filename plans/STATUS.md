@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows freedom verification · Keep client capability snapshots stable
+
+The shared mobile fixtures retain their earlier field sets so enabling recurring work in a server capability export does not turn isolated chat tests into permanent polling loops. Live-shaped synthetic responses still validate against the complete schema. No Android or migration source changed.
+
 ## 2027-01-02 UTC · Windows freedom P5 · Verify the clock, restart and review controls
 
 Settings now shows the actual Windows time zone or the owner's override. The all-features journey checks the displayed text and follows successful older batches before asserting that the intended fact can be reviewed and undone. The Windows guide covers default permissions, the background reader, the choice diary and new controls.

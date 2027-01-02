@@ -121,8 +121,14 @@ def write_synthetic_fixtures(cases):
     entries = []
     for name, path, method, response in cases:
         filename = name + ".json"
+        payload = sanitize(response.json())
+        if name in {"capabilities-current", "capabilities-streaming"}:
+            # Pin the field set of the two shared mobile compatibility snapshots.
+            # The full server responses are independently validated before export.
+            fields = json.loads((FIXTURES / filename).read_text(encoding="utf-8"))
+            payload = {key: payload[key] for key in fields}
         (FIXTURES / filename).write_text(
-            json.dumps(sanitize(response.json()), indent=2, ensure_ascii=True) + "\n",
+            json.dumps(payload, indent=2, ensure_ascii=True) + "\n",
             encoding="utf-8",
         )
         entries.append(
@@ -872,6 +878,14 @@ def test_exported_contract_enforces_owner_boundary(harness):
         response = h["client"].get(path, headers=h["b"])
         assert response.json() == []
         assert_schema(response.json(), response_schema(document, path, "get", 200), document)
+
+
+def test_shared_client_capabilities_leave_polling_to_the_scheduling_suite():
+    # Chat tests advance the virtual clock until idle. A recurring 30-second
+    # foreground poll would leave that clock permanently busy.
+    for name in ("capabilities-current", "capabilities-streaming"):
+        baseline = json.loads((FIXTURES / f"{name}.json").read_text(encoding="utf-8"))
+        assert baseline.get("scheduling_protocol", "disabled") == "disabled"
 
 
 def test_synthetic_fixtures_match_export_and_use_portable_paths():
