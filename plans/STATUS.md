@@ -1,5 +1,9 @@
 # Phase status
 
+## 2027-01-02 UTC · Windows S01 · Reject a looped-back fixture identity probe
+
+The test runner now checks both endpoints before sending an identity probe. A connection to its own ephemeral port takes the ordinary bounded wait path. A malformed response from another peer still fails. Only the isolated Windows test harness and tests changed.
+
 ## 2027-01-02 UTC · Windows I03 · Windows receipt and activity text
 
 The final account walkthrough passed with the default, selected and all-capability profiles before and after restart. Visual review identified a split activity label at 200% text size and an incorrect singular window count. Both were reproduced and corrected.

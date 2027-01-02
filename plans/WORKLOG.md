@@ -6988,3 +6988,7 @@ The short 11-capability journey on the previous candidate passed fresh, then saw
 ## 2027-01-02 UTC · Windows I03 · Windows receipt and activity text
 
 Checked the two-owner journey on 939b6a6 in 3/3 s, 26/30 s and 313/436 s respectively. Both .NET builds passed all 251 tests. The 720 screenshots include separate 192 DPI and enlarged label samples. Added two focused assertions for the activity caption height and the synthetic single-window result. The first failed with the original width and the second failed with the original plural. Adjusted the caption limit and singular receipt. The five-capability loopback rerun passed fresh and after restart in 9 and 8 seconds. No process was closed outside the isolated fixture.
+
+## 2027-01-02 UTC · Windows S01 · Reject a looped-back fixture identity probe
+
+The selected profile passed its first 25-second run but its next launch read the HTTP request itself as the response status before login. This is consistent with an ephemeral self-connection during startup. Reproduced the echoed request with simulated socket endpoints. Initially one case failed and one passed. After checking the addresses before sending any bytes both passed. The full fixture module passed ten checks with one unchanged PostgreSQL parameter skipped in the focused environment. That parameter ran in the full PostgreSQL matrix. No broad protocol error is retried. The exact per-run ID and kind are still required before the client starts. Ruff and formatting passed.

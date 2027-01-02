@@ -77,3 +77,29 @@ def test_fixture_heartbeat_waits_out_a_burst_of_foreground_writes(tmp_path):
             assert db.exec_driver_sql("PRAGMA busy_timeout").scalar_one() == 15000
     finally:
         engine.dispose()
+
+
+@pytest.mark.parametrize("same_endpoint", [True, False])
+def test_fixture_probe_never_sends_to_itself_or_accepts_a_malformed_peer(
+    monkeypatch, same_endpoint
+):
+    import http.client
+    from unittest.mock import Mock
+
+    path = _script.with_name("check_windows_fixture.py")
+    probe_spec = importlib.util.spec_from_file_location("windows_probe", path)
+    probe = importlib.util.module_from_spec(probe_spec)
+    probe_spec.loader.exec_module(probe)
+    client = Mock()
+    client.sock.getsockname.return_value = ("127.0.0.1", 51210 if same_endpoint else 51211)
+    client.sock.getpeername.return_value = ("127.0.0.1", 51210)
+    client.getresponse.side_effect = http.client.BadStatusLine("GET /__test__/identity HTTP/1.1")
+    monkeypatch.setattr(probe.http.client, "HTTPConnection", Mock(return_value=client))
+    expected = ConnectionRefusedError if same_endpoint else http.client.BadStatusLine
+    with pytest.raises(expected):
+        probe.get(51210, "/__test__/identity")
+    if same_endpoint:
+        client.request.assert_not_called()
+    else:
+        client.request.assert_called_once_with("GET", "/__test__/identity")
+    client.close.assert_called_once()

@@ -26,6 +26,11 @@ def free_port():
 def get(port, path):
     client = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
     try:
+        # Until the child binds, Windows can assign this probe the same ephemeral
+        # port as its destination. Never send the identity request to ourselves.
+        client.connect()
+        if client.sock.getsockname() == client.sock.getpeername():
+            raise ConnectionRefusedError("Waiting for the synthetic listener")
         client.request("GET", path)
         response = client.getresponse()
         if response.status != 200:
